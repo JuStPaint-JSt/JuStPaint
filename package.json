@@ -16,7 +16,6 @@
     "@types/dom-speech-recognition": "0.0.4",
     "@types/jquery": "3.5.30",
     "@types/wicg-file-system-access": "2023.10.5",
-    "@types/youtube": "0.0.50",
     "eslint": "9.4.0",
     "globals": "15.3.0",
     "typescript": "5.4.3"

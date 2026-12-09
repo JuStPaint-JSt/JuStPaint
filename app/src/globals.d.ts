@@ -442,8 +442,6 @@ interface Window {
 	electron_is_dev?: boolean;
 	// OS-GUI's MenuBar.js
 	MenuBar: typeof MenuBar;
-	// Youtube API, used by vaporwave-fun.js, missing from @types/youtube
-	onYouTubeIframeAPIReady?: () => void;
 	// Local Font Access API
 	queryLocalFonts?: () => Promise<FontData[]>;
 	// Chrome browser detection

@@ -42,7 +42,6 @@ export default [
 				"firebase": "readonly",
 				"GIF": "readonly",
 				"saveAs": "readonly",
-				"YT": "readonly",
 				"FontDetective": "readonly",
 				"AnyPalette": "readonly",
 				"ImageTracer": "readonly",
