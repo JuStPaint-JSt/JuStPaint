@@ -255,7 +255,6 @@ export default [
 			"app/src/app-state.js",
 			"app/src/copy-inkscape-labels.js",
 			"app/src/error-handling-basic.js",
-			"app/svg-paint/svg-paint.js",
 			"app/localization/**/*.js",
 		],
 		"languageOptions": {
@@ -267,11 +266,7 @@ export default [
 			"app/forge.config.js",
 			"app/src/electron-injected.js",
 			"app/src/electron-main.js",
-			"app/sync-package.js",
-			"app/prune-globals.js",
-			"app/cypress/plugins/index.js",
 			"app/localization/*.js",
-			"app/scripts/**/*.js",
 			"app/jspaint-bin.js",
 		],
 		"languageOptions": {
@@ -291,19 +286,6 @@ export default [
 		"languageOptions": {
 			"globals": {
 				...globals.node,
-			},
-		},
-	},
-	{
-		"files": [
-			"app/cypress/**/*.js",
-		],
-		"languageOptions": {
-			"globals": {
-				...globals.mocha,
-				"expect": "readonly",
-				"cy": "readonly",
-				"Cypress": "readonly",
 			},
 		},
 	},
