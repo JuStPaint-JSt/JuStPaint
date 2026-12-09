@@ -70,7 +70,7 @@ function show_edit_colors_window($swatch_to_edit, color_selection_slot_to_edit) 
 	const initial_color = selected_colors[color_selection_slot_to_edit];
 	choose_color(initial_color, (color) => {
 		// The palette may have changed or rerendered due to switching themes,
-		// toggling vertical color box mode, or monochrome document mode.
+		// or monochrome document mode.
 		$swatch_to_edit = $(/** @type {HTMLDivElement} */($palette.find(".swatch")[swatch_index]));
 		if (!$swatch_to_edit.length) {
 			show_error_message("Swatch no longer exists.");
@@ -302,7 +302,7 @@ function choose_color(initial_color, callback) {
 	// for mobile layout, re-enable button because it's a navigation button in that case, rather than one-time expand action
 	const maybe_reenable_button_for_mobile_navigation = () => {
 		// if ($right.is(":hidden")) {
-		if ($w.width() < 300 || document.body.classList.contains("enlarge-ui")) {
+		if ($w.width() < 300) {
 			$define_custom_colors_button.removeAttr("disabled");
 		}
 	};
@@ -383,9 +383,7 @@ function choose_color(initial_color, callback) {
 		select_hue_sat(event);
 
 		$(rainbow_canvas).on("pointermove", select_hue_sat);
-		if (event.pointerId !== 1234567890) { // for Dwell Clicker simulated clicks
-			rainbow_canvas.setPointerCapture(event.pointerId);
-		}
+		rainbow_canvas.setPointerCapture(event.pointerId);
 	});
 	$G.on("pointerup pointercancel", () => {
 		$(rainbow_canvas).off("pointermove", select_hue_sat);
@@ -404,9 +402,7 @@ function choose_color(initial_color, callback) {
 		select_lum(event);
 
 		$(luminosity_canvas).on("pointermove", select_lum);
-		if (event.pointerId !== 1234567890) { // for Dwell Clicker simulated clicks
-			luminosity_canvas.setPointerCapture(event.pointerId);
-		}
+		luminosity_canvas.setPointerCapture(event.pointerId);
 	});
 	$G.on("pointerup pointercancel", () => {
 		$(luminosity_canvas).off("pointermove", select_lum);

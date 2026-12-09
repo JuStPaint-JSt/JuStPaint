@@ -28,9 +28,7 @@ html, body, .jspaint {
 .selection,
 .textbox,
 .helper-layer,
-button,
-.tracky-mouse-hover-halo,
-.tracky-mouse-dwell-indicator {
+button {
 	display: none !important;
 }
 

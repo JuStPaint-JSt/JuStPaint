@@ -1,7 +1,7 @@
 // @ts-check
-/* global $bottom, $left, $right, button, get_direction, localize, palette, selected_colors */
+/* global $bottom, button, localize, palette, selected_colors */
 import { $Component } from "./$Component.js";
-// import { get_direction, localize } from "./app-localization.js";
+// import { localize } from "./app-localization.js";
 import { show_edit_colors_window } from "./edit-colors.js";
 import { $G, E, make_canvas } from "./helpers.js";
 
@@ -53,10 +53,9 @@ function update_$swatch($swatch, new_color) {
 }
 
 /**
- * @param {boolean} vertical
  * @returns {JQuery<HTMLDivElement> & I$Component & I$ColorBox}
  */
-function $ColorBox(vertical) {
+function $ColorBox() {
 	const $cb = $(E("div")).addClass("color-box");
 
 	const $current_colors = $Swatch(selected_colors.ternary).addClass("current-colors");
@@ -91,7 +90,7 @@ function $ColorBox(vertical) {
 		let double_click_button = null;
 		let double_click_tid;
 		// @TODO: handle left+right click at same time
-		// can do this with mousedown instead of pointerdown, but may need to improve Dwell Clicker click simulation
+		// can do this with mousedown instead of pointerdown
 		$b.on("pointerdown", (e) => {
 			// @TODO: allow metaKey for ternary color, and selection cropping, on macOS?
 
@@ -126,39 +125,23 @@ function $ColorBox(vertical) {
 
 		// Note: this doesn't work until the colors box is in the DOM
 		const $some_button = $palette.find(".color-button");
-		if (vertical) {
-			const height_per_button =
-				$some_button.outerHeight() +
-				parseFloat(getComputedStyle($some_button[0]).getPropertyValue("margin-top")) +
-				parseFloat(getComputedStyle($some_button[0]).getPropertyValue("margin-bottom"));
-			$palette.height(Math.ceil(palette.length / 2) * height_per_button);
-		} else {
-			const width_per_button =
-				$some_button.outerWidth() +
-				parseFloat(getComputedStyle($some_button[0]).getPropertyValue("margin-left")) +
-				parseFloat(getComputedStyle($some_button[0]).getPropertyValue("margin-right"));
-			$palette.width(Math.ceil(palette.length / 2) * width_per_button);
-		}
+		const width_per_button =
+			$some_button.outerWidth() +
+			parseFloat(getComputedStyle($some_button[0]).getPropertyValue("margin-left")) +
+			parseFloat(getComputedStyle($some_button[0]).getPropertyValue("margin-right"));
+		$palette.width(Math.ceil(palette.length / 2) * width_per_button);
 
 		// the "last foreground color button" starts out as the first in the palette
 		$c.data("$last_fg_color_button", $palette.find(".color-button:first-child"));
 	};
 
-	let $c;
-	if (vertical) {
-		$c = $Component(localize("Colors"), "colors-component", "tall", $cb);
-		$c.appendTo(get_direction() === "rtl" ? $left : $right); // opposite ToolBox by default
-	} else {
-		$c = $Component(localize("Colors"), "colors-component", "wide", $cb);
-		$c.appendTo($bottom);
-	}
+	const $c = /** @type {JQuery<HTMLDivElement> & I$Component & I$ColorBox} */ (
+		$Component(localize("Colors"), "colors-component", "wide", $cb)
+	);
+	$c.appendTo($bottom);
 
 	build_palette();
 	$(window).on("theme-change", build_palette);
-
-	// I'm gonna do things messy, got a long road to go!
-	// eslint-disable-next-line no-self-assign
-	$c = /** @type {JQuery<HTMLDivElement> & I$Component & I$ColorBox} */ ($c);
 
 	$c.rebuild_palette = build_palette;
 

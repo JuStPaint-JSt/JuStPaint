@@ -34,14 +34,11 @@ function $ToolBox(tools) {
 		$icon.appendTo($b);
 		const update_css = () => {
 			const use_svg = !theme_dev_blob_url && (
-				(
-					get_theme() === "modern.css" || get_theme() === "modern-dark.css" ?
-						// only use raster when screen pixels line up with image pixels exactly
-						(window.devicePixelRatio !== 1) :
-						// with nearest neighbor scaling, favor raster at larger integer sizes as well, for retro look
-						(window.devicePixelRatio >= 3 || (window.devicePixelRatio % 1) !== 0)
-				) ||
-				$("body").hasClass("enlarge-ui")
+				get_theme() === "modern.css" || get_theme() === "modern-dark.css" ?
+					// only use raster when screen pixels line up with image pixels exactly
+					(window.devicePixelRatio !== 1) :
+					// with nearest neighbor scaling, favor raster at larger integer sizes as well, for retro look
+					(window.devicePixelRatio >= 3 || (window.devicePixelRatio % 1) !== 0)
 			);
 			$icon.css({
 				display: "block",

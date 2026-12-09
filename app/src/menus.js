@@ -5,7 +5,7 @@
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { show_edit_colors_window } from "./edit-colors.js";
 import { palette_formats } from "./file-format-data.js";
-import { are_you_sure, change_url_param, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
+import { are_you_sure, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
 import { $G, get_rgba_from_color } from "./helpers.js";
 import { manage_storage } from "./manage-storage.js";
 import { get_theme, set_theme } from "./theme.js";
@@ -568,104 +568,6 @@ const menus = {
 					description: localize("Changes the language to %1.", get_iso_language_name(available_language)),
 				}
 			)),
-		},
-		{
-			emoji_icon: "🧑",
-			// label: localize("Head Tracking"),
-			// label: localize("M&ove Cursor With Head"),
-			label: localize("Head Tracker"), // adding (Experimental) makes it too long, "WIP" or "Beta" feels too techy
-			checkbox: {
-				toggle: () => {
-					if (/head-tracker/i.test(location.hash)) {
-						change_url_param("head-tracker", false);
-					} else {
-						change_url_param("head-tracker", true);
-					}
-				},
-				check: () => {
-					return /head-tracker/i.test(location.hash);
-				},
-			},
-			description: localize("Controls the cursor with head movements."),
-		},
-		// Later on I'll probably merge the Head Tracker and Dwell Clicker options into a Tracky Mouse option,
-		// or I'll create a preferences screen, where I'll be able to better clarify the relationships between features.
-		{
-			emoji_icon: "⏱️",
-			// label: localize("Dwell &Click"),
-			label: localize("Dwell &Clicker"),
-			checkbox: {
-				toggle: () => {
-					if (/head-tracker/i.test(location.hash)) {
-						// @TODO: confirmation dialog that you could cancel with dwell clicking!
-						// Or: make head tracker work independently of dwell clicking, i.e. with facial gestures
-						// if (confirm("This will disable head tracker mode.")) {
-						// change_some_url_params({
-						// 	"head-tracker": false,
-						// 	"dwell-clicker": false,
-						// });
-						// }
-					} else if (/dwell-clicker/i.test(location.hash)) {
-						change_url_param("dwell-clicker", false);
-					} else {
-						change_url_param("dwell-clicker", true);
-					}
-				},
-				check: () => {
-					return /dwell-clicker|head-tracker/i.test(location.hash);
-				},
-			},
-			enabled: () => {
-				return !/head-tracker/i.test(location.hash);
-			},
-			description: localize("Clicks automatically after hovering in one place."),
-		},
-		{
-			emoji_icon: "🔍",
-			// label: localize("&Enlarge Buttons"), // too specific; it also enlarges windows and other UI elements
-			label: localize("&Enlarge UI"), // a bit technical, but hopefully common enough
-			// label: localize("&Enlarge Interface"), // avoids an acronym, but not much less technical
-			checkbox: {
-				toggle: () => {
-					change_url_param("enlarge-ui", !/enlarge-ui/i.test(location.hash));
-				},
-				check: () => {
-					return /enlarge-ui/i.test(location.hash);
-				},
-			},
-			description: localize("Enlarges buttons, windows, and menus for easier clicking."),
-		},
-		{
-			emoji_icon: "↩️", // doesn't match orientation of the actual button icon's arrow
-			// label: localize("&Floating Undo/Redo Buttons"),
-			// label: localize("Easy Undo/Redo"),
-			// label: localize("Easy &Undo"),
-			// label: localize("Easy &Undo Button"),
-			// label: localize("Floating &Undo"), // it might not always be floating, it might become part of the tool box
-			label: localize("Quick Undo Button"), // a bit long
-			// label: localize("Quick Undo"), // "Quick Undo" also refers to pressing both mouse buttons to cancel an action, not that you can't have multiple ways to "quick undo" if that's the better name
-			checkbox: {
-				toggle: () => {
-					change_url_param("easy-undo", !/easy-undo/i.test(location.hash));
-				},
-				check: () => {
-					return /easy-undo/i.test(location.hash);
-				},
-			},
-			description: localize("Adds a button for undoing the last action."),
-		},
-		{
-			emoji_icon: "↕️",
-			label: localize("&Vertical Color Box"),
-			checkbox: {
-				toggle: () => {
-					change_url_param("vertical-color-box-mode", !/vertical-color-box-mode/i.test(location.hash));
-				},
-				check: () => {
-					return /vertical-color-box-mode/i.test(location.hash);
-				},
-			},
-			description: localize("Arranges the color box vertically."),
 		},
 		MENU_DIVIDER,
 		{

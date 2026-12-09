@@ -9,7 +9,7 @@ import { Handles } from "./Handles.js";
 // import { get_direction, localize } from "./app-localization.js";
 import { default_palette, get_winter_palette } from "./color-data.js";
 import { image_formats } from "./file-format-data.js";
-import { $this_version_news, cancel, change_some_url_params, change_url_param, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_tool_by_id, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, save_as_prompt, select_all, select_tool, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
+import { $this_version_news, cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_tool_by_id, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, save_as_prompt, select_all, select_tool, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
 import { $G, E, TAU, get_file_extension, get_help_folder_icon, make_canvas, to_canvas_coords } from "./helpers.js";
 import { init_webgl_stuff, rotate } from "./image-manipulation.js";
 import { menus } from "./menus.js";
@@ -72,13 +72,7 @@ window.systemHookDefaults = {
 		// In particular, some formats are ambiguous with the file name, e.g. different bit depths of BMP files.
 		// So, it's a tradeoff with the benefit of overwriting on Save.
 		// https://developer.mozilla.org/en-US/docs/Web/API/Window/showSaveFilePicker
-		// Also, if you're using the accessibility option Dwell Clicker,
-		// `showSaveFilePicker` fails based on a notion of it not being a "user gesture".
-		// `saveAs` will likely also fail on the same basis,
-		// but at least in chrome, there's a "Downloads Blocked" icon with a popup where you can say Always Allow.
-		// I can't detect when it's allowed or blocked, but `saveAs` has a better chance of working,
-		// so for Dwell Clicker, I set a global flag temporarily to disable File System Access API (window.untrusted_gesture).
-		if (window.showSaveFilePicker && !window.untrusted_gesture && enable_fs_access_api) {
+		if (window.showSaveFilePicker && enable_fs_access_api) {
 			// We can't get the selected file type, not even from newHandle.getFile()
 			// so limit formats shown to a set that can all be used by their unique file extensions
 			// formats = formats_unique_per_file_extension(formats);
@@ -201,12 +195,6 @@ window.systemHookDefaults = {
 		}
 	},
 	showOpenFileDialog: async ({ formats }) => {
-		if (window.untrusted_gesture) {
-			// We can't show a file picker RELIABLY.
-			// FIXME: double error message
-			show_error_message("Sorry, a file picker cannot be shown when using Dwell Clicker. You must click File > Open directly with the mouse, or press Ctrl+O on the keyboard.");
-			throw new Error("can't show file picker reliably");
-		}
 		if (window.showOpenFilePicker && enable_fs_access_api) {
 			const [fileHandle] = await window.showOpenFilePicker({
 				types: formats.map((format) => {
@@ -311,78 +299,6 @@ for (const [key, defaultValue] of Object.entries(window.systemHookDefaults)) {
 
 // #region URL Params
 const update_from_url_params = () => {
-	// Dwell Clicker
-	// (Head Tracker implies Dwell Clicker for now, but could be made independent if Tracky Mouse supports other modes in the future.)
-	if (location.hash.match(/dwell-clicker|head-tracker/i)) {
-		if (!$("body").hasClass("dwell-clicker-mode")) {
-			$("body").addClass("dwell-clicker-mode");
-			$G.triggerHandler("dwell-clicker-toggled");
-		}
-	} else {
-		if ($("body").hasClass("dwell-clicker-mode")) {
-			$("body").removeClass("dwell-clicker-mode");
-			$G.triggerHandler("dwell-clicker-toggled");
-		}
-	}
-
-	// Enlarge UI
-	if (location.hash.match(/enlarge-ui/i)) {
-		if (!$("body").hasClass("enlarge-ui")) {
-			$("body").addClass("enlarge-ui");
-			$G.triggerHandler("enlarge-ui-toggled");
-			$G.triggerHandler("theme-load"); // signal layout change
-		}
-	} else {
-		if ($("body").hasClass("enlarge-ui")) {
-			$("body").removeClass("enlarge-ui");
-			$G.triggerHandler("enlarge-ui-toggled");
-			$G.triggerHandler("theme-load"); // signal layout change
-		}
-	}
-
-	// Vertical Color Box Mode
-	if (location.hash.match(/vertical-color-box-mode/i)) {
-		if (!$("body").hasClass("vertical-color-box-mode")) {
-			$("body").addClass("vertical-color-box-mode");
-			$G.triggerHandler("vertical-color-box-mode-toggled");
-			$G.triggerHandler("theme-load"); // signal layout change
-		}
-	} else {
-		if ($("body").hasClass("vertical-color-box-mode")) {
-			$("body").removeClass("vertical-color-box-mode");
-			$G.triggerHandler("vertical-color-box-mode-toggled");
-			$G.triggerHandler("theme-load"); // signal layout change
-		}
-	}
-
-	// Quick Undo Button
-	if (location.hash.match(/easy-undo/i)) {
-		if (!$("body").hasClass("easy-undo-mode")) {
-			$("body").addClass("easy-undo-mode");
-			$G.triggerHandler("easy-undo-mode-toggled");
-			$G.triggerHandler("theme-load"); // signal layout change (just copying pattern thoughtlessly)
-		}
-	} else {
-		if ($("body").hasClass("easy-undo-mode")) {
-			$("body").removeClass("easy-undo-mode");
-			$G.triggerHandler("easy-undo-mode-toggled");
-			$G.triggerHandler("theme-load"); // signal layout change (just copying pattern thoughtlessly)
-		}
-	}
-
-	// Head Tracker Mode
-	if (location.hash.match(/head-tracker/i)) {
-		if (!$("body").hasClass("head-tracker-mode")) {
-			$("body").addClass("head-tracker-mode");
-			$G.triggerHandler("head-tracker-toggled");
-		}
-	} else {
-		if ($("body").hasClass("head-tracker-mode")) {
-			$("body").removeClass("head-tracker-mode");
-			$G.triggerHandler("head-tracker-toggled");
-		}
-	}
-
 	// Developer helpers to compare with reference screenshots of MS Paint
 	// (Seems like the color box is getting (un)shifted when this is enabled, making it line up less than it should?
 	// like the code "// Nudge the Colors component over a tiny bit" is applying and then being reset.)
@@ -438,26 +354,6 @@ const update_from_url_params = () => {
 };
 update_from_url_params();
 $G.on("hashchange popstate change-url-params", update_from_url_params);
-
-// handle backwards compatibility URLs
-// Eye Gaze Mode was a monolithic feature that has been since been split into smaller features.
-// We can maintain backwards compatibility with the old URL param by mapping it to the new features.
-// (BTW: Eye Gaze Mode never included an actual eye tracker (instead relying on external software),
-// but if I added that as a feature I could call the feature Eye Tracker, so it wouldn't be too confusing.)
-if (location.search.match(/eye-gaze-mode/) || location.hash.match(/eye-gaze-mode/)) {
-	change_some_url_params({
-		"eye-gaze-mode": false,
-		"enlarge-ui": true,
-		"dwell-clicker": true,
-		"vertical-color-box-mode": true,
-		"easy-undo": true,
-	}, { replace_history_state: true });
-	update_from_url_params();
-}
-if (location.search.match(/vertical-colors?-box/)) {
-	change_url_param("vertical-color-box", true, { replace_history_state: true });
-	update_from_url_params();
-}
 
 // #endregion
 
@@ -699,17 +595,8 @@ $("<style>").text(emoji_css).appendTo(menu_document.head);
 let $toolbox = $ToolBox(tools);
 window.$toolbox = $toolbox;
 
-let $colorbox = $ColorBox($("body").hasClass("vertical-color-box-mode"));
+let $colorbox = $ColorBox();
 window.$colorbox = $colorbox;
-
-$G.on("vertical-color-box-mode-toggled", () => {
-	// Destroy and recreate the color box because it uses a constructor parameter
-	// for this state and this handles re-docking to the correct edge
-	$colorbox.destroy();
-	$colorbox = $ColorBox($("body").hasClass("vertical-color-box-mode"));
-	window.$colorbox = $colorbox;
-	prevent_selection($colorbox);
-});
 
 $G.on("resize", () => { // for browser zoom, and in-app zoom of the canvas
 	update_canvas_rect();
@@ -1427,8 +1314,6 @@ $canvas_area.on("pointerdown", (event) => {
 	}
 
 	if (pointers.every((pointer) =>
-		// prevent multitouch panning in case of synthetic events from Dwell Clicker
-		pointer.pointerId !== 1234567890 &&
 		// prevent multitouch panning in case of dragging across iframe boundary with a mouse/pen
 		// Note: there can be multiple active primary pointers, one per pointer type
 		!(pointer.isPrimary && (pointer.pointerType === "mouse" || pointer.pointerType === "pen"))
@@ -1535,11 +1420,6 @@ $canvas.on("pointerdown", (e) => {
 		const discard_document_state = first_pointer_time && performance.now() - first_pointer_time < discard_quick_undo_period;
 		cancel(false, discard_document_state);
 		pointer_active = false; // NOTE: pointer_active used in cancel(); must be set after cancel()
-
-		// in Dwell Clicker mode, allow drawing with mouse after canceling dwell gesture with mouse
-		pointers = pointers.filter((pointer) =>
-			pointer.pointerId !== 1234567890
-		);
 		return;
 	}
 

@@ -17,7 +17,6 @@ declare const decodeBMP: any;
 declare const saveAs: any;
 declare const FontDetective: any;
 declare const AnyPalette: any;
-declare const TrackyMouse: any;
 
 // Globals from scripts that are not converted to ESM yet,
 // and thus can't be imported. (I've been marking scripts as @ts-check as I convert them.)
@@ -422,8 +421,6 @@ interface Window {
 	new_local_session: () => void;
 	// image-manipulation.js
 	WEBGL_lose_context: WEBGL_lose_context | null; // just for debugging
-	// eye-gaze-mode.js
-	untrusted_gesture: boolean;
 	// Set by upstream's Electron app (removed, R10). Never set here; kept because
 	// shared menu/shortcut code still reads them (always falsy = browser behavior).
 	is_electron_app?: boolean;

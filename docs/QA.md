@@ -123,8 +123,8 @@ Nothing happens (no Discord message).
 **Q14f (D) No Speech Recognition.** (1) Open Extras. (2) Draw a line with
 the Line tool and press Esc while still holding the mouse button. (3) Add
 `,speech-recognition-mode` to the end of the address and press Enter.
--> (1) No "Speech Recognition" item (Vertical Color Box, a divider, then
-Manage Storage). (2) The line is cancelled. (3) No microphone prompt, no
+-> (1) No "Speech Recognition" item (Language, a divider, then Manage
+Storage). (2) The line is cancelled. (3) No microphone prompt, no
 message; the app works normally.
 
 **Q14g (D) No Draw Randomly.** (1) Open Extras. (2) Draw a rectangle with
@@ -144,6 +144,24 @@ History As GIF". (2) Ctrl+G shows, then hides the pixel grid (thin lines between
 only drawn at 400%+; same as View > Zoom > Show Grid); Ctrl+Shift+G does nothing (no
 window, no grid change, no browser find bar). (3) "ReferenceError: GIF is
 not defined".
+
+**Q14i (D) No Head Tracker, Dwell Clicker, Enlarge UI, Quick Undo Button,
+Vertical Color Box.** (1) Open Extras. (2) Add
+`,enlarge-ui,dwell-clicker,head-tracker,vertical-color-box-mode,easy-undo`
+to the end of the address and press Enter; then try
+`#eye-gaze-mode` alone. (3) Check every theme (Classic Light/Dark, Modern
+Light/Dark): menus, tool box, color box, Colors > Edit Colors, Image >
+Attributes / Flip/Rotate / Stretch/Skew. (4) Polygon: click-drag a first
+side, click two more points, double-click to close. Curve: drag a line,
+then bend it twice. (5) Colors > Edit Colors > Define Custom Colors >>,
+drag across the rainbow square and the brightness bar.
+-> (1) Extras: History, Themes, Language, a divider, Manage Storage, a
+divider, Project News - nothing in between. (2) Nothing changes: normal
+size UI, color box stays at the bottom, no floating buttons, no webcam
+prompt, no errors; the address shrinks to `#local:...` after a moment.
+(3) Everything looks exactly as before. (4) Both draw as before (polygon
+closes on double-click, first drag draws a line). (5) The color follows
+the pointer, also when you drag outside the square/bar.
 
 ## Removed features and privacy
 

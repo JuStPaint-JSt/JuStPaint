@@ -17,7 +17,7 @@ const MENUS = {
 	"Image": ["Flip/Rotate", "Stretch/Skew", "Invert Colors", "Attributes...", "Clear Image", "Draw Opaque"],
 	"Colors": ["Edit Colors...", "Get Colors", "Save Colors"],
 	"Help": ["About Paint"],
-	"Extras": ["History", "Themes >", "Language >", "Head Tracker", "Dwell Clicker", "Enlarge UI", "Quick Undo Button", "Vertical Color Box", "Manage Storage", "Project News"],
+	"Extras": ["History", "Themes >", "Language >", "Manage Storage", "Project News"],
 	"Extras > Themes": ["Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Winter", "Occult", "Bubblegum"],
 	"Extras > Language": ["العربية", "Čeština", "Dansk", "Deutsch", "Ελληνικά", "English", "Español", "Suomi", "Français", "עברית", "Magyar", "Italiano", "日本語", "한국어", "Nederlands", "Norsk", "Język Polski", "Português", "Português Brasileiro", "Русский", "Slovenčina", "Slovenski Jezik", "Svenska", "Türkçe", "繁體中文", "简体中文"],
 };
@@ -423,4 +423,19 @@ test("a #session: link starts a local session and fetches nothing", async ({ pag
 	await waitForAutosave(page);
 	expect(await windowTitles(page)).toEqual([]);
 	expect(requests.filter((p) => /firebase|discord|\/api\//i.test(p))).toEqual([]);
+});
+
+// Head Tracker, Dwell Clicker, Enlarge UI, Quick Undo Button and Vertical
+// Color Box removed (R05): their old URL params do nothing and are dropped.
+test("old accessibility-mode links change nothing (R05)", async ({ page }) => {
+	const requests = [];
+	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+	await openApp(page, "#eye-gaze-mode,enlarge-ui,dwell-clicker,head-tracker,vertical-color-box-mode,easy-undo");
+	await expect(page).toHaveURL(/#local:[0-9a-f]+$/);
+	const bodyClasses = await page.evaluate(() => [...document.body.classList]);
+	expect(bodyClasses.filter((c) => /enlarge|dwell|head-tracker|vertical-color|easy-undo/.test(c))).toEqual([]);
+	await expect(page.locator(".floating-buttons")).toHaveCount(0);
+	await expect(page.locator(".component-area.bottom .colors-component.wide")).toHaveCount(1);
+	await expect(page.locator(".colors-component.tall")).toHaveCount(0);
+	expect(requests.filter((p) => /tracky|eye-gaze|undo\.svg/i.test(p))).toEqual([]);
 });

@@ -107,62 +107,6 @@ function $Component(title, className, orientation, $el) {
 		$c.css(`margin-${get_direction() === "rtl" ? "right" : "left"}`, "3px");
 	}
 
-	const apply_scale = () => {
-		const enabled = $("body").hasClass("enlarge-ui");
-
-		// Temporarily disable the transform to measure the unscaled size
-		// (Previously used scrollWidth/scrollHeight, which is naturally unaffected by the scale,
-		// but that is affected by the advent calendar style tool button flaps in the Winter theme.)
-		$c.css("transform", "none");
-
-		// Measure the untransformed size
-		const containerBounds = $c[0].getBoundingClientRect();
-		const containerWidth = containerBounds.width;
-		const containerHeight = containerBounds.height;
-
-		// Define CSS properties for scaling
-		let scale = 3;
-		const docked = $c.parent().is(".component-area");
-		if (docked) {
-			scale = Math.min(scale,
-				orientation === "tall" ?
-					$c.parent().height() / containerHeight :
-					$c.parent().width() / containerWidth
-			);
-		}
-		const props = {
-			// The `transform` breaks the overflow of the Winter theme's tool button flaps, but what are you going to do?
-			// Well, `zIndex: 2` or higher seems to fix it, probably competing with the .main-canvas's z-index of 2,
-			// but causes other problems, like depth ordering with the floating undo button,
-			// and there's probably a reason for the .main-canvas having that z-index, and I don't really want to play z-index wack-a-mole.
-			// zIndex: 2, // @#: z-index
-			transform: `scale(${scale})`,
-			transformOrigin: "0 0",
-			marginRight: containerWidth * (scale - 1),
-			marginBottom: containerHeight * (scale - 1),
-		};
-
-		// Apply or remove the scaling
-		if (enabled) {
-			$c.css(props);
-		} else {
-			for (const key in props) {
-				$c.css(key, "");
-			}
-		}
-	};
-	let iid;
-	const update_auto_scaling = () => {
-		clearInterval(iid);
-		if ($("body").hasClass("enlarge-ui")) {
-			// @TODO: don't use an interval for this!
-			iid = setInterval(apply_scale, 200);
-		}
-		apply_scale();
-	};
-	$G.on("enlarge-ui-toggled", update_auto_scaling);
-	update_auto_scaling();
-
 	let ox, oy;
 	let ox2, oy2;
 	let w, h;
@@ -462,7 +406,6 @@ function $Component(title, className, orientation, $el) {
 	$c.destroy = () => {
 		$w.close();
 		$c.remove();
-		clearInterval(iid);
 	};
 
 	$w.on("close", (e) => {
