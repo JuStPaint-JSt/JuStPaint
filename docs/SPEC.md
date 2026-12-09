@@ -145,6 +145,9 @@ layers, AI features of any kind, cloud sync, accounts.
   Win7/11 shortcuts (Ctrl+PgUp/PgDn zoom, Ctrl+R ruler, Ctrl+G gridlines,
   Ctrl+E properties, Ctrl+W resize/skew, F11); theme follows the system;
   quick-edit polish (paste -> crop -> rotate -> save).
+  Upstream bug: Image > Attributes accepts Width/Height 0 (the canvas is
+  clamped to 1 px, no validation message, because OK closes the dialog
+  before the form is submitted, so `min="1"` is never checked).
 - **v2.0 - "New" UI:** full layout change modeled on the **2021 Windows 11
   Paint redesign** (no AI features), Light + Dark, becomes the default.
   Icons: Fluent UI System Icons (MIT) or our own; no ripped Microsoft
