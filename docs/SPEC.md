@@ -49,14 +49,17 @@ v1 = subtraction (D-011). Nothing that stays changes its behavior.
 - Multi-User (Firebase - not open source).
 - Upload to Imgur.
 - Load From URL, `#load:` URL hash, paste from URL.
-- Update checker / "new version" pings to jspaint.app, Project News.
-- Links and pages: Discord, GitHub, donate, privacy policy page.
+- Update checker / "new version" pings to jspaint.app. Project News stays
+  with our own entries (D-024).
+- Links and pages: Discord, GitHub, donate, privacy policy page. GitHub and
+  Donate come back with the owner's URLs at branding/publishing (D-024).
 - Speech Recognition.
 - Head Tracker (Tracky Mouse + model), Dwell Clicker, Enlarge UI, Quick Undo
   Button, Vertical Color Box.
 - Draw Randomly.
 - Render History As GIF.
-- Language menu + all translations (English only).
+- All translations except English and Polish; the Language menu stays
+  (D-024).
 - Themes other than the four in section 5.
 - Electron desktop app and its tooling.
 - PDF import (pdf.js) - D-018.

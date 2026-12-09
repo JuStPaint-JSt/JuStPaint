@@ -239,3 +239,33 @@ gets an "Amendment" under it; numbers are never reused.
     icon variants), the `#news` HTML and the update check.
 - Removal order: AUDIT.md 10.2, one commit per item.
 - Date: 2026-12-09.
+
+## D-024 Project News, external links, languages, upstream references
+- Context: before removal step 5 (R12) the owner reviewed the Extras menu.
+  SPEC 4.2 listed Project News, the GitHub and Donate links and all
+  languages except English for removal.
+- Decisions:
+  - **Project News stays** (menu item, window, news indicator). Upstream's
+    news entries are replaced by one placeholder entry; real text is written
+    at release time. Removed: the update check (`fetch` of
+    `https://jspaint.app/?news` on every start), the "visit jspaint.app"
+    paragraph, the `test-news*` pages. Why no remote news source (e.g.
+    GitHub Pages): the Service Worker (D-007) already delivers a new version
+    together with its news, with no extra request. Whether Project News
+    also serves as the D-007 update note is decided in Phase 3.
+  - **GitHub menu item:** removed now; re-added in the branding step with
+    the owner's repository URL once the name is decided (D-017).
+  - **Donate menu item:** removed now; re-added at publishing if the owner
+    has a donation account by then.
+  - **Languages:** the Language menu stays with **English and Polish** only;
+    all other translations and the RTL stylesheets (D-023 Q2) are removed.
+    Language selection behaves as upstream (saved choice, else the browser
+    language, else English). Every UI string added later needs a Polish
+    translation.
+  - **Upstream references:** links and contact points of JS Paint / 1j01
+    (jspaint.app, github.com/1j01, PayPal, "report an issue" texts) are
+    removed or replaced by the removal steps. Renaming "JS Paint" in visible
+    texts (title, About, manifest, Help) is done once, in the branding step
+    after D-017. 1j01's MIT copyright notice always stays (D-003): About
+    keeps "Based on JS Paint by Isaiah Odhner (MIT)".
+- Date: 2026-12-09.

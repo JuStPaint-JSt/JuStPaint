@@ -73,7 +73,8 @@ Dark. No other themes exist.
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.
 -> No Multi-User, Imgur, Load From URL, Speech, Head Tracker, Dwell Clicker,
 Enlarge UI, Quick Undo, Vertical Color Box, Draw Randomly, Render History As
-GIF, Language, Project News, Discord, GitHub or donate entries. No menu item
+GIF, Discord, GitHub or Donate entries. Extras > Language offers only English
+and Polish; Help > Project News opens our own news (D-024). No menu item
 does nothing when clicked.
 
 **Q16 (D) Zero foreign requests.** DevTools (F12) > Network, "Preserve
