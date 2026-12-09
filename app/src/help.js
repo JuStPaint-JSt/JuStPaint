@@ -106,9 +106,9 @@ function open_help_viewer(options) {
 		back_length += 1;
 	}, () => forward_length > 0);
 	add_toolbar_button("Options", 3, () => { }, () => false); // @TODO: hotkey and underline on O
-	add_toolbar_button("Web Help", 4, () => {
-		iframe.src = "help/online_support.htm";
-	});
+	// Kept disabled for fidelity with the MS Paint help viewer; its page linked
+	// to upstream online support (removed, D-024).
+	add_toolbar_button("Web Help", 4, () => { }, () => false);
 
 	const $iframe = $Iframe({ src: "help/default.html" }).addClass("inset-deep");
 	const iframe = $iframe[0];
@@ -266,12 +266,9 @@ function open_help_viewer(options) {
 				// <p>${localize("Failed to launch help.")}</p>
 				// but it's already launched at this point
 
-				// what's a good tutorial for starting a web server?
-				// https://gist.github.com/willurd/5720255 - impressive list, but not a tutorial
-				// https://attacomsian.com/blog/local-web-server - OK, good enough
 				messageHTML: `
 					<p>Help is not available when running from the <code>file:</code> protocol.</p>
-					<p>To use this feature, <a href="https://attacomsian.com/blog/local-web-server">start a web server</a>.</p>
+					<p>To use this feature, start a web server.</p>
 				`,
 				iconID: "error",
 			});
@@ -371,25 +368,6 @@ function $Iframe(options) {
 		try {
 			if (window.themeCSSProperties && window.applyTheme) {
 				window.applyTheme(window.themeCSSProperties, iframe.contentDocument.documentElement);
-			}
-
-			// on Wayback Machine, and iframe's url not saved yet
-			if (iframe.contentDocument.querySelector("#error #livewebInfo.available")) {
-				var message = document.createElement("div");
-				message.style.position = "absolute";
-				message.style.left = "0";
-				message.style.right = "0";
-				message.style.top = "0";
-				message.style.bottom = "0";
-				message.style.background = "#c0c0c0";
-				message.style.color = "#000";
-				message.style.padding = "50px";
-				iframe.contentDocument.body.appendChild(message);
-				message.innerHTML = `<a target="_blank">Save this url in the Wayback Machine</a>`;
-				message.querySelector("a").href =
-					"https://web.archive.org/save/https://98.js.org/" +
-					iframe.src.replace(/.*https:\/\/98.js.org\/?/, "");
-				message.querySelector("a").style.color = "blue";
 			}
 
 			var $contentWindow = $(iframe.contentWindow);

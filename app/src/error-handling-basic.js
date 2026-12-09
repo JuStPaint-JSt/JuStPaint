@@ -44,11 +44,7 @@ if (isIE) {
 		'	<h1><img src="images/icons/32x32.png" class="logo"> JS Paint</h1>' +
 		"	<h2>Internet Explorer is not supported!</h2>" +
 		'	<p className="not-supported-details">' +
-		"		Try " +
-		'		<a href="https://www.mozilla.org/firefox/">Firefox</a>, ' +
-		'		<a href="https://www.google.com/chrome/">Chrome</a>, ' +
-		"		or " +
-		'		<a href="https://www.microsoft.com/edge/">Edge</a>.' +
+		"		Try Firefox, Chrome, or Edge." + // no external links (D-023 Q9)
 		"	</p>" +
 		"</div>";
 	// Wait for body to exist.

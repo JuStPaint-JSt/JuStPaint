@@ -237,35 +237,11 @@ const menus = {
 						return;
 					}
 
-					// Note: For a Chrome PWA, window.close() is allowed only if there is only one history entry.
-					// I could make it try to close the window and then navigate to the official web desktop if it fails,
-					// but that would be inconsistent, as it wouldn't close the window after using File > New or File > Open.
-					// I could make it so that it uses replaceState when opening a new document (starting a new session);
-					// that would prevent you from using Alt+Left to go back to the previous document, but that may be acceptable
-					// for a desktop app experience, where the back button is already hidden.
-					// That said, if you just installed the PWA, it will have history already (even if just the New Tab page),
-					// as the tab is converted to a window, and in that case,
-					// it would be unable to close, again being inconsistent, but less so.
-					// (If on PWA install, the app could open a fresh new window and close itself, it could work from the start,
-					// but if we try to do that, we'll be back at square one, trying to close a window with history.)
-					try {
-						// API contract is containing page can override window.close()
-						// Note that e.g. (()=>{}).bind().toString() gives "function () { [native code] }"
-						// so the window.close() must not use bind() (not that that's common practice anyway)
-						const close_overridden = frameElement && window.close && !/\{\s*\[native code\]\s*\}/.test(window.close.toString());
-						if (close_overridden || window.is_electron_app) {
-							window.close();
-							return;
-						}
-					} catch (_error) {
-						// In a cross-origin iframe, most likely
-						// @TODO: establish postMessage API
-					}
-					// In a cross-origin iframe, or same origin but without custom close(), or top level:
-					// Not all browsers support close() for closing a tab,
-					// so redirect instead. Exit to the official web desktop.
-					// @ts-ignore
-					window.location = "https://98.js.org/";
+					// D-023 Q5: no redirect to an external site (upstream went to 98.js.org).
+					// Browsers allow window.close() only for a window opened by script or
+					// with a single history entry, e.g. a fresh installed PWA window.
+					// Otherwise the browser refuses (console warning) and nothing happens.
+					window.close();
 				});
 			},
 			description: localize("Quits Paint."),
@@ -1355,35 +1331,6 @@ const menus = {
 			],
 			action: () => { show_news(); },
 			description: localize("Shows news about JS Paint."),
-		},
-		{
-			emoji_icon: "👾", // "👋",
-			label: localize("Discord"),
-			speech_recognition: [
-				"chat on discord", "discord server", "discord community", "join the discord", "join discord", "visit the discord", "visit discord", "discord chat",
-			],
-			action: () => {
-				window.open("https://discord.gg/jxQBK3k8tx");
-			},
-			description: localize("Joins the community on Discord."),
-		},
-		{
-			emoji_icon: "ℹ️",
-			label: localize("GitHub"),
-			speech_recognition: [
-				"repo on github", "project on github", "show the source code", "show source code",
-			],
-			action: () => { window.open("https://github.com/1j01/jspaint"); },
-			description: localize("Shows the project on GitHub."),
-		},
-		{
-			emoji_icon: "💵",
-			label: localize("Donate"),
-			speech_recognition: [
-				"donate", "make a monetary contribution",
-			],
-			action: () => { window.open("https://www.paypal.me/IsaiahOdhner"); },
-			description: localize("Supports the project."),
 		},
 	],
 };

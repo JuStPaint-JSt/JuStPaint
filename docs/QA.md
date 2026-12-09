@@ -76,6 +76,16 @@ a reload. Help > About Paint shows no "Checking for updates..." line;
 "What's New?" opens the same news. (Until R09, the December Winter theme
 draws a grinch over the badge - upstream behavior.)
 
+**Q14b (D) Exit, About, Help.** Installed app window, fresh launch: File >
+Exit. Then in a normal browser tab: File > Exit; Help > About Paint; Help >
+Help Topics.
+-> The app window closes (it may stay open if the window already has
+history - then nothing happens). In a tab, Exit does nothing (never opens
+another site). About shows "MS Paint remake by Isaiah Odhner" without a link
+and "MIT License", which opens the local license text; no GitHub, E-mail,
+Discord or Donate lines. Help: "Web Help" is greyed out; the start page has
+no links to 98.js.org.
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.

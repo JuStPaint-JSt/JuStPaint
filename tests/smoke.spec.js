@@ -17,7 +17,7 @@ const MENUS = {
 	"Image": ["Flip/Rotate", "Stretch/Skew", "Invert Colors", "Attributes...", "Clear Image", "Draw Opaque"],
 	"Colors": ["Edit Colors...", "Get Colors", "Save Colors"],
 	"Help": ["Help Topics", "About Paint"],
-	"Extras": ["History", "Render History As GIF", "Draw Randomly", "Multi-User >", "Themes >", "Language >", "Head Tracker", "Dwell Clicker", "Enlarge UI", "Quick Undo Button", "Vertical Color Box", "Speech Recognition", "Manage Storage", "Project News", "Discord", "GitHub", "Donate"],
+	"Extras": ["History", "Render History As GIF", "Draw Randomly", "Multi-User >", "Themes >", "Language >", "Head Tracker", "Dwell Clicker", "Enlarge UI", "Quick Undo Button", "Vertical Color Box", "Speech Recognition", "Manage Storage", "Project News"],
 	"Extras > Multi-User": ["New Session From Document", "New Blank Session"],
 	"Extras > Themes": ["Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Winter", "Occult", "Bubblegum"],
 	"Extras > Language": ["العربية", "Čeština", "Dansk", "Deutsch", "Ελληνικά", "English", "Español", "Suomi", "Français", "עברית", "Magyar", "Italiano", "日本語", "한국어", "Nederlands", "Norsk", "Język Polski", "Português", "Português Brasileiro", "Русский", "Slovenčina", "Slovenski Jezik", "Svenska", "Türkçe", "繁體中文", "简体中文"],
@@ -112,6 +112,36 @@ test("print items call print()", async ({ page }) => {
 		await menu(page, "File", item);
 	}
 	expect(await page.evaluate(() => window.__prints)).toBe(3);
+});
+
+test("File > Exit only calls window.close() (D-023 Q5)", async ({ page }) => {
+	await openApp(page);
+	const url = page.url();
+	await page.evaluate(() => {
+		window.__closes = 0;
+		window.close = () => { window.__closes += 1; };
+	});
+	await menu(page, "File", "Exit");
+	await expect.poll(() => page.evaluate(() => window.__closes)).toBe(1);
+	expect(page.url()).toBe(url);
+});
+
+test("About and Help have no external links (D-024)", async ({ page }) => {
+	await openApp(page);
+	const external = 'a[href^="http"], a[href^="mailto:"], a[href^="//"]';
+	await menu(page, "Help", "About Paint");
+	await expect(page.locator("#about-paint")).toBeVisible();
+	await expect(page.locator(`#about-paint ${external}`)).toHaveCount(0);
+	const license = await page.request.get(await page.locator('#about-paint a:text("MIT License")').evaluate((a) => a.href));
+	expect(license.ok()).toBe(true);
+	expect(await license.text()).toContain("Isaiah Odhner");
+	await closeTopWindow(page);
+
+	await menu(page, "Help", "Help Topics");
+	await expect(page.locator(".help-window button", { hasText: "Web Help" })).toBeDisabled();
+	const helpStart = page.frameLocator(".help-window iframe");
+	await expect(helpStart.locator("#foreground-contents")).toBeVisible();
+	await expect(helpStart.locator(external)).toHaveCount(0);
 });
 
 test.describe("every tool works on the canvas", () => {
