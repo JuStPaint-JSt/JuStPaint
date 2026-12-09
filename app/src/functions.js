@@ -1,7 +1,7 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global $thumbnail_window:writable, canvas_bounding_client_rect:writable, current_history_node:writable, file_format:writable, file_name:writable, helper_layer:writable, history_node_to_cancel_to:writable, magnification:writable, monochrome:writable, palette:writable, pointer:writable, return_to_magnification:writable, return_to_tools:writable, root_history_node:writable, saved:writable, selected_colors:writable, selected_tool:writable, selected_tools:writable, selection:writable, show_grid:writable, show_thumbnail:writable, system_file_handle:writable, textbox:writable, thumbnail_canvas:writable, tool_transparent_mode:writable, transparency:writable, undos:writable */
-/* global $canvas, $canvas_area, $colorbox, $status_text, $toolbox, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth, UPNG, UTIF */
+/* global $canvas, $canvas_area, $colorbox, $toolbox, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth, UPNG, UTIF */
 
 import { $DialogWindow } from "./$ToolWindow.js";
 import { OnCanvasHelperLayer } from "./OnCanvasHelperLayer.js";
@@ -750,7 +750,11 @@ function update_title() {
 }
 
 /**
- * Parse text/uri-list format
+ * Parse text/uri-list format, keeping only local image URIs (data: and blob:).
+ * WHY: loading images from web addresses (Load From URL, paste of a URL) was
+ * removed - the app never contacts other origins (D-013). Remote URLs are
+ * dropped here, so pasting one shows the normal "can't be inserted" message.
+ * data: URIs stay: in-app Copy puts the selection on the clipboard as one.
  * @param {string} text
  * @returns {string[]} URLs
  */
@@ -767,176 +771,48 @@ function get_uris(text) {
 		// Relative URLs will throw when no base URL is passed to the URL constructor.
 		try {
 			const url = new URL(lines[i]);
-			uris.push(url.href);
+			if (url.protocol === "data:" || url.protocol === "blob:") {
+				uris.push(url.href);
+			}
 		} catch (_error) { /* ignore */ }
 	}
 	return uris;
 }
 /**
- * Load an image file from a URL by any means necessary.
+ * Load an image from a local URI: a data: URI (autosave, in-app copy/paste)
+ * or a blob: URI of this origin.
  * For basic image loading, see `load_image_simple` instead.
+ * WHY: upstream also downloaded http(s) URLs, falling back to CORS proxies and
+ * the Wayback Machine. That was removed (D-013): any other URI is rejected
+ * before a request is made.
  * @param {string} uri
  * @returns {Promise<ImageInfo>}
  * @throws {Error & { code?: string }}
  */
 async function load_image_from_uri(uri) {
-
-	// Cases to consider:
-	// - data URI
-	// - blob URI
-	//   - blob URI from another domain
-	// - file URI
-	// - http URI
-	// - https URI
-	// - unsupported protocol, e.g. "ftp://example.com/image.png"
-	// - invalid URI
-	//   - no protocol specified, e.g. "example.com/image.png"
-	//     --> We can fix these up!
-	//   - The user may be just trying to paste text, not an image.
-	// - non-CORS-enabled URI
-	//   --> Use a CORS proxy! :)
-	//   - In electron, using a CORS proxy 1. is silly, 2. maybe isn't working.
-	//     --> Either proxy requests to the main process,
-	//         or configure headers in the main process to make requests work.
-	//         Probably the latter. @TODO
-	//         https://stackoverflow.com/questions/51254618/how-do-you-handle-cors-in-an-electron-app
-	// - invalid image / unsupported image format
-	// - image is no longer available on the live web
-	//   --> try loading from WayBack Machine :)
-	//   - often swathes of URLs are redirected to a new site, and do not give a 404.
-	//     --> make sure the flow of fallbacks accounts for this, and doesn't just see it as an unsupported file format.
-	// - localhost URI, e.g. "http://127.0.0.1/" or "http://localhost/"
-	//   --> Don't try to proxy these, as it will just fail.
-	//   - Some domain extensions are reserved, e.g. .localdomain (how official is this?)
-	//   - There can also be arbitrary hostnames mapped to local servers, which we can't test for
-	// - already a proxy URI, e.g. "https://cors.bridged.cc/https://example.com/image.png"
-	// - file already downloaded
-	//   --> maybe should cache downloads? maybe HTTP caching is good enough? maybe uncommon enough that it doesn't matter.
-	// - Pasting (Edit > Paste or Ctrl+V) vs Opening (drag & drop, File > Open, Ctrl+O, or File > Load From URL)
-	//   --> make wording generic or specific to the context
-
-	const is_blob_uri = uri.match(/^blob:/i);
-	const is_download = !uri.match(/^(blob|data|file):/i);
-	const is_localhost = uri.match(/^(http|https):\/\/((127\.0\.0\.1|localhost)|.*(\.(local|localdomain|domain|lan|home|host|corp|invalid)))\b/i);
-
-	if (is_blob_uri && uri.indexOf(`blob:${location.origin}`) === -1) {
+	if (uri.match(/^blob:/i) && uri.indexOf(`blob:${location.origin}`) === -1) {
 		const error = new Error("can't load blob: URI from another domain");
 		// @ts-ignore
 		error.code = "cross-origin-blob-uri";
 		throw error;
 	}
-
-	const uris_to_try = (is_download && !is_localhost) ? [
-		uri,
-		// work around CORS headers not sent by whatever server
-		`https://cors.bridged.cc/${uri}`,
-		`https://jspaint-cors-proxy.herokuapp.com/${uri}`,
-		// if the image isn't available on the live web, see if it's archived
-		`https://web.archive.org/${uri}`,
-	] : [uri];
-	const fails = [];
-
-	for (let index_to_try = 0; index_to_try < uris_to_try.length; index_to_try += 1) {
-		const uri_to_try = uris_to_try[index_to_try];
-		try {
-			if (is_download) {
-				$status_text.text("Downloading picture...");
-			}
-
-			const show_progress = ({ loaded, total }) => {
-				if (is_download) {
-					$status_text.text(`Downloading picture... (${Math.round(loaded / total * 100)}%)`);
-				}
-			};
-
-			if (is_download) {
-				console.log(`Try loading image from URI (${index_to_try + 1}/${uris_to_try.length}): "${uri_to_try}"`);
-			}
-
-			const original_response = await fetch(uri_to_try);
-			let response_to_read = original_response;
-			if (!original_response.ok) {
-				fails.push({ status: original_response.status, statusText: original_response.statusText, url: uri_to_try });
-				continue;
-			}
-			if (!original_response.body) {
-				if (is_download) {
-					console.log("ReadableStream not yet supported in this browser. Progress won't be shown for image requests.");
-				}
+	if (!uri.match(/^(blob|data):/i)) {
+		const error = new Error("only data: and blob: URIs can be loaded");
+		// @ts-ignore
+		error.code = "unsupported-uri";
+		throw error;
+	}
+	const response = await fetch(uri);
+	const blob = await response.blob();
+	return await new Promise((resolve, reject) => {
+		read_image_file(blob, (error, info) => {
+			if (error) {
+				reject(error);
 			} else {
-				// to access headers, server must send CORS header "Access-Control-Expose-Headers: content-encoding, content-length x-file-size"
-				// server must send custom x-file-size header if gzip or other content-encoding is used
-				const contentEncoding = original_response.headers.get("content-encoding");
-				const contentLength = original_response.headers.get(contentEncoding ? "x-file-size" : "content-length");
-				if (contentLength === null) {
-					if (is_download) {
-						console.log("Response size header unavailable. Progress won't be shown for this image request.");
-					}
-				} else {
-					const total = parseInt(contentLength, 10);
-					let loaded = 0;
-					response_to_read = new Response(
-						new ReadableStream({
-							start(controller) {
-								const reader = original_response.body.getReader();
-
-								read();
-								function read() {
-									reader.read().then(({ done, value }) => {
-										if (done) {
-											controller.close();
-											return;
-										}
-										loaded += value.byteLength;
-										show_progress({ loaded, total });
-										controller.enqueue(value);
-										read();
-									}).catch((error) => {
-										console.error(error);
-										controller.error(error);
-									});
-								}
-							},
-						})
-					);
-				}
+				resolve(info);
 			}
-
-			const blob = await response_to_read.blob();
-			if (is_download) {
-				console.log("Download complete.");
-				$status_text.text("Download complete.");
-			}
-			// @TODO: use headers to detect HTML, since a doctype is not guaranteed
-			// @TODO: fall back to WayBack Machine still for decode errors,
-			// since a website might start redirecting swathes of URLs regardless of what they originally pointed to,
-			// at which point they would likely point to a web page instead of an image.
-			// (But still show an error about it not being an image, if WayBack also fails.)
-			const info = await new Promise((resolve, reject) => {
-				read_image_file(blob, (error, info) => {
-					if (error) {
-						reject(error);
-					} else {
-						resolve(info);
-					}
-				});
-			});
-			return info;
-		} catch (error) {
-			fails.push({ url: uri_to_try, error });
-		}
-	}
-	if (is_download) {
-		$status_text.text("Failed to download picture.");
-	}
-	const error = new Error(`failed to fetch image from any of ${uris_to_try.length} URI(s):\n  ${fails.map((fail) =>
-		(fail.statusText ? `${fail.status} ${fail.statusText} ` : "") + fail.url + (fail.error ? `\n    ${fail.error}` : "")
-	).join("\n  ")}`);
-	// @ts-ignore
-	error.code = "access-failure";
-	// @ts-ignore
-	error.fails = fails;
-	throw error;
+		});
+	});
 }
 
 /**
@@ -1098,44 +974,6 @@ async function file_open() {
 	open_from_file(file, fileHandle);
 }
 
-/** @type {OSGUI$Window} */
-let $file_load_from_url_window;
-function file_load_from_url() {
-	if ($file_load_from_url_window) {
-		$file_load_from_url_window.close();
-	}
-	const $w = $DialogWindow().addClass("horizontal-buttons");
-	$file_load_from_url_window = $w;
-	$w.title("Load from URL");
-	// @TODO: URL validation (input has to be in a form (and we don't want the form to submit))
-	$w.$main.html(`
-		<div style="padding: 10px;">
-			<label style="display: block; margin-bottom: 5px;" for="url-input">Paste or type the web address of an image:</label>
-			<input type="url" required value="" id="url-input" class="inset-deep" style="width: 300px;"/></label>
-		</div>
-	`);
-	const $input = $w.$main.find("#url-input");
-	// $w.$Button("Load", () => {
-	$w.$Button(localize("Open"), () => {
-		const uris = get_uris(String($input.val()));
-		if (uris.length > 0) {
-			// @TODO: retry loading if same URL entered
-			// actually, make it change the hash only after loading successfully
-			// (but still load from the hash when necessary)
-			// make sure it doesn't overwrite the old session before switching
-			$w.close();
-			change_url_param("load", uris[0]);
-		} else {
-			show_error_message("Invalid URL. It must include a protocol (https:// or http://)");
-		}
-	}, { type: "submit" });
-	$w.$Button(localize("Cancel"), () => {
-		$w.close();
-	});
-	$w.center();
-	$input[0].focus();
-}
-
 // Native FS API / File Access API allows you to overwrite files, but people are not used to it.
 // So we ask them to confirm it the first time.
 let acknowledged_overwrite_capability = false;
@@ -1261,10 +1099,8 @@ function are_you_sure(action, canceled, from_session_load) {
 		// @FIXME: this dialog is confusingly worded in the best case.
 		// It's intended for when the user edits the document while the initial document is loading,
 		// which is hard to do, at least for local sessions on my fast new computer.
-		// However it's also shown inappropriately if you edit the document and then either:
-		// - type a #load: URL into the address bar such as
-		//   http://127.0.0.1:1999/#load:https://i.imgur.com/M5zcPuk.jpeg
-		// - click an Open link in the Manage Storage dialog in the Electron app
+		// However it's also shown inappropriately if you edit the document and then
+		// click an Open link in the Manage Storage dialog in the Electron app
 		showMessageBox({
 			message: localize("You've modified the document while an existing document was loading.\nSave the new document?", file_name),
 			buttons: [
@@ -1407,7 +1243,7 @@ function show_error_message(message, error) {
 
 // @TODO: close are_you_sure windows and these Error windows when switching sessions
 // because it can get pretty confusing
-/** @param {Error & {code: string, fails?: {status: number, statusText: string, url: string}[]}} error */
+/** @param {Error & {code: string}} error */
 function show_resource_load_error_message(error) {
 	const { $window, $message } = showMessageBox({});
 	const firefox = navigator.userAgent.toLowerCase().indexOf("firefox") > -1;
@@ -1430,24 +1266,6 @@ function show_resource_load_error_message(error) {
 			<p>Address doesn't point to an image file of a supported format.</p>
 			<p>Try copying and pasting an image instead of a URL.</p>
 		`);
-	} else if (error.code === "access-failure") {
-		if (navigator.onLine) {
-			$message.html(`
-				<p>Failed to download image.</p>
-				<p>Try copying and pasting an image instead of a URL.</p>
-			`);
-			if (error.fails) {
-				$("<ul>").append(error.fails.map(({ status, statusText, url }) =>
-					$("<li>").text(url).prepend($("<b>").text(`${status || ""} ${statusText || "Failed"} `))
-				)).appendTo($message);
-			}
-		} else {
-			$message.html(`
-				<p>Failed to download image.</p>
-				<p>You're offline. Connect to the internet and try again.</p>
-				<p>Or copy and paste an image instead of a URL, if possible.</p>
-			`);
-		}
 	} else {
 		// TODO: what to do in Electron? also most users don't know how to check the console
 		$message.html(`
@@ -4080,7 +3898,7 @@ function show_multi_user_setup_dialog(from_current_document) {
 export {
 	$this_version_news,
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome,
-	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_load_from_url, file_new, file_open, file_print, file_save,
+	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, get_url_param, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, make_stripe_pattern, meld_selection_into_canvas,
 	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, render_history_as_gif, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_multi_user_setup_dialog, show_news, show_resource_load_error_message, switch_to_polychrome_palette, toggle_grid,
 	toggle_thumbnail, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,

@@ -10,7 +10,7 @@ import {
 // same commit, so this list documents what is left. State suffixes such as
 // "(disabled)" are not compared (they depend on app state and the date).
 const MENUS = {
-	"File": ["New", "Open", "Save", "Save As", "Load From URL", "Manage Storage", "Print Preview", "Page Setup", "Print", "Set As Wallpaper (Tiled)", "Set As Wallpaper (Centered)", "Recent File", "Exit"],
+	"File": ["New", "Open", "Save", "Save As", "Manage Storage", "Print Preview", "Page Setup", "Print", "Set As Wallpaper (Tiled)", "Set As Wallpaper (Centered)", "Recent File", "Exit"],
 	"Edit": ["Undo", "Repeat", "History", "Cut", "Copy", "Paste", "Clear Selection", "Select All", "Copy To...", "Paste From..."],
 	"View": ["Tool Box", "Color Box", "Status Bar", "Text Toolbar", "Zoom >", "View Bitmap", "Fullscreen"],
 	"View > Zoom": ["Normal Size", "Large Size", "Zoom To Window", "Custom...", "Show Grid", "Show Thumbnail"],
@@ -68,6 +68,15 @@ async function pasteImage(page, width, height) {
 		dt.items.add(new File([blob], "pasted.png", { type: "image/png" }));
 		window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
 	}, [width, height]);
+}
+
+/** Fires "paste" with the given text as text/plain (no image on the clipboard). */
+async function pasteText(page, text) {
+	await page.evaluate((t) => {
+		const dt = new DataTransfer();
+		dt.setData("text/plain", t);
+		window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+	}, text);
 }
 
 const canvasSize = (page) => page.evaluate(() => [
@@ -319,5 +328,30 @@ test("reload restores the autosave", async ({ page }) => {
 	await openApp(page, new URL(page.url()).hash);
 	await expect.poll(async () => maxDifference(await canvasSample(page), drawn)).toBeLessThanOrEqual(2);
 	await expect(page.locator(".window:visible")).toHaveCount(0);
+	expect(await windowTitles(page)).toEqual([]);
+});
+
+// Load From URL removed (SPEC 4.2): web addresses are never fetched - the
+// network guard fails the test if one is. data: URIs (in-app copy) still work.
+test("pasting a URL or a #load: hash fetches nothing", async ({ page, guard }) => {
+	// show_error_message() also logs the message it shows.
+	guard.allowErrors.push(/can't be inserted into Paint/);
+	await openApp(page);
+	await pasteText(page, "https://example.com/picture.png");
+	await expect(page.locator(".window:visible", { hasText: "can't be inserted into Paint" })).toBeVisible();
+	await closeTopWindow(page);
+
+	const dataUri = await page.evaluate(() => {
+		const c = document.createElement("canvas");
+		c.width = 20;
+		c.height = 10;
+		return c.toDataURL("image/png");
+	});
+	await pasteText(page, dataUri);
+	// eslint-disable-next-line no-undef
+	await expect.poll(() => page.evaluate(() => selection ? [selection.width, selection.height] : null)).toEqual([20, 10]);
+
+	await openApp(page, "#load:https://example.com/picture.png");
+	await expect(page).toHaveURL(/#local:/);
 	expect(await windowTitles(page)).toEqual([]);
 });

@@ -4,7 +4,7 @@
 /* global $app, $canvas_area, localize, magnification, main_canvas, main_ctx, redos, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { change_url_param, get_uris, load_image_from_uri, open_from_image_info, redo, reset_file, show_error_message, show_resource_load_error_message, undo, undoable, update_title } from "./functions.js";
+import { change_url_param, load_image_from_uri, open_from_image_info, redo, reset_file, show_error_message, undo, undoable, update_title } from "./functions.js";
 import { $G, debounce, get_help_folder_icon, image_data_match, is_discord_embed, make_canvas, to_canvas_coords } from "./helpers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
@@ -917,7 +917,6 @@ const end_current_session = () => {
 const generate_session_id = () => (Math.random() * (2 ** 32)).toString(16).replace(".", "");
 const update_session_from_location_hash = () => {
 	const session_match = location.hash.match(/^#?(?:.*,)?(session|local):(.*)$/i);
-	const load_from_url_match = location.hash.match(/^#?(?:.*,)?(load):(.*)$/i);
 	if (session_match) {
 		const local = session_match[1].toLowerCase() === "local";
 		const session_id = session_match[2];
@@ -960,24 +959,6 @@ const update_session_from_location_hash = () => {
 				current_session = new LocalSession(session_id);
 			}
 		}
-	} else if (load_from_url_match) {
-		const url = decodeURIComponent(load_from_url_match[2]);
-
-		const uris = get_uris(url);
-		if (uris.length === 0) {
-			show_error_message("Invalid URL to load (after #load: in the address bar). It must include a protocol (https:// or http://)");
-			return;
-		}
-
-		log("Switching to new session from #load: URL (to #local: URL with session ID)");
-		// Note: could use into_existing_session=false on open_from_image_info instead of creating the new session beforehand
-		end_current_session();
-		change_url_param("local", generate_session_id());
-
-		load_image_from_uri(url).then((info) => {
-			open_from_image_info(info, null, null, true, true);
-		}, show_resource_load_error_message);
-
 	} else {
 		log("No session ID in hash");
 		const old_hash = location.hash;

@@ -89,9 +89,20 @@ show their small icons (no broken images).
 
 **Q14c (D) No Imgur.** Open the File menu. Draw a few strokes, then Extras >
 Render History As GIF and wait for the result.
--> File has no "Upload To Imgur" (Load From URL is still there until step
-10). The "Rendered GIF" window has only Save and Cancel; Save is focused
-(Enter saves). (The GIF window itself goes away with R07.)
+-> File has no "Upload To Imgur". The "Rendered GIF" window has only Save
+and Cancel; Save is focused (Enter saves). (The GIF window itself goes away
+with R07.)
+
+**Q14d (D) No Load From URL.** DevTools (F12) > Network open. (1) Open the
+File menu. (2) In another Brave tab right-click any picture > "Copy image
+address", come back and press Ctrl+V; then try Edit > Paste too. (3) Same
+picture > "Copy image", Ctrl+V. (4) Select part of your drawing, Ctrl+C,
+click elsewhere, Ctrl+V. (5) Type `#load:https://example.com/a.png` at the
+end of the app address (replacing the `#local:...` part) and press Enter.
+-> (1) No "Load From URL"; Save As is followed by a divider, then Manage
+Storage. (2) "The information on the Clipboard can't be inserted into
+Paint." and no request in Network. (3) and (4) paste as a selection. (5) No
+request, nothing loads, the address turns back into `#local:...`.
 
 ## Removed features and privacy
 
