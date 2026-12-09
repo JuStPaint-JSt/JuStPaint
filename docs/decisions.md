@@ -186,3 +186,14 @@ gets an "Amendment" under it; numbers are never reused.
   (`/.vscode/`), so the import commit is an exact copy of upstream;
   `app/.vscode/` is removed in Phase 2.
 - Date: 2026-12-09.
+
+## D-022 Baseline runtime metrics timing
+- Context: SPEC 10 runtime metrics (cold start, JS heap, renderer PSS) need
+  Playwright/CDP; Node was not installed when the Phase 1 plan was made.
+- Options: A) measure them at the start of Phase 2, after the test tooling
+  is set up and before the first removal; B) install Node and measure in
+  Phase 1; C) a hand-written Python CDP client now.
+- Decision: A. Size and file count are measured in Phase 1. The baselines
+  (`oldjspaint/`, `ref/`) are read-only, so results do not depend on when
+  they are taken. No throwaway tooling.
+- Date: 2026-12-09.
