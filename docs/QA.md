@@ -68,13 +68,21 @@ Dark. No other themes exist.
 **Q14 (D) Print.** File > Print.
 -> Print preview shows the image only (no canvas border or UI).
 
+**Q14a (D) Project News.** Fresh profile (or delete the localStorage key
+`jspaint latest news seen`), open the app.
+-> The status bar shows the "new" badge + "First version". Clicking it opens
+Project News with our entry only; the badge disappears and stays gone after
+a reload. Help > About Paint shows no "Checking for updates..." line;
+"What's New?" opens the same news. (Until R09, the December Winter theme
+draws a grinch over the badge - upstream behavior.)
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.
 -> No Multi-User, Imgur, Load From URL, Speech, Head Tracker, Dwell Clicker,
 Enlarge UI, Quick Undo, Vertical Color Box, Draw Randomly, Render History As
 GIF, Discord, GitHub or Donate entries. Extras > Language offers only English
-and Polish; Help > Project News opens our own news (D-024). No menu item
+and Polish; Extras > Project News opens our own news (D-024). No menu item
 does nothing when clicked.
 
 **Q16 (D) Zero foreign requests.** DevTools (F12) > Network, "Preserve

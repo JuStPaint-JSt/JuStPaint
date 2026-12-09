@@ -35,6 +35,7 @@ const DIALOGS = [
 	[["Colors", "Edit Colors..."], "Edit Colors"],
 	[["Help", "Help Topics"], "Paint Help"],
 	[["Help", "About Paint"], "About Paint"],
+	[["Extras", "Project News"], "Project News"],
 	[["Extras", "History"], "Document History"],
 	[["Extras", "Manage Storage"], "Manage Storage"],
 ];
