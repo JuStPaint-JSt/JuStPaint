@@ -14,11 +14,6 @@ import { replace_color_globally } from "./image-manipulation.js";
 // - maybe use https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/Grid_Role
 // - Question mark button in titlebar that lets you click on parts of UI to ask about them; also context menu "What's this?"
 // - For mobile layout, maybe add a way to get back (<<) without adding (potentially overwriting) a custom color
-// - Speech recognition
-//   - Lum as Luminosity, Luminance, Lightness, maybe even Brightness
-//   - Sat as Saturation
-//   - Add / Add Color / Add Custom Color for Add To Custom Colors or if not available then Define Custom Colors >>
-//   - Set green to 50 etc.
 
 // In Windows, the Hue goes from 0 to 239 (240 being equivalent to 0), and Sat and Lum go from 0 to 240
 // I think people are more familiar with degrees and percentages, so I don't think I'll be implementing that.

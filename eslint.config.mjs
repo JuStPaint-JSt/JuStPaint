@@ -43,7 +43,6 @@ export default [
 				"saveAs": "readonly",
 				"FontDetective": "readonly",
 				"AnyPalette": "readonly",
-				"ImageTracer": "readonly",
 				// os-gui's MenuBar.js
 				// "MenuBar": "readonly",
 				// "MENU_DIVIDER": "readonly",

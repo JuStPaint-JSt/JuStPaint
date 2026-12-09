@@ -18,7 +18,6 @@ declare const decodeBMP: any;
 declare const saveAs: any;
 declare const FontDetective: any;
 declare const AnyPalette: any;
-declare const ImageTracer: any;
 declare const TrackyMouse: any;
 
 // Globals from scripts that are not converted to ESM yet,
@@ -422,12 +421,9 @@ interface Window {
 	palette_formats: PaletteFileFormat[];
 	// sessions.js
 	new_local_session: () => void;
-	// speech-recognition.js
-	search_page_html: string; // just for debugging
-	search_page_$html: JQuery; // just for debugging
 	// image-manipulation.js
 	WEBGL_lose_context: WEBGL_lose_context | null; // just for debugging
-	// eye-gaze-mode.js and speech-recognition.js
+	// eye-gaze-mode.js
 	untrusted_gesture: boolean;
 	// simulate-random-gestures.js
 	simulateRandomGesturesPeriodically: () => void;
@@ -446,7 +442,6 @@ interface Window {
 
 // Extending OS-GUI's MenuBar API
 interface OSGUIMenuItem {
-	speech_recognition?: string[];
 	emoji_icon?: string;
 }
 
@@ -647,7 +642,6 @@ type ToolID =
 interface Tool {
 	id: ToolID,
 	name: string,
-	speech_recognition: string[],
 	help_icon: string,
 	description: string,
 	cursor: Parameters<typeof make_css_cursor>,

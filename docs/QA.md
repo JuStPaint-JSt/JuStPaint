@@ -121,6 +121,13 @@ the new session, as upstream does for any new `#local:` id). (4) Both
 documents are listed with thumbnails; "Open" opens one in a new tab. (5)
 Nothing happens (no Discord message).
 
+**Q14f (D) No Speech Recognition.** (1) Open Extras. (2) Draw a line with
+the Line tool and press Esc while still holding the mouse button. (3) Add
+`,speech-recognition-mode` to the end of the address and press Enter.
+-> (1) No "Speech Recognition" item (Vertical Color Box, a divider, then
+Manage Storage). (2) The line is cancelled. (3) No microphone prompt, no
+message; the app works normally.
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.
