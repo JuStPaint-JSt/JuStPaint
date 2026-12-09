@@ -331,6 +331,64 @@ test("reload restores the autosave", async ({ page }) => {
 	expect(await windowTitles(page)).toEqual([]);
 });
 
+/** Waits until the autosave of the current #local: session equals the canvas. */
+async function waitForAutosave(page) {
+	await expect.poll(() => page.evaluate(() => {
+		const key = `image#${location.hash.replace(/^#local:/, "")}`;
+		// eslint-disable-next-line no-undef
+		return JSON.parse(localStorage.getItem(key) || "null") === main_canvas.toDataURL("image/png");
+	})).toBe(true);
+}
+
+// Extra autosave coverage before R01/R02 touch sessions.js (AUDIT 10.3).
+test("Manage Storage lists the autosave and removes it", async ({ page }) => {
+	await openApp(page);
+	await selectTool(page, "Rectangle");
+	await dragOnCanvas(page);
+	await waitForAutosave(page);
+	const key = await page.evaluate(() => `image#${location.hash.replace(/^#local:/, "")}`);
+	await menu(page, "File", "Manage Storage");
+	const $manager = page.locator(".storage-manager");
+	const rows = $manager.locator("tr");
+	await expect(rows).toHaveCount(1);
+	await expect(rows.locator("img.thumbnail-img")).toHaveJSProperty("complete", true);
+	await expect(rows.locator("a", { hasText: "Open" })).toHaveAttribute("href", `#${key.replace("image#", "local:")}`);
+	await rows.locator(".remove-button").click();
+	await expect(rows).toHaveCount(0);
+	await expect($manager).toContainText("All clear!");
+	expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+});
+
+test("data loss opens Recover Document and pauses autosave", async ({ page }) => {
+	await openApp(page);
+	await selectTool(page, "Rectangle");
+	await dragOnCanvas(page);
+	await waitForAutosave(page);
+	const [key, saved] = await page.evaluate(() => {
+		const k = `image#${location.hash.replace(/^#local:/, "")}`;
+		return [k, localStorage.getItem(k)];
+	});
+	// Simulate the browser dropping the canvas: fully transparent, then the
+	// same event a real edit fires.
+	await page.evaluate(() => {
+		/* eslint-disable no-undef */
+		main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
+		$(window).triggerHandler("session-update");
+		/* eslint-enable no-undef */
+	});
+	await expect(page.locator(".window:visible", { hasText: "The canvas became empty" })).toBeVisible();
+	// WHY: the debounced save runs 100 ms after the event; give it time to
+	// (wrongly) overwrite the backup.
+	await page.waitForTimeout(500);
+	expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(saved);
+	// Undo in the dialog brings back a non-empty canvas.
+	await page.locator(".window:visible button", { hasText: "Undo" }).click();
+	await expect.poll(() => page.evaluate(() =>
+		// eslint-disable-next-line no-undef
+		main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data.some((v) => v > 1)
+	)).toBe(true);
+});
+
 // Load From URL removed (SPEC 4.2): web addresses are never fetched - the
 // network guard fails the test if one is. data: URIs (in-app copy) still work.
 test("pasting a URL or a #load: hash fetches nothing", async ({ page, guard }) => {
