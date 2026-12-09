@@ -1,0 +1,24 @@
+{
+  "name": "jspaint-lite-dev",
+  "private": true,
+  "description": "Dev-only tooling (typecheck, lint, tests). Never served; the app is app/ (no build step, D-004).",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit --project jsconfig.json",
+    "lint": "eslint",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.4.0",
+    "@playwright/test": "1.65.2",
+    "@stylistic/eslint-plugin": "2.1.0",
+    "@types/dom-speech-recognition": "0.0.4",
+    "@types/jquery": "3.5.30",
+    "@types/wicg-file-system-access": "2023.10.5",
+    "@types/youtube": "0.0.50",
+    "eslint": "9.4.0",
+    "globals": "15.3.0",
+    "typescript": "5.4.3"
+  }
+}

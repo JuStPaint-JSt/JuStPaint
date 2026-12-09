@@ -1,0 +1,283 @@
+// Smoke test (project rules, "Testing & quality"). Must pass before every commit.
+// The network guard and console-error check run in every test (fixtures.js).
+import { test, expect } from "./fixtures.js";
+import {
+	canvasHash, canvasSample, clickOnCanvas, closeMenus, dragOnCanvas, maxDifference, menu, menuLabels, openApp, selectTool,
+	windowTitles
+} from "./helpers.js";
+
+// Expected menu structure. Removing a feature = deleting its line here in the
+// same commit, so this list documents what is left. State suffixes such as
+// "(disabled)" are not compared (they depend on app state and the date).
+const MENUS = {
+	"File": ["New", "Open", "Save", "Save As", "Load From URL", "Upload To Imgur", "Manage Storage", "Print Preview", "Page Setup", "Print", "Set As Wallpaper (Tiled)", "Set As Wallpaper (Centered)", "Recent File", "Exit"],
+	"Edit": ["Undo", "Repeat", "History", "Cut", "Copy", "Paste", "Clear Selection", "Select All", "Copy To...", "Paste From..."],
+	"View": ["Tool Box", "Color Box", "Status Bar", "Text Toolbar", "Zoom >", "View Bitmap", "Fullscreen"],
+	"View > Zoom": ["Normal Size", "Large Size", "Zoom To Window", "Custom...", "Show Grid", "Show Thumbnail"],
+	"Image": ["Flip/Rotate", "Stretch/Skew", "Invert Colors", "Attributes...", "Clear Image", "Draw Opaque"],
+	"Colors": ["Edit Colors...", "Get Colors", "Save Colors"],
+	"Help": ["Help Topics", "About Paint"],
+	"Extras": ["History", "Render History As GIF", "Draw Randomly", "Multi-User >", "Themes >", "Language >", "Head Tracker", "Dwell Clicker", "Enlarge UI", "Quick Undo Button", "Vertical Color Box", "Speech Recognition", "Manage Storage", "Project News", "Discord", "GitHub", "Donate"],
+	"Extras > Multi-User": ["New Session From Document", "New Blank Session"],
+	"Extras > Themes": ["Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Winter", "Occult", "Bubblegum"],
+	"Extras > Language": ["العربية", "Čeština", "Dansk", "Deutsch", "Ελληνικά", "English", "Español", "Suomi", "Français", "עברית", "Magyar", "Italiano", "日本語", "한국어", "Nederlands", "Norsk", "Język Polski", "Português", "Português Brasileiro", "Русский", "Slovenčina", "Slovenski Jezik", "Svenska", "Türkçe", "繁體中文", "简体中文"],
+};
+
+// Menu items of the v1 scope that open a dialog window -> expected title.
+const DIALOGS = [
+	[["File", "Save As"], "Save As"],
+	[["File", "Manage Storage"], "Manage Storage"],
+	[["Edit", "History"], "Document History"],
+	[["View", "Zoom", "Custom..."], "Custom Zoom"],
+	[["Image", "Flip/Rotate"], "Flip and Rotate"],
+	[["Image", "Stretch/Skew"], "Stretch and Skew"],
+	[["Image", "Attributes..."], "Attributes"],
+	[["Colors", "Edit Colors..."], "Edit Colors"],
+	[["Help", "Help Topics"], "Paint Help"],
+	[["Help", "About Paint"], "About Paint"],
+	[["Extras", "History"], "Document History"],
+	[["Extras", "Manage Storage"], "Manage Storage"],
+];
+
+const THEMES = [
+	["Classic Light", "classic.css"],
+	["Classic Dark", "dark.css"],
+	["Modern Light", "modern.css"],
+	["Modern Dark", "modern-dark.css"],
+];
+
+const stripState = (labels) => labels.map((l) => l.replace(/ \(disabled\)$/, ""));
+
+async function closeTopWindow(page) {
+	await page.locator(".window:visible .window-close-button").last().click();
+}
+
+/** Puts a PNG of the given size on a synthetic clipboard and fires "paste". */
+async function pasteImage(page, width, height) {
+	await page.evaluate(async ([w, h]) => {
+		const c = document.createElement("canvas");
+		c.width = w;
+		c.height = h;
+		const ctx = c.getContext("2d");
+		ctx.fillStyle = "#c00";
+		ctx.fillRect(0, 0, w, h);
+		ctx.fillStyle = "#00c";
+		ctx.fillRect(0, 0, w / 2, h / 2);
+		const blob = await new Promise((resolve) => c.toBlob(resolve, "image/png"));
+		const dt = new DataTransfer();
+		dt.items.add(new File([blob], "pasted.png", { type: "image/png" }));
+		window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+	}, [width, height]);
+}
+
+const canvasSize = (page) => page.evaluate(() => [
+	// eslint-disable-next-line no-undef
+	main_canvas.width, main_canvas.height,
+]);
+
+test("app loads without console errors", async ({ page }) => {
+	await openApp(page);
+	await expect(page.locator(".menu-button")).toHaveCount(Object.keys(MENUS).filter((k) => !k.includes(" > ")).length);
+	await expect(page.locator(".tool")).toHaveCount(16);
+});
+
+test("menu structure", async ({ page }) => {
+	await openApp(page);
+	for (const [path, expected] of Object.entries(MENUS)) {
+		const popup = await menu(page, ...path.split(" > "));
+		expect(stripState(await menuLabels(popup)), path).toEqual(expected);
+		await closeMenus(page);
+	}
+});
+
+test("dialogs open and close", async ({ page }) => {
+	await openApp(page);
+	for (const [path, title] of DIALOGS) {
+		await menu(page, ...path);
+		await expect(page.locator(".window:visible .window-title", { hasText: title }), path.join(" > ")).toBeVisible();
+		await closeTopWindow(page);
+		await expect(page.locator(".window:visible")).toHaveCount(0);
+	}
+});
+
+test("print items call print()", async ({ page }) => {
+	await openApp(page);
+	// WHY: a real print dialog would block; only the wiring is tested here.
+	await page.evaluate(() => {
+		window.__prints = 0;
+		window.print = () => { window.__prints += 1; };
+	});
+	for (const item of ["Print Preview", "Page Setup", "Print"]) {
+		await menu(page, "File", item);
+	}
+	expect(await page.evaluate(() => window.__prints)).toBe(3);
+});
+
+test.describe("every tool works on the canvas", () => {
+	const DRAG_TOOLS = ["Pencil", "Brush", "Airbrush", "Line", "Rectangle", "Ellipse", "Rounded Rectangle"];
+	for (const tool of DRAG_TOOLS) {
+		test(tool, async ({ page }) => {
+			await openApp(page);
+			const before = await canvasHash(page);
+			await selectTool(page, tool);
+			await dragOnCanvas(page);
+			expect(await canvasHash(page)).not.toBe(before);
+		});
+	}
+
+	test("Curve", async ({ page }) => {
+		await openApp(page);
+		const before = await canvasHash(page);
+		await selectTool(page, "Curve");
+		await dragOnCanvas(page, [0.2, 0.5], [0.8, 0.5]);
+		await dragOnCanvas(page, [0.4, 0.5], [0.4, 0.2]);
+		await dragOnCanvas(page, [0.6, 0.5], [0.6, 0.8]);
+		expect(await canvasHash(page)).not.toBe(before);
+	});
+
+	test("Polygon", async ({ page }) => {
+		await openApp(page);
+		const before = await canvasHash(page);
+		await selectTool(page, "Polygon");
+		await dragOnCanvas(page, [0.2, 0.2], [0.6, 0.2]);
+		await clickOnCanvas(page, [0.5, 0.7]);
+		await clickOnCanvas(page, [0.2, 0.6], { clickCount: 2 });
+		expect(await canvasHash(page)).not.toBe(before);
+	});
+
+	test("Fill With Color and Eraser/Color Eraser", async ({ page }) => {
+		await openApp(page);
+		const blank = await canvasHash(page);
+		await selectTool(page, "Fill With Color");
+		await clickOnCanvas(page, [0.5, 0.5]);
+		const filled = await canvasHash(page);
+		expect(filled).not.toBe(blank);
+		await selectTool(page, "Eraser/Color Eraser");
+		await dragOnCanvas(page);
+		expect(await canvasHash(page)).not.toBe(filled);
+	});
+
+	test("Text", async ({ page }) => {
+		await openApp(page);
+		const before = await canvasHash(page);
+		await selectTool(page, "Text");
+		await dragOnCanvas(page, [0.1, 0.1], [0.6, 0.5]);
+		await page.keyboard.type("Hello");
+		await selectTool(page, "Pencil"); // commits the textbox
+		expect(await canvasHash(page)).not.toBe(before);
+	});
+
+	test("Pick Color", async ({ page }) => {
+		await openApp(page);
+		// eslint-disable-next-line no-undef
+		const color = () => page.evaluate(() => selected_colors.foreground);
+		const before = await color();
+		await selectTool(page, "Pick Color");
+		await clickOnCanvas(page, [0.5, 0.5]); // blank canvas is white, default foreground is black
+		expect(await color()).not.toBe(before);
+	});
+
+	test("Magnifier", async ({ page }) => {
+		await openApp(page);
+		// eslint-disable-next-line no-undef
+		const zoom = () => page.evaluate(() => magnification);
+		expect(await zoom()).toBe(1);
+		await selectTool(page, "Magnifier");
+		await clickOnCanvas(page, [0.5, 0.5]);
+		expect(await zoom()).toBeGreaterThan(1);
+	});
+
+	for (const tool of ["Select", "Free-Form Select"]) {
+		test(tool, async ({ page }) => {
+			await openApp(page);
+			await selectTool(page, tool);
+			await dragOnCanvas(page, [0.2, 0.2], [0.6, 0.6]);
+			// eslint-disable-next-line no-undef
+			expect(await page.evaluate(() => Boolean(selection))).toBe(true);
+		});
+	}
+});
+
+test("paste an image, select + crop, rotate, save", async ({ page }) => {
+	await openApp(page);
+	const [w0, h0] = await canvasSize(page);
+
+	// Paste a picture larger than the canvas -> "enlarge?" prompt -> Yes.
+	await pasteImage(page, w0 + 100, h0 + 50);
+	await page.locator(".window:visible button", { hasText: "Yes" }).click();
+	await expect.poll(() => canvasSize(page)).toEqual([w0 + 100, h0 + 50]);
+	await selectTool(page, "Pencil"); // finalizes the pasted selection
+
+	// Select a region, then crop the canvas (MS Paint way: Image > Attributes).
+	await selectTool(page, "Select");
+	await dragOnCanvas(page, [0.05, 0.05], [0.4, 0.4]);
+	// eslint-disable-next-line no-undef
+	expect(await page.evaluate(() => Boolean(selection))).toBe(true);
+	await menu(page, "Image", "Attributes...");
+	const attributes = page.locator(".window:visible").last();
+	await attributes.locator("input[type=number]").nth(0).fill("300");
+	await attributes.locator("input[type=number]").nth(1).fill("200");
+	await attributes.locator("button", { hasText: "OK" }).click();
+	await expect.poll(() => canvasSize(page)).toEqual([300, 200]);
+
+	// Rotate 90 degrees.
+	await selectTool(page, "Pencil"); // deselects, so the whole image rotates
+	await menu(page, "Image", "Flip/Rotate");
+	const flip = page.locator(".window:visible").last();
+	// WHY: 98.css hides the native radio inputs; users click the labels.
+	await flip.locator("label[for=rotate-by-angle]").click();
+	await flip.locator("label[for=rotate-90]").click();
+	await flip.locator("button", { hasText: "OK" }).click();
+	await expect.poll(() => canvasSize(page)).toEqual([200, 300]);
+
+	// Save (Brave has no File System Access API by default -> download).
+	await menu(page, "File", "Save As");
+	const saveAs = page.locator(".window:visible").last();
+	await saveAs.locator("input[type=text]").fill("smoke-test");
+	const downloadPromise = page.waitForEvent("download");
+	await saveAs.locator("button", { hasText: "Save" }).click();
+	const download = await downloadPromise;
+	expect(download.suggestedFilename()).toBe("smoke-test.png");
+	const stream = await download.createReadStream();
+	const chunks = [];
+	for await (const chunk of stream) chunks.push(chunk);
+	const bytes = Buffer.concat(chunks);
+	expect([...bytes.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+});
+
+test("the four themes switch", async ({ page }) => {
+	await openApp(page);
+	for (const [label, file] of THEMES) {
+		await menu(page, "Extras", "Themes", label);
+		await expect.poll(() => page.evaluate(() =>
+			getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded").replace(/['"]+/g, "").trim()
+		), label).toBe(file);
+	}
+	// The choice persists across a reload.
+	await page.reload();
+	await expect.poll(() => page.evaluate(() => localStorage["jspaint theme"])).toBe("modern-dark.css");
+});
+
+test("reload restores the autosave", async ({ page }) => {
+	await openApp(page);
+	const blank = await canvasSample(page);
+	await selectTool(page, "Rectangle");
+	await dragOnCanvas(page);
+	await selectTool(page, "Fill With Color");
+	await clickOnCanvas(page, [0.35, 0.35]); // a big black area, so the sample sees it
+	const drawn = await canvasSample(page);
+	expect(maxDifference(drawn, blank)).toBeGreaterThan(200);
+	await expect(page).toHaveURL(/#local:/);
+	// WHY: LocalSession stores the blank canvas at start and then saves on a
+	// debounce; wait until the stored image equals the drawn canvas.
+	await expect.poll(() => page.evaluate(() => {
+		const key = `image#${location.hash.replace(/^#local:/, "")}`;
+		// eslint-disable-next-line no-undef
+		return JSON.parse(localStorage.getItem(key) || "null") === main_canvas.toDataURL("image/png");
+	})).toBe(true);
+	await page.reload();
+	await openApp(page, new URL(page.url()).hash);
+	await expect.poll(async () => maxDifference(await canvasSample(page), drawn)).toBeLessThanOrEqual(2);
+	await expect(page.locator(".window:visible")).toHaveCount(0);
+	expect(await windowTitles(page)).toEqual([]);
+});

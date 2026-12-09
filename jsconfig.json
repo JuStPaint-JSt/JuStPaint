@@ -1,0 +1,13 @@
+{
+	// Dev-only typecheck config (upstream app/jsconfig.json, paths moved to the repo root).
+	"compilerOptions": {
+		"target": "ES2022",
+		"module": "ES2022",
+		"moduleResolution": "node",
+	},
+	"include": [
+		"app/src/**/*",
+		"app/localization/*.js",
+		"app/lib/os-gui/os-gui.d.ts"
+	]
+}

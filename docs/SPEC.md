@@ -129,10 +129,10 @@ hardening, GitHub Pages privacy banner, fixes required by removals.
 | Metric | Method | Baseline | v1 target | v2 budget |
 |---|---|---|---|---|
 | `app/` size | `du -sb app/` | old Lite 6.5 MB (`du -sk`: 7.7 MB) | clearly below old Lite | 10-15 MB |
-| File count | `find app -type f \| wc -l` | audit | lower than old Lite | - |
-| Cold start | Playwright: navigation -> canvas interactive, median of 5, cache disabled | audit | not slower than old Lite | - |
-| JS heap | CDP after load and after 50 strokes | audit | lower than pristine 1.1.0 | - |
-| Renderer RAM | PSS from `/proc/<pid>/smaps_rollup` (pid via CDP), plus owner's check in Brave Task Manager | audit | lower than pristine 1.1.0 | - |
+| File count | `find app -type f \| wc -l` | old Lite 500, 1.1.0 3042 | lower than old Lite | - |
+| Cold start | Playwright: navigation -> canvas interactive, median of 5, cache disabled | old Lite 580 ms, 1.1.0 773 ms | not slower than old Lite | - |
+| JS heap | CDP after load and after 50 strokes | old Lite 4.0 / 5.1 MiB, 1.1.0 4.3 / 5.5 MiB | lower than pristine 1.1.0 | - |
+| Renderer RAM | PSS from `/proc/<pid>/smaps_rollup` (renderer pid via the process tree), plus owner's check in Brave Task Manager | old Lite 163 MiB, 1.1.0 184 MiB | lower than pristine 1.1.0 | - |
 
 ## 11. Non-goals for v1
 
