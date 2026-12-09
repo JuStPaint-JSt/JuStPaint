@@ -92,11 +92,9 @@ Discord or Donate lines. The Help menu has only "About Paint" (D-025); F1
 does nothing; the status bar shows no "For Help..." text. History entries
 show their small icons (no broken images).
 
-**Q14c (D) No Imgur.** Open the File menu. Draw a few strokes, then Extras >
-Render History As GIF and wait for the result.
--> File has no "Upload To Imgur". The "Rendered GIF" window has only Save
-and Cancel; Save is focused (Enter saves). (The GIF window itself goes away
-with R07.)
+**Q14c (D) No Imgur.** Open the File menu.
+-> File has no "Upload To Imgur". (The "Rendered GIF" window it used to sit
+in went away with R07, see Q14h.)
 
 **Q14d (D) No Load From URL.** DevTools (F12) > Network open. (1) Open the
 File menu. (2) In another Brave tab right-click any picture > "Copy image
@@ -132,9 +130,18 @@ message; the app works normally.
 **Q14g (D) No Draw Randomly.** (1) Open Extras. (2) Draw a rectangle with
 the Rectangle tool, then press Esc. (3) F12 > Console, type
 `simulateRandomGesturesPeriodically` and press Enter.
--> (1) No "Draw Randomly" item and no double divider (Render History As
-GIF, one divider, then Themes). (2) Nothing changes, no error. (3)
+-> (1) No "Draw Randomly" item and no double divider (History, one
+divider, then Themes). (2) Nothing changes, no error. (3)
 "ReferenceError: ... is not defined".
+
+**Q14h (D) No Render History As GIF.** (1) Open Extras. (2) Draw a few
+strokes, zoom to 400% (Ctrl+PageDown), press Ctrl+G twice, then
+Ctrl+Shift+G. (3) F12 > Console, type
+`GIF` and press Enter.
+-> (1) Extras starts with History, one divider, then Themes - no "Render
+History As GIF". (2) Ctrl+G shows, then hides the grid; Ctrl+Shift+G does nothing (no
+window, no grid change, no browser find bar). (3) "ReferenceError: GIF is
+not defined".
 
 ## Removed features and privacy
 

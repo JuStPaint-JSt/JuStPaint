@@ -1571,109 +1571,6 @@ function paste(img_or_canvas) {
 	}
 }
 
-function render_history_as_gif() {
-	const $win = $DialogWindow();
-	$win.title("Rendering GIF");
-
-	const $output = $win.$main;
-	const $progress = $(E("progress")).appendTo($output).addClass("inset-deep");
-	const $progress_percent = $(E("span")).appendTo($output).css({
-		width: "2.3em",
-		display: "inline-block",
-		textAlign: "center",
-	});
-	$win.$main.css({ padding: 5 });
-
-	const $cancel = $win.$Button("Cancel", () => {
-		$win.close();
-	}).focus();
-
-	$win.center();
-
-	try {
-		const width = main_canvas.width;
-		const height = main_canvas.height;
-		const gif = new GIF({
-			//workers: Math.min(5, Math.floor(undos.length/50)+1),
-			workerScript: "lib/gif.js/gif.worker.js",
-			width,
-			height,
-		});
-
-		$win.on("close", () => {
-			gif.abort();
-		});
-
-		gif.on("progress", (p) => {
-			$progress.val(p);
-			$progress_percent.text(`${~~(p * 100)}%`);
-		});
-
-		gif.on("finished", (blob) => {
-			$win.title("Rendered GIF");
-			const blob_url = URL.createObjectURL(blob);
-			$output.empty().append(
-				$(E("div")).addClass("inset-deep").append(
-					$(E("img")).attr({
-						src: blob_url,
-						width,
-						height,
-					}).css({
-						display: "block", // prevent margin below due to inline display (vertical-align can also be used)
-					}),
-				).css({
-					overflow: "auto",
-					maxHeight: "70vh",
-					maxWidth: "70vw",
-				})
-			);
-			$win.on("close", () => {
-				// revoking on image load(+error) breaks right click > "Save image as" and "Open image in new tab"
-				URL.revokeObjectURL(blob_url);
-			});
-			$win.$Button(localize("Save"), () => {
-				$win.close();
-				sanity_check_blob(blob, () => {
-					const suggested_file_name = `${file_name.replace(/\.(bmp|dib|a?png|gif|jpe?g|jpe|jfif|tiff?|webp|raw)$/i, "")} history.gif`;
-					systemHooks.showSaveFileDialog({
-						dialogTitle: localize("Save As"), // localize("Save Animation As"),
-						getBlob: () => blob,
-						defaultFileName: suggested_file_name,
-						defaultPath: typeof system_file_handle === "string" ? `${system_file_handle.replace(/[/\\][^/\\]*/, "")}/${suggested_file_name}` : null,
-						defaultFileFormatID: "image/gif",
-						formats: [{
-							formatID: "image/gif",
-							mimeType: "image/gif",
-							name: localize("Animated GIF (*.gif)").replace(/\s+\([^(]+$/, ""),
-							nameWithExtensions: localize("Animated GIF (*.gif)"),
-							extensions: ["gif"],
-						}],
-					});
-				});
-			}).focus(); // WHY: default focus was on the removed "Upload to Imgur" button
-			$cancel.appendTo($win.$buttons);
-			$win.center();
-		});
-
-		const gif_canvas = make_canvas(width, height);
-		const frame_history_nodes = [...undos, current_history_node];
-		for (const frame_history_node of frame_history_nodes) {
-			gif_canvas.ctx.clearRect(0, 0, gif_canvas.width, gif_canvas.height);
-			gif_canvas.ctx.putImageData(frame_history_node.image_data, 0, 0);
-			if (frame_history_node.selection_image_data) {
-				const selection_canvas = make_canvas(frame_history_node.selection_image_data);
-				gif_canvas.ctx.drawImage(selection_canvas, frame_history_node.selection_x, frame_history_node.selection_y);
-			}
-			gif.addFrame(gif_canvas, { delay: 200, copy: true });
-		}
-		gif.render();
-
-	} catch (err) {
-		$win.close();
-		show_error_message("Failed to render GIF.", err);
-	}
-}
-
 /**
  * @param {HistoryNode} target_history_node
  * @param {boolean=} canceling
@@ -3836,7 +3733,7 @@ export {
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, get_url_param, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, make_stripe_pattern, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, render_history_as_gif, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, switch_to_polychrome_palette, toggle_grid,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, switch_to_polychrome_palette, toggle_grid,
 	toggle_thumbnail, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

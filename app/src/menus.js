@@ -5,7 +5,7 @@
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { show_edit_colors_window } from "./edit-colors.js";
 import { palette_formats } from "./file-format-data.js";
-import { are_you_sure, change_url_param, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, render_history_as_gif, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
+import { are_you_sure, change_url_param, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
 import { $G, get_rgba_from_color } from "./helpers.js";
 import { manage_storage } from "./manage-storage.js";
 import { get_theme, set_theme } from "./theme.js";
@@ -457,19 +457,6 @@ const menus = {
 			action: () => { show_document_history(); },
 			description: localize("Shows the document history and lets you navigate to states not accessible with Undo or Repeat."),
 		},
-		{
-			emoji_icon: "🎞️",
-			label: localize("&Render History As GIF"),
-			...shortcut("Ctrl+Shift+G"),
-			action: () => { render_history_as_gif(); },
-			description: localize("Creates an animation from the document history."),
-		},
-		// {
-		// 	label: localize("Render History as &APNG",
-		// 	// shortcut: "Ctrl+Shift+A",
-		// 	action: ()=> { render_history_as_apng(); },
-		// 	description: localize("Creates an animation from the document history."),
-		// },
 		MENU_DIVIDER,
 		// {
 		// 	label: localize("&Preferences",

@@ -39,7 +39,6 @@ export default [
 				"$": "readonly",
 				"jQuery": "readonly",
 				"libtess": "readonly",
-				"GIF": "readonly",
 				"saveAs": "readonly",
 				"FontDetective": "readonly",
 				"AnyPalette": "readonly",
