@@ -42,8 +42,8 @@ v1 = subtraction (D-011). Nothing that stays changes its behavior.
   Image > Attributes.
 - View > Text Toolbar, vertical text, font fixes from 1.1.0.
 - Touch: two-finger pan, pinch zoom. Alt+wheel zoom.
-- All file formats upstream supports (D-018 - exotic-format libraries are
-  reviewed by weight in the audit; owner decides).
+- All image formats upstream supports (PNG, WebP, GIF, TIFF, JPEG, BMP) and
+  palette formats; PDF import is removed (D-018 amendment).
 
 ### 4.2 Remove
 - Multi-User (Firebase - not open source).
@@ -59,7 +59,12 @@ v1 = subtraction (D-011). Nothing that stays changes its behavior.
 - Language menu + all translations (English only).
 - Themes other than the four in section 5.
 - Electron desktop app and its tooling.
-- Anything else the audit finds that phones home or is dead weight
+- PDF import (pdf.js) - D-018.
+- Approved after the audit (D-023): RTL stylesheets, seasonal Winter/pride
+  overrides, Konami/vaporwave easter eggs, the File > Exit redirect,
+  website pages (about, privacy), MS/Apple/Safari tile icons and social
+  meta tags, source maps, dev tooling inside `app/`, unreferenced assets.
+- Anything else found later that phones home or is dead weight
   (owner approves each item).
 
 ### 4.3 Allowed additions in v1
@@ -123,7 +128,7 @@ hardening, GitHub Pages privacy banner, fixes required by removals.
 
 | Metric | Method | Baseline | v1 target | v2 budget |
 |---|---|---|---|---|
-| `app/` size | `du -sb app/` | old Lite ~7.7 MB (re-measure) | clearly below old Lite | 10-15 MB |
+| `app/` size | `du -sb app/` | old Lite 6.5 MB (`du -sk`: 7.7 MB) | clearly below old Lite | 10-15 MB |
 | File count | `find app -type f \| wc -l` | audit | lower than old Lite | - |
 | Cold start | Playwright: navigation -> canvas interactive, median of 5, cache disabled | audit | not slower than old Lite | - |
 | JS heap | CDP after load and after 50 strokes | audit | lower than pristine 1.1.0 | - |

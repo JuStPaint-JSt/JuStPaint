@@ -15,6 +15,10 @@ gets an "Amendment" under it; numbers are never reused.
   `diff -r ref/jspaint-1.1.0 app` always shows our total changes. The old
   Lite is a read-only reference for branding (icon, name, About).
 - Date: 2026-12-09.
+- Amendment (2026-12-09, audit Q10 - factual, decision unchanged): the old
+  Lite is based on upstream commit `bc07ca1b` (2025-08-05, between 1.0.0 and
+  1.1.0), found by comparing file hashes; files were stripped around
+  2025-10-02. "2024-12-23" is only the date of its rewritten news article.
 
 ## D-002 Platform: PWA only
 - Context: the app must be light, cross-platform and offline.
@@ -148,10 +152,17 @@ gets an "Amendment" under it; numbers are never reused.
   Flathub, AUR, F-Droid, domains).
 - Date: 2026-12-09.
 
-## D-018 File formats (open)
+## D-018 File formats
 - Decision: keep everything upstream supports; libraries for exotic formats
   are listed with their size in the audit and the owner decides.
 - Date: 2026-12-09.
+- Amendment (2026-12-09, after the audit, Q1): **PDF import is removed**
+  together with pdf.js (2.8.335, 12 MB, 338 files, affected by
+  CVE-2024-4367). Options were: remove; keep the trimmed core (+2.0 MB) with
+  `isEvalSupported: false`; core + cmaps (+3.2 MB). MS Paint never opened
+  PDFs and an old PDF parser is the largest attack surface in the app.
+  Kept: bmp.js, UPNG + pako, UTIF, anypalette. gif.js and ImageTracer go
+  with their only users (Render History As GIF, Speech Recognition).
 
 ## D-019 Workflow and documentation
 - Context: the owner's other project (Linux ADB Control) proved a workflow:
@@ -196,4 +207,35 @@ gets an "Amendment" under it; numbers are never reused.
 - Decision: A. Size and file count are measured in Phase 1. The baselines
   (`oldjspaint/`, `ref/`) are read-only, so results do not depend on when
   they are taken. No throwaway tooling.
+- Date: 2026-12-09.
+
+## D-023 Audit-driven removals and fixes (v1)
+- Context: the Phase 1 audit (`AUDIT.md` sections 3 and 11) found items not
+  named in SPEC 4.2. The owner approved the keep/remove table and Q2-Q9.
+- Decisions:
+  - Q2: RTL stylesheets (`layout.rtl.css`, os-gui and 98.css `.rtl.css`) are
+    removed with the languages (only Arabic and Hebrew used them).
+  - Q3: seasonal features are removed - Winter forced in December (+ the
+    "grinch" button) and the pride-month icon in June. The saved theme
+    choice always wins.
+  - Q4: easter eggs `konami.js` and `vaporwave-fun.js` (load YouTube) are
+    removed. `help/vaporwave.js` (local cloud animation of the Help start
+    page) stays.
+  - Q5: File > Exit calls `window.close()` (closes the installed PWA window)
+    and does nothing if the browser refuses; no redirect to 98.js.org.
+  - Q6: MS tile / Apple / Safari pinned-tab icons, `browserconfig.xml` and
+    og/twitter meta tags are removed now; the manifest screenshot is
+    replaced in Phase 4 (branding).
+  - Q7: all source maps (`*.map`) are removed.
+  - Q8 (owner left it to the assistant): `app/src/globals.d.ts` stays where it is.
+    It only declares types for the typecheck (`tsc`); the browser never
+    requests it. Moving it would only change upstream layout; its entries
+    for removed features are deleted with each feature.
+  - Q9: the unsupported-browser page keeps its text but drops the links to
+    Firefox/Chrome/Edge download pages.
+  - Also approved: website pages (`about.html`, `privacy.html` and their
+    assets), dev tooling and dev scripts inside `app/`, `svg-paint/`,
+    unreferenced assets (`images/modern/cursors/*.cur`, unused message-box
+    icon variants), the `#news` HTML and the update check.
+- Removal order: AUDIT.md 10.2, one commit per item.
 - Date: 2026-12-09.
