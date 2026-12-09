@@ -5,6 +5,11 @@ CachyOS KDE), M = phone (Brave, Android). Each scenario: steps -> expected.
 Exact menu paths are finalized in Phase 4; keep this file current whenever
 behavior changes. Record results in PROGRESS.md ("Zaległe testy ręczne").
 
+Before testing a new build on the dev server: DevTools (F12) > Network >
+tick "Disable cache" (keep DevTools open), or reload with Ctrl+Shift+R.
+`python -m http.server` sends no Cache-Control, so Brave may run stale
+modules from its HTTP cache (e.g. an old sessions.js) after a code change.
+
 ## Install and offline
 
 **Q1 (D, M) Install.** Open the hosting origin, install the app (Brave
