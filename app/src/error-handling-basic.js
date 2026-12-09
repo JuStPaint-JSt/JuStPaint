@@ -38,7 +38,6 @@ if (isIE) {
 	var html =
 		"<style>" +
 		"	body { text-align: center; font-family: sans-serif; }" +
-		"	hr { width: 180px; }" +
 		"	.logo { position: relative; top: 3px; }" +
 		"</style>" +
 		'<div className="not-supported">' +
@@ -50,10 +49,6 @@ if (isIE) {
 		'		<a href="https://www.google.com/chrome/">Chrome</a>, ' +
 		"		or " +
 		'		<a href="https://www.microsoft.com/edge/">Edge</a>.' +
-		"	</p>" +
-		"	<hr>" +
-		"	<p>" +
-		'		<a href="about.html">More about JS Paint</a>' +
 		"	</p>" +
 		"</div>";
 	// Wait for body to exist.
