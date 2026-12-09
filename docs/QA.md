@@ -135,11 +135,13 @@ divider, then Themes). (2) Nothing changes, no error. (3)
 "ReferenceError: ... is not defined".
 
 **Q14h (D) No Render History As GIF.** (1) Open Extras. (2) Draw a few
-strokes, zoom to 400% (Ctrl+PageDown), press Ctrl+G twice, then
+strokes, zoom to 400% with View > Zoom > Large Size (not
+Ctrl+PageDown - in a browser that switches tabs), press Ctrl+G twice, then
 Ctrl+Shift+G. (3) F12 > Console, type
 `GIF` and press Enter.
 -> (1) Extras starts with History, one divider, then Themes - no "Render
-History As GIF". (2) Ctrl+G shows, then hides the grid; Ctrl+Shift+G does nothing (no
+History As GIF". (2) Ctrl+G shows, then hides the pixel grid (thin lines between pixels,
+only drawn at 400%+; same as View > Zoom > Show Grid); Ctrl+Shift+G does nothing (no
 window, no grid change, no browser find bar). (3) "ReferenceError: GIF is
 not defined".
 
