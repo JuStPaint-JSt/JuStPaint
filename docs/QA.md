@@ -1,0 +1,94 @@
+# QA - manual acceptance scenarios
+
+Run by the owner before every release tag. D = desktop (Brave Origin,
+CachyOS KDE), M = phone (Brave, Android). Each scenario: steps -> expected.
+Exact menu paths are finalized in Phase 4; keep this file current whenever
+behavior changes. Record results in PROGRESS.md ("Zaległe testy ręczne").
+
+## Install and offline
+
+**Q1 (D, M) Install.** Open the hosting origin, install the app (Brave
+menu > Install app / Add to Home screen).
+-> Opens in its own window (standalone), no address bar; icon and name are
+ours, not "JS Paint".
+
+**Q2 (D, M) Offline launch.** Close the app. Desktop: disconnect the network
+(or stop the server). Phone: airplane mode. Launch the app.
+-> Starts normally; every menu, dialog, Help Topics and theme works.
+
+**Q3 (D) Update without interruption.** With the app open and a drawing in
+progress, deploy a new version. Keep drawing, then close and reopen the app
+(twice if needed).
+-> Nothing changes while drawing. After relaunch: status-bar note "Updated
+to vX.Y.Z - What's new", which opens the changelog. The drawing is still
+there (autosave).
+
+## Daily quick edits
+
+**Q4 (D) Paste a screenshot.** Take a screenshot with Spectacle, focus the
+app, Ctrl+V.
+-> Image pasted as a selection; canvas grows if the image is larger.
+
+**Q5 (D) Crop.** Select a region of the pasted image and crop to it.
+-> Canvas = selected region only.
+
+**Q6 (D) Rotate / flip.** Image > Flip/Rotate: 90°, 180°, horizontal flip.
+-> Image rotates/flips correctly; undo (Ctrl+Z) restores each step.
+
+**Q7 (D) Save without the Brave flag.** File > Save as PNG.
+-> Brave downloads the file. With Brave's "Ask where to save each file
+before downloading" on: a native save dialog opens and can overwrite the
+original after confirmation.
+
+**Q8 (D) Open.** File > Open a PNG and a JPG; drag and drop a BMP onto the
+window.
+-> All three open correctly.
+
+**Q9 (D) Text.** Text tool: type text, change font and size in the text
+toolbar; View > Text Toolbar toggles it.
+-> Fonts list opens, text renders; toolbar hides/shows.
+
+## Kept extras
+
+**Q10 (D) Autosave.** Draw something, close the app, reopen it.
+-> The drawing is restored.
+
+**Q11 (D) Manage Storage.** Open Manage Storage.
+-> Lists autosaved images; deleting one removes it.
+
+**Q12 (D) History.** Draw 5 strokes, undo 2, draw 1, open History
+(Ctrl+Shift+Y).
+-> The undone branch is visible and can be restored.
+
+**Q13 (D, M) Themes.** Switch Classic Light, Classic Dark, Modern Light,
+Modern Dark; relaunch.
+-> All four look right; the choice persists. First ever launch = Modern
+Dark. No other themes exist.
+
+**Q14 (D) Print.** File > Print.
+-> Print preview shows the image only (no canvas border or UI).
+
+## Removed features and privacy
+
+**Q15 (D) Nothing removed is visible.** Open every menu and submenu.
+-> No Multi-User, Imgur, Load From URL, Speech, Head Tracker, Dwell Clicker,
+Enlarge UI, Quick Undo, Vertical Color Box, Draw Randomly, Render History As
+GIF, Language, Project News, Discord, GitHub or donate entries. No menu item
+does nothing when clicked.
+
+**Q16 (D) Zero foreign requests.** DevTools (F12) > Network, "Preserve
+log" on, reload, use several tools, open every dialog and Help.
+-> Every request goes to the app's own origin. Nothing else.
+
+**Q17 (D) RAM.** Brave Task Manager (Shift+Esc) after load and after a few
+minutes of drawing.
+-> Memory of the app's process; write the numbers into PROGRESS.md next to
+the baseline.
+
+## Phone
+
+**Q18 (M) Touch.** Draw with one finger; pan with two fingers; pinch to zoom.
+-> Drawing doesn't trigger on two-finger gestures; zoom and pan work.
+
+**Q19 (M) Save on the phone.** Draw, File > Save.
+-> The file appears in the phone's Downloads.

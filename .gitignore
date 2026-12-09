@@ -1,0 +1,23 @@
+# Read-only references (never committed)
+/ref/
+/oldjspaint/
+
+# Raw measurements, screenshots, dumps
+/captures/
+
+# Personal deploy settings (D-020) - commit only deploy.env.example
+/scripts/deploy.env
+
+# Node / Playwright (dev-only)
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Editors and OS
+/.vscode/
+.idea/
+*.swp
+.DS_Store
+*.log

@@ -1,0 +1,188 @@
+# Decisions (ADR log)
+
+Short records: context -> options -> decision -> date. A changed decision
+gets an "Amendment" under it; numbers are never reused.
+
+## D-001 Base version and fork model
+- Context: the old Lite (`oldjspaint/`) was stripped from JS Paint
+  2024-12-23 by hand with Copilot, by deleting files until it booted; it was
+  unstable. Upstream released 1.1.0 "Font Finesse" (2026-04-09); upstream
+  releases are about two years apart.
+- Options: patch the old Lite; strip 1.1.0 and keep rebasing on upstream;
+  strip 1.1.0 as an independent fork.
+- Decision: fresh strip of **1.1.0 as an independent fork** - no rebases.
+  Commit 1 imports pristine 1.1.0 into `app/`, so
+  `diff -r ref/jspaint-1.1.0 app` always shows our total changes. The old
+  Lite is a read-only reference for branding (icon, name, About).
+- Date: 2026-12-09.
+
+## D-002 Platform: PWA only
+- Context: the app must be light, cross-platform and offline.
+- Options: PWA in the existing browser; Electron (upstream ships it);
+  Tauri (no server, but WebKitGTK on Linux - an extra heavy dependency and
+  slower canvas); native Rust rewrite (lowest RAM, but months of work and a
+  new app rather than a fork).
+- Decision: **PWA only.** The browser is always running anyway, so a PWA
+  costs the least. Tauri may be reconsidered only as packaging for other
+  OSes; a rewrite is out of scope.
+- Date: 2026-12-09.
+
+## D-003 License
+- Context: upstream is MIT; the owner wants copyleft.
+- Decision: **GPL-3.0-or-later** for the project. 1j01's MIT copyright and
+  permission notice is kept (`NOTICE`); third-party libraries keep their own
+  licenses. Small fixes useful to upstream may be offered to 1j01 as
+  separate MIT patches.
+- Date: 2026-12-09.
+
+## D-004 No build step
+- Context: upstream 1.1.0 is mostly ES modules and runs without bundling.
+- Options: serve sources as-is; esbuild bundle + minify into `dist/`.
+- Decision: **serve `app/` as-is** (readable, like the old Lite). Dev-only
+  scripts (precache list, measurements, tests) are allowed; nothing they
+  produce is required to run the app except the generated precache list.
+- Date: 2026-12-09.
+
+## D-005 Primary hosting: owner's home server
+- Context: a Service Worker needs a secure context (`https://` or
+  `localhost`). The old method (a python server as a systemd service on every
+  laptop) does not cover the phone.
+- Options: localhost server on each device (phone via Termux); GitHub Pages;
+  owner's home server behind a reverse proxy with the owner's existing certificate.
+- Decision: **a private HTTPS origin on the home server** (real hostname only in
+  git-ignored `scripts/deploy.env`, see D-020): static-web-server container
+  behind a reverse proxy, with the owner's certificate that is already trusted
+  on all owner devices. Each device installs the PWA once and then runs
+  offline. Laptops no longer run servers. `scripts/deploy.sh` rsyncs `app/`.
+- Date: 2026-12-09.
+
+## D-006 Public hosting and fallback
+- Context: other users have no homelab.
+- Decision: **GitHub Pages** for the public build, with a first-launch
+  banner (only on `*.github.io`) explaining that GitHub logs the IP of every
+  online launch. README also documents the old local
+  `python -m http.server` method.
+- Date: 2026-12-09.
+
+## D-007 Offline and updates
+- Context: the owner wants no update server and no interruptions; a
+  notification is welcome if it costs nothing.
+- Options: fully silent; popup; status-bar note.
+- Decision: SW precaches all of `app/` in one versioned cache. A new version
+  installs in the background and **activates only on the next launch**
+  (never `skipWaiting` mid-session). After activation a small status-bar
+  note links to the bundled CHANGELOG. Costs nothing: the SW update check
+  is the browser's own mechanism.
+- Date: 2026-12-09.
+
+## D-008 Themes
+- Decision: keep **Classic Light, Classic Dark, Modern Light, Modern Dark**;
+  remove all others. v1 default **Modern Dark**. Following the system
+  setting comes after v1; in v2 "New" becomes the default.
+- Date: 2026-12-09.
+
+## D-009 Autosave
+- Context: autosave keeps pasted screenshots in browser storage.
+- Options: keep as upstream; keep only the current image; off.
+- Decision: **keep as upstream**, so Manage Storage stays. Documented in
+  README/Help.
+- Date: 2026-12-09.
+
+## D-010 Saving in Brave
+- Context: Brave ships the File System Access API only behind
+  `brave://flags/#file-system-access-api`; without it, Save downloads a new
+  file. The owner will not enable the flag.
+- Decision: the app must work fully **without the flag** (upstream download
+  fallback). Help/README mention the flag as optional and Brave's "Ask where
+  to save each file before downloading" setting as the flag-free way to
+  overwrite files.
+- Date: 2026-12-09.
+
+## D-011 v1 scope
+- Decision: v1 is **subtraction only** - the keep/remove lists in SPEC 4.
+  Allowed additions: SW + manifest, update note, branding, CSP, GitHub Pages
+  banner, fixes required by removals.
+- Date: 2026-12-09.
+
+## D-012 Removal method
+- Context: the old Lite broke because files were deleted until it booted.
+- Decision: remove **by evidence**: import graph + every reference (menu,
+  code, CSS, assets, strings, help), typecheck + lint + smoke test after each
+  removal, one feature per commit with the size delta.
+- Date: 2026-12-09.
+
+## D-013 Privacy
+- Decision: **zero requests outside the origin** - enforced by a Playwright
+  test that fails on any foreign request and by a strict CSP. No telemetry,
+  analytics, CDNs, third-party fonts, Firebase or Google services.
+- Date: 2026-12-09.
+
+## D-014 Target browsers
+- Decision: **Brave Origin** (Linux desktop) and **Brave** (Android). Firefox
+  is not targeted.
+- Date: 2026-12-09.
+
+## D-015 Testing
+- Options: manual checklist only; automated tests.
+- Decision: **Playwright** (Node, dev-only) driving the installed Brave
+  Origin via `executablePath` - tests the real engine without downloading a
+  browser. Plus manual QA scenarios in `docs/QA.md`.
+- Date: 2026-12-09.
+
+## D-016 Versions and roadmap
+- Decision: v1.0 strip + offline PWA -> v1.5 small improvements -> v2.0
+  "New" UI (2021 Windows 11 Paint redesign, no AI) -> v2.5 separate mobile UI
+  -> v3 layers. Tags `vX.Y.Z`. Later milestones start only with the owner's
+  explicit go.
+- Date: 2026-12-09.
+
+## D-017 Name (open)
+- Context: "JS Paint Lite" is a working name. "JS Paint" is 1j01's project
+  name; the fork will diverge (GPL, new UI).
+- Criteria: English, international, memorable "legendary" brand (WinRAR,
+  CCleaner, uTorrent, Notepad++); not confusable with JS Paint; no "Win..."
+  prefix (reads as Windows); no apostrophes (URLs, package names).
+- Candidates: Paint++, uPaint (µPaint), Paintless. Rejected: FOSS Paint (not
+  searchable), WiN's Paint (Windows confusion, apostrophe).
+- Decision: **TBD before publishing**, after a collision check (GitHub,
+  Flathub, AUR, F-Droid, domains).
+- Date: 2026-12-09.
+
+## D-018 File formats (open)
+- Decision: keep everything upstream supports; libraries for exotic formats
+  are listed with their size in the audit and the owner decides.
+- Date: 2026-12-09.
+
+## D-019 Workflow and documentation
+- Context: the owner's other project (Linux ADB Control) proved a workflow:
+  plan-first gates, PROGRESS.md as source of truth, ADR log, stuck protocol,
+  DoD, code-review passes, measured optimization.
+- Decision: adopt it (see the project rules), with one change: "Next steps" in
+  PROGRESS.md is capped at ~25 lines - finished work moves to phase
+  sections, so a session can resume by reading only that section.
+- Date: 2026-12-09.
+
+## D-020 No personal infrastructure in the repo
+- Decision: IPs, ports, hostnames, usernames and personal images never go
+  into the repo. Deploy settings live in git-ignored `scripts/deploy.env`;
+  `scripts/deploy.env.example` is committed. Checked again before publishing.
+- Date: 2026-12-09.
+
+## D-021 Repository setup: git identity and file sync
+- Context: Phase 0 bootstrap. No global git identity on the dev machine; the
+  project folder lives inside a file-synced directory.
+- Options (identity): real name/email now; GitHub noreply now; a neutral
+  local placeholder now and decide before publishing.
+- Decision (identity): per-repo `user.name "WiN"`, `user.email`
+  set to a local placeholder. Before publishing, decide the final identity and, if
+  needed, rewrite history (e.g. GitHub noreply address).
+- Options (sync): exclude `.git` from file sync; move the repo out of
+  file sync; keep `.git` synced.
+- Decision (sync): `.git` stays synced. The owner works on one machine at a
+  time and waits for sync before switching. `node_modules`, `test-results`,
+  `playwright-report` and `captures` are excluded in the sync client by
+  the owner.
+- Decision (.gitignore): `.vscode/` is ignored only at the repo root
+  (`/.vscode/`), so the import commit is an exact copy of upstream;
+  `app/.vscode/` is removed in Phase 2.
+- Date: 2026-12-09.
