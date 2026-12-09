@@ -425,9 +425,6 @@ interface Window {
 	WEBGL_lose_context: WEBGL_lose_context | null; // just for debugging
 	// eye-gaze-mode.js
 	untrusted_gesture: boolean;
-	// simulate-random-gestures.js
-	simulateRandomGesturesPeriodically: () => void;
-	drawRandomlySeed: number;
 	// Set by upstream's Electron app (removed, R10). Never set here; kept because
 	// shared menu/shortcut code still reads them (always falsy = browser behavior).
 	is_electron_app?: boolean;

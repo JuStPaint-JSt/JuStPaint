@@ -14,7 +14,6 @@ import { $G, E, TAU, get_file_extension, get_help_folder_icon, make_canvas, to_c
 import { init_webgl_stuff, rotate } from "./image-manipulation.js";
 import { menus } from "./menus.js";
 import { showMessageBox } from "./msgbox.js";
-import { stopSimulatingGestures } from "./simulate-random-gestures.js";
 import { localStore } from "./storage.js";
 import { get_theme, set_theme } from "./theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, tools } from "./tools.js";
@@ -895,7 +894,6 @@ $G.on("keydown", (e) => {
 		} else {
 			cancel();
 		}
-		stopSimulatingGestures();
 	} else if (e.key === "Enter") {
 		if (selection) {
 			deselect();

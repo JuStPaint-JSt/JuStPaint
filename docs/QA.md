@@ -114,7 +114,8 @@ Network open. (1) Open Extras. (2) Draw something, wait a second, reload
 (F5). (3) Replace the `#local:...` part of the address with
 `#session:test` and press Enter. (4) File > Manage Storage. (5) File > Exit
 in a normal tab.
--> (1) No "Multi-User" submenu (Draw Randomly, a divider, then Themes).
+-> (1) No "Multi-User" submenu (Render History As GIF, a divider, then
+Themes).
 (2) The drawing comes back. (3) No Firebase or other request, no message,
 the address turns into a new `#local:...`; the drawing stays (copied into
 the new session, as upstream does for any new `#local:` id). (4) Both
@@ -127,6 +128,13 @@ the Line tool and press Esc while still holding the mouse button. (3) Add
 -> (1) No "Speech Recognition" item (Vertical Color Box, a divider, then
 Manage Storage). (2) The line is cancelled. (3) No microphone prompt, no
 message; the app works normally.
+
+**Q14g (D) No Draw Randomly.** (1) Open Extras. (2) Draw a rectangle with
+the Rectangle tool, then press Esc. (3) F12 > Console, type
+`simulateRandomGesturesPeriodically` and press Enter.
+-> (1) No "Draw Randomly" item and no double divider (Render History As
+GIF, one divider, then Themes). (2) Nothing changes, no error. (3)
+"ReferenceError: ... is not defined".
 
 ## Removed features and privacy
 
