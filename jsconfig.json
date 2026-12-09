@@ -7,7 +7,6 @@
 	},
 	"include": [
 		"app/src/**/*",
-		"app/localization/*.js",
 		"app/lib/os-gui/os-gui.d.ts"
 	]
 }

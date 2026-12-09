@@ -21,7 +21,7 @@ export default [
 			"**/lib/", // vendored dependencies
 			"**/build/", // maybe nothing
 			"**/dist/", // maybe nothing
-			"**/localization/*/*.js", // generated files (note that there is some non-generated JS directly in `localization/`, hence not using `**/localization/**/*.js`)
+			"**/localization/*/*.js", // generated translation data (D-024: only `pl/` is left)
 		],
 	},
 	js.configs.recommended,
@@ -248,21 +248,9 @@ export default [
 			"app/src/app-localization.js",
 			"app/src/app-state.js",
 			"app/src/error-handling-basic.js",
-			"app/localization/**/*.js",
 		],
 		"languageOptions": {
 			"sourceType": "script",
-		},
-	},
-	{
-		"files": [
-			"app/localization/*.js",
-		],
-		"languageOptions": {
-			"sourceType": "commonjs",
-			"globals": {
-				...globals.node,
-			},
 		},
 	},
 	{

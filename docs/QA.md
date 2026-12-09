@@ -163,6 +163,21 @@ prompt, no errors; the address shrinks to `#local:...` after a moment.
 closes on double-click, first drag draws a line). (5) The color follows
 the pointer, also when you drag outside the square/bar.
 
+**Q14j (D) Languages: English and Polish only.** (1) Open Extras >
+Language. (2) Pick "Język Polski", confirm the reload. Open File > Save As
+and look at the file type list; open Image > Attributes. (3) Drag the
+color box off the bottom edge into the canvas, then back; do the same with
+the tool box (left edge). (4) Switch back to English the same way.
+(5) F12 > Console, type `localStorage["jspaint language"] = "he"`, Enter,
+then reload (F5) with the Network tab open. Finish with
+`delete localStorage["jspaint language"]` and reload.
+-> (1) Exactly two items: English and Język Polski, each with its flag.
+(2) After the reload the app is in Polish (Plik, Edycja, Widok...); file
+types and Attributes are Polish too. (3) Both dock back where they were,
+same as before. (4) English again. (5) The app opens in English, tool box
+on the left, normal left-to-right layout; no request to `localization/he`
+or any `.rtl.css` file; no errors.
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.

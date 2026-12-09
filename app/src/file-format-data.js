@@ -1,7 +1,7 @@
 // @ts-check
-/* global get_direction, localize */
+/* global localize */
 
-// import { get_direction, localize } from "./app-localization.js";
+// import { localize } from "./app-localization.js";
 
 /** @type {ImageFileFormat[]} */
 let image_formats = [];
@@ -23,11 +23,6 @@ const add_image_format = (mime_type, name_and_exts, target_array = image_formats
 		extensions: [],
 	};
 	const ext_regexp = /\*\.([^);,]+)/g;
-	if (get_direction() === "rtl") {
-		const rlm = "\u200F";
-		const lrm = "\u200E";
-		format.nameWithExtensions = format.nameWithExtensions.replace(ext_regexp, `${rlm}*.${lrm}$1${rlm}`);
-	}
 	let match;
 	// eslint-disable-next-line no-cond-assign
 	while (match = ext_regexp.exec(name_and_exts)) {

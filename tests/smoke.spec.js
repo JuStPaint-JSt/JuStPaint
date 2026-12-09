@@ -19,7 +19,7 @@ const MENUS = {
 	"Help": ["About Paint"],
 	"Extras": ["History", "Themes >", "Language >", "Manage Storage", "Project News"],
 	"Extras > Themes": ["Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Winter", "Occult", "Bubblegum"],
-	"Extras > Language": ["العربية", "Čeština", "Dansk", "Deutsch", "Ελληνικά", "English", "Español", "Suomi", "Français", "עברית", "Magyar", "Italiano", "日本語", "한국어", "Nederlands", "Norsk", "Język Polski", "Português", "Português Brasileiro", "Русский", "Slovenčina", "Slovenski Jezik", "Svenska", "Türkçe", "繁體中文", "简体中文"],
+	"Extras > Language": ["English", "Język Polski"],
 };
 
 // Menu items of the v1 scope that open a dialog window -> expected title.
@@ -438,4 +438,26 @@ test("old accessibility-mode links change nothing (R05)", async ({ page }) => {
 	await expect(page.locator(".component-area.bottom .colors-component.wide")).toHaveCount(1);
 	await expect(page.locator(".colors-component.tall")).toHaveCount(0);
 	expect(requests.filter((p) => /tracky|eye-gaze|undo\.svg/i.test(p))).toEqual([]);
+});
+
+// Languages: only English and Polish are left (R08, D-024). The Polish file
+// still loads through document.write; a removed language saved by an older
+// version falls back to English, with no RTL layout.
+test("Polish still loads (R08)", async ({ page }) => {
+	const requests = [];
+	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+	await page.addInitScript(() => { localStorage["jspaint language"] = "pl"; });
+	await openApp(page);
+	await expect(page.locator(".menu-button", { hasText: "Plik" })).toHaveCount(1);
+	expect(requests).toContain("/localization/pl/localizations.js");
+});
+
+test("a removed language falls back to English (R08)", async ({ page }) => {
+	const requests = [];
+	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+	await page.addInitScript(() => { localStorage["jspaint language"] = "he"; });
+	await openApp(page);
+	await expect(page.locator(".menu-button", { hasText: "File" })).toHaveCount(1);
+	expect(await page.evaluate(() => getComputedStyle(document.body).direction)).toBe("ltr");
+	expect(requests.filter((p) => /localization\/|\.rtl\.css/.test(p))).toEqual([]);
 });

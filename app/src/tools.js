@@ -680,13 +680,6 @@ const tools = [{
 			const h = $canvas_area.height() / magnification;
 
 			$canvas_area.scrollLeft((x - w / 2) * magnification / prev_magnification);
-			// Nevermind, canvas, isn't aligned to the right in RTL layout!
-			// if (get_direction() === "rtl") {
-			// 	// scrollLeft coordinates can be negative for RTL
-			// 	$canvas_area.scrollLeft((x - w/2 - canvas.width) * magnification / prev_magnification + $canvas_area.innerWidth());
-			// } else {
-			// 	$canvas_area.scrollLeft((x - w/2) * magnification / prev_magnification);
-			// }
 			$canvas_area.scrollTop((y - h / 2) * magnification / prev_magnification);
 			$canvas_area.trigger("scroll");
 		}

@@ -23,7 +23,6 @@ declare const AnyPalette: any;
 // This supports bare identifier global access (no `window.` needed).
 // app-localization.js
 declare function localize(english_text: string, ...interpolations: string[]): string;
-declare function get_direction(language?: string): "rtl" | "ltr";
 declare function get_language(): string;
 declare function set_language(language: string): void;
 declare function get_language_endonym(language: string): string;

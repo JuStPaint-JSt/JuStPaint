@@ -1,13 +1,3 @@
-/*\
-|*| Note: layout.rtl.css is a generated file. Only edit layout.css.
-|*| layout.rtl.css is generated automatically while running the dev server (npm run dev)
-|*| (or manually with npm run build-css)
-|*|
-|*| Right-to-left layout is handled with a processor called RTLCSS, using comment directives.
-|*| Note in particular that "direction: ltr;" by default gets flipped to "direction: rtl;",
-|*| so the way to make a piece of UI left-to-right-only is with an ignore directive.
-\*/
-
 html, body, .jspaint {
 	width: 100%;
 	height: 100%;
@@ -307,7 +297,7 @@ html, body, .jspaint {
 	-moz-user-select: none;
 	-ms-user-select: none;
 	user-select: none;
-	margin-left: 8px/*rtl:ignore*/;
+	margin-left: 8px;
 }
 .edit-colors-window .swatch {
 	width: 16px;
@@ -350,7 +340,7 @@ html, body, .jspaint {
 	width: 218px;
 	position: relative;
 	padding-top: 7px;
-	padding-left: 10px/*rtl:ignore*/;
+	padding-left: 10px;
 }
 .edit-colors-window .window-content .button-group {
 	display: flex;
@@ -362,13 +352,13 @@ html, body, .jspaint {
 }
 .edit-colors-window .window-content .define-custom-colors-button,
 .edit-colors-window .window-content .button-group button:first-of-type {
-	margin-left: 5px/*rtl:ignore*/;
+	margin-left: 5px;
 }
 .edit-colors-window .window-content button {
 	height: 23px;
 	box-sizing: border-box;
 	padding: 0;
-	margin-left: 3px/*rtl:ignore*/;
+	margin-left: 3px;
 }
 .edit-colors-window .window-content .define-custom-colors-button {
 	margin-top: 13px;
@@ -377,21 +367,21 @@ html, body, .jspaint {
 .edit-colors-window .window-content .add-to-custom-colors-button {
 	position: absolute;
 	bottom: 5px;
-	right: 5px/*rtl:ignore*/;
+	right: 5px;
 	width: 213px;
 }
 .edit-colors-window .left-side label {
 	display: block;
 	margin-top: 7px;
 	margin-bottom: 5px;
-	margin-left: 5px/*rtl:ignore*/;
+	margin-left: 5px;
 }
 .edit-colors-window .left-side label:nth-of-type(2) {
 	margin-top: 18px;
 	margin-bottom: 7px;
 }
 .edit-colors-window .luminosity-canvas {
-	margin-left: 15px/*rtl:ignore*/;
+	margin-left: 15px;
 }
 .edit-colors-window .result-color-canvas {
 	margin-top: 4px;
@@ -457,7 +447,7 @@ html, body, .jspaint {
 	position: relative;
 	overflow: auto;
 	padding: 3px;
-	direction: ltr/*rtl:ignore*/;
+	direction: ltr;
 }
 .main-canvas {
 	position: absolute;
@@ -799,7 +789,7 @@ input[type="radio"] + label::before {
 
 @keyframes marquee {
 	0% { transform: translateX(0); }
-	100% { transform: translateX(-100%)/*rtl:ignore*/; }
+	100% { transform: translateX(-100%); }
 }
 
 /* On MacOs: System Preferences > Accessibility > Display > Reduce motion */
