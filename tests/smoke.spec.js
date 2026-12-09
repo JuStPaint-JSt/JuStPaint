@@ -10,7 +10,7 @@ import {
 // same commit, so this list documents what is left. State suffixes such as
 // "(disabled)" are not compared (they depend on app state and the date).
 const MENUS = {
-	"File": ["New", "Open", "Save", "Save As", "Load From URL", "Upload To Imgur", "Manage Storage", "Print Preview", "Page Setup", "Print", "Set As Wallpaper (Tiled)", "Set As Wallpaper (Centered)", "Recent File", "Exit"],
+	"File": ["New", "Open", "Save", "Save As", "Load From URL", "Manage Storage", "Print Preview", "Page Setup", "Print", "Set As Wallpaper (Tiled)", "Set As Wallpaper (Centered)", "Recent File", "Exit"],
 	"Edit": ["Undo", "Repeat", "History", "Cut", "Copy", "Paste", "Clear Selection", "Select All", "Copy To...", "Paste From..."],
 	"View": ["Tool Box", "Color Box", "Status Bar", "Text Toolbar", "Zoom >", "View Bitmap", "Fullscreen"],
 	"View > Zoom": ["Normal Size", "Large Size", "Zoom To Window", "Custom...", "Show Grid", "Show Thumbnail"],

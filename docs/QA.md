@@ -87,6 +87,12 @@ Discord or Donate lines. The Help menu has only "About Paint" (D-025); F1
 does nothing; the status bar shows no "For Help..." text. History entries
 show their small icons (no broken images).
 
+**Q14c (D) No Imgur.** Open the File menu. Draw a few strokes, then Extras >
+Render History As GIF and wait for the result.
+-> File has no "Upload To Imgur" (Load From URL is still there until step
+10). The "Rendered GIF" window has only Save and Cancel; Save is focused
+(Enter saves). (The GIF window itself goes away with R07.)
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.
