@@ -499,9 +499,6 @@ select.inset-deep option {
 /* input:invalid {
 	box-shadow: 0 0 0 2px red;
 } */
-.partial-url-label {
-	opacity: 0.6;
-}
 
 /* @XXX: using .inset-deep to mean "thematic" */
 /* @TODO: show percentage on progress bar, white (HilightText) where it overlaps the Hilight */

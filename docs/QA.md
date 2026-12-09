@@ -104,6 +104,18 @@ Storage. (2) "The information on the Clipboard can't be inserted into
 Paint." and no request in Network. (3) and (4) paste as a selection. (5) No
 request, nothing loads, the address turns back into `#local:...`.
 
+**Q14e (D) No Multi-User or Discord; autosave intact.** DevTools (F12) >
+Network open. (1) Open Extras. (2) Draw something, wait a second, reload
+(F5). (3) Replace the `#local:...` part of the address with
+`#session:test` and press Enter. (4) File > Manage Storage. (5) File > Exit
+in a normal tab.
+-> (1) No "Multi-User" submenu (Draw Randomly, a divider, then Themes).
+(2) The drawing comes back. (3) No Firebase or other request, no message,
+the address turns into a new `#local:...`; the drawing stays (copied into
+the new session, as upstream does for any new `#local:` id). (4) Both
+documents are listed with thumbnails; "Open" opens one in a new tab. (5)
+Nothing happens (no Discord message).
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.

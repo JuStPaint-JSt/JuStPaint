@@ -17,8 +17,7 @@ const MENUS = {
 	"Image": ["Flip/Rotate", "Stretch/Skew", "Invert Colors", "Attributes...", "Clear Image", "Draw Opaque"],
 	"Colors": ["Edit Colors...", "Get Colors", "Save Colors"],
 	"Help": ["About Paint"],
-	"Extras": ["History", "Render History As GIF", "Draw Randomly", "Multi-User >", "Themes >", "Language >", "Head Tracker", "Dwell Clicker", "Enlarge UI", "Quick Undo Button", "Vertical Color Box", "Speech Recognition", "Manage Storage", "Project News"],
-	"Extras > Multi-User": ["New Session From Document", "New Blank Session"],
+	"Extras": ["History", "Render History As GIF", "Draw Randomly", "Themes >", "Language >", "Head Tracker", "Dwell Clicker", "Enlarge UI", "Quick Undo Button", "Vertical Color Box", "Speech Recognition", "Manage Storage", "Project News"],
 	"Extras > Themes": ["Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Winter", "Occult", "Bubblegum"],
 	"Extras > Language": ["العربية", "Čeština", "Dansk", "Deutsch", "Ελληνικά", "English", "Español", "Suomi", "Français", "עברית", "Magyar", "Italiano", "日本語", "한국어", "Nederlands", "Norsk", "Język Polski", "Português", "Português Brasileiro", "Русский", "Slovenčina", "Slovenski Jezik", "Svenska", "Türkçe", "繁體中文", "简体中文"],
 };
@@ -412,4 +411,16 @@ test("pasting a URL or a #load: hash fetches nothing", async ({ page, guard }) =
 	await openApp(page, "#load:https://example.com/picture.png");
 	await expect(page).toHaveURL(/#local:/);
 	expect(await windowTitles(page)).toEqual([]);
+});
+
+// Multi-User (R01) and Discord (R02) removed: an old #session: link starts a
+// plain local session and loads nothing (no Firebase, no /api/rooms polling).
+test("a #session: link starts a local session and fetches nothing", async ({ page }) => {
+	const requests = [];
+	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+	await openApp(page, "#session:shared-room");
+	await expect(page).toHaveURL(/#local:[0-9a-f]+$/);
+	await waitForAutosave(page);
+	expect(await windowTitles(page)).toEqual([]);
+	expect(requests.filter((p) => /firebase|discord|\/api\//i.test(p))).toEqual([]);
 });
