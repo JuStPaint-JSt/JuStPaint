@@ -835,20 +835,6 @@ const menus = {
 		// },
 		MENU_DIVIDER,
 		// {
-		// 	label: localize("Extra T&ool Box",
-		// 	checkbox: {
-		// 		toggle: ()=> {
-		// 			// this doesn't really work well at all to have two toolboxes
-		// 			// (this was not the original plan either)
-		// 			$toolbox2.toggle();
-		// 		},
-		// 		check: ()=> {
-		// 			return $toolbox2.is(":visible");
-		// 		},
-		// 	},
-		// 	description: localize("Shows or hides an extra tool box."),
-		// },
-		// {
 		// 	label: localize("&Preferences",
 		// 	action: ()=> {
 		// 		// :)

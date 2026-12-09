@@ -774,10 +774,6 @@ if (window.is_electron_app) {
 
 let $toolbox = $ToolBox(tools);
 window.$toolbox = $toolbox;
-// let $toolbox2 = $ToolBox(extra_tools, true);//.hide();
-// Note: a second $ToolBox doesn't work because they use the same tool options (which could be remedied)
-// If there's to be extra tools, they should probably get a window, with different UI
-// so it can display names of the tools, and maybe authors and previews (and not necessarily icons)
 
 let $colorbox = $ColorBox($("body").hasClass("vertical-color-box-mode"));
 window.$colorbox = $colorbox;

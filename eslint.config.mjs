@@ -253,7 +253,6 @@ export default [
 			"app/help/vaporwave.js",
 			"app/src/app-localization.js",
 			"app/src/app-state.js",
-			"app/src/copy-inkscape-labels.js",
 			"app/src/error-handling-basic.js",
 			"app/localization/**/*.js",
 		],

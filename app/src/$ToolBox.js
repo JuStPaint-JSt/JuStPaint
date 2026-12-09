@@ -11,10 +11,9 @@ let theme_dev_blob_url;
 
 /**
  * @param {Tool[]} tools
- * @param {boolean=} is_extras
  * @returns {JQuery<HTMLDivElement> & I$ToolBox & I$Component}
  */
-function $ToolBox(tools, is_extras) {
+function $ToolBox(tools) {
 	const $tools = $(E("div")).addClass("tools");
 	const $tool_options = $(E("div")).addClass("tool-options");
 
@@ -95,8 +94,8 @@ function $ToolBox(tools, is_extras) {
 	 */
 
 	const $c = /** @type {JQuery<HTMLDivElement> & I$Component & I$ToolBox} **/ ($Component(
-		is_extras ? "Extra Tools" : localize("Tools"),
-		is_extras ? "tools-component extra-tools-component" : "tools-component",
+		localize("Tools"),
+		"tools-component",
 		"tall",
 		$tools.add($tool_options)
 	));
@@ -114,10 +113,6 @@ function $ToolBox(tools, is_extras) {
 		});
 	};
 	$c.update_selected_tool();
-
-	if (is_extras) {
-		$c.height(80);
-	}
 
 	return $c;
 }
