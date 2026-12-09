@@ -60,7 +60,10 @@ const getMimeType = (format) => "mimeType" in format ? format.mimeType : `applic
  * This API may be removed at any time (and perhaps replaced by something based around postMessage)
  * The API is documented in the README.md file.
  */
-window.systemHooks = window.systemHooks || {};
+// WHY the cast: the empty object is filled from systemHookDefaults below. Upstream's
+// electron-injected.js (removed, R10) repeated this `x = x || {}` pattern, which made
+// TypeScript treat it as a JS container declaration and hid this type error.
+window.systemHooks = window.systemHooks || /** @type {SystemHooks} */ ({});
 /** @type {SystemHooks} */
 window.systemHookDefaults = {
 	// named to be distinct from various platform APIs (showSaveFilePicker, saveAs, electron's showSaveDialog; and saveFile is too ambiguous)
@@ -764,11 +767,6 @@ for (const [menu_item, menu_item_element] of traverse_menu(menus["E&xtras"], ext
 	}
 }
 $("<style>").text(emoji_css).appendTo(menu_document.head);
-
-// Electron menu integration
-if (window.is_electron_app) {
-	window.setMenus(menus);
-}
 
 // #endregion
 

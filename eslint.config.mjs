@@ -19,7 +19,6 @@ export default [
 			"**/.idea/",
 			"**/.vscode/",
 			"**/lib/", // vendored dependencies
-			"**/out/", // Electron build
 			"**/build/", // maybe nothing
 			"**/dist/", // maybe nothing
 			"**/localization/*/*.js", // generated files (note that there is some non-generated JS directly in `localization/`, hence not using `**/localization/**/*.js`)
@@ -262,11 +261,7 @@ export default [
 	},
 	{
 		"files": [
-			"app/forge.config.js",
-			"app/src/electron-injected.js",
-			"app/src/electron-main.js",
 			"app/localization/*.js",
-			"app/jspaint-bin.js",
 		],
 		"languageOptions": {
 			"sourceType": "commonjs",

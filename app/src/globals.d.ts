@@ -132,13 +132,10 @@ declare function make_css_cursor(name: string, coords: [number, number], fallbac
 declare function make_canvas(width: number, height: number): PixelCanvas;
 declare function make_canvas(source: HTMLImageElement | HTMLCanvasElement | ImageData): PixelCanvas;
 declare function make_canvas(): PixelCanvas;
-declare function get_format_from_extension<T extends FileFormat>(formats: T[], file_path_or_name_or_ext: string): T;
 declare const $G: JQuery<Window>;
 
 // color-data.js
 declare const default_palette: (string | CanvasPattern)[];
-// file-format-data.js
-declare function formats_unique_per_file_extension<T extends FileFormat>(formats: T[]): T[];
 // storage.js
 interface LocalStore {
 	get(key: string, callback: (error: Error | null, value: string) => void): void,
@@ -213,14 +210,6 @@ declare function make_history_node({ parent, futures, timestamp, soft, image_dat
 	icon?: (HTMLImageElement | HTMLCanvasElement | null) | undefined;
 }): HistoryNode;
 declare function exit_fullscreen_if_ios(): void;
-declare function show_about_paint(): void;
-/**
- * @param {Blob} blob
- * @param {() => void} okay_callback
- * @param {number[]} [magic_number_bytes]
- * @param {boolean} [magic_wanted]
- */
-declare function sanity_check_blob(blob: Blob, okay_callback: () => void, magic_number_bytes?: number[], magic_wanted?: boolean): void;
 /**
  * @param {string} message
  * @param {Error | string} [error]
@@ -236,11 +225,6 @@ declare function are_you_sure(
 	action: (info?: { canvas_modified_while_loading?: boolean }) => void,
 	canceled?: () => void, from_session_load?: boolean
 ): void;
-/**
- * @param {Blob} file
- * @param {UserFileHandle} source_file_handle
- */
-declare function open_from_file(file: Blob, source_file_handle: UserFileHandle): void;
 
 // msgbox.js
 declare function showMessageBox(options: MessageBoxOptions): Promise<string>;
@@ -286,7 +270,6 @@ interface Window {
 		(): PixelCanvas,
 	};
 	get_help_folder_icon: (file_name: string) => HTMLImageElement;
-	get_format_from_extension: <T extends FileFormat>(formats: T[], file_path_or_name_or_ext: string) => T;
 	// functions.js
 	get_tool_by_id(id: string): Tool;
 	make_monochrome_palette(rgba1?: number[], rgba2?: number[]): (string | CanvasPattern)[];
@@ -337,14 +320,6 @@ interface Window {
 		icon?: (HTMLImageElement | HTMLCanvasElement | null) | undefined;
 	}): HistoryNode;
 	exit_fullscreen_if_ios: () => void;
-	show_about_paint: () => void;
-	/**
-	 * @param {Blob} blob
-	 * @param {() => void} okay_callback
-	 * @param {number[]} [magic_number_bytes]
-	 * @param {boolean} [magic_wanted]
-	 */
-	sanity_check_blob: (blob: Blob, okay_callback: () => void, magic_number_bytes?: number[], magic_wanted?: boolean) => void;
 	/**
 	 * @param {string} message
 	 * @param {Error | string} [error]
@@ -360,11 +335,6 @@ interface Window {
 		action: (info?: { canvas_modified_while_loading?: boolean }) => void,
 		canceled?: () => void, from_session_load?: boolean
 	): void;
-	/**
-	 * @param {File} file
-	 * @param {UserFileHandle} source_file_handle
-	 */
-	open_from_file(file: File, source_file_handle: UserFileHandle): void;
 	// tools.js
 	TOOL_PENCIL: "TOOL_PENCIL";
 	// app.js
@@ -454,7 +424,6 @@ interface Window {
 	// file-format-data.js
 	image_formats: ImageFileFormat[];
 	palette_formats: PaletteFileFormat[];
-	formats_unique_per_file_extension: <T extends FileFormat>(formats: T[]) => T[];
 	// sessions.js
 	new_local_session: () => void;
 	// speech-recognition.js
@@ -467,12 +436,10 @@ interface Window {
 	// simulate-random-gestures.js
 	simulateRandomGesturesPeriodically: () => void;
 	drawRandomlySeed: number;
-	// electron-injected.js
+	// Set by upstream's Electron app (removed, R10). Never set here; kept because
+	// shared menu/shortcut code still reads them (always falsy = browser behavior).
 	is_electron_app?: boolean;
 	electron_is_dev?: boolean;
-	setDocumentEdited?: (edited: boolean) => void;
-	setRepresentedFilename?: (filename: string) => void;
-	setMenus?: (menus: any) => void; // TODO: types for OS-GUI.js menus
 	// OS-GUI's MenuBar.js
 	MenuBar: typeof MenuBar;
 	// Youtube API, used by vaporwave-fun.js, missing from @types/youtube
