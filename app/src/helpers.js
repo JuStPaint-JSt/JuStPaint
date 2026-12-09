@@ -272,6 +272,7 @@ function make_canvas(width, height) {
 }
 
 /**
+ * WHY help/: the operation icons kept their upstream folder when Help Topics was removed (D-025).
  * @param {string} file_name  name of an image file in the help/ folder, including extension
  * @returns {HTMLImageElement}  an image element
  */

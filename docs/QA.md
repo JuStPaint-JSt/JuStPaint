@@ -14,7 +14,7 @@ ours, not "JS Paint".
 
 **Q2 (D, M) Offline launch.** Close the app. Desktop: disconnect the network
 (or stop the server). Phone: airplane mode. Launch the app.
--> Starts normally; every menu, dialog, Help Topics and theme works.
+-> Starts normally; every menu, dialog and theme works.
 
 **Q3 (D) Update without interruption.** With the app open and a drawing in
 progress, deploy a new version. Keep drawing, then close and reopen the app
@@ -77,26 +77,27 @@ a reload. Help > About Paint shows no "Checking for updates..." line;
 draws a grinch over the badge - upstream behavior.)
 
 **Q14b (D) Exit, About, Help.** Installed app window, fresh launch: File >
-Exit. Then in a normal browser tab: File > Exit; Help > About Paint; Help >
-Help Topics.
+Exit. Then in a normal browser tab: File > Exit; open the Help menu; Help >
+About Paint; press F1; draw something and open Edit > History.
 -> The app window closes (it may stay open if the window already has
 history - then nothing happens). In a tab, Exit does nothing (never opens
 another site). About shows "MS Paint remake by Isaiah Odhner" without a link
 and "MIT License", which opens the local license text; no GitHub, E-mail,
-Discord or Donate lines. Help: "Web Help" is greyed out; the start page has
-no links to 98.js.org.
+Discord or Donate lines. The Help menu has only "About Paint" (D-025); F1
+does nothing; the status bar shows no "For Help..." text. History entries
+show their small icons (no broken images).
 
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.
 -> No Multi-User, Imgur, Load From URL, Speech, Head Tracker, Dwell Clicker,
 Enlarge UI, Quick Undo, Vertical Color Box, Draw Randomly, Render History As
-GIF, Discord, GitHub or Donate entries. Extras > Language offers only English
+GIF, Help Topics, Discord, GitHub or Donate entries. Extras > Language offers only English
 and Polish; Extras > Project News opens our own news (D-024). No menu item
 does nothing when clicked.
 
 **Q16 (D) Zero foreign requests.** DevTools (F12) > Network, "Preserve
-log" on, reload, use several tools, open every dialog and Help.
+log" on, reload, use several tools, open every dialog.
 -> Every request goes to the app's own origin. Nothing else.
 
 **Q17 (D) RAM.** Brave Task Manager (Shift+Esc) after load and after a few

@@ -239,6 +239,8 @@ gets an "Amendment" under it; numbers are never reused.
     icon variants), the `#news` HTML and the update check.
 - Removal order: AUDIT.md 10.2, one commit per item.
 - Date: 2026-12-09.
+- Amendment (2026-12-09, D-025): Help Topics is removed, so
+  `help/vaporwave.js` (Q4) goes with it.
 
 ## D-024 Project News, external links, languages, upstream references
 - Context: before removal step 5 (R12) the owner reviewed the Extras menu.
@@ -268,4 +270,26 @@ gets an "Amendment" under it; numbers are never reused.
     texts (title, About, manifest, Help) is done once, in the branding step
     after D-017. 1j01's MIT copyright notice always stays (D-003): About
     keeps "Based on JS Paint by Isaiah Odhner (MIT)".
+- Date: 2026-12-09.
+
+## D-025 Remove Help Topics
+- Context: SPEC 4.1 kept Help Topics (offline). The `help/` pages are the
+  original MS Paint help ("(c) 1998 Microsoft Corporation, all rights
+  reserved") - a legal risk in a GPL repository - and the viewer costs
+  ~0.5 MB (`help.js`, the pages, viewer icons and CSS).
+- Options: keep Help Topics; remove it and make "About" a top-level menu
+  button; remove it and keep the Help menu with "About Paint" only.
+- Decision: **Help Topics is removed** (menu item, viewer `help.js`, help
+  pages, viewer icons and CSS, F1 shortcut). The **Help menu stays with one
+  item, "About Paint"** - a Win98 menu bar always opens a list, and a
+  top-level action would need new os-gui `MenuBar` code (v1 is
+  subtraction). F1 is not rebound to About (that would be new behavior).
+  The status bar's default text "For Help, click Help Topics on the Help
+  Menu." is dropped (it points to a removed item); the status bar is empty
+  until a menu item or tool shows its description.
+- Kept: the `help/p_*.png|gif` icons that the History window and undo
+  entries use (`get_help_folder_icon`, `get_icon_for_tool`). They stay in
+  `help/` so no call site changes.
+- Amends D-023 Q4: `help/vaporwave.js` goes with the Help start page.
+- SPEC 8 and 9: storage and Save-flag notes live in the README only.
 - Date: 2026-12-09.

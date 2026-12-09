@@ -34,11 +34,11 @@ v1 = subtraction (D-011). Nothing that stays changes its behavior.
 
 ### 4.1 Keep
 - All MS Paint tools, menus and dialogs (File, Edit, View, Image, Colors,
-  Help).
+  Help). Help keeps only About Paint (D-025).
 - Extras that stay: **History** (Ctrl+Shift+Y), **Manage Storage**, theme
   switcher (four themes only).
 - Autosave as upstream (D-009).
-- Help Topics (offline), Get Colors / Save Colors, Print, Set As Wallpaper,
+- Get Colors / Save Colors, Print, Set As Wallpaper,
   Image > Attributes.
 - View > Text Toolbar, vertical text, font fixes from 1.1.0.
 - Touch: two-finger pan, pinch zoom. Alt+wheel zoom.
@@ -53,6 +53,7 @@ v1 = subtraction (D-011). Nothing that stays changes its behavior.
   with our own entries (D-024).
 - Links and pages: Discord, GitHub, donate, privacy policy page. GitHub and
   Donate come back with the owner's URLs at branding/publishing (D-024).
+- Help Topics (viewer, `help/` pages, F1) - D-025.
 - Speech Recognition.
 - Head Tracker (Tracky Mouse + model), Dwell Clicker, Enlarge UI, Quick Undo
   Button, Vertical Color Box.
@@ -116,14 +117,14 @@ hardening, GitHub Pages privacy banner, fixes required by removals.
 - No request outside the origin; enforced by a test and by CSP
   (`default-src 'self'` and matching directives).
 - Autosave keeps images (including pasted screenshots) in browser storage on
-  the device. README and Help say so and point to Manage Storage.
+  the device. README says so and point to Manage Storage.
 - No analytics, no error reporting, no remote fonts.
 
 ## 9. Files
 
 - Open: File > Open, drag and drop, Ctrl+V from the system clipboard.
 - Save: must work **without** Brave's `#file-system-access-api` flag
-  (download fallback). Help/README mention the flag as optional and Brave's
+  (download fallback). README mentions the flag as optional and Brave's
   "Ask where to save each file before downloading" as the flag-free way to
   overwrite the original (D-010).
 

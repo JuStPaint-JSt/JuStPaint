@@ -16,7 +16,7 @@ const MENUS = {
 	"View > Zoom": ["Normal Size", "Large Size", "Zoom To Window", "Custom...", "Show Grid", "Show Thumbnail"],
 	"Image": ["Flip/Rotate", "Stretch/Skew", "Invert Colors", "Attributes...", "Clear Image", "Draw Opaque"],
 	"Colors": ["Edit Colors...", "Get Colors", "Save Colors"],
-	"Help": ["Help Topics", "About Paint"],
+	"Help": ["About Paint"],
 	"Extras": ["History", "Render History As GIF", "Draw Randomly", "Multi-User >", "Themes >", "Language >", "Head Tracker", "Dwell Clicker", "Enlarge UI", "Quick Undo Button", "Vertical Color Box", "Speech Recognition", "Manage Storage", "Project News"],
 	"Extras > Multi-User": ["New Session From Document", "New Blank Session"],
 	"Extras > Themes": ["Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Winter", "Occult", "Bubblegum"],
@@ -33,7 +33,6 @@ const DIALOGS = [
 	[["Image", "Stretch/Skew"], "Stretch and Skew"],
 	[["Image", "Attributes..."], "Attributes"],
 	[["Colors", "Edit Colors..."], "Edit Colors"],
-	[["Help", "Help Topics"], "Paint Help"],
 	[["Help", "About Paint"], "About Paint"],
 	[["Extras", "Project News"], "Project News"],
 	[["Extras", "History"], "Document History"],
@@ -126,7 +125,7 @@ test("File > Exit only calls window.close() (D-023 Q5)", async ({ page }) => {
 	expect(page.url()).toBe(url);
 });
 
-test("About and Help have no external links (D-024)", async ({ page }) => {
+test("About has no external links (D-024)", async ({ page }) => {
 	await openApp(page);
 	const external = 'a[href^="http"], a[href^="mailto:"], a[href^="//"]';
 	await menu(page, "Help", "About Paint");
@@ -135,13 +134,23 @@ test("About and Help have no external links (D-024)", async ({ page }) => {
 	const license = await page.request.get(await page.locator('#about-paint a:text("MIT License")').evaluate((a) => a.href));
 	expect(license.ok()).toBe(true);
 	expect(await license.text()).toContain("Isaiah Odhner");
-	await closeTopWindow(page);
+});
 
-	await menu(page, "Help", "Help Topics");
-	await expect(page.locator(".help-window button", { hasText: "Web Help" })).toBeDisabled();
-	const helpStart = page.frameLocator(".help-window iframe");
-	await expect(helpStart.locator("#foreground-contents")).toBeVisible();
-	await expect(helpStart.locator(external)).toHaveCount(0);
+test("Help Topics is gone, History icons still load (D-025)", async ({ page }) => {
+	await openApp(page);
+	const windowsBefore = await page.locator(".window:visible").count();
+	await page.keyboard.press("F1");
+	await expect(page.locator(".window:visible")).toHaveCount(windowsBefore);
+	await expect(page.locator(".status-text")).toHaveText("");
+
+	// The History window shows the help/p_*.png|gif icons kept by D-025.
+	await selectTool(page, "Pencil");
+	await dragOnCanvas(page);
+	await menu(page, "Edit", "History");
+	const icons = page.locator(".history-entry img");
+	await expect(icons.first()).toBeVisible();
+	await expect.poll(() => icons.evaluateAll((imgs) => imgs.filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src)))
+		.toEqual([]);
 });
 
 test.describe("every tool works on the canvas", () => {

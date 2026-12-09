@@ -248,7 +248,6 @@ export default [
 	},
 	{
 		"files": [
-			"app/help/vaporwave.js",
 			"app/src/app-localization.js",
 			"app/src/app-state.js",
 			"app/src/error-handling-basic.js",
