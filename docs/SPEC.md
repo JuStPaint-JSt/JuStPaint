@@ -1,4 +1,4 @@
-# SPEC - JS Paint Lite (working name)
+# SPEC - JuStPaint (JSt)
 
 Product specification. Decisions behind each point: `docs/decisions.md`.
 Status and order of work: `PROGRESS.md`.
@@ -92,8 +92,8 @@ hardening, GitHub Pages privacy banner, fixes required by removals.
   network.
 - `navigator.storage.persist()` so the cache and autosaves aren't evicted.
 - Updates: a new version downloads in the background and activates **only on
-  the next launch**, never mid-session. After activation a small status-bar
-  note "Updated to vX.Y.Z - What's new" opens the bundled CHANGELOG.
+  the next launch**, never mid-session. The update
+  note is Project News and its news indicator (D-007 Amendment).
   No popups, no external update server.
 - Manifest: name, icons, `display: standalone`, scope. `file_handlers`
   ("Open with" from the file manager) is tried and kept only if it works in

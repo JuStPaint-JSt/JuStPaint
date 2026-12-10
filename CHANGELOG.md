@@ -1,0 +1,30 @@
+# Changelog
+
+JuStPaint versions (D-016). Each release also gets a Project News entry in
+`app/index.html` - that is what users see in the app (D-007). The upstream
+JS Paint changelog stays in `app/CHANGELOG.md`.
+
+## Unreleased - 1.0.0
+
+First version: JS Paint 1.1.0, stripped down and made offline.
+
+### Added
+- Offline installable app: Service Worker precache of the whole app; a new
+  version is used from the next launch, never mid-session.
+- "Open with" from the file manager for PNG, JPEG, GIF, BMP, WebP and TIFF.
+- Strict Content Security Policy: nothing outside the app's own origin.
+- One-time privacy notice on GitHub Pages copies.
+- JuStPaint name, icon and About.
+- Polish translations for the strings JS Paint added; menu access keys
+  (Alt+letter) work in Polish.
+
+### Removed
+- Multi-user (Firebase), Imgur upload, Load From URL, update checks to
+  jspaint.app.
+- Speech recognition, head tracker, dwell clicker, Enlarge UI, Quick Undo,
+  Vertical Color Box.
+- Help Topics, PDF import, Draw Randomly, Render History As GIF.
+- Themes other than Classic and Modern (light and dark); languages other
+  than English and Polish; seasonal themes and easter eggs.
+- Desktop (Electron) build, website pages, external links and donation
+  links of JS Paint.

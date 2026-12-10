@@ -332,6 +332,11 @@ gets an "Amendment" under it; numbers are never reused.
   Extras menu by its localized key (upstream looked for "E&xtras"). The
   language item description drops the English language name ("Zmienia
   język programu."), since the names are not localized.
+- Amendment (2026-12-10, Phase 4): the name is decided (D-017), but the
+  owner's repository does not exist yet (local only until publishing). The
+  GitHub menu item comes back at publishing, with the real repository URL,
+  so v1 never links to a missing page. About links to the owner's GitHub
+  profile (owner's request).
 
 ## D-025 Remove Help Topics
 - Context: SPEC 4.1 kept Help Topics (offline). The `help/` pages are the
