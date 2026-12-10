@@ -159,6 +159,14 @@ gets an "Amendment" under it; numbers are never reused.
 - Decision: **TBD before publishing**, after a collision check (GitHub,
   Flathub, AUR, F-Droid, domains).
 - Date: 2026-12-09.
+- Amendment (2026-12-10, owner): the icon is the old Lite's icon set
+  (`oldjspaint/images/icons/*.png`: a flat paint jar with brushes and a page
+  with a dotted "JS"). Its "JS" ties the brand to JS, so the final name
+  **must reference "JS"**; Paint++, uPaint and Paintless no longer fit. The
+  "not confusable with JS Paint" criterion stays: the name needs its own
+  word next to "JS", not just "JS Paint" plus a suffix. Only the PNG sizes
+  the app uses are ported (the old set's `jspaint.svg` is still upstream's).
+  Icon origin and license must be recorded in NOTICE before publishing.
 
 ## D-018 File formats
 - Decision: keep everything upstream supports; libraries for exotic formats
@@ -382,3 +390,6 @@ gets an "Amendment" under it; numbers are never reused.
     keeps `'unsafe-inline'`: `style=` attributes in HTML and JS templates
     need it, and removing them is a refactor, not subtraction.
 - Date: 2026-12-10.
+- Amendment (2026-12-10, owner QA Q1a passed): "Open with" works in
+  installed Brave Origin on KDE (PNG, JPEG, BMP; two files open two
+  windows), so `file_handlers` and the `launchQueue` consumer stay.
