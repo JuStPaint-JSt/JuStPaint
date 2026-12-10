@@ -157,6 +157,11 @@ layers, AI features of any kind, cloud sync, accounts.
   Element is not connected" - the same keydown that runs the menu item
   reaches the `keydown` listener `view_bitmap()` just added on `document`,
   so the view is removed before `requestFullscreen()` resolves (D-026).
+  Idea (owner, 2026-12-10): Ctrl+V with plain text on the clipboard and no
+  open text box creates a text box (Text tool) holding that text, instead
+  of "The information on the Clipboard can't be inserted into Paint.".
+  Check first what Windows 11 Paint does; pasting into an open text box
+  already works.
 - **Optimization pass (version not assigned):** performance, memory, code
   simplicity, dependency and code updates, measured against SPEC 10
   (D-026). Known items: Chromium "Multiple readback operations using
