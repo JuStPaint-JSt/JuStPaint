@@ -254,6 +254,18 @@ export default [
 		},
 	},
 	{
+		// Service Worker (D-027): classic worker script, not a page.
+		"files": [
+			"app/sw.js",
+		],
+		"languageOptions": {
+			"sourceType": "script",
+			"globals": {
+				...globals.serviceworker,
+			},
+		},
+	},
+	{
 		// Repo-root dev tooling (Node): Playwright tests and config.
 		"files": [
 			"tests/**/*.js",

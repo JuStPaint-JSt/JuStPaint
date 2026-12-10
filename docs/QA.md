@@ -5,10 +5,13 @@ CachyOS KDE), M = phone (Brave, Android). Each scenario: steps -> expected.
 Exact menu paths are finalized in Phase 4; keep this file current whenever
 behavior changes. Record results in PROGRESS.md ("Zaległe testy ręczne").
 
-Before testing a new build on the dev server: DevTools (F12) > Network >
-tick "Disable cache" (keep DevTools open), or reload with Ctrl+Shift+R.
-`python -m http.server` sends no Cache-Control, so Brave may run stale
-modules from its HTTP cache (e.g. an old sessions.js) after a code change.
+Before testing a new build on the dev server: reload with Ctrl+Shift+R.
+It loads every file from the server, past both the Service Worker cache
+(D-027) and Brave's HTTP cache (`python -m http.server` sends no
+Cache-Control). A plain reload keeps running the version the Service Worker
+holds until every tab of it is closed (D-007). DevTools > Network > "Disable
+cache" does not bypass the Service Worker; DevTools > Application > Service
+workers > "Bypass for network" does.
 
 ## Install and offline
 
@@ -24,9 +27,14 @@ ours, not "JS Paint".
 **Q3 (D) Update without interruption.** With the app open and a drawing in
 progress, deploy a new version. Keep drawing, then close and reopen the app
 (twice if needed).
--> Nothing changes while drawing. After relaunch: status-bar note "Updated
-to vX.Y.Z - What's new", which opens the changelog. The drawing is still
-there (autosave).
+-> Nothing changes while drawing. After relaunch: the news indicator next
+to the menus is shown and opens Project News with the new version's entry
+(D-007 Amendment). The drawing is still there (autosave).
+
+**Q3a (D) Service Worker goes idle.** Launch the app, wait 1 minute without
+touching it, open Brave's Task Manager (Shift+Esc).
+-> No "Service Worker" row for the app's origin (it stopped when idle), or
+open `brave://serviceworker-internals` -> the app's entry says "STOPPED".
 
 ## Daily quick edits
 

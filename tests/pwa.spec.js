@@ -1,0 +1,114 @@
+// Offline PWA (D-007, D-027): Service Worker precache, offline start and
+// updates that wait for the next launch.
+import { spawn } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test, expect } from "./fixtures.js";
+import { openApp } from "./helpers.js";
+import { generate } from "../scripts/gen-sw.mjs";
+
+const APP = fileURLToPath(new URL("../app/", import.meta.url));
+
+/** Waits until the Service Worker controls the page; returns cache facts. */
+async function waitForOffline(page) {
+	await page.waitForFunction(() => navigator.serviceWorker.controller);
+	return page.evaluate(async () => {
+		const keys = await caches.keys();
+		const entries = keys.length ? (await (await caches.open(keys[0])).keys()).length : 0;
+		return { keys, entries };
+	});
+}
+
+test("app/sw.js is current (run `npm run sw` after changing app/)", () => {
+	const { current, next } = generate();
+	expect(current === next, "app/sw.js is stale").toBe(true);
+});
+
+test("the Service Worker precaches the whole app, the app runs offline", async ({ page, context }) => {
+	const swRequests = [];
+	context.on("request", (request) => {
+		if (request.serviceWorker()) swRequests.push(request.url());
+	});
+	await openApp(page);
+	const { version, count } = generate();
+	const { keys, entries } = await waitForOffline(page);
+	expect(keys).toEqual([`paint-${version}`]);
+	expect(entries).toBe(count);
+	// The network guard (context.route) sees the worker's own requests too.
+	expect(swRequests.length).toBeGreaterThanOrEqual(count);
+
+	await context.setOffline(true);
+	await page.reload();
+	await openApp(page);
+	// Files loaded on demand come from the cache as well.
+	await page.evaluate(() => localStorage.setItem("jspaint language", "pl"));
+	await page.reload();
+	await expect(page.locator(".menu-button", { hasText: "Plik" })).toBeVisible();
+	await context.setOffline(false);
+});
+
+test.describe("update and stopped server", () => {
+	const PORT = 8711;
+	let dir;
+	let server;
+	const startServer = () => {
+		server = spawn("python", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1", "--directory", dir], { stdio: "ignore" });
+	};
+	test.use({ baseURL: `http://127.0.0.1:${PORT}/` });
+	test.beforeEach(async () => {
+		dir = mkdtempSync(join(tmpdir(), "paint-sw-"));
+		cpSync(APP, dir, { recursive: true });
+		startServer();
+		await expect.poll(() => fetch(`http://127.0.0.1:${PORT}/sw.js`).then((r) => r.status, () => 0)).toBe(200);
+	});
+	test.afterEach(() => {
+		server?.kill();
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	test("a new version waits for the next launch, then the app starts with the server stopped", async ({ page, context }) => {
+		await openApp(page);
+		const oldVersion = generate(dir).version;
+		await waitForOffline(page);
+
+		// Deploy version B: a marker in index.html, sw.js regenerated.
+		const indexPath = join(dir, "index.html");
+		writeFileSync(indexPath, readFileSync(indexPath, "utf8").replace("<head>", '<head>\n\t<meta name="test-build" content="B">'));
+		const next = generate(dir);
+		next.write();
+
+		// A reload in the open window finds and installs the update, but the
+		// window keeps running A: files it loads later (here index.html) still
+		// come from A, so versions never mix mid-session (no skipWaiting).
+		await page.reload();
+		await openApp(page);
+		await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting))).toBe(true);
+		await expect(page.locator('meta[name="test-build"]')).toHaveCount(0);
+		expect(await page.evaluate(() => fetch("index.html").then((r) => r.text()))).not.toContain("test-build");
+
+		// Next launch (every window of A closed): version B, old cache gone.
+		await page.close();
+		// WHY wait: the browser activates B (and drops A's cache) shortly
+		// after the last window of A is gone; a window opened in that instant
+		// would still get A. Real launches are seconds apart.
+		await expect.poll(async () => {
+			const found = await Promise.all(context.serviceWorkers().map((worker) => worker.evaluate(() => caches.keys()).catch(() => null)));
+			return found.some((keys) => keys?.length === 1 && keys[0] === `paint-${next.version}`);
+		}).toBe(true);
+		const page2 = await context.newPage();
+		await openApp(page2);
+		await expect(page2.locator('meta[name="test-build"]')).toHaveCount(1);
+		const { keys } = await waitForOffline(page2);
+		expect(keys).toEqual([`paint-${next.version}`]);
+		expect(next.version).not.toBe(oldVersion);
+
+		// Server stopped: the next launch still works.
+		server.kill();
+		await page2.close();
+		const page3 = await context.newPage();
+		await openApp(page3);
+		await expect(page3.locator('meta[name="test-build"]')).toHaveCount(1);
+	});
+});
