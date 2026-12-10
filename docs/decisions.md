@@ -148,7 +148,7 @@ gets an "Amendment" under it; numbers are never reused.
   explicit go.
 - Date: 2026-12-09.
 
-## D-017 Name (open)
+## D-017 Name
 - Context: "JS Paint Lite" is a working name. "JS Paint" is 1j01's project
   name; the fork will diverge (GPL, new UI).
 - Criteria: English, international, memorable "legendary" brand (WinRAR,
@@ -167,6 +167,21 @@ gets an "Amendment" under it; numbers are never reused.
   word next to "JS", not just "JS Paint" plus a suffix. Only the PNG sizes
   the app uses are ported (the old set's `jspaint.svg` is still upstream's).
   Icon origin and license must be recorded in NOTICE before publishing.
+- Amendment (2026-12-10, owner): the icon is the owner's own, made with AI
+  image tools (Copilot / ChatGPT); NOTICE says so. The old PNGs are
+  off-center (left margin 28 px, right 56 px at 512 px); Phase 4 re-centers
+  them from the 512 px master, no redraw.
+- Decision (2026-12-10, owner): name **JuStPaint**, short name **JSt**
+  (manifest `short_name`, launcher label). Reading: "JS Paint without the
+  Pain. Just paint." - that line is the About tagline. Collision check
+  (web search, DNS): "Just Paint", a 2011 iOS kids app (ABCiSoft), and
+  "JustPaint", a dead 2011 J2ME project on SourceForge; justpaint.com/.app/
+  .org/.net are registered. No paint app named JuStPaint on GitHub, Flathub
+  or F-Droid in search results. Accepted: different platforms and spelling,
+  and the app needs no own domain (D-006). Visible texts are renamed once,
+  in Phase 4 (D-024); storage keys (`"jspaint theme"`...) stay, they are not
+  visible. The window title stays "untitled - Paint" (MS Paint fidelity).
+  The About version is the milestone version, `1.0.0` (D-016).
 
 ## D-018 File formats
 - Decision: keep everything upstream supports; libraries for exotic formats
