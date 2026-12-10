@@ -9,14 +9,14 @@ import { Handles } from "./Handles.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
 import { image_formats } from "./file-format-data.js";
-import { $this_version_news, cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_tool_by_id, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, save_as_prompt, select_all, select_tool, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
+import { $this_version_news, cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
 import { $G, E, TAU, get_file_extension, get_help_folder_icon, make_canvas, to_canvas_coords } from "./helpers.js";
 import { init_webgl_stuff, rotate } from "./image-manipulation.js";
 import { menus } from "./menus.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
 import { set_theme } from "./theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, tools } from "./tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, tools } from "./tools.js";
 
 // #region Exports
 
@@ -299,44 +299,6 @@ for (const [key, defaultValue] of Object.entries(window.systemHookDefaults)) {
 
 // #region URL Params
 const update_from_url_params = () => {
-	// Developer helpers to compare with reference screenshots of MS Paint
-	// (Seems like the color box is getting (un)shifted when this is enabled, making it line up less than it should?
-	// like the code "// Nudge the Colors component over a tiny bit" is applying and then being reset.)
-	$("body").toggleClass("compare-reference", !!location.hash.match(/compare-reference/i));
-	$("body").toggleClass("compare-reference-tool-windows", !!location.hash.match(/compare-reference-tool-windows/i));
-	setTimeout(() => {
-		if (location.hash.match(/compare-reference/i)) { // including compare-reference-tool-windows
-			select_tool(get_tool_by_id(TOOL_SELECT));
-			const test_canvas_width = 576;
-			const test_canvas_height = 432;
-			if (main_canvas.width !== test_canvas_width || main_canvas.height !== test_canvas_height) {
-				// Unfortunately, right now this can cause a reverse "Save changes?" dialog,
-				// where Discard will restore your drawing, Cancel will discard it, and Save will save a blank canvas,
-				// because the load from storage happens after this resize.
-				// But this is just a helper for development, so it's not a big deal.
-				// are_you_sure here doesn't help, either.
-				// are_you_sure(() => {
-				resize_canvas_without_saving_dimensions(test_canvas_width, test_canvas_height);
-				// });
-			}
-			if (!location.hash.match(/compare-reference-tool-windows/i)) {
-				$toolbox.dock($left);
-				$colorbox.dock($bottom);
-				window.debugKeepMenusOpen = false;
-			}
-		}
-		if (location.hash.match(/compare-reference-tool-windows/i)) {
-			$toolbox.undock_to(84, 35);
-			$colorbox.undock_to(239, 195);
-			window.debugKeepMenusOpen = true;
-			// $(".help-menu-button").click(); // have to trigger pointerdown/up, it doesn't respond to click
-			// $(".help-menu-button").trigger("pointerdown").trigger("pointerup"); // and it doesn't use jQuery
-			$(".help-menu-button")[0].dispatchEvent(new Event("pointerdown"));
-			$(".help-menu-button")[0].dispatchEvent(new Event("pointerup"));
-			$("[aria-label='About Paint']")[0].dispatchEvent(new Event("pointerenter"));
-		}
-	}, 500);
-
 	// dev helper to open Project News window to preview news write-up
 	// I'm naming this "force-open-project-news" and not simply "project-news"
 	// because I'm not handling closing the window, and I don't want it to sound
@@ -970,25 +932,6 @@ addEventListener("wheel", (e) => {
 		new_magnification = Math.max(0.5, Math.min(new_magnification, 80));
 		set_magnification(new_magnification, to_canvas_coords(e));
 		alt_zooming = true;
-		return;
-	}
-	if (e.ctrlKey || e.metaKey) {
-		return;
-	}
-	// for reference screenshot mode (development helper):
-	if (location.hash.match(/compare-reference/i)) { // including compare-reference-tool-windows
-		// const delta_opacity = Math.sign(e.originalEvent.deltaY) * -0.1; // since attr() is not supported other than for content, this increment must match CSS
-		const delta_opacity = Math.sign(e.deltaY) * -0.2; // since attr() is not supported other than for content, this increment must match CSS
-		let old_opacity = parseFloat($("body").attr("data-reference-opacity"));
-		if (!isFinite(old_opacity)) {
-			old_opacity = 0.5;
-		}
-		const new_opacity = Math.max(0, Math.min(1, old_opacity + delta_opacity));
-		$("body").attr("data-reference-opacity", new_opacity);
-		// prevent scrolling, keeping the screenshot lined up
-		// e.preventDefault(); // doesn't work
-		// $canvas_area.scrollTop(0); // doesn't work with smooth scrolling
-		// $canvas_area.scrollLeft(0);
 	}
 }, { passive: false });
 // #endregion

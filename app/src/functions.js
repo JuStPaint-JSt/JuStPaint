@@ -25,8 +25,6 @@ import { TOOL_CURVE, TOOL_FREE_FORM_SELECT, TOOL_POLYGON, TOOL_SELECT, TOOL_TEXT
 // expresses order in the URL as well as type
 const param_types = {
 	// dev settings
-	"compare-reference": "bool",
-	"compare-reference-tool-windows": "bool",
 	"force-open-project-news": "bool",
 	// sessions
 	"local": "string",

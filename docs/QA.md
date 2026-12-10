@@ -205,6 +205,15 @@ handle shows a resize arrow. (3) Four small icons next to the inputs.
 hint with the blue info icon. (6) Four themes, no "New!" or "Updated!" GIFs.
 DevTools Console: no "Failed to load resource" errors.
 
+**Q14n (D) No reference overlay, wheel still works.** (1) Open
+`http://127.0.0.1:8700/#compare-reference-tool-windows`, wait 2 s.
+(2) Draw something larger than the window, then scroll the mouse wheel over
+the canvas. (3) Hold Alt and scroll the wheel over the canvas.
+-> (1) The address ends with `#local:...`; no faded Win98 screenshot over
+the app, the toolbox stays docked, no menu opens by itself. (2) The canvas
+scrolls as before. (3) Zoom in/out around the pointer, as before. Console:
+no errors.
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.

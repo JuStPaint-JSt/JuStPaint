@@ -241,6 +241,13 @@ gets an "Amendment" under it; numbers are never reused.
 - Date: 2026-12-09.
 - Amendment (2026-12-09, D-025): Help Topics is removed, so
   `help/vaporwave.js` (Q4) goes with it.
+- Amendment (2026-12-10, after QA Q14m): the upstream dev overlay
+  `#compare-reference` / `#compare-reference-tool-windows` (Win98 screenshot
+  over the app, wheel changes its opacity) was not on the list and was kept
+  in step 19 because it is referenced. Options: keep it as a dev tool;
+  remove it. Decision: **remove** it with both
+  `images/mspaint-win98-reference*.png` - a fidelity check for upstream
+  developers, nothing a user needs, and bytes in the precache.
 
 ## D-024 Project News, external links, languages, upstream references
 - Context: before removal step 5 (R12) the owner reviewed the Extras menu.

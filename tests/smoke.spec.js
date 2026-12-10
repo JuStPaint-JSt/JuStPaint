@@ -509,3 +509,18 @@ test("a dropped PDF is refused, pdf.js is gone (D01-D03)", async ({ page }) => {
 	await expect(page.locator(".window:visible .window-content", { hasText: "Paint cannot open this file." })).toHaveCount(1);
 	expect(requests.filter((p) => /pdf/i.test(p))).toEqual([]);
 });
+
+// The upstream #compare-reference dev overlay (Win98 screenshot) is removed:
+// the old hash does nothing and the reference images are never requested.
+test("old #compare-reference links change nothing", async ({ page }) => {
+	const requests = [];
+	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+	await openApp(page, "#compare-reference-tool-windows");
+	await expect(page).toHaveURL(/#local:[0-9a-f]+$/);
+	const bodyClasses = await page.evaluate(() => [...document.body.classList]);
+	expect(bodyClasses.filter((c) => /compare-reference/.test(c))).toEqual([]);
+	await page.waitForTimeout(700); // upstream acted after a 500 ms delay
+	await expect(page.locator(".menu-popup:visible")).toHaveCount(0);
+	await expect(page.locator(".component-area.left .tools-component")).toHaveCount(1);
+	expect(requests.filter((p) => /reference/.test(p))).toEqual([]);
+});
