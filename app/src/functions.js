@@ -967,7 +967,7 @@ async function confirm_overwrite_capability() {
 	}
 	const { $window, promise } = showMessageBox({
 		messageHTML: `
-			<p>JS Paint can now save over existing files.</p>
+			<p>JuStPaint can now save over existing files.</p>
 			<p>Do you want to overwrite the file?</p>
 			<p>
 				<input type="checkbox" id="do-not-ask-me-again-checkbox"/>
@@ -3353,7 +3353,7 @@ function write_image_file(canvas, mime_type, blob_callback) {
 	} else if (mime_type === "image/tiff") {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
 		const metadata = {
-			t305: ["jspaint (UTIF.js)"],
+			t305: ["JuStPaint (UTIF.js)"],
 		};
 		const array_buffer = UTIF.encodeImage(image_data.data.buffer, image_data.width, image_data.height, metadata);
 		const blob = new Blob([array_buffer]);

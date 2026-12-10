@@ -136,15 +136,34 @@ test("File > Exit only calls window.close() (D-023 Q5)", async ({ page }) => {
 	expect(page.url()).toBe(url);
 });
 
-test("About has no external links (D-024)", async ({ page }) => {
+test("About: JuStPaint branding, one external link, local licenses (D-017, D-024)", async ({ page }) => {
 	await openApp(page);
-	const external = 'a[href^="http"], a[href^="mailto:"], a[href^="//"]';
 	await menu(page, "Help", "About Paint");
-	await expect(page.locator("#about-paint")).toBeVisible();
-	await expect(page.locator(`#about-paint ${external}`)).toHaveCount(0);
-	const license = await page.request.get(await page.locator('#about-paint a:text("MIT License")').evaluate((a) => a.href));
-	expect(license.ok()).toBe(true);
-	expect(await license.text()).toContain("Isaiah Odhner");
+	const about = page.locator("#about-paint");
+	await expect(about).toBeVisible();
+	await expect(about.locator("#jspaint-project-name")).toHaveText("JuStPaint");
+	await expect(about.locator("#jspaint-version")).toHaveText("Version 1.0.0");
+	await expect(about).toContainText("JS Paint without the Pain. Just paint.");
+	await expect(about).toContainText("Based on JS Paint by Isaiah Odhner");
+	// The author's page is the only external link; it leaks no referrer.
+	const external = about.locator('a[href^="http"], a[href^="mailto:"], a[href^="//"]');
+	await expect(external).toHaveCount(1);
+	await expect(external).toHaveAttribute("href", "https://github.com/WszystkoiNic");
+	await expect(external).toHaveAttribute("rel", "noopener noreferrer");
+	for (const [label, text] of [["MIT License", "Isaiah Odhner"], ["GPL-3.0", "GNU GENERAL PUBLIC LICENSE"]]) {
+		const href = await about.locator(`a:text("${label}")`).evaluate((a) => a.href);
+		const license = await page.request.get(href);
+		expect(license.ok()).toBe(true);
+		expect(await license.text()).toContain(text);
+	}
+});
+
+test("manifest and page carry the JuStPaint name (D-017)", async ({ page }) => {
+	await openApp(page);
+	const manifest = await (await page.request.get("manifest.webmanifest")).json();
+	expect(manifest.name).toBe("JuStPaint");
+	expect(manifest.short_name).toBe("JSt");
+	expect(await page.locator("noscript").textContent()).toContain("JuStPaint");
 });
 
 test("Help Topics is gone, History icons still load (D-025)", async ({ page }) => {

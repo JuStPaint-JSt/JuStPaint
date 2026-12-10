@@ -21,7 +21,7 @@ async function storage_quota_exceeded() {
 	const { promise, $window } = showMessageBox({
 		title: "Storage Error",
 		messageHTML: `
-			<p>JS Paint normally keeps a local backup of images you edit.</p>
+			<p>JuStPaint normally keeps a local backup of images you edit.</p>
 			<p>However, it has run out of space to do so.</p>
 			<p>You can still save the current image with <b>File > Save</b>. You should save frequently, or free up space for backups.</p>
 		`,

@@ -413,7 +413,7 @@ const menus = {
 			label: localize("&Save Colors"),
 			action: () => {
 				const ap = new AnyPalette.Palette();
-				ap.name = "JS Paint Saved Colors";
+				ap.name = "JuStPaint Saved Colors";
 				ap.numberOfColumns = 16; // 14?
 				for (const color of palette) {
 					const [r, g, b] = get_rgba_from_color(color);
@@ -476,7 +476,7 @@ const menus = {
 						set_theme("classic.css");
 					},
 					enabled: () => get_theme() != "classic.css",
-					description: localize("Makes JS Paint look like MS Paint from Windows 98."),
+					description: localize("Makes JuStPaint look like MS Paint from Windows 98."),
 				},
 				{
 					emoji_icon: "⬛",
@@ -485,7 +485,7 @@ const menus = {
 						set_theme("dark.css");
 					},
 					enabled: () => get_theme() != "dark.css",
-					description: localize("Makes JS Paint look like MS Paint from Windows 98, with a dark color scheme."),
+					description: localize("Makes JuStPaint look like MS Paint from Windows 98, with a dark color scheme."),
 				},
 				{
 					emoji_icon: "⚪",
@@ -494,7 +494,7 @@ const menus = {
 						set_theme("modern.css");
 					},
 					enabled: () => get_theme() != "modern.css",
-					description: localize("Gives JS Paint a more modern look, with light colors."),
+					description: localize("Gives JuStPaint a more modern look, with light colors."),
 				},
 				{
 					emoji_icon: "⚫",
@@ -503,7 +503,7 @@ const menus = {
 						set_theme("modern-dark.css");
 					},
 					enabled: () => get_theme() != "modern-dark.css",
-					description: localize("Gives JS Paint a more modern look, with dark colors."),
+					description: localize("Gives JuStPaint a more modern look, with dark colors."),
 				},
 			],
 		},
@@ -534,7 +534,7 @@ const menus = {
 			emoji_icon: "📢",
 			label: localize("Project News"),
 			action: () => { show_news(); },
-			description: localize("Shows news about JS Paint."),
+			description: localize("Shows news about JuStPaint."),
 		},
 	],
 };

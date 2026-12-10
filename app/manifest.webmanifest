@@ -1,7 +1,7 @@
 {
-	"name": "JS Paint",
-	"short_name": "Paint",
-	"description": "An MS Paint remake.",
+	"name": "JuStPaint",
+	"short_name": "JSt",
+	"description": "A lightweight, offline MS Paint remake.",
 	"categories": [
 		"photo",
 		"utilities",

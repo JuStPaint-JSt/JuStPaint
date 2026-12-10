@@ -41,7 +41,7 @@ if (isIE) {
 		"	.logo { position: relative; top: 3px; }" +
 		"</style>" +
 		'<div className="not-supported">' +
-		'	<h1><img src="images/icons/32x32.png" class="logo"> JS Paint</h1>' +
+		'	<h1><img src="images/icons/32x32.png" class="logo"> JuStPaint</h1>' +
 		"	<h2>Internet Explorer is not supported!</h2>" +
 		'	<p className="not-supported-details">' +
 		"		Try Firefox, Chrome, or Edge." + // no external links (D-023 Q9)

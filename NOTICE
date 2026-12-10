@@ -1,7 +1,10 @@
-JS Paint Lite (working name) is a fork of JS Paint by Isaiah Odhner (1j01),
+JuStPaint (JSt) is a fork of JS Paint by Isaiah Odhner (1j01),
 https://github.com/1j01/jspaint, version 1.1.0.
 
-Our changes are licensed under GPL-3.0-or-later (see LICENSE).
+Our changes are licensed under GPL-3.0-or-later (see LICENSE; the app ships
+a copy as app/GPL-3.0.txt). The JuStPaint icon (app/images/icons/,
+app/favicon.ico) is the author's own artwork, made with AI image tools, and
+is part of our changes.
 Code from JS Paint remains under its original MIT License, reproduced
 verbatim below. Third-party libraries in app/lib/ keep their own licenses.
 

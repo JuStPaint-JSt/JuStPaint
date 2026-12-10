@@ -3,7 +3,7 @@
 
 <head>
 	<meta charset="utf-8">
-	<title>JS Paint</title>
+	<title>JuStPaint</title>
 
 	<!-- CSP (D-013, D-027): nothing may load from outside the origin.
 		img-src/connect-src data: blob: - pasted and opened images, autosaves (read back with fetch of data:/blob: URIs), saving.
@@ -48,7 +48,7 @@
 
 	<meta name="viewport" content="width=device-width, user-scalable=no">
 
-	<meta name="description" content="Classic MS Paint in the browser, with extra features" />
+	<meta name="description" content="A lightweight, offline MS Paint remake." />
 
 	<script src="src/error-handling-basic.js"></script>
 	<script type="module" src="src/theme.js"></script>
@@ -59,20 +59,28 @@
 		<div id="about-paint-header">
 			<img src="images/icons/128x128.png" width="128" height="128" id="about-paint-icon" alt="" />
 			<div id="about-paint-beside-icon">
-				<h1 id="jspaint-project-name">JS Paint</h1>
-				<div id="jspaint-version">Version 1.1.0</div>
+				<h1 id="jspaint-project-name">JuStPaint</h1>
+				<div id="jspaint-version">Version 1.0.0</div>
 			</div>
 			<!-- @#: What's New? -->
 			<button id="view-project-news">What's&nbsp;New?</button>
 		</div>
 
 		<!--
-			No external links or upstream contact points (D-024). The author credit
-			and the MIT notice always stay (D-003); the license is the local copy.
-			Wording changes to "Based on JS Paint by ..." in the branding step.
+			Branding (D-017). The only external link is the author's page, opened
+			by a click, without a referrer. 1j01's credit and the MIT notice
+			always stay (D-003); both licenses are local copies.
 		-->
-		<p>MS Paint remake by Isaiah&nbsp;Odhner</p>
+		<p>JS Paint without the Pain. Just paint.</p>
 		<p>
+			Offline JS Paint fork by
+			<a href="https://github.com/WszystkoiNic" target="_blank" rel="noopener noreferrer">WiN</a>
+			&middot;
+			<a href="GPL-3.0.txt" target="_blank">GPL-3.0</a>
+		</p>
+		<p>
+			Based on JS Paint by Isaiah&nbsp;Odhner
+			&middot;
 			<a href="LICENSE.txt" target="_blank">MIT License</a>
 		</p>
 	</div>
@@ -188,7 +196,7 @@
 	<script type="module" src="src/pwa.js"></script>
 
 	<noscript>
-		<h1><img src="images/icons/32x32.png" width="32" height="32" alt="" /> JS Paint</h1>
+		<h1><img src="images/icons/32x32.png" width="32" height="32" alt="" /> JuStPaint</h1>
 
 		<p>This application requires JavaScript to run.</p>
 	</noscript>
