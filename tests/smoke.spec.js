@@ -481,3 +481,16 @@ test("a removed language falls back to English (R08)", async ({ page }) => {
 	expect(await page.evaluate(() => getComputedStyle(document.body).direction)).toBe("ltr");
 	expect(requests.filter((p) => /localization\/|\.rtl\.css/.test(p))).toEqual([]);
 });
+
+// The June icon/title swap is gone (D04, D-023 Q3).
+test("no seasonal icon or title in June (D04)", async ({ page }) => {
+	const requests = [];
+	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+	await page.clock.setFixedTime(new Date("2026-06-15T12:00:00"));
+	await openApp(page);
+	await expect(page).toHaveTitle(/ - Paint$/);
+	await expect(page).not.toHaveTitle(/June/);
+	await menu(page, "Help", "About Paint");
+	await expect(page.locator(".window:visible", { hasText: "About Paint" })).toHaveCount(1);
+	expect(requests.filter((p) => /gay-es|pride/.test(p))).toEqual([]);
+});
