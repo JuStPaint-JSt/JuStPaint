@@ -365,7 +365,14 @@ gets an "Amendment" under it; numbers are never reused.
     against the origin root, so two apps under one github.io origin could
     clash; the default, the full start URL, is right). `file_handlers` uses
     `launch_type: "multiple-clients"`: one window per opened file, like MS
-    Paint. `file_handlers` plus a
+    Paint.
+  - **Deploy order** (from the Phase 3 review): the deploy uploads `sw.js`
+    last (or swaps the folder atomically); a browser that sees the new
+    `sw.js` while old files are still on the server would cache a mix of
+    versions under the new hash.
+  - **Cache names** include the scope (`paint <scope> <version>`): Cache
+    Storage is per origin, so copies of the app under one origin must not
+    delete each other's caches. `file_handlers` plus a
     `launchQueue` consumer are tried (owner: yes); kept only if "Open with"
     works with installed Brave on KDE (Chromium registers handlers through
     `xdg-mime` and the app's `.desktop` file).

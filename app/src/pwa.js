@@ -23,9 +23,15 @@ window.addEventListener("load", () => {
 // launch_type "multiple-clients" every file gets its own window, like MS
 // Paint, so a launch brings at most one file. The window is a new, empty
 // session, so opening the file replaces nothing.
+// WHY the flag: Chromium hands the same launch to the page again after a
+// reload; opening the file then would replace the edits restored from the
+// autosave. sessionStorage lives as long as the window, across reloads.
+const LAUNCH_HANDLED_KEY = "launch file opened";
 window.launchQueue?.setConsumer(async ({ files }) => {
 	const handle = files[0];
 	if (!(handle instanceof FileSystemFileHandle)) return;
+	if (sessionStorage.getItem(LAUNCH_HANDLED_KEY)) return;
+	sessionStorage.setItem(LAUNCH_HANDLED_KEY, "1");
 	try {
 		open_from_file(await handle.getFile(), handle);
 	} catch (error) {

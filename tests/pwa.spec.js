@@ -34,7 +34,7 @@ test("the Service Worker precaches the whole app, the app runs offline", async (
 	await openApp(page);
 	const { version, count } = generate();
 	const { keys, entries } = await waitForOffline(page);
-	expect(keys).toEqual([`paint-${version}`]);
+	expect(keys).toEqual([`paint ${new URL(page.url()).origin}/ ${version}`]);
 	expect(entries).toBe(count);
 	// The network guard (context.route) sees the worker's own requests too.
 	expect(swRequests.length).toBeGreaterThanOrEqual(count);
@@ -72,6 +72,9 @@ test.describe("update and stopped server", () => {
 		await openApp(page);
 		const oldVersion = generate(dir).version;
 		await waitForOffline(page);
+		// Another copy of the app under the same origin keeps its cache.
+		const otherCache = `paint http://127.0.0.1:${PORT}/other/ 0`;
+		await page.evaluate((name) => caches.open(name), otherCache);
 
 		// Deploy version B: a marker in index.html, sw.js regenerated.
 		const indexPath = join(dir, "index.html");
@@ -95,13 +98,13 @@ test.describe("update and stopped server", () => {
 		// would still get A. Real launches are seconds apart.
 		await expect.poll(async () => {
 			const found = await Promise.all(context.serviceWorkers().map((worker) => worker.evaluate(() => caches.keys()).catch(() => null)));
-			return found.some((keys) => keys?.length === 1 && keys[0] === `paint-${next.version}`);
+			return found.some((keys) => keys && !keys.some((key) => key.endsWith(` ${oldVersion}`)) && keys.some((key) => key.endsWith(` ${next.version}`)));
 		}).toBe(true);
 		const page2 = await context.newPage();
 		await openApp(page2);
 		await expect(page2.locator('meta[name="test-build"]')).toHaveCount(1);
 		const { keys } = await waitForOffline(page2);
-		expect(keys).toEqual([`paint-${next.version}`]);
+		expect(keys.sort()).toEqual([`paint http://127.0.0.1:${PORT}/ ${next.version}`, otherCache]);
 		expect(next.version).not.toBe(oldVersion);
 
 		// Server stopped: the next launch still works.
@@ -115,26 +118,44 @@ test.describe("update and stopped server", () => {
 
 // "Open with" (file_handlers): the OS launch itself needs the installed app
 // (QA); this checks the launchQueue consumer with a real file handle.
-test("a file from launchQueue opens in the app", async ({ page }) => {
+test("a file from launchQueue opens in the app, once per window", async ({ page }) => {
 	await page.addInitScript(() => {
 		Object.defineProperty(window, "launchQueue", {
 			value: { setConsumer: (consumer) => { window.__launchConsumer = consumer; } },
 		});
 	});
-	await openApp(page);
-	await page.evaluate(async () => {
-		const canvas = Object.assign(document.createElement("canvas"), { width: 3, height: 2 });
+	// Writes a width x height PNG to the origin private file system and
+	// hands its handle to the app like a launch from "Open with".
+	const launch = (size) => page.evaluate(async ([width, height]) => {
+		const canvas = Object.assign(document.createElement("canvas"), { width, height });
+		// Not blank: an empty canvas counts as data loss and pauses the autosave.
+		const ctx = canvas.getContext("2d");
+		ctx.fillStyle = "#c00";
+		ctx.fillRect(0, 0, width, height);
 		const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 		const dir = await navigator.storage.getDirectory();
-		const handle = await dir.getFileHandle("opened-with.png", { create: true });
+		const handle = await dir.getFileHandle(`opened-${width}x${height}.png`, { create: true });
 		const writable = await handle.createWritable();
 		await writable.write(blob);
 		await writable.close();
 		await window.__launchConsumer({ files: [handle] });
-	});
-	await expect(page).toHaveTitle(/opened-with\.png/);
+	}, size);
 	// eslint-disable-next-line no-undef
-	expect(await page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([3, 2]);
+	const canvasSize = () => page.evaluate(() => [main_canvas.width, main_canvas.height]);
+
+	await openApp(page);
+	await launch([3, 2]);
+	await expect(page).toHaveTitle(/opened-3x2\.png/);
+	expect(await canvasSize()).toEqual([3, 2]);
+
+	// Chromium repeats the launch after a reload: the autosave must win.
+	// Wait for the autosave of the session the opened file started.
+	await expect.poll(() => page.evaluate(() => Boolean(localStorage.getItem(`image#${location.hash.replace("#local:", "")}`)))).toBe(true);
+	await page.reload();
+	await expect.poll(canvasSize).toEqual([3, 2]);
+	await launch([5, 5]);
+	await page.waitForTimeout(500);
+	expect(await canvasSize()).toEqual([3, 2]);
 });
 
 test("the manifest has no errors and the app is installable", async ({ page, context }) => {
