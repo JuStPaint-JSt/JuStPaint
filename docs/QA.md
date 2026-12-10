@@ -189,6 +189,12 @@ Modern Dark. (3) Each looks exactly as before. (4) Modern Dark loads; no
 request to `winter.css`, `fonts.googleapis.com` or any other host; no
 errors.
 
+**Q14l (D) No PDF import.** (1) File > Open, pick any PDF. (2) Drag a PDF
+from Dolphin onto the canvas. (3) Edit > Paste From..., pick a PDF (if the
+picker lets you choose it).
+-> Each time: a "Paint cannot open this file." message (same as for any
+unsupported file); the drawing stays unchanged; no errors in the console.
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.

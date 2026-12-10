@@ -494,3 +494,18 @@ test("no seasonal icon or title in June (D04)", async ({ page }) => {
 	await expect(page.locator(".window:visible", { hasText: "About Paint" })).toHaveCount(1);
 	expect(requests.filter((p) => /gay-es|pride/.test(p))).toEqual([]);
 });
+
+// PDF import is removed with pdf.js (D-018 amendment): a dropped PDF gets the
+// upstream "cannot open" message and nothing pdf-related is requested.
+test("a dropped PDF is refused, pdf.js is gone (D01-D03)", async ({ page }) => {
+	const requests = [];
+	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+	await openApp(page);
+	await page.evaluate(() => {
+		const dt = new DataTransfer();
+		dt.items.add(new File(["%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"], "doc.pdf", { type: "application/pdf" }));
+		document.querySelector(".canvas-area").dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+	});
+	await expect(page.locator(".window:visible .window-content", { hasText: "Paint cannot open this file." })).toHaveCount(1);
+	expect(requests.filter((p) => /pdf/i.test(p))).toEqual([]);
+});

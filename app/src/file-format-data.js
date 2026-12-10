@@ -90,7 +90,7 @@ const image_format_categories = (image_formats) => {
 	image_formats.push({
 		// TODO: we don't treat formatID and mimeType interchangeably, do we?
 		formatID: "IMAGE_FILES",
-		mimeType: "image/*", // but also application/pdf, not included here, but hopefully the mime type isn't what we go off of (I don't remember)
+		mimeType: "image/*",
 		name: localize("All Picture Files"),
 		nameWithExtensions: localize("All Picture Files"),
 		extensions: image_formats.map((format) => format.extensions).flat(),
