@@ -565,3 +565,24 @@ test("old #compare-reference links change nothing", async ({ page }) => {
 	await expect(page.locator(".component-area.left .tools-component")).toHaveCount(1);
 	expect(requests.filter((p) => /reference/.test(p))).toEqual([]);
 });
+
+// CSP (D-013, D-027): the browser itself refuses anything outside the
+// origin, independent of the network guard above.
+test("the CSP blocks other origins", async ({ page, guard }) => {
+	guard.allowErrors.push(/Content Security Policy/);
+	await openApp(page);
+	const violated = await page.evaluate(async () => {
+		const seen = [];
+		document.addEventListener("securitypolicyviolation", (e) => seen.push(e.effectiveDirective));
+		const img = new Image();
+		img.src = "https://example.invalid/x.png";
+		await fetch("https://example.invalid/x.json").catch(() => { });
+		const script = document.createElement("script");
+		script.src = "https://example.invalid/x.js";
+		document.head.append(script);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		return seen.sort();
+	});
+	expect(violated).toEqual(["connect-src", "img-src", "script-src-elem"]);
+	expect(guard.external).toEqual([]); // refused before any request was made
+});
