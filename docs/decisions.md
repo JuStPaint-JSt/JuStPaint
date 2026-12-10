@@ -361,7 +361,11 @@ gets an "Amendment" under it; numbers are never reused.
     `index.html`; everything else goes to the network untouched.
   - **Registration** and `navigator.storage.persist()` in a small
     `src/pwa.js`.
-  - **Manifest:** `id`, `scope`, `start_url: "./"`. `file_handlers` plus a
+  - **Manifest:** `scope` and `start_url: "./"`; no `id` (it would resolve
+    against the origin root, so two apps under one github.io origin could
+    clash; the default, the full start URL, is right). `file_handlers` uses
+    `launch_type: "multiple-clients"`: one window per opened file, like MS
+    Paint. `file_handlers` plus a
     `launchQueue` consumer are tried (owner: yes); kept only if "Open with"
     works with installed Brave on KDE (Chromium registers handlers through
     `xdg-mime` and the app's `.desktop` file).

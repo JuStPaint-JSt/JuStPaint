@@ -257,6 +257,10 @@ declare function tool_go(tool: Tool, event_name?: string): void;
 // as well as globals from scripts that are not converted to ESM yet.
 // This supports `window.*` property access.
 interface Window {
+	// File Handling API (pwa.js, D-027); not in TypeScript's DOM lib yet
+	launchQueue?: {
+		setConsumer(consumer: (launchParams: { files: readonly FileSystemHandle[] }) => void): void,
+	};
 	// helpers.js
 	$G: JQuery<Window>;
 	make_canvas: {

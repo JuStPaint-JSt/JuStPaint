@@ -20,6 +20,13 @@ menu > Install app / Add to Home screen).
 -> Opens in its own window (standalone), no address bar; icon and name are
 ours, not "JS Paint".
 
+**Q1a (D) Open with.** With the app installed: in Dolphin, right-click a
+PNG (then a JPEG, a BMP) > Open With > the app. Then select two images and
+open them the same way.
+-> The first time, Brave asks whether the app may open the file: Allow. The
+image opens in a new app window, title = file name; with two files, two
+windows. Nothing else is replaced: an already open window keeps its picture.
+
 **Q2 (D, M) Offline launch.** Close the app. Desktop: disconnect the network
 (or stop the server). Phone: airplane mode. Launch the app.
 -> Starts normally; every menu, dialog and theme works.

@@ -112,3 +112,38 @@ test.describe("update and stopped server", () => {
 		await expect(page3.locator('meta[name="test-build"]')).toHaveCount(1);
 	});
 });
+
+// "Open with" (file_handlers): the OS launch itself needs the installed app
+// (QA); this checks the launchQueue consumer with a real file handle.
+test("a file from launchQueue opens in the app", async ({ page }) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(window, "launchQueue", {
+			value: { setConsumer: (consumer) => { window.__launchConsumer = consumer; } },
+		});
+	});
+	await openApp(page);
+	await page.evaluate(async () => {
+		const canvas = Object.assign(document.createElement("canvas"), { width: 3, height: 2 });
+		const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+		const dir = await navigator.storage.getDirectory();
+		const handle = await dir.getFileHandle("opened-with.png", { create: true });
+		const writable = await handle.createWritable();
+		await writable.write(blob);
+		await writable.close();
+		await window.__launchConsumer({ files: [handle] });
+	});
+	await expect(page).toHaveTitle(/opened-with\.png/);
+	// eslint-disable-next-line no-undef
+	expect(await page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([3, 2]);
+});
+
+test("the manifest has no errors and the app is installable", async ({ page, context }) => {
+	await openApp(page);
+	const cdp = await context.newCDPSession(page);
+	const { errors, data } = await cdp.send("Page.getAppManifest");
+	expect(errors).toEqual([]);
+	expect(JSON.parse(data).file_handlers).toHaveLength(1);
+	const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+	// Playwright contexts are incognito-like, which alone blocks installing.
+	expect(installabilityErrors.filter((e) => e.errorId !== "in-incognito")).toEqual([]);
+});

@@ -8,7 +8,8 @@
 		"entertainment"
 	],
 	"display": "standalone",
-	"start_url": ".",
+	"start_url": "./",
+	"scope": "./",
 	"lang": "en-US",
 	"theme_color": "#000080",
 	"background_color": "#7b7b7b",
@@ -64,6 +65,20 @@
 			"src": "images/icons/512x512.png",
 			"sizes": "512x512",
 			"type": "image/png"
+		}
+	],
+	"file_handlers": [
+		{
+			"action": "./",
+			"accept": {
+				"image/png": [".png"],
+				"image/jpeg": [".jpg", ".jpeg", ".jpe", ".jfif"],
+				"image/gif": [".gif"],
+				"image/bmp": [".bmp", ".dib"],
+				"image/webp": [".webp"],
+				"image/tiff": [".tif", ".tiff"]
+			},
+			"launch_type": "multiple-clients"
 		}
 	]
 }
