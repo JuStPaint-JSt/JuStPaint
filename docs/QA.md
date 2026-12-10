@@ -195,6 +195,16 @@ picker lets you choose it).
 -> Each time: a "Paint cannot open this file." message (same as for any
 unsupported file); the drawing stays unchanged; no errors in the console.
 
+**Q14m (D) Icons and cursors after the asset sweep.** (1) Look at the
+browser tab. (2) Pick each tool and hover the canvas; drag a selection
+handle. (3) Image > Stretch/Skew. (4) File > Open, pick a `.txt` file.
+(5) On a fresh image press Ctrl+Y. (6) Extras > Themes.
+-> (1) The paint icon is in the tab. (2) Every tool shows its cursor; the
+handle shows a resize arrow. (3) Four small icons next to the inputs.
+(4) "Paint cannot open this file." with the yellow warning icon. (5) A History
+hint with the blue info icon. (6) Four themes, no "New!" or "Updated!" GIFs.
+DevTools Console: no "Failed to load resource" errors.
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.

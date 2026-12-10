@@ -411,8 +411,6 @@ interface Window {
 	audioContext: AudioContext;
 	// color-data.js
 	default_palette: (string | CanvasPattern)[];
-	applyTheme: (cssProperties: Record<string, string>, documentElement?: HTMLElement) => void; // this is defined in 98.js.org... does it actually exist [when running in 98.js.org]? btw HTMLHtmlElement would be more specific, but document.documentElement is typed as HTMLElement, so it'd just be annoying
-	themeCSSProperties: Record<string, string>;
 	// file-format-data.js
 	image_formats: ImageFileFormat[];
 	palette_formats: PaletteFileFormat[];
@@ -468,7 +466,7 @@ interface MessageBoxOptions {
 	message?: string;
 	messageHTML?: string;
 	buttons?: { label: string, value: string, default?: boolean, action?: () => void }[];
-	iconID?: "error" | "warning" | "info" | "nuke";
+	iconID?: "error" | "warning" | "info";
 	windowOptions?: OSGUIWindowOptions;
 }
 
@@ -833,19 +831,6 @@ interface ImageInfo {
 
 /** It's up to the user of the API to define this; could be parametrized in a better version of the JS Paint API. */
 type UserFileHandle = any;
-
-interface VoiceCommand {
-	match_text: string,
-	exec: () => void,
-	// for sorting
-	prioritize?: boolean,
-	// extra info for test assertions
-	type?: string,
-	tool_id?: ToolID,
-	sketch_subject?: string,
-	vector?: { x: number, y: number },
-	size?: number,
-}
 
 // Fullscreen API vendor prefixes
 interface Document {

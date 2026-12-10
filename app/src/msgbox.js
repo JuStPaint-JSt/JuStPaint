@@ -47,7 +47,7 @@ try {
  * @property {string} [message]
  * @property {string} [messageHTML]
  * @property {Array<{ label: string, value: string, default?: boolean, action?: () => void }>} [buttons]
- * @property {"error" | "warning" | "info" | "nuke"} [iconID]
+ * @property {"error" | "warning" | "info"} [iconID]
  * @property {OSGUIWindowOptions} [windowOptions]
  *
  * @typedef {Promise<string> & { $window: JQuery<Window>, $message: JQuery<HTMLDivElement>, promise: MessageBoxPromise }} MessageBoxPromise
@@ -60,7 +60,7 @@ function showMessageBox_implementation({
 	message,
 	messageHTML,
 	buttons = [{ label: "OK", value: "ok", default: true }],
-	iconID = "warning", // "error", "warning", "info", or "nuke" for deleting files/folders
+	iconID = "warning", // "error", "warning", or "info"
 	windowOptions = {}, // for controlling width, etc.
 }) {
 	let $window, $message;

@@ -505,26 +505,6 @@ const menus = {
 					enabled: () => get_theme() != "modern-dark.css",
 					description: localize("Gives JS Paint a more modern look, with dark colors."),
 				},
-				// {
-				// 	emoji_icon: "🪐",
-				// 	label: localize("&Retro Futurist"),
-				// 	action: () => {
-				// 		set_theme("retrofuturist.css");
-				// 	},
-				// 	enabled: false,
-				// 	// enabled: () => get_theme() != "retrofuturist.css",
-				// 	description: localize("Makes JS Paint look like the future as imagined in the past."),
-				// },
-				// {
-				// 	emoji_icon: "🧺",
-				// 	label: localize("&Picnic"),
-				// 	action: () => {
-				// 		set_theme("picnic.css");
-				// 	},
-				// 	enabled: false,
-				// 	// enabled: () => get_theme() != "picnic.css",
-				// 	description: localize("Makes JS Paint look like a picnic in the park."),
-				// },
 			],
 		},
 		{
