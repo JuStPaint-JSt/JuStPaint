@@ -190,3 +190,20 @@ test("the GitHub Pages privacy notice shows once, only on github.io", async ({ p
 	await page.waitForTimeout(300);
 	await expect(notice).toHaveCount(0);
 });
+
+// scripts/gen-icons.sh writes 256-color palette PNGs. Their tRNS chunk holds
+// one alpha value per palette entry; ImageMagick's `PNG8:` output keeps only
+// on/off transparency, which gives jagged edges (Phase 4 code review).
+test("app icons keep anti-aliased transparency", () => {
+	for (const size of [16, 32, 36, 48, 72, 96, 128, 144, 192, 512]) {
+		const png = readFileSync(join(APP, `images/icons/${size}x${size}.png`));
+		let alphas = new Set();
+		for (let at = 8; at < png.length;) {
+			const length = png.readUInt32BE(at);
+			const type = png.toString("latin1", at + 4, at + 8);
+			if (type === "tRNS") alphas = new Set(png.subarray(at + 8, at + 8 + length));
+			at += 12 + length;
+		}
+		expect(alphas.size, `${size}x${size}.png alpha levels`).toBeGreaterThan(2);
+	}
+});
