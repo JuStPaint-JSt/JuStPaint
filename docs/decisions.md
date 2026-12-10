@@ -271,6 +271,16 @@ gets an "Amendment" under it; numbers are never reused.
     after D-017. 1j01's MIT copyright notice always stays (D-003): About
     keeps "Based on JS Paint by Isaiah Odhner (MIT)".
 - Date: 2026-12-09.
+- Amendment (2026-12-10, after QA Q14j): upstream's Polish translation comes
+  from Polish Windows 98, so strings added by JS Paint (Extras, History,
+  Themes, Language, Manage Storage, Project News, Fullscreen, theme names,
+  status bar descriptions, ~45 of 243 strings) show in English. Options:
+  list it under "Later versions"; fill the gaps in v1. Decision: **fill the
+  gaps in v1** - a data-only change in `localization/pl/localizations.js`
+  (no code), done as its own step after the Phase 2 removals, before the
+  phase code review. Access keys stay upstream: an English access key
+  missing from the Polish label is shown as a suffix ("Plik (F)"), so
+  Alt+letter works the same in every language.
 
 ## D-025 Remove Help Topics
 - Context: SPEC 4.1 kept Help Topics (offline). The `help/` pages are the
