@@ -4,7 +4,5 @@
 // This list must SHRINK with every removal and be EMPTY at the end of Phase 2.
 // A host not listed here fails the test.
 export const KNOWN_EXTERNAL_HOSTS = {
-	// styles/themes/winter.css @import, Winter forced in December -> R09 + D-023 Q3
-	"fonts.googleapis.com": "R09 Winter theme",
-	"fonts.gstatic.com": "R09 Winter theme",
+	// Empty since R09 (step 17): the app contacts nothing outside its origin.
 };

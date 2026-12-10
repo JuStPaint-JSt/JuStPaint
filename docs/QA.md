@@ -78,8 +78,7 @@ Dark. No other themes exist.
 -> The status bar shows the "new" badge + "First version". Clicking it opens
 Project News with our entry only; the badge disappears and stays gone after
 a reload. Help > About Paint shows no "Checking for updates..." line;
-"What's New?" opens the same news. (Until R09, the December Winter theme
-draws a grinch over the badge - upstream behavior.)
+"What's New?" opens the same news.
 
 **Q14b (D) Exit, About, Help.** Installed app window, fresh launch: File >
 Exit. Then in a normal browser tab: File > Exit; open the Help menu; Help >
@@ -178,12 +177,25 @@ same as before. (4) English again. (5) The app opens in English, tool box
 on the left, normal left-to-right layout; no request to `localization/he`
 or any `.rtl.css` file; no errors.
 
+**Q14k (D) Four themes, no seasonal theme.** (1) Open the app in a Brave
+private window (empty storage). (2) Open Extras > Themes. (3) Pick each
+theme in turn; in each, look at the menus, tool box, color box, Colors >
+Edit Colors and Image > Attributes. (4) F12 > Console, type
+`localStorage["jspaint theme"] = "winter.css"`, Enter, reload (F5) with the
+Network tab open.
+-> (1) Modern Dark, no grinch button in the bottom-right corner (also in
+December). (2) Exactly four: Classic Light, Classic Dark, Modern Light,
+Modern Dark. (3) Each looks exactly as before. (4) Modern Dark loads; no
+request to `winter.css`, `fonts.googleapis.com` or any other host; no
+errors.
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.
 -> No Multi-User, Imgur, Load From URL, Speech, Head Tracker, Dwell Clicker,
 Enlarge UI, Quick Undo, Vertical Color Box, Draw Randomly, Render History As
-GIF, Help Topics, Discord, GitHub or Donate entries. Extras > Language offers only English
+GIF, Help Topics, Discord, GitHub, Donate, Winter, Occult or Bubblegum
+entries. Extras > Language offers only English
 and Polish; Extras > Project News opens our own news (D-024). No menu item
 does nothing when clicked.
 

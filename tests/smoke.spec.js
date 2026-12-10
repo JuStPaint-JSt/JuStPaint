@@ -18,7 +18,7 @@ const MENUS = {
 	"Colors": ["Edit Colors...", "Get Colors", "Save Colors"],
 	"Help": ["About Paint"],
 	"Extras": ["History", "Themes >", "Language >", "Manage Storage", "Project News"],
-	"Extras > Themes": ["Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Winter", "Occult", "Bubblegum"],
+	"Extras > Themes": ["Classic Light", "Classic Dark", "Modern Light", "Modern Dark"],
 	"Extras > Language": ["English", "Język Polski"],
 };
 
@@ -44,6 +44,9 @@ const THEMES = [
 	["Modern Light", "modern.css"],
 	["Modern Dark", "modern-dark.css"],
 ];
+
+const themeLoaded = (page) => page.evaluate(() =>
+	getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded").replace(/['"]+/g, "").trim());
 
 const stripState = (labels) => labels.map((l) => l.replace(/ \(disabled\)$/, ""));
 
@@ -297,13 +300,30 @@ test("the four themes switch", async ({ page }) => {
 	await openApp(page);
 	for (const [label, file] of THEMES) {
 		await menu(page, "Extras", "Themes", label);
-		await expect.poll(() => page.evaluate(() =>
-			getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded").replace(/['"]+/g, "").trim()
-		), label).toBe(file);
+		await expect.poll(() => themeLoaded(page), label).toBe(file);
 	}
-	// The choice persists across a reload.
+	// The choice persists across a reload (Classic Light: not the default).
+	await menu(page, "Extras", "Themes", "Classic Light");
 	await page.reload();
-	await expect.poll(() => page.evaluate(() => localStorage["jspaint theme"])).toBe("modern-dark.css");
+	await expect.poll(() => themeLoaded(page)).toBe("classic.css");
+});
+
+// Themes: only the four of D-008 are left (R09); Modern Dark is the default,
+// and nothing seasonal overrides the saved choice (D-023 Q3).
+test("first launch uses Modern Dark, no seasonal override (R09)", async ({ page }) => {
+	await page.clock.setFixedTime(new Date("2026-12-24T12:00:00"));
+	await openApp(page);
+	await expect.poll(() => themeLoaded(page)).toBe("modern-dark.css");
+	await expect(page.locator(".grinch-button")).toHaveCount(0);
+});
+
+test("a removed saved theme falls back to Modern Dark (R09)", async ({ page }) => {
+	const requests = [];
+	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+	await page.addInitScript(() => { localStorage["jspaint theme"] = "winter.css"; });
+	await openApp(page);
+	await expect.poll(() => themeLoaded(page)).toBe("modern-dark.css");
+	expect(requests.filter((p) => /winter|occult|bubblegum|red-wine|blue\.css/.test(p))).toEqual([]);
 });
 
 test("reload restores the autosave", async ({ page }) => {

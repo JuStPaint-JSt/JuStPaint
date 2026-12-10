@@ -505,33 +505,6 @@ const menus = {
 					enabled: () => get_theme() != "modern-dark.css",
 					description: localize("Gives JS Paint a more modern look, with dark colors."),
 				},
-				{
-					emoji_icon: "❄️",
-					label: localize("&Winter"),
-					action: () => {
-						set_theme("winter.css");
-					},
-					enabled: () => get_theme() != "winter.css",
-					description: localize("Makes JS Paint look festive for the holidays."),
-				},
-				{
-					emoji_icon: "🤘",
-					label: localize("&Occult"),
-					action: () => {
-						set_theme("occult.css");
-					},
-					enabled: () => get_theme() != "occult.css",
-					description: localize("Starts the ritual."),
-				},
-				{
-					emoji_icon: "🫧",
-					label: localize("&Bubblegum"),
-					action: () => {
-						set_theme("bubblegum.css");
-					},
-					enabled: () => get_theme() != "bubblegum.css",
-					description: localize("Makes JS Paint look like pearlescent bubblegum."),
-				},
 				// {
 				// 	emoji_icon: "🪐",
 				// 	label: localize("&Retro Futurist"),

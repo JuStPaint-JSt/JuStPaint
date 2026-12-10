@@ -10,7 +10,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
 import { image_formats } from "./file-format-data.js";
-import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_icon_for_tool, get_rgba_from_color, is_pride_month, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
+import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_icon_for_tool, is_pride_month, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
@@ -2593,42 +2593,6 @@ function make_monochrome_palette(rgba1 = [0, 0, 0, 255], rgba2 = [255, 255, 255,
 	return palette;
 }
 
-/**
- * @param {boolean} reverse
- * @param {string[]} colors
- * @param {number=} stripe_size
- * @returns {CanvasPattern}
- */
-function make_stripe_pattern(reverse, colors, stripe_size = 4) {
-	const rgba_colors = colors.map(get_rgba_from_color);
-
-	const pattern_canvas = document.createElement("canvas");
-	const pattern_ctx = pattern_canvas.getContext("2d");
-
-	pattern_canvas.width = colors.length * stripe_size;
-	pattern_canvas.height = colors.length * stripe_size;
-
-	const pattern_image_data = main_ctx.createImageData(pattern_canvas.width, pattern_canvas.height);
-
-	for (let x = 0; x < pattern_canvas.width; x += 1) {
-		for (let y = 0; y < pattern_canvas.height; y += 1) {
-			const pixel_index = ((y * pattern_image_data.width) + x) * 4;
-			// +1000 to avoid remainder on negative numbers
-			const pos = reverse ? (x - y) : (x + y);
-			const color_index = Math.floor((pos + 1000) / stripe_size) % colors.length;
-			const rgba = rgba_colors[color_index];
-			pattern_image_data.data[pixel_index + 0] = rgba[0];
-			pattern_image_data.data[pixel_index + 1] = rgba[1];
-			pattern_image_data.data[pixel_index + 2] = rgba[2];
-			pattern_image_data.data[pixel_index + 3] = rgba[3];
-		}
-	}
-
-	pattern_ctx.putImageData(pattern_image_data, 0, 0);
-
-	return main_ctx.createPattern(pattern_canvas, "repeat");
-}
-
 function switch_to_polychrome_palette() {
 
 }
@@ -3710,7 +3674,7 @@ export {
 	$this_version_news,
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
-	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, get_url_param, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, make_stripe_pattern, meld_selection_into_canvas,
+	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, get_url_param, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, switch_to_polychrome_palette, toggle_grid,
 	toggle_thumbnail, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file

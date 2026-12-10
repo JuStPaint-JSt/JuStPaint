@@ -7,7 +7,7 @@ import { $ColorBox } from "./$ColorBox.js";
 import { $ToolBox } from "./$ToolBox.js";
 import { Handles } from "./Handles.js";
 // import { localize } from "./app-localization.js";
-import { default_palette, get_winter_palette } from "./color-data.js";
+import { default_palette } from "./color-data.js";
 import { image_formats } from "./file-format-data.js";
 import { $this_version_news, cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_tool_by_id, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, save_as_prompt, select_all, select_tool, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
 import { $G, E, TAU, get_file_extension, get_help_folder_icon, make_canvas, to_canvas_coords } from "./helpers.js";
@@ -15,7 +15,7 @@ import { init_webgl_stuff, rotate } from "./image-manipulation.js";
 import { menus } from "./menus.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
-import { get_theme, set_theme } from "./theme.js";
+import { set_theme } from "./theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, tools } from "./tools.js";
 
 // #region Exports
@@ -414,7 +414,6 @@ const news_seen_key = "jspaint latest news seen";
 const latest_news_datetime = $this_version_news.find("time").attr("datetime");
 const $news_indicator = $(`
 	<a class="news-indicator" href="#project-news">
-		<!--<img src="images/winter/present.png" width="24" height="22" alt=""/>-->
 		<img src="images/new.gif" width="40" height="16" alt=""/>
 		<span>
 			<b>First version</b>
@@ -496,14 +495,12 @@ if (Date.now() < Date.parse("2024-02-22") + theme_new_period) {
 	$("[role=menuitem][aria-label*='Modern Dark'] .menu-item-shortcut").append("<img src='images/new2.gif' alt='New!'/>");
 }
 if (Date.now() < Date.parse("2024-02-24") + theme_soon_period) {
-	// $("[role=menuitem][aria-label*='Bubblegum'] .menu-item-shortcut").append("<img src='images/soon-twist-anim.gif' alt='Coming Soon!' class='too-big-soon-gif'/>");
 	// $("[role=menuitem][aria-label*='Retro Futurist'] .menu-item-shortcut").append("<img src='images/soon.gif' alt='Coming Soon!'/>");
 	// $("[role=menuitem][aria-label*='Picnic'] .menu-item-shortcut").append("<img src='images/soon.gif' alt='Coming Soon!'/>");
 }
 if (Date.now() < Date.parse("2024-02-22") + theme_updated_period) {
 	$("[role=menuitem][aria-label*='Modern Light'] .menu-item-shortcut").append("<img src='images/updated.gif' alt='Updated!'/>");
 	$("[role=menuitem][aria-label*='Classic Dark'] .menu-item-shortcut").append("<img src='images/updated.gif' alt='Updated!'/>");
-	$("[role=menuitem][aria-label*='Occult'] .menu-item-shortcut").append("<img src='images/updated.gif' alt='Updated!'/>");
 }
 
 // Extras menu emoji icons
@@ -1132,14 +1129,11 @@ if (window.initial_system_file_handle) {
 
 // #region Palette Updating From Theme
 
+// WHY kept without the Winter palette (R09): upstream resets the palette to
+// the default on every theme load; keeping it keeps that behavior unchanged.
 const update_palette_from_theme = () => {
-	if (get_theme() === "winter.css") {
-		palette = get_winter_palette();
-		$colorbox.rebuild_palette();
-	} else {
-		palette = default_palette;
-		$colorbox.rebuild_palette();
-	}
+	palette = default_palette;
+	$colorbox.rebuild_palette();
 };
 
 $G.on("theme-load", update_palette_from_theme);
