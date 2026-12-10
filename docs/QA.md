@@ -217,7 +217,9 @@ jasny (M)", "Nowoczesny ciemny". (3) Polish descriptions, no English text.
 (4) "Rozdzielczość:", "Przezroczysty", "Nieprzezroczysty"; underlined
 letters, Alt+letter moves focus. (5) "Pliki ikon" and "Mapa bitowa 32 bitowa
 z przezroczystością". (6) English menus as before (Alt+X opens Extras).
-Console: no errors.
+Console: no errors. Known upstream bug, not a failure (D-026): View Bitmap
+chosen with the keyboard (Alt+W, M / Alt+V, V) closes at once with
+"Element is not connected"; Ctrl+F and the mouse work.
 
 **Q14n (D) No reference overlay, wheel still works.** (1) Open
 `http://127.0.0.1:8700/#compare-reference-tool-windows`, wait 2 s.

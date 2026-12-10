@@ -152,6 +152,18 @@ layers, AI features of any kind, cloud sync, accounts.
   Upstream bug: Image > Attributes accepts Width/Height 0 (the canvas is
   clamped to 1 px, no validation message, because OK closes the dialog
   before the form is submitted, so `min="1"` is never checked).
+  Upstream bug: View > View Bitmap chosen with the keyboard (Alt+V, V /
+  Polish Alt+W, M) closes at once and logs "Unhandled Rejection. TypeError:
+  Element is not connected" - the same keydown that runs the menu item
+  reaches the `keydown` listener `view_bitmap()` just added on `document`,
+  so the view is removed before `requestFullscreen()` resolves (D-026).
+- **Optimization pass (version not assigned):** performance, memory, code
+  simplicity, dependency and code updates, measured against SPEC 10
+  (D-026). Known items: Chromium "Multiple readback operations using
+  getImageData are faster with the willReadFrequently attribute" warnings
+  (e.g. `make_or_update_undoable` in `functions.js`) - consider
+  `willReadFrequently` on canvases read back often (it moves them to the
+  CPU, so measure drawing speed before and after).
 - **v2.0 - "New" UI:** full layout change modeled on the **2021 Windows 11
   Paint redesign** (no AI features), Light + Dark, becomes the default.
   Icons: Fluent UI System Icons (MIT) or our own; no ripped Microsoft

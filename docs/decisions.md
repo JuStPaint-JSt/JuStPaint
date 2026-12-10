@@ -323,3 +323,16 @@ gets an "Amendment" under it; numbers are never reused.
 - Amends D-023 Q4: `help/vaporwave.js` goes with the Help start page.
 - SPEC 8 and 9: storage and Save-flag notes live in the README only.
 - Date: 2026-12-09.
+
+## D-026 Optimization milestone; upstream bugs found in QA stay deferred
+- Context: Q14m showed Chromium `willReadFrequently` performance warnings;
+  Q14o hit "Unhandled Rejection. TypeError: Element is not connected" when
+  View Bitmap is chosen from the menu with the keyboard. Both reproduce on
+  pristine 1.1.0; fixing them changes behavior, which v1 (subtraction)
+  does not allow.
+- Options: fix in v1; defer to SPEC "Later versions".
+- Decision: **defer**. SPEC 12 gets a new **Optimization pass** milestone
+  (performance, memory, code simplicity, dependency/code updates; version
+  not assigned) holding the `willReadFrequently` item. The View Bitmap bug
+  joins the other upstream bug under v1.5.
+- Date: 2026-12-10.
