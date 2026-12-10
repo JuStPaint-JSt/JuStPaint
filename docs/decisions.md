@@ -59,6 +59,9 @@ gets an "Amendment" under it; numbers are never reused.
   on all owner devices. Each device installs the PWA once and then runs
   offline. Laptops no longer run servers. `scripts/deploy.sh` rsyncs `app/`.
 - Date: 2026-12-09.
+- Amendment (2026-12-10, owner): the home server deploy and the migration happen
+  last, after every milestone and after publishing (D-029). Until then the
+  owner keeps using the old Lite daily.
 
 ## D-006 Public hosting and fallback
 - Context: other users have no homelab.
@@ -427,4 +430,20 @@ gets an "Amendment" under it; numbers are never reused.
   Windows 98, whose Paint uses the em-dash there).
 - Decision (owner): **keep** them. The ASCII rule applies to text we write;
   upstream localization strings that mirror Windows 98 stay as they are.
+- Date: 2026-12-10.
+
+## D-029 Milestone order; the home server deploy comes last
+- Context: Phase 5 was the home server deploy and migration, Phase 6 the audit and
+  v1.0.0. The owner wants to finish the app first.
+- Options: deploy v1.0.0 to the home server right away (a stable daily version
+  while development goes on); deploy only when the app is finished.
+- Decision (owner): order is **v1.0.0** (audit, final metrics, owner QA,
+  tag; Phase 5) -> **v1.5** -> **Optimization pass** (before v2, so v2 starts
+  from updated libraries and a fresh measurement) -> **v2.0** -> **v2.5** ->
+  **v3** -> **publishing** (GitHub, GitHub Pages) -> **home server deploy and
+  migration**. Each milestone after v1.0.0 still starts only on the
+  owner's explicit go, with its own plan. Until the deploy, the owner keeps
+  the old Lite for daily use; dev origins hold no real work.
+  Phone QA for v1 uses `adb reverse` to the dev server (localhost is a
+  secure context), so no home server is needed.
 - Date: 2026-12-10.

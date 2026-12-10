@@ -110,7 +110,8 @@ hardening, GitHub Pages privacy banner, fixes required by removals.
   `github.io`, a banner explains that GitHub (Microsoft) logs the IP address
   of every online launch (Service Worker update check).
 - **Fallback (README):** local `python -m http.server` bound to 127.0.0.1.
-- Laptops no longer run local servers or systemd services.
+- Laptops no longer run local servers or systemd services (once the home server
+  deploy is done - the last milestone, D-029).
 
 ## 8. Storage and privacy
 
@@ -145,6 +146,9 @@ layers, AI features of any kind, cloud sync, accounts.
 
 ## 12. Later versions (do NOT build unless the owner starts the milestone)
 
+Order (D-029): v1.5 -> Optimization pass -> v2.0 -> v2.5 -> v3 ->
+Publishing -> home server deploy and migration (section 7).
+
 - **v1.5 - small improvements:** Ctrl+wheel zoom anchored at the cursor;
   Win7/11 shortcuts (Ctrl+PgUp/PgDn zoom, Ctrl+R ruler, Ctrl+G gridlines,
   Ctrl+E properties, Ctrl+W resize/skew, F11); theme follows the system;
@@ -162,7 +166,7 @@ layers, AI features of any kind, cloud sync, accounts.
   of "The information on the Clipboard can't be inserted into Paint.".
   Check first what Windows 11 Paint does; pasting into an open text box
   already works.
-- **Optimization pass (version not assigned):** performance, memory, code
+- **Optimization pass (version not assigned; after v1.5, before v2):** performance, memory, code
   simplicity, dependency and code updates, measured against SPEC 10
   (D-026). Known items: Chromium "Multiple readback operations using
   getImageData are faster with the willReadFrequently attribute" warnings
@@ -176,7 +180,9 @@ layers, AI features of any kind, cloud sync, accounts.
 - **v2.5 - mobile:** a separate touch UI for phones.
 - **v3 - layers** (core change; upstream is single-canvas).
 - **Publishing:** final name + collision check (D-017), `docs/RELEASE.md`,
-  GitHub WszystkoiNic, GitHub Pages.
+  GitHub WszystkoiNic, GitHub Pages, a repeat privacy/security audit.
+- **home server deploy and migration (last, D-029):** `scripts/deploy.sh`, server
+  setup, moving the owner's autosaves off the old Lite.
 
 ## 13. Licensing and credits (D-003)
 
