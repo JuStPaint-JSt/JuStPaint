@@ -168,3 +168,25 @@ test("the manifest has no errors and the app is installable", async ({ page, con
 	// Playwright contexts are incognito-like, which alone blocks installing.
 	expect(installabilityErrors.filter((e) => e.errorId !== "in-incognito")).toEqual([]);
 });
+
+// D-006. The tests cannot serve the app from a github.io host, so they call
+// the notice with a hostname; on 127.0.0.1 nothing is shown at launch.
+test("the GitHub Pages privacy notice shows once, only on github.io", async ({ page }) => {
+	await openApp(page);
+	const notice = page.locator(".window:visible", { hasText: "GitHub (Microsoft)" });
+	await expect(notice).toHaveCount(0);
+	const show = (hostname) => page.evaluate(async (hostname) => {
+		(await import("./src/pwa.js")).show_hosting_notice(hostname);
+	}, hostname);
+
+	await show("example.org");
+	await expect(notice).toHaveCount(0);
+	await show("someone.github.io");
+	await expect(notice).toHaveCount(1);
+	await expect(notice.locator(".window-title")).toHaveText("Privacy");
+	await notice.getByRole("button", { name: "OK" }).click();
+	await expect(notice).toHaveCount(0);
+	await show("someone.github.io");
+	await page.waitForTimeout(300);
+	await expect(notice).toHaveCount(0);
+});

@@ -1,9 +1,11 @@
 // Installed app (D-007, D-027): registers the Service Worker, asks the
 // browser to keep this origin's storage (offline cache and autosaves) and
-// opens files passed by "Open with" in the file manager.
+// opens files passed by "Open with" in the file manager. On GitHub Pages it
+// shows a one-time privacy notice (D-006).
 
 /* global localize */
 import { open_from_file, show_error_message } from "./functions.js";
+import { showMessageBox } from "./msgbox.js";
 
 // WHY after "load": precaching downloads the whole app (~2.4 MB); starting it
 // later keeps it from competing with the first start.
@@ -17,6 +19,7 @@ window.addEventListener("load", () => {
 	// WHY: without it the browser may evict the cache and autosaves under
 	// storage pressure. Chromium grants or denies it silently, no prompt.
 	navigator.storage?.persist?.().catch(() => { });
+	show_hosting_notice();
 });
 
 // "Open with" (manifest `file_handlers`, installed app only). With
@@ -38,3 +41,25 @@ window.launchQueue?.setConsumer(async ({ files }) => {
 		show_error_message(localize("File not found."), error);
 	}
 });
+
+// D-006: on GitHub Pages every online launch asks GitHub for sw.js (update
+// check), so GitHub sees the IP address. Say so once, on the first launch.
+// Exported for the test, which cannot run the app on a github.io host.
+const HOSTING_NOTICE_KEY = "github pages notice shown";
+export function show_hosting_notice(hostname = location.hostname) {
+	if (!hostname.endsWith(".github.io")) return;
+	try {
+		if (localStorage.getItem(HOSTING_NOTICE_KEY)) return;
+		localStorage.setItem(HOSTING_NOTICE_KEY, "1");
+	} catch {
+		return; // storage blocked: better no notice than one on every launch
+	}
+	showMessageBox({
+		title: localize("Privacy"),
+		iconID: "info",
+		messageHTML: `
+			<p>${localize("This copy of JuStPaint runs on GitHub Pages. While you are online, every launch checks for updates, so GitHub (Microsoft) sees your IP address.")}</p>
+			<p>${localize("The app sends nothing else: your images stay on this device. To avoid GitHub, host your own copy (see the README).")}</p>
+		`,
+	});
+}
