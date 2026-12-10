@@ -78,6 +78,14 @@ gets an "Amendment" under it; numbers are never reused.
   note links to the bundled CHANGELOG. Costs nothing: the SW update check
   is the browser's own mechanism.
 - Date: 2026-12-09.
+- Amendment (2026-12-10, Phase 3 plan): the update note is **Project News**
+  and its news indicator (kept by D-024), not a new status-bar note. A new
+  version arrives through the Service Worker together with its news entry
+  in `index.html`, so the indicator appears after the update with no new
+  code or strings. The bundled CHANGELOG.md is not shown in the app; each
+  release writes its "what's new" as a Project News entry. Rejected: a
+  status-bar note (new code, a Polish string, and a markdown viewer for
+  CHANGELOG.md).
 
 ## D-008 Themes
 - Decision: keep **Classic Light, Classic Dark, Modern Light, Modern Dark**;
@@ -335,4 +343,31 @@ gets an "Amendment" under it; numbers are never reused.
   (performance, memory, code simplicity, dependency/code updates; version
   not assigned) holding the `willReadFrequently` item. The View Bitmap bug
   joins the other upstream bug under v1.5.
+- Date: 2026-12-10.
+
+## D-027 Offline PWA design (Phase 3)
+- Context: SPEC 6 and D-007 set the goals (offline after one install,
+  updates only on the next launch); this fixes how.
+- Decisions:
+  - **Precache list:** a dev script `scripts/gen-sw.mjs` writes `app/sw.js`
+    with every file of `app/` and a cache version = hash of their content.
+    The generated file is committed (no build step, D-004); a test fails if
+    it is stale.
+  - **Service Worker:** install = precache into `paint-<hash>`, no
+    `skipWaiting`; activate = delete other caches + `clients.claim()` (safe:
+    a waiting worker activates only when no old window is open, and on the
+    first install it makes the first session work offline too); fetch =
+    cache-first for same-origin GET, navigations answered with the cached
+    `index.html`; everything else goes to the network untouched.
+  - **Registration** and `navigator.storage.persist()` in a small
+    `src/pwa.js`.
+  - **Manifest:** `id`, `scope`, `start_url: "./"`. `file_handlers` plus a
+    `launchQueue` consumer are tried (owner: yes); kept only if "Open with"
+    works with installed Brave on KDE (Chromium registers handlers through
+    `xdg-mime` and the app's `.desktop` file).
+  - **CSP:** `script-src 'self'`, `img-src 'self' data: blob:`,
+    `connect-src 'self' data: blob:`, `font-src 'self'`, `object-src 'none'`,
+    `base-uri 'self'`; no YouTube, Firebase or Google entries. `style-src`
+    keeps `'unsafe-inline'`: `style=` attributes in HTML and JS templates
+    need it, and removing them is a refactor, not subtraction.
 - Date: 2026-12-10.
