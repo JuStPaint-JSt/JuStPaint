@@ -2,8 +2,7 @@
 
 Run by the owner before every release tag. D = desktop (Brave Origin,
 CachyOS KDE), M = phone (Brave, Android). Each scenario: steps -> expected.
-Exact menu paths are finalized in Phase 4; keep this file current whenever
-behavior changes. Record results in PROGRESS.md ("Zaległe testy ręczne").
+Keep this file current whenever behavior changes. Record results in PROGRESS.md ("Zaległe testy ręczne").
 
 Before testing a new build on the dev server: reload with Ctrl+Shift+R.
 It loads every file from the server, past both the Service Worker cache
@@ -17,8 +16,9 @@ workers > "Bypass for network" does.
 
 **Q1 (D, M) Install.** Open the hosting origin, install the app (Brave
 menu > Install app / Add to Home screen).
--> Opens in its own window (standalone), no address bar; icon and name are
-ours, not "JS Paint".
+-> Opens in its own window (standalone), no address bar. Name "JuStPaint"
+(launcher / app menu; phone home screen label "JSt"), icon = paint jar with
+brushes and a page with a dotted "JS", centered, not "JS Paint".
 
 **Q1a (D) Open with.** With the app installed: in Dolphin, right-click a
 PNG (then a JPEG, a BMP) > Open With > the app. Then select two images and
@@ -100,9 +100,7 @@ Exit. Then in a normal browser tab: File > Exit; open the Help menu; Help >
 About Paint; press F1; draw something and open Edit > History.
 -> The app window closes (it may stay open if the window already has
 history - then nothing happens). In a tab, Exit does nothing (never opens
-another site). About shows "MS Paint remake by Isaiah Odhner" without a link
-and "MIT License", which opens the local license text; no GitHub, E-mail,
-Discord or Donate lines. The Help menu has only "About Paint" (D-025); F1
+another site). About: see Q20. No E-mail, Discord or Donate lines. The Help menu has only "About Paint" (D-025); F1
 does nothing; the status bar shows no "For Help..." text. History entries
 show their small icons (no broken images).
 
@@ -252,6 +250,36 @@ bar), then Ctrl+V in the app.
 -> (1) Nothing happens: no new tab with the browser's help page, no window.
 (2) The screenshot is pasted as a selection. (3) "The information on the
 Clipboard can't be inserted into Paint." and nothing is downloaded.
+
+## Branding (Phase 4)
+
+**Q20 (D) About.** Help > About Paint.
+-> Icon, "JuStPaint", "Version 1.0.0", "JS Paint without the Pain. Just
+paint.", "Offline JS Paint fork by WiN - GPL-3.0", "Based on JS Paint by
+Isaiah Odhner - MIT License". "WiN" opens github.com/WszystkoiNic in a new
+browser tab; "GPL-3.0" and "MIT License" open the local license texts (also
+offline). "What's New?" opens Project News.
+
+**Q21 (D) Icon in the system.** With the app installed (one installed
+before Phase 4: launch it; Brave may ask to accept the new name and icon -
+accept, or uninstall and install again): look at the KDE app menu,
+the task bar while it runs, a desktop shortcut (if any) and the Brave tab
+favicon.
+-> The new icon everywhere, centered, not cut off, not blurry at panel
+size; no old "JS Paint" icon left.
+
+**Q22 (D) Name in texts.** Extras > Themes: hover each theme; Extras >
+Project News: hover. Switch to Polish (Extras > Language) and repeat.
+-> Status bar says "JuStPaint" ("Makes JuStPaint look like...",
+"Nadaje programowi JuStPaint..."), never "JS Paint". The window title stays
+"untitled - Paint" (MS Paint fidelity, D-017).
+
+**Q23 (D) GitHub Pages notice.** Only possible on a `*.github.io` copy
+(publishing); covered by an automated test until then. Open the app there
+for the first time.
+-> An info box "Privacy" says GitHub (Microsoft) sees the IP address of
+every online launch; OK closes it; reload -> it does not come back. On any
+other host it never appears.
 
 ## Removed features and privacy
 
