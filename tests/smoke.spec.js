@@ -143,7 +143,7 @@ test("About: JuStPaint branding, one external link, local licenses (D-017, D-024
 	await expect(about).toBeVisible();
 	await expect(about.locator("#jspaint-project-name")).toHaveText("JuStPaint");
 	await expect(about.locator("#jspaint-version")).toHaveText("Version 1.0.0");
-	await expect(about).toContainText("JS Paint without the Pain. Just paint.");
+	await expect(about).toContainText("JS Paint without the Pain - JSt. Just paint.");
 	await expect(about).toContainText("Based on JS Paint by Isaiah Odhner");
 	// The author's page is the only external link; it leaks no referrer.
 	const external = about.locator('a[href^="http"], a[href^="mailto:"], a[href^="//"]');

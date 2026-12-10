@@ -254,8 +254,8 @@ Clipboard can't be inserted into Paint." and nothing is downloaded.
 ## Branding (Phase 4)
 
 **Q20 (D) About.** Help > About Paint.
--> Icon, "JuStPaint", "Version 1.0.0", "JS Paint without the Pain. Just
-paint.", "Offline JS Paint fork by WiN - GPL-3.0", "Based on JS Paint by
+-> Icon, "JuStPaint", "Version 1.0.0", "JS Paint without the Pain -
+JSt. Just paint." ("JSt" in bold), "Offline JS Paint fork by WiN - GPL-3.0", "Based on JS Paint by
 Isaiah Odhner - MIT License". "WiN" opens github.com/WszystkoiNic in a new
 browser tab; "GPL-3.0" and "MIT License" open the local license texts (also
 offline). "What's New?" opens Project News.

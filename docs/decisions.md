@@ -182,6 +182,10 @@ gets an "Amendment" under it; numbers are never reused.
   in Phase 4 (D-024); storage keys (`"jspaint theme"`...) stay, they are not
   visible. The window title stays "untitled - Paint" (MS Paint fidelity).
   The About version is the milestone version, `1.0.0` (D-016).
+- Amendment (2026-12-10, owner, after QA Q20): the tagline becomes
+  "JS Paint without the Pain - **JSt**. Just paint." ("JSt" in bold in
+  About), so it spells out where the short name comes from. README uses the
+  same text.
 
 ## D-018 File formats
 - Decision: keep everything upstream supports; libraries for exotic formats
@@ -413,3 +417,14 @@ gets an "Amendment" under it; numbers are never reused.
 - Amendment (2026-12-10, owner QA Q1a passed): "Open with" works in
   installed Brave Origin on KDE (PNG, JPEG, BMP; two files open two
   windows), so `file_handlers` and the `launchQueue` consumer stay.
+
+## D-028 Em-dash in upstream Polish strings
+- Context: the UI rule (project rules) says ASCII `-`, never an em-dash. Four
+  Polish strings inherited from upstream use `—`: "Paint — i&nformacje" /
+  "Paint — informacje" (Help menu and About window title) and two error
+  messages about read-only / write-only properties.
+- Options: replace with " - " (follow the rule); keep (fidelity to Polish
+  Windows 98, whose Paint uses the em-dash there).
+- Decision (owner): **keep** them. The ASCII rule applies to text we write;
+  upstream localization strings that mirror Windows 98 stay as they are.
+- Date: 2026-12-10.

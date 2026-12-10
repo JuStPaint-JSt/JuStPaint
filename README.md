@@ -1,6 +1,6 @@
 # JuStPaint (JSt)
 
-**JS Paint without the Pain. Just paint.**
+**JS Paint without the Pain - JSt. Just paint.**
 
 A lightweight, offline MS Paint remake: a stripped-down fork of
 [JS Paint](https://github.com/1j01/jspaint) 1.1.0 by Isaiah Odhner, made to
