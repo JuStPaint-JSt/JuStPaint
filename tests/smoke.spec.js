@@ -472,6 +472,27 @@ test("Polish still loads (R08)", async ({ page }) => {
 	expect(requests).toContain("/localization/pl/localizations.js");
 });
 
+// D-024 Amendment: JS Paint's own strings are translated, and access keys
+// work in Polish (upstream dropped the "&", so Alt+letter did nothing).
+test("Polish: JS Paint strings translated, Alt+letter works (D-024)", async ({ page }) => {
+	await page.addInitScript(() => { localStorage["jspaint language"] = "pl"; });
+	await openApp(page);
+	await expect(page.locator(".menu-button .menu-hotkey")).toHaveCount(7);
+	await page.keyboard.press("Alt+x");
+	const extras = page.locator(".menu-button[aria-expanded=true]");
+	await expect(extras).toHaveText("Dodatki (X)");
+	const popup = page.locator(`[id="${await extras.getAttribute("aria-controls")}"]`);
+	expect(stripState(await menuLabels(popup))).toEqual(["Historia", "Motywy >", "Język (L) >", "Zarządzaj pamięcią", "Nowości w projekcie"]);
+	await page.keyboard.press("t");
+	const themes = page.locator(`[id="${await popup.locator('.menu-item[aria-label="Motywy"]').getAttribute("aria-controls")}"]`);
+	await expect(themes).toBeVisible();
+	expect(stripState(await menuLabels(themes))).toEqual(["Klasyczny jasny", "Klasyczny ciemny (D)", "Nowoczesny jasny (M)", "Nowoczesny ciemny"]);
+	await closeMenus(page);
+	await page.keyboard.press("Alt+f");
+	await expect(page.locator(".menu-button[aria-expanded=true]")).toHaveText("Plik (F)");
+	await closeMenus(page);
+});
+
 test("a removed language falls back to English (R08)", async ({ page }) => {
 	const requests = [];
 	page.on("request", (r) => requests.push(new URL(r.url()).pathname));

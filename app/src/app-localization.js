@@ -19,17 +19,17 @@
 			if (AccessKeys.has(english_text)) {
 				const without_hotkey = AccessKeys.remove(english_text);
 				if (localizations[without_hotkey]) {
+					// WHY: upstream returned these without the "&", so Alt+letter did
+					// nothing in Polish (D-024 Amendment). The English access key is
+					// kept: marked in the translation if it has that letter, otherwise
+					// added as a " (&X)" suffix, like localized Windows does.
 					const hotkey_def = AccessKeys.get(english_text);
-					if (localizations[without_hotkey].toUpperCase().indexOf(hotkey_def.toUpperCase()) > -1) {
-						return localizations[without_hotkey];
-					} else {
-						if (AccessKeys.has(localizations[without_hotkey])) {
-							// window.console?.warn(`Localization has differing access key hint: '${localizations[without_hotkey]}' vs '${english_text}'`);
-							// @TODO: detect differing access key more generally
-							return `${AccessKeys.remove(localizations[without_hotkey])} (${hotkey_def})`;
-						}
-						return `${localizations[without_hotkey]} (${hotkey_def})`;
+					const text = AccessKeys.remove(localizations[without_hotkey]);
+					const index = text.toUpperCase().indexOf(hotkey_def);
+					if (index > -1) {
+						return `${text.slice(0, index)}&${text.slice(index)}`;
 					}
+					return `${text} (&${hotkey_def})`;
 				}
 			}
 			if (localizations[english_text]) {

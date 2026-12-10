@@ -288,6 +288,19 @@ gets an "Amendment" under it; numbers are never reused.
   phase code review. Access keys stay upstream: an English access key
   missing from the Polish label is shown as a suffix ("Plik (F)"), so
   Alt+letter works the same in every language.
+- Amendment (2026-12-10, step 20): the claim above was wrong. Upstream
+  `localize()` returns the Polish label without the "&" ("Plik (F)",
+  "Edycja"), so in Polish no Alt+letter or menu letter worked (checked on
+  pristine `ref/`); only Extras did, because it stayed English. Data alone
+  cannot fix it: ~20 labels share their text with non-access-key uses
+  ("Save" as a button). Options: leave it as upstream; mark only the new
+  strings; fix the lookup. Decision (owner: "fix all"): **fix the lookup**
+  in `app-localization.js` - the English access key stays, marked in the
+  Polish text when it has that letter ("&Edycja"), otherwise as a suffix
+  ("Plik (&F)"). Translating "Extras" also needs `app.js` to find the
+  Extras menu by its localized key (upstream looked for "E&xtras"). The
+  language item description drops the English language name ("Zmienia
+  język programu."), since the names are not localized.
 
 ## D-025 Remove Help Topics
 - Context: SPEC 4.1 kept Help Topics (offline). The `help/` pages are the

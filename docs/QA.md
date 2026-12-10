@@ -205,6 +205,20 @@ handle shows a resize arrow. (3) Four small icons next to the inputs.
 hint with the blue info icon. (6) Four themes, no "New!" or "Updated!" GIFs.
 DevTools Console: no "Failed to load resource" errors.
 
+**Q14o (D) Polish: JS Paint strings and access keys.** Extras > Language >
+Język Polski. (1) Look at the menu bar. (2) Press Alt+F, then Esc twice;
+Alt+X, then T. (3) Hover each item of Extras and Extras > Themes, read the
+status bar. (4) Image > Attributes. (5) File > Save As, open the type list.
+(6) Switch back to English.
+-> (1) "Plik (F) Edycja Widok (V) Obraz (I) Kolory (C) Pomoc (H)
+Dodatki (X)", one letter underlined in each. (2) Plik opens; Dodatki opens,
+then Motywy with "Klasyczny jasny", "Klasyczny ciemny (D)", "Nowoczesny
+jasny (M)", "Nowoczesny ciemny". (3) Polish descriptions, no English text.
+(4) "Rozdzielczość:", "Przezroczysty", "Nieprzezroczysty"; underlined
+letters, Alt+letter moves focus. (5) "Pliki ikon" and "Mapa bitowa 32 bitowa
+z przezroczystością". (6) English menus as before (Alt+X opens Extras).
+Console: no errors.
+
 **Q14n (D) No reference overlay, wheel still works.** (1) Open
 `http://127.0.0.1:8700/#compare-reference-tool-windows`, wait 2 s.
 (2) Draw something larger than the window, then scroll the mouse wheel over

@@ -505,7 +505,11 @@ function* traverse_menu(menu_items, menu_element) {
 }
 
 const menu_document = menu_bar.element.ownerDocument;
-const extras_menu_button = menu_document.querySelector(".extras-menu-button");
+// WHY: the menus key (and the button class) is the localized label, so it is
+// not "E&xtras" once Extras is translated (D-024 Amendment). Buttons follow
+// the key order.
+const extras_menu_key = localize("E&xtras");
+const extras_menu_button = menu_bar.element.querySelectorAll(".menu-button")[Object.keys(menus).indexOf(extras_menu_key)];
 const extras_menu_popup = menu_document.getElementById(extras_menu_button.getAttribute("aria-controls"));
 
 let emoji_css = `
@@ -516,7 +520,7 @@ let emoji_css = `
 		text-align: center;
 	}
 `;
-for (const [menu_item, menu_item_element] of traverse_menu(menus["E&xtras"], extras_menu_popup)) {
+for (const [menu_item, menu_item_element] of traverse_menu(menus[extras_menu_key], extras_menu_popup)) {
 	if (menu_item.emoji_icon) {
 		emoji_css += `
 			#${menu_item_element.id} .menu-item-label::before {
