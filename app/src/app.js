@@ -726,6 +726,10 @@ $G.on("keydown", (e) => {
 		if (selection) {
 			deselect();
 		}
+	} else if (e.key === "F1") {
+		// WHY: F1 opened Help Topics (removed, D-025). It stays swallowed, as
+		// upstream did, so the browser does not open its own help page instead.
+		e.preventDefault();
 	} else if (e.key === "F4") {
 		redo();
 	} else if (e.key === "Delete" || e.key === "Backspace") {
@@ -988,6 +992,12 @@ $G.on("cut copy paste", (e) => {
 			}
 		}
 	} else if (e.type === "paste") {
+		// WHY: get_uris() no longer accepts web addresses (Load From URL removed),
+		// so a clipboard with a web URL as text AND the image itself (some apps
+		// put both) must fall back to the image instead of showing an error.
+		// getAsFile() only works during the event, so the file is taken now.
+		const image_item = [...cd.items].find((item) => item.type.match(/^image\//));
+		const image_file = image_item?.getAsFile();
 		for (const item of cd.items) {
 			if (item.type.match(/^text\/(?:x-data-uri|uri-list|plain)|URL$/)) {
 				item.getAsString((text) => {
@@ -998,6 +1008,8 @@ $G.on("cut copy paste", (e) => {
 						}, (error) => {
 							show_resource_load_error_message(error);
 						});
+					} else if (image_file) {
+						paste_image_from_file(image_file);
 					} else {
 						show_error_message("The information on the Clipboard can't be inserted into Paint.");
 					}

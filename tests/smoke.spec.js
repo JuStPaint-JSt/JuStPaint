@@ -150,7 +150,12 @@ test("About has no external links (D-024)", async ({ page }) => {
 test("Help Topics is gone, History icons still load (D-025)", async ({ page }) => {
 	await openApp(page);
 	const windowsBefore = await page.locator(".window:visible").count();
+	// F1 stays swallowed, so the browser does not open its own help page.
+	await page.evaluate(() => window.addEventListener("keydown", (e) => {
+		if (e.key === "F1") window.__f1Prevented = e.defaultPrevented;
+	}));
 	await page.keyboard.press("F1");
+	expect(await page.evaluate(() => window.__f1Prevented)).toBe(true);
 	await expect(page.locator(".window:visible")).toHaveCount(windowsBefore);
 	await expect(page.locator(".status-text")).toHaveText("");
 
@@ -427,6 +432,21 @@ test("pasting a URL or a #load: hash fetches nothing", async ({ page, guard }) =
 	await pasteText(page, dataUri);
 	// eslint-disable-next-line no-undef
 	await expect.poll(() => page.evaluate(() => selection ? [selection.width, selection.height] : null)).toEqual([20, 10]);
+
+	// A web URL as text next to the image itself: the image is pasted.
+	await page.evaluate(async () => {
+		const c = document.createElement("canvas");
+		c.width = 30;
+		c.height = 15;
+		const blob = await new Promise((resolve) => c.toBlob(resolve, "image/png"));
+		const dt = new DataTransfer();
+		dt.setData("text/plain", "https://example.com/picture.png");
+		dt.items.add(new File([blob], "pasted.png", { type: "image/png" }));
+		window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+	});
+	// eslint-disable-next-line no-undef
+	await expect.poll(() => page.evaluate(() => selection ? [selection.width, selection.height] : null)).toEqual([30, 15]);
+	await expect(page.locator(".window:visible", { hasText: "can't be inserted into Paint" })).toHaveCount(0);
 
 	await openApp(page, "#load:https://example.com/picture.png");
 	await expect(page).toHaveURL(/#local:/);

@@ -230,6 +230,14 @@ the app, the toolbox stays docked, no menu opens by itself. (2) The canvas
 scrolls as before. (3) Zoom in/out around the pointer, as before. Console:
 no errors.
 
+**Q14p (D) F1 and paste after the phase 2 review.** Normal browser tab.
+(1) Press F1. (2) Take a screenshot (Spectacle, copy to clipboard), then
+Ctrl+V in the app. (3) Copy a web address as text (e.g. from the address
+bar), then Ctrl+V in the app.
+-> (1) Nothing happens: no new tab with the browser's help page, no window.
+(2) The screenshot is pasted as a selection. (3) "The information on the
+Clipboard can't be inserted into Paint." and nothing is downloaded.
+
 ## Removed features and privacy
 
 **Q15 (D) Nothing removed is visible.** Open every menu and submenu.
