@@ -470,7 +470,10 @@ gets an "Amendment" under it; numbers are never reused.
     is refused before UPNG unfilters billions of missing pixels (our copy
     of `UPNG.decode._decompress` with that check). Side effect: small
     interlaced PNGs, which UPNG's too-small output buffer cut short or
-    broke, now decode correctly.
+    broke, now decode correctly. From the code review: inflating stops at
+    the size the header needs (16 MiB for metadata chunks), so a deflate
+    bomb cannot run the tab out of memory - bytes past that are ignored, as
+    UPNG's fixed buffer did; a header that gives no valid size is refused.
   - **A2:** `read_image_file` catches decoder exceptions and passes them to
     its callback, so a broken BMP, PNG or TIFF ends in "Paint cannot open
     this file" (and the palette fallback runs). An exception thrown by the

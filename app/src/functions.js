@@ -3376,19 +3376,58 @@ function write_image_file(canvas, mime_type, blob_callback) {
 // already loaded for UTIF.js, throws instead. Raw inflate like UPNG's (zlib
 // header and Adler-32 unchecked). Overriding from here keeps lib/UPNG.js
 // unedited.
-UPNG.inflateRaw = (/** @type {Uint8Array} */ data) => {
-	const inflated = pako.inflateRaw(data);
-	if (!inflated) {
-		// pako returns nothing (no exception) for a stream that ends too early.
-		throw new Error("PNG image data is truncated");
+// The output is capped, like UPNG's fixed-size buffer was: bytes past
+// max_length are ignored, so a deflate bomb (a few MB inflating to GBs)
+// cannot run the tab out of memory.
+const PNG_INFLATE_LIMIT_REACHED = new Error("limit reached");
+/**
+ * @param {Uint8Array} data - raw deflate data
+ * @param {number} max_length
+ * @returns {Uint8Array}
+ */
+function inflate_png_data(data, max_length) {
+	const inflator = new pako.Inflate({ raw: true });
+	/** @type {Uint8Array[]} */
+	const chunks = [];
+	let length = 0;
+	inflator.onData = (/** @type {Uint8Array} */ chunk) => { // pako allocates a new buffer per chunk
+		const kept = chunk.subarray(0, max_length - length);
+		chunks.push(kept);
+		length += kept.length;
+		if (length >= max_length) {
+			throw PNG_INFLATE_LIMIT_REACHED; // stops pako; caught below
+		}
+	};
+	try {
+		inflator.push(data, true);
+	} catch (error) {
+		if (error !== PNG_INFLATE_LIMIT_REACHED) {
+			throw error;
+		}
+	}
+	if (length < max_length) {
+		if (inflator.err) {
+			throw new Error(`PNG image data is damaged (${inflator.msg})`);
+		}
+		if (!inflator.ended) {
+			throw new Error("PNG image data is truncated");
+		}
+	}
+	const inflated = new Uint8Array(length);
+	let offset = 0;
+	for (const chunk of chunks) {
+		inflated.set(chunk, offset);
+		offset += chunk.length;
 	}
 	return inflated;
-};
+}
+// Used by UPNG for compressed metadata (iCCP, zTXt, iTXt); never more than 16 MiB.
+UPNG.inflateRaw = (/** @type {Uint8Array} */ data) => inflate_png_data(data, 16 * 1024 * 1024);
 // WHY: a PNG whose header claims a huge size (a damaged IHDR) but holds a
 // few bytes of data made UPNG unfilter billions of missing pixels for
 // minutes. A valid PNG always holds the full image data, so less data than
 // the header needs is reported as a broken file before any of that work.
-// Same steps as UPNG.decode._decompress, plus that check.
+// Same steps as UPNG.decode._decompress, plus that check and the cap.
 const ADAM7_PASSES = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]]; // [x, y, x step, y step]
 UPNG.decode._decompress = (/** @type {any} */ out, /** @type {Uint8Array} */ dd, /** @type {number} */ w, /** @type {number} */ h) => {
 	const bpp = UPNG.decode._getBPP(out); // bits per pixel
@@ -3402,7 +3441,13 @@ UPNG.decode._decompress = (/** @type {any} */ out, /** @type {Uint8Array} */ dd,
 			if (pass_w > 0 && pass_h > 0) needed += row_bytes(pass_w) * pass_h;
 		}
 	}
-	const data = out.tabs["CgBI"] ? UPNG.inflateRaw(dd) : UPNG.decode._inflate(dd);
+	// NaN: no IHDR, or a color type / bit depth that does not exist.
+	if (!Number.isFinite(needed)) {
+		throw new Error("PNG header is damaged");
+	}
+	// The zlib stream without its 2-byte header and 4-byte Adler-32, as UPNG.decode._inflate does.
+	const raw = out.tabs["CgBI"] ? dd : new Uint8Array(dd.buffer, 2, dd.length - 6);
+	const data = inflate_png_data(raw, needed);
 	if (data.length < needed) {
 		throw new Error("PNG image data is truncated");
 	}

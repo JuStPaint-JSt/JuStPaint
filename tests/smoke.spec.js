@@ -1,5 +1,6 @@
 // Smoke test (project rules, "Testing & quality"). Must pass before every commit.
 // The network guard and console-error check run in every test (fixtures.js).
+import zlib from "node:zlib";
 import { test, expect } from "./fixtures.js";
 import {
 	canvasHash, canvasSample, clickOnCanvas, closeMenus, dragOnCanvas, maxDifference, menu, menuLabels, openApp, selectTool,
@@ -631,9 +632,40 @@ test("the CSP blocks other origins", async ({ page, guard }) => {
 // inflater looped forever; huge declared sizes made it copy or unfilter
 // billions of bytes). Each must now end at once. The seed is a 7x5 PNG.
 const PNG_7X5 = "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAFCAYAAACJmvbYAAAAR0lEQVR4ASSMARIAIQgCV1/efbw9NJqBULAFuVgYjJZePeezGdRQUps0CanMenl2MVB5BHuHVmNei3r/kdeclWlkUtG1Q8APAAD//+iiYTEAAAAGSURBVAMA7Bckfez+zDwAAAAASUVORK5CYII=";
+// A PNG with the given IHDR fields and raw deflate data (zlib wrapper added).
+function makePng(width, height, colorType, deflated) {
+	const chunk = (type, data) => {
+		const head = Buffer.alloc(8);
+		head.writeUInt32BE(data.length);
+		head.write(type, 4, "latin1");
+		const crc = Buffer.alloc(4);
+		crc.writeUInt32BE(zlib.crc32(Buffer.concat([head.subarray(4), data])));
+		return Buffer.concat([head, data, crc]);
+	};
+	const ihdr = Buffer.alloc(13);
+	ihdr.writeUInt32BE(width);
+	ihdr.writeUInt32BE(height, 4);
+	ihdr.set([8, colorType, 0, 0, 0], 8);
+	const idat = Buffer.concat([Buffer.from([0x78, 0x9c]), deflated, Buffer.alloc(4)]); // Adler-32 is not checked
+	return Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), chunk("IHDR", ihdr), chunk("IDAT", idat), chunk("IEND", Buffer.alloc(0))]);
+}
+// A deflate bomb: 4 GiB of zeros in ~4 MB. Blocks after a full flush stand
+// alone, so one compressed MiB repeated is a valid stream; 0x03 0x00 ends it.
+function deflateBomb(mebibytes) {
+	const segment = zlib.deflateRawSync(Buffer.alloc(1 << 20), { finishFlush: zlib.constants.Z_FULL_FLUSH });
+	return Buffer.concat([...Array(mebibytes).fill(segment), Buffer.from([0x03, 0x00])]);
+}
 test("broken PNGs do not freeze the tab (A1)", async ({ page }) => {
 	await openApp(page);
-	const outcomes = await page.evaluate(async (seedBase64) => {
+	const built = {
+		// Valid data with 4 GiB of excess: decoded, the excess ignored (as UPNG's
+		// fixed buffer did), never inflated in full (out of memory: tab crash).
+		"deflate bomb": makePng(7, 5, 6, deflateBomb(4096)),
+		// Color type 5 does not exist (UPNG computes NaN bits per pixel).
+		"bad color type, huge size": makePng(0x7FFFFFFF, 0x7FFFFFFF, 5, zlib.deflateRawSync(Buffer.alloc(100))),
+	};
+	const builtBase64 = Object.fromEntries(Object.entries(built).map(([name, bytes]) => [name, bytes.toString("base64")]));
+	const outcomes = await page.evaluate(async ([seedBase64, builtBase64]) => {
 		const { read_image_file } = await import("/src/functions.js");
 		const seed = Uint8Array.from(atob(seedBase64), (c) => c.charCodeAt(0));
 		const withU32 = (offset, value) => {
@@ -647,6 +679,9 @@ test("broken PNGs do not freeze the tab (A1)", async ({ page }) => {
 			"30000x30000 header": withU32(20, 30000).slice(), // height; width below
 			"huge IDAT length": withU32(33, 0xF0000000),
 		};
+		for (const [name, base64] of Object.entries(builtBase64)) {
+			cases[name] = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+		}
 		new DataView(cases["30000x30000 header"].buffer).setUint32(16, 30000);
 		const result = {};
 		for (const [name, bytes] of Object.entries(cases)) {
@@ -662,12 +697,14 @@ test("broken PNGs do not freeze the tab (A1)", async ({ page }) => {
 			});
 		}
 		return result;
-	}, PNG_7X5);
+	}, [PNG_7X5, builtBase64]);
 	expect(outcomes).toEqual({
 		"valid": "image 7x5",
 		"truncated in IDAT": "error",
 		"30000x30000 header": "error",
 		"huge IDAT length": "error",
+		"deflate bomb": "image 7x5",
+		"bad color type, huge size": "error",
 	});
 });
 
