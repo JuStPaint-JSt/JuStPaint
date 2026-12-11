@@ -7,6 +7,7 @@
 	},
 	"include": [
 		"app/src/**/*",
-		"app/lib/os-gui/os-gui.d.ts"
+		// Type declarations are dev-only, so they live outside app/ (never served, D-033).
+		"types/*.d.ts"
 	]
 }
