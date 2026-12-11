@@ -491,3 +491,53 @@ gets an "Amendment" under it; numbers are never reused.
   - The malformed-file fuzz test (`tests/fuzz.spec.js`) must pass after A1
     and A2.
 - Date: 2026-12-11.
+
+## D-031 Two UI families: Win98 (classic themes) and Win11 ("Just" themes)
+- Context: planning v1.5 (SPEC 12). It listed "Win7/11 shortcuts"
+  (Ctrl+PgUp/PgDn zoom steps, Ctrl+R ruler, F11 full screen) and a Crop
+  command, but upstream JS Paint is a faithful Windows 98 Paint replica,
+  where these keys mean something else (Ctrl+PgUp/PgDn = 100% / 400%,
+  Ctrl+R = Flip/Rotate) and there is no Crop. The v2.0 "New" UI is
+  modeled on the 2021 Windows 11 Paint.
+- Options: switch the existing themes to Win7/11 behavior in v1.5; keep
+  Win98 behavior everywhere; tie the behavior to the UI family.
+- Decision (owner): **the behavior follows the UI family.**
+  - The four upstream themes (Classic Light/Dark, Modern Light/Dark) keep
+    **Windows 98 Paint** look, behavior and shortcuts 1:1, as JS Paint
+    does. No Win7/11 shortcut changes there.
+  - The v2.0 UI is renamed from "New" to **"Just Light" and "Just Dark"**
+    and replicates **Windows 11 Paint** (2021 redesign, no AI or cloud
+    features) 1:1 in layout, look, behavior and shortcuts: smooth zoom
+    like Windows 11 Paint with the zoom slider, Crop (Ctrl+Shift+X),
+    Ctrl+PgUp/PgDn zoom steps, rulers (Ctrl+R), F11 full screen and the
+    rest of its UI. Still no Microsoft assets: own or Fluent UI System
+    Icons (MIT), system fonts (D-016 notes stand).
+  - Because it changes layout and behavior, "Just" is a UI mode, not only
+    a stylesheet; its architecture, the Windows 11 Paint feature inventory
+    (reference: the owner's Windows 11 VM) and its byte/RAM cost are part
+    of the v2.0 plan.
+- Amends D-008 (the v2 default is "Just", not "New") and D-016 (v2.0 name).
+- Date: 2026-12-11.
+
+## D-032 v1.5 scope after D-031
+- Context: with Win7/11 behavior moved to the "Just" UI (D-031), v1.5 is
+  small fixes and polish for the Win98 family.
+- Decision (owner):
+  - Fix the two upstream bugs from SPEC 12 (View Bitmap from the keyboard
+    closes at once; Image > Attributes accepts 0).
+  - In an installed app window Chromium reserves no shortcuts
+    (`BrowserCommandController::IsReservedCommandOrKey`: "In Apps mode, no
+    keys are reserved"), so Ctrl+W, Ctrl+R, Ctrl+N, Ctrl+PgUp/PgDn reach
+    the page. The menus show the real Win98 shortcuts there instead of the
+    browser-tab fallbacks (Ctrl+Alt+W...). Behavior stays Win98.
+  - F11 stays View > Fullscreen (browser full screen).
+  - No ruler and no Crop in the Win98 family (they belong to "Just").
+  - **Theme "System"** in View > Themes: follows the system light/dark
+    setting, switching Modern Light <-> Modern Dark (in v2: Just Light <->
+    Just Dark). Default for anyone who never chose a theme; a theme chosen
+    by hand stays.
+  - Project News stays a placeholder until publishing; v1.5 gets a
+    CHANGELOG entry only.
+  - Open: Ctrl+wheel zoom in the Win98 family; Ctrl+V with plain text
+    (the owner checks Windows 11 Paint in a VM).
+- Date: 2026-12-11.

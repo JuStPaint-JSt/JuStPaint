@@ -81,8 +81,10 @@ hardening, GitHub Pages privacy banner, fixes required by removals.
   (the audit confirms which exist upstream; a missing one is reported, not
   silently created).
 - v1 default: **Modern Dark**. The choice persists.
-- After v1: follow the system light/dark setting. v2: the "New" layout
-  becomes the default.
+- v1.5: a "System" theme follows the system light/dark setting (Modern
+  Light <-> Modern Dark) and is the default for anyone who never chose a
+  theme (D-032). v2: the "Just Light" / "Just Dark" UI becomes the default;
+  "System" then switches between those two (D-031).
 
 ## 6. Offline, install and updates (D-007)
 
@@ -149,10 +151,12 @@ layers, AI features of any kind, cloud sync, accounts.
 Order (D-029): v1.5 -> Optimization pass -> v2.0 -> v2.5 -> v3 ->
 Publishing -> home server deploy and migration (section 7).
 
-- **v1.5 - small improvements:** Ctrl+wheel zoom anchored at the cursor;
-  Win7/11 shortcuts (Ctrl+PgUp/PgDn zoom, Ctrl+R ruler, Ctrl+G gridlines,
-  Ctrl+E properties, Ctrl+W resize/skew, F11); theme follows the system;
-  quick-edit polish (paste -> crop -> rotate -> save).
+- **v1.5 - small improvements (D-032):** the four upstream themes keep
+  Windows 98 Paint behavior 1:1 (D-031). Theme "System" (follows the
+  system light/dark setting; default for anyone who never chose a theme).
+  In an installed app window the menus show the real Win98 shortcuts
+  (Ctrl+W, Ctrl+R, Ctrl+N, Ctrl+PgUp/PgDn) instead of the browser-tab
+  fallbacks. Open: Ctrl+wheel zoom in the Win98 family.
   Upstream bug: Image > Attributes accepts Width/Height 0 (the canvas is
   clamped to 1 px, no validation message, because OK closes the dialog
   before the form is submitted, so `min="1"` is never checked).
@@ -164,8 +168,9 @@ Publishing -> home server deploy and migration (section 7).
   Idea (owner, 2026-12-10): Ctrl+V with plain text on the clipboard and no
   open text box creates a text box (Text tool) holding that text, instead
   of "The information on the Clipboard can't be inserted into Paint.".
-  Check first what Windows 11 Paint does; pasting into an open text box
-  already works.
+  Open: the owner checks Windows 11 Paint in a VM; Windows 98 shows that
+  message, so by D-031 this may belong to "Just" only. Pasting into an
+  open text box already works.
 - **Optimization pass (version not assigned; after v1.5, before v2):** performance, memory, code
   simplicity, dependency and code updates, measured against SPEC 10
   (D-026). Known items: Chromium "Multiple readback operations using
@@ -173,10 +178,16 @@ Publishing -> home server deploy and migration (section 7).
   (e.g. `make_or_update_undoable` in `functions.js`) - consider
   `willReadFrequently` on canvases read back often (it moves them to the
   CPU, so measure drawing speed before and after).
-- **v2.0 - "New" UI:** full layout change modeled on the **2021 Windows 11
-  Paint redesign** (no AI features), Light + Dark, becomes the default.
-  Icons: Fluent UI System Icons (MIT) or our own; no ripped Microsoft
-  assets; no bundled Segoe UI (system fonts).
+- **v2.0 - "Just" UI (D-031):** themes **"Just Light" and "Just Dark"**
+  replicate the **2021 Windows 11 Paint redesign** (no AI or cloud
+  features) 1:1 in layout, look, behavior and shortcuts, as JS Paint does
+  for Windows 98: smooth zoom with the zoom slider, Crop (Ctrl+Shift+X),
+  Ctrl+PgUp/PgDn zoom steps, rulers (Ctrl+R), F11 full screen, the rest of
+  its UI. Becomes the default. A UI mode, not only a stylesheet: the plan
+  covers architecture, a Windows 11 Paint feature inventory (reference:
+  owner's Windows 11 VM) and the byte/RAM cost. Icons: Fluent UI System
+  Icons (MIT) or our own; no ripped Microsoft assets; no bundled Segoe UI
+  (system fonts).
 - **v2.5 - mobile:** a separate touch UI for phones.
 - **v3 - layers** (core change; upstream is single-canvas).
 - **Publishing:** final name + collision check (D-017), `docs/RELEASE.md`,
