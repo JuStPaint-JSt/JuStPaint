@@ -4,7 +4,7 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
-## Unreleased - 1.0.0
+## 1.0.0 - 2026-12-11
 
 First version: JS Paint 1.1.0, stripped down and made offline.
 
