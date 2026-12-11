@@ -599,10 +599,23 @@ test("the CSP blocks other origins", async ({ page, guard }) => {
 		const script = document.createElement("script");
 		script.src = "https://example.invalid/x.js";
 		document.head.append(script);
+		// D-030 (audit A3): no frames, not even same-origin, and no form submits.
+		const frame = document.createElement("iframe");
+		frame.src = location.href;
+		frame.hidden = true;
+		document.body.append(frame);
+		const form = document.createElement("form");
+		form.action = "https://example.invalid/form";
+		form.method = "post";
+		form.hidden = true;
+		document.body.append(form);
+		form.submit();
 		await new Promise((resolve) => setTimeout(resolve, 300));
+		frame.remove();
+		form.remove();
 		return seen.sort();
 	});
-	expect(violated).toEqual(["connect-src", "img-src", "script-src-elem"]);
+	expect(violated).toEqual(["connect-src", "form-action", "frame-src", "img-src", "script-src-elem"]);
 	expect(guard.external).toEqual([]); // refused before any request was made
 });
 
