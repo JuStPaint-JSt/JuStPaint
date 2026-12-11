@@ -610,8 +610,7 @@ test("the CSP blocks other origins", async ({ page, guard }) => {
 // inflater looped forever; huge declared sizes made it copy or unfilter
 // billions of bytes). Each must now end at once. The seed is a 7x5 PNG.
 const PNG_7X5 = "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAFCAYAAACJmvbYAAAAR0lEQVR4ASSMARIAIQgCV1/efbw9NJqBULAFuVgYjJZePeezGdRQUps0CanMenl2MVB5BHuHVmNei3r/kdeclWlkUtG1Q8APAAD//+iiYTEAAAAGSURBVAMA7Bckfez+zDwAAAAASUVORK5CYII=";
-test("broken PNGs do not freeze the tab (A1)", async ({ page, guard }) => {
-	guard.allowErrors.push(/./); // the A2 fix (next) turns these into normal errors
+test("broken PNGs do not freeze the tab (A1)", async ({ page }) => {
 	await openApp(page);
 	const outcomes = await page.evaluate(async (seedBase64) => {
 		const { read_image_file } = await import("/src/functions.js");
@@ -636,17 +635,48 @@ test("broken PNGs do not freeze the tab (A1)", async ({ page, guard }) => {
 					window.removeEventListener("unhandledrejection", onRejection);
 					resolve(`${outcome}${performance.now() - started > 2000 ? " (slow)" : ""}`);
 				};
-				const onRejection = (event) => { event.preventDefault(); settle("ended"); };
+				const onRejection = (event) => { event.preventDefault(); settle("UNHANDLED"); };
 				window.addEventListener("unhandledrejection", onRejection);
-				read_image_file(new Blob([bytes]), (error, info) => settle(error ? "ended" : `image ${info.image_data.width}x${info.image_data.height}`));
+				read_image_file(new Blob([bytes]), (error, info) => settle(error ? "error" : `image ${info.image_data.width}x${info.image_data.height}`));
 			});
 		}
 		return result;
 	}, PNG_7X5);
 	expect(outcomes).toEqual({
 		"valid": "image 7x5",
-		"truncated in IDAT": "ended",
-		"30000x30000 header": "ended",
-		"huge IDAT length": "ended",
+		"truncated in IDAT": "error",
+		"30000x30000 header": "error",
+		"huge IDAT length": "error",
 	});
+});
+
+/* global encodeBMP, UTIF */
+// Audit A2 (D-030): a decoder that throws on a broken file ends in MS Paint's
+// "Paint cannot open this file", not in "Internal application error".
+test("broken BMP, PNG and TIFF files get \"Paint cannot open this file\" (A2)", async ({ page }) => {
+	await openApp(page);
+	const files = await page.evaluate((pngBase64) => {
+		const png = Uint8Array.from(atob(pngBase64), (c) => c.charCodeAt(0));
+		const canvas = document.createElement("canvas");
+		canvas.width = 7;
+		canvas.height = 5;
+		const imageData = canvas.getContext("2d").getImageData(0, 0, 7, 5);
+		const bmp = new Uint8Array(encodeBMP(imageData, 24));
+		const tiff = new Uint8Array(UTIF.encodeImage(new Uint8Array(imageData.data.buffer), 7, 5));
+		new DataView(bmp.buffer).setUint32(18, 0, true); // width 0
+		new DataView(tiff.buffer).setUint32(4, 0x7FFFFFFF, true); // first IFD offset
+		return { "broken.bmp": [...bmp], "broken.png": [...png.slice(0, 8), 0, 0, 0, 0], "broken.tif": [...tiff] };
+	}, PNG_7X5);
+	for (const [name, bytes] of Object.entries(files)) {
+		await page.evaluate(({ name, bytes }) => {
+			const dt = new DataTransfer();
+			dt.items.add(new File([new Uint8Array(bytes)], name));
+			document.querySelector(".canvas-area").dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+		}, { name, bytes });
+		const message = page.locator(".window:visible .window-content", { hasText: "Paint cannot open this file." });
+		await expect(message, name).toHaveCount(1);
+		await expect(page.locator(".window:visible", { hasText: "Internal application error" }), name).toHaveCount(0);
+		await page.locator(".window:visible", { hasText: "Paint cannot open this file." }).getByRole("button", { name: "OK" }).click();
+		await expect(message).toHaveCount(0);
+	}
 });

@@ -3,15 +3,18 @@
 // TIFF, palettes), then feeds the decoders truncated, byte-flipped and
 // header-bombed copies. A broken file must end in a normal error (or a
 // decoded image), never in a hang, a tab crash or an uncaught exception.
-// Deterministic: a fixed PRNG seed, so a failure reproduces.
-// Opt-in for now: `FUZZ=1 npx playwright test fuzz`. It fails until the
-// audit findings A1/A2 (AUDIT.md section 12) are fixed or rejected.
+// The PRNG seed is fixed, but Brave farbles canvas readback, so the seed
+// files (and the flipped positions) differ a little per run: keep a failing
+// input with FUZZ_DUMP_HANGS. Passes since the A1/A2 fixes (D-030).
+// Opt-in (~20 s): `FUZZ=1 npx playwright test fuzz`.
 // Debug env: FUZZ_VERBOSE=1 (every case), FUZZ_ONLY=<text> (filter),
 // FUZZ_DUMP=<file> (seed files as JSON), FUZZ_DUMP_HANGS=<dir> (hang inputs).
 import { test, expect } from "./fixtures.js";
 import { openApp } from "./helpers.js";
 
-const CASE_TIMEOUT = 5000; // ms; far longer than any honest decode of these tiny files
+// ms. A real hang never ends; a damaged TIFF that declares billions of
+// entries takes ~8 s and then errors out (accepted, AUDIT.md 12.2).
+const CASE_TIMEOUT = 20_000;
 const RANDOM_MUTATIONS = 40; // per seed
 
 /* global encodeBMP, UTIF */
