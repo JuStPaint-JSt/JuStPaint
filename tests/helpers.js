@@ -8,7 +8,7 @@ export async function openApp(page, hash = "") {
 	// app-state.js globals are top-level `let`/`const` of a classic script:
 	// global, but not properties of `window`.
 	await page.waitForFunction(() => document.readyState === "complete" &&
-	typeof selected_tool !== "undefined" && document.querySelector(".tool.selected"));
+		typeof selected_tool !== "undefined" && document.querySelector(".tool.selected"));
 }
 
 /**

@@ -466,8 +466,6 @@ function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g
 					reach_right = false;
 				}
 			}
-
-			pixel_pos += c_width * 4;
 		}
 	}
 	ctx.putImageData(id, 0, 0);
@@ -590,8 +588,6 @@ function draw_fill_separately(source_ctx, dest_ctx, start_x, start_y, fill_r, fi
 					reach_right = false;
 				}
 			}
-
-			pixel_pos += c_width * 4;
 		}
 	}
 	dest_ctx.putImageData(dest_id, 0, 0);

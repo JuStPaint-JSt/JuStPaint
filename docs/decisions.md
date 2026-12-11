@@ -600,3 +600,15 @@ gets an "Amendment" under it; numbers are never reused.
   (a behavior change); it also grows by 34 KB. FileSaver.js (only a Node
   guard differs from 2.0.5), libtess.js (only JS Paint's wrapper differs),
   bmp.js and Font Detective (adapted or unmaintained) have nothing to take.
+- Note (2026-12-11, dev tooling): TypeScript 5.4.3 -> 7.0.2, ESLint and
+  @eslint/js 9.4.0 -> 10, @stylistic 2.1.0 -> 6.1.0, globals 15 -> 17,
+  Playwright 1.65 -> 1.66, @types/jquery 3.5.34 (matches jQuery 3.x).
+  TypeScript 6+ defaults to strict mode and loads no `@types` by itself:
+  `jsconfig.json` sets `strict: false` and names the type packages, so the
+  checks match upstream; `moduleResolution` "node" was removed, now
+  "bundler". TS 7 found two wrong JSDoc signatures (fixed, types only).
+  ESLint 10's `no-useless-assignment` found four dead assignments (removed;
+  one ran on every row of a flood fill). @stylistic 6 deprecates four
+  bracket/spacing rules in favor of `list-style`, which covers far more
+  (call and parameter lists); the old rules still work and stay until a
+  major version drops them.

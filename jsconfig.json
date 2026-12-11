@@ -3,7 +3,11 @@
 	"compilerOptions": {
 		"target": "ES2022",
 		"module": "ES2022",
-		"moduleResolution": "node",
+		"moduleResolution": "bundler",
+		// TypeScript 6+ defaults to strict mode and no automatic @types; keep the
+		// upstream checks (non-strict) and name the global type packages (D-033).
+		"strict": false,
+		"types": ["jquery", "wicg-file-system-access"],
 	},
 	"include": [
 		"app/src/**/*",

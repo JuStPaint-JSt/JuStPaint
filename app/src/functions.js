@@ -852,7 +852,7 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 // Note: This function is part of the API.
 /**
  * @param {Blob} file
- * @param {UserFileHandle} source_file_handle
+ * @param {UserFileHandle} [source_file_handle] - none for drag and drop
  */
 function open_from_file(file, source_file_handle) {
 	// The browser isn't very smart about MIME types.
@@ -1287,7 +1287,7 @@ function show_file_format_errors({ as_image_error, as_palette_error }) {
 
 	const only_palette_error = as_palette_error && !as_image_error; // update me if there are more error types
 	if (as_palette_error) {
-		let details = "";
+		let details;
 		if ("errors" in as_palette_error) {
 			details = `<ul dir="ltr">${as_palette_error.errors.map((error) => {
 				const format = error.__PATCHED_LIB_TO_ADD_THIS__format;
