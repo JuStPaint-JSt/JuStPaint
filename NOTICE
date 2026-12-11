@@ -6,7 +6,9 @@ a copy as app/GPL-3.0.txt). The JuStPaint icon (app/images/icons/,
 app/favicon.ico) is the author's own artwork, made with AI image tools, and
 is part of our changes.
 Code from JS Paint remains under its original MIT License, reproduced
-verbatim below. Third-party libraries in app/lib/ keep their own licenses.
+verbatim below. Third-party libraries in app/lib/ keep their own licenses;
+their notices and license texts are in app/THIRD-PARTY-NOTICES.txt, which
+the app ships and links from Help > About Paint.
 
 --- JS Paint license (app/LICENSE.txt in v1.1.0) ---
 

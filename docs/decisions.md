@@ -477,9 +477,14 @@ gets an "Amendment" under it; numbers are never reused.
     callback itself is rethrown, not reported twice.
   - **A3:** CSP gains `form-action 'none'; frame-src 'none'`, checked by
     the CSP test.
-  - **A4:** `NOTICE` gets one section per third-party library (name,
-    version, author, license, full text); a copy ships in `app/` and About
-    links to it.
+  - **A4:** `app/THIRD-PARTY-NOTICES.txt` has one section per library in
+    `app/lib/` (name, version, files, source, license) with the license
+    text verbatim from the library's npm package, including the modules
+    bundled in AnyPalette.js and pako's zlib notice (~38 KB; verbatim
+    beats a shorter paraphrase for a legal text). It ships in `app/`, About
+    links to it ("Libraries"), `NOTICE` and the README point to it. Saved
+    with a UTF-8 BOM, so browsers show the two non-ASCII notices right
+    even when the server sends no charset.
   - The malformed-file fuzz test (`tests/fuzz.spec.js`) must pass after A1
     and A2.
 - Date: 2026-12-11.

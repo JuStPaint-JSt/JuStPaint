@@ -150,11 +150,19 @@ test("About: JuStPaint branding, one external link, local licenses (D-017, D-024
 	await expect(external).toHaveCount(1);
 	await expect(external).toHaveAttribute("href", "https://github.com/WszystkoiNic");
 	await expect(external).toHaveAttribute("rel", "noopener noreferrer");
-	for (const [label, text] of [["MIT License", "Isaiah Odhner"], ["GPL-3.0", "GNU GENERAL PUBLIC LICENSE"]]) {
+	const licenses = [["MIT License", "Isaiah Odhner"], ["GPL-3.0", "GNU GENERAL PUBLIC LICENSE"], ["Libraries", "Photopea"]];
+	for (const [label, text] of licenses) {
 		const href = await about.locator(`a:text("${label}")`).evaluate((a) => a.href);
 		const license = await page.request.get(href);
 		expect(license.ok()).toBe(true);
 		expect(await license.text()).toContain(text);
+	}
+	// D-030 (audit A4): every library in lib/ has its notice.
+	const notices = await (await page.request.get("THIRD-PARTY-NOTICES.txt")).text();
+	const { readdirSync, statSync } = await import("node:fs");
+	for (const name of readdirSync("app/lib")) {
+		const file = `lib/${name}${statSync(`app/lib/${name}`).isDirectory() ? "/" : ""}`;
+		expect(notices, file).toContain(file);
 	}
 });
 

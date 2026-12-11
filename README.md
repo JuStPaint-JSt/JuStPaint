@@ -107,5 +107,6 @@ Documentation: [`docs/SPEC.md`](docs/SPEC.md) (product spec),
 - Our changes: GPL-3.0-or-later ([`LICENSE`](LICENSE)).
 - JS Paint by Isaiah Odhner: MIT ([`app/LICENSE.txt`](app/LICENSE.txt)).
   Thank you, Isaiah, and all JS Paint contributors.
-- Third-party libraries in `app/lib/` keep their own licenses.
+- Third-party libraries in `app/lib/` keep their own licenses
+  ([`app/THIRD-PARTY-NOTICES.txt`](app/THIRD-PARTY-NOTICES.txt)).
 - Details: [`NOTICE`](NOTICE).
