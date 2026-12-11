@@ -2763,6 +2763,23 @@ function image_attributes() {
 		const colors_option = $colors.find(":checked").val();
 		const unit = String($units.find(":checked").val());
 
+		// WHY: OK closes the window in its click handler, before the form is
+		// submitted, so the inputs' min="1" was never checked and 0 (or an
+		// empty field, or a size under 1 px in inches/cm) was silently clamped
+		// to 1 px. Check here, before anything is applied; the dialog stays open.
+		const unit_to_px = unit_sizes_in_px[unit];
+		const width = ~~(Number($width.val()) * unit_to_px);
+		const height = ~~(Number($height.val()) * unit_to_px);
+		if (!(width >= 1 && height >= 1)) {
+			const $invalid = width >= 1 ? $height : $width;
+			showMessageBox({
+				message: localize("Please enter a positive integer."),
+			}).promise.then(() => {
+				$invalid.trigger("focus").trigger("select");
+			});
+			return;
+		}
+
 		const was_monochrome = monochrome;
 		let monochrome_info;
 
@@ -2794,10 +2811,7 @@ function image_attributes() {
 			$G.trigger("option-changed");
 		}
 
-		const unit_to_px = unit_sizes_in_px[unit];
-		const width = Number($width.val()) * unit_to_px;
-		const height = Number($height.val()) * unit_to_px;
-		resize_canvas_and_save_dimensions(~~width, ~~height);
+		resize_canvas_and_save_dimensions(width, height);
 
 		if (!transparency && has_any_transparency(main_ctx)) {
 			make_opaque();

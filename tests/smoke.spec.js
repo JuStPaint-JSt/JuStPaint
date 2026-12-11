@@ -125,6 +125,30 @@ test("View Bitmap chosen with the keyboard stays open (D-032)", async ({ page })
 	await expect(page.locator(".bitmap-view")).toHaveCount(0);
 });
 
+test("Image > Attributes refuses a size under 1 px (D-032)", async ({ page }) => {
+	await openApp(page);
+	const size0 = await canvasSize(page);
+	await menu(page, "Image", "Attributes...");
+	const attributes = page.locator(".window:visible").last();
+	const [width, height] = [0, 1].map((i) => attributes.locator("input[type=number]").nth(i));
+	const msgbox = page.locator(".window:visible", { hasText: "Please enter a positive integer." });
+	for (const [w, h] of [["0", "200"], ["300", ""], ["-5", "200"]]) {
+		await width.fill(w);
+		await height.fill(h);
+		await attributes.locator("button", { hasText: "OK" }).click();
+		await expect(msgbox).toHaveCount(1);
+		await msgbox.locator("button", { hasText: "OK" }).click();
+		await expect(msgbox).toHaveCount(0);
+		await expect(attributes).toBeVisible();
+		expect(await canvasSize(page)).toEqual(size0);
+	}
+	await width.fill("300");
+	await height.fill("200");
+	await attributes.locator("button", { hasText: "OK" }).click();
+	await expect.poll(() => canvasSize(page)).toEqual([300, 200]);
+	await expect(attributes).toBeHidden();
+});
+
 test("print items call print()", async ({ page }) => {
 	await openApp(page);
 	// WHY: a real print dialog would block; only the wiring is tested here.

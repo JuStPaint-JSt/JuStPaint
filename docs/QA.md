@@ -325,3 +325,11 @@ any key. Repeat with Ctrl+F, then Ctrl+F again (hold Ctrl, press F twice).
 -> The picture shows full screen and stays there until the key; the key
 closes it, the app is back as before. No "Internal application error"
 window. Ctrl+F+F opens and closes it without reopening.
+
+**Q26 (D) Attributes: size under 1 px.** Image > Attributes. (1) Width 0,
+OK. (2) Width 300, Height empty, OK. (3) Units Inches, Width 0.001, OK.
+(4) Units Pixels, Width 300, Height 200, OK. Repeat (1) in Polish.
+-> (1)-(3) A message "Please enter a positive integer." (Polish: "Wprowadź
+liczbę dodatnią."); after its OK the Attributes window is still open, the
+wrong field selected, the picture unchanged. (4) The picture becomes
+300 x 200.
