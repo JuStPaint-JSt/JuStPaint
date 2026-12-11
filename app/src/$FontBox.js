@@ -2,10 +2,11 @@
 /* global localize, text_tool_font */
 import { $ToolWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { $G, E, supports_vertical_writing_mode } from "./helpers.js";
+import { $G, E, load_script, supports_vertical_writing_mode } from "./helpers.js";
 
 const eachFont = async (callback, afterAllCallback) => {
-	function localFontAccessUnavailable() {
+	async function localFontAccessUnavailable() {
+		await load_script("lib/font-detective.js");
 		FontDetective.each(callback);
 		FontDetective.all(afterAllCallback);
 	}

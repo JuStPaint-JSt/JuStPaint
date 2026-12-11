@@ -6,7 +6,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { show_edit_colors_window } from "./edit-colors.js";
 import { palette_formats } from "./file-format-data.js";
 import { are_you_sure, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
-import { $G, get_rgba_from_color } from "./helpers.js";
+import { $G, get_rgba_from_color, load_script } from "./helpers.js";
 import { manage_storage } from "./manage-storage.js";
 import { SYSTEM_THEME, get_theme_choice, set_theme } from "./theme.js";
 
@@ -419,6 +419,7 @@ const menus = {
 			label: localize("&Get Colors"),
 			action: async () => {
 				const { file } = await systemHooks.showOpenFileDialog({ formats: palette_formats });
+				await load_script("lib/anypalette-0.6.0.js");
 				AnyPalette.loadPalette(file, (error, new_palette) => {
 					if (error) {
 						show_file_format_errors({ as_palette_error: error });
@@ -433,7 +434,8 @@ const menus = {
 		},
 		{
 			label: localize("&Save Colors"),
-			action: () => {
+			action: async () => {
+				await load_script("lib/anypalette-0.6.0.js");
 				const ap = new AnyPalette.Palette();
 				ap.name = "JuStPaint Saved Colors";
 				ap.numberOfColumns = 16; // 14?

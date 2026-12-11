@@ -10,7 +10,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
 import { image_formats } from "./file-format-data.js";
-import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_icon_for_tool, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
+import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
@@ -878,14 +878,18 @@ function open_from_file(file, source_file_handle) {
 	// Try loading as an image file first, then as a palette file, but show a combined error message if both fail.
 	read_image_file(file, (as_image_error, image_info) => {
 		if (as_image_error) {
-			AnyPalette.loadPalette(file, (as_palette_error, new_palette) => {
-				if (as_palette_error) {
-					show_file_format_errors({ as_image_error, as_palette_error });
-					return;
-				}
-				palette = new_palette.map((color) => color.toString());
-				$colorbox.rebuild_palette();
-				window.console?.log(`Loaded palette: ${palette.map(() => "%c█").join("")}`, ...palette.map((color) => `color: ${color};`));
+			load_script("lib/anypalette-0.6.0.js").then(() => {
+				AnyPalette.loadPalette(file, (as_palette_error, new_palette) => {
+					if (as_palette_error) {
+						show_file_format_errors({ as_image_error, as_palette_error });
+						return;
+					}
+					palette = new_palette.map((color) => color.toString());
+					$colorbox.rebuild_palette();
+					window.console?.log(`Loaded palette: ${palette.map(() => "%c█").join("")}`, ...palette.map((color) => `color: ${color};`));
+				});
+			}, (as_palette_error) => {
+				show_file_format_errors({ as_image_error, as_palette_error });
 			});
 			return;
 		}
@@ -3364,11 +3368,16 @@ function save_as_prompt({
 function write_image_file(canvas, mime_type, blob_callback) {
 	const ctx = canvas.getContext("2d");
 	const bmp_match = mime_type.match(/^image\/(?:x-)?bmp\s*(?:-(\d+)bpp)?/);
+	// WHY the pixels are read before load_script(): the file must hold the
+	// picture as it was when saving started, not after a later stroke.
 	if (bmp_match) {
-		const file_content = encodeBMP(ctx.getImageData(0, 0, canvas.width, canvas.height), parseInt(bmp_match[1] || "24", 10));
-		const blob = new Blob([file_content]);
-		sanity_check_blob(blob, () => {
-			blob_callback(blob);
+		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+		load_script("lib/bmp.js").then(() => {
+			const file_content = encodeBMP(image_data, parseInt(bmp_match[1] || "24", 10));
+			const blob = new Blob([file_content]);
+			sanity_check_blob(blob, () => {
+				blob_callback(blob);
+			});
 		});
 	} else if (mime_type === "image/png") {
 		// UPNG.js gives better compressed PNGs than the built-in browser PNG encoder
@@ -3381,13 +3390,15 @@ function write_image_file(canvas, mime_type, blob_callback) {
 		});
 	} else if (mime_type === "image/tiff") {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-		const metadata = {
-			t305: ["JuStPaint (UTIF.js)"],
-		};
-		const array_buffer = UTIF.encodeImage(image_data.data.buffer, image_data.width, image_data.height, metadata);
-		const blob = new Blob([array_buffer]);
-		sanity_check_blob(blob, () => {
-			blob_callback(blob);
+		load_script("lib/UTIF.js").then(() => {
+			const metadata = {
+				t305: ["JuStPaint (UTIF.js)"],
+			};
+			const array_buffer = UTIF.encodeImage(image_data.data.buffer, image_data.width, image_data.height, metadata);
+			const blob = new Blob([array_buffer]);
+			sanity_check_blob(blob, () => {
+				blob_callback(blob);
+			});
 		});
 	} else {
 		canvas.toBlob((blob) => {
@@ -3402,7 +3413,7 @@ function write_image_file(canvas, mime_type, blob_callback) {
 
 // WHY: UPNG.js's own inflater loops forever on a broken deflate stream, so a
 // truncated or corrupt PNG froze the tab for good (D-030, audit A1). pako,
-// already loaded for UTIF.js, throws instead. Raw inflate like UPNG's (zlib
+// loaded at start for UPNG.js, throws instead. Raw inflate like UPNG's (zlib
 // header and Adler-32 unchecked). Overriding from here keeps lib/UPNG.js
 // unedited.
 // The output is capped, like UPNG's fixed-size buffer was: bytes past
@@ -3570,7 +3581,7 @@ function read_image_file(blob, callback) {
 		callback(error, result);
 	};
 
-	blob.arrayBuffer().then((arrayBuffer) => {
+	blob.arrayBuffer().then(async (arrayBuffer) => {
 		try {
 			// Helpers:
 			// "GIF".split("").map(c=>"0x"+c.charCodeAt(0).toString("16")).join(", ")
@@ -3596,6 +3607,7 @@ function read_image_file(blob, callback) {
 				}
 			}
 			if (detected_type_id === "bmp") {
+				await load_script("lib/bmp.js");
 				const { colorTable, bitsPerPixel, imageData } = decodeBMP(arrayBuffer);
 				file_format = bitsPerPixel === 24 ? "image/bmp" : `image/bmp;bpp=${bitsPerPixel}`;
 				if (colorTable.length >= 2) {
@@ -3653,6 +3665,7 @@ function read_image_file(blob, callback) {
 				// IFDs = image file directories
 				// VSNs = ???
 				// This code is based on UTIF.bufferToURI
+				await load_script("lib/UTIF.js");
 				var ifds = UTIF.decode(arrayBuffer);
 				//console.log(ifds);
 				var vsns = ifds, ma = 0, page = vsns[0];
@@ -3721,7 +3734,10 @@ function read_image_file(blob, callback) {
 			// ends like any unreadable file, in "Paint cannot open this file" and
 			// the palette fallback (D-030, audit A2). An error thrown by the
 			// callback itself is not a decoding failure: rethrown as before.
-			if (replied) {
+			// A library that could not be loaded (the app's own files are
+			// unreachable: no Service Worker cache, server down) is not a broken
+			// file either: rethrown, it shows as an internal error naming the file.
+			if (replied || error?.code === "script-load-failure") {
 				throw error;
 			}
 			reply(make_decoding_error(error));

@@ -301,6 +301,36 @@ function load_image_simple(src) {
 	});
 }
 
+/** @type {Record<string, Promise<void>>} */
+const script_loads = {};
+/**
+ * Loads a classic script (a library that defines globals) once, on first use.
+ * WHY (D-033): UTIF.js, bmp.js, anypalette, FileSaver.js and font-detective.js
+ * serve only rare actions (TIFF/BMP, palette files, some saves, the font
+ * list); loading them at start cost ~310 KiB of heap in every session. They
+ * stay in the Service Worker precache, so this works offline.
+ * @param {string} src  path relative to the page, e.g. "lib/UTIF.js"
+ * @returns {Promise<void>}
+ */
+function load_script(src) {
+	script_loads[src] ??= new Promise((resolve, reject) => {
+		const script = document.createElement("script");
+		script.src = src;
+		script.onload = () => { resolve(); };
+		script.onerror = () => {
+			// Forget the failure: a later attempt may work (e.g. server back up).
+			delete script_loads[src];
+			script.remove();
+			const error = new Error(`failed to load ${src}`);
+			// @ts-ignore
+			error.code = "script-load-failure";
+			reject(error);
+		};
+		document.head.append(script);
+	});
+	return script_loads[src];
+}
+
 /**
  * @param {Tool[]} tools  an array of selected tools
  * @returns {HTMLImageElement | HTMLCanvasElement}  an icon representing the tools
@@ -457,6 +487,7 @@ export {
 	get_rgba_from_color,
 	image_data_match,
 	load_image_simple,
+	load_script,
 	make_canvas,
 	make_css_cursor,
 	memoize_synchronous_function,

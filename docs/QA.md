@@ -410,3 +410,15 @@ setting; ASCII hyphens only. (2) It shows again. (3) It no longer shows.
 (4) The same box in Polish ("Ochrona przed fingerprintingiem"). (5) No box:
 the browser no longer changes the pixels. The console check from the
 owner's report (gray square) now gives 0.
+
+**Q33 (D) Rarely used parts load on first use (D-033).** Dev server on
+8700 running; open the app, wait 5 s (precache), F12 > Network with
+"Preserve log". (1) Reload (F5): no request for `UTIF.js`, `bmp.js`,
+`anypalette-0.6.0.js`, `FileSaver.js`, `font-detective.js`. (2) Stop the
+dev server, reload. (3) Colors > Save Colors, save as `test.pal`; Colors >
+Get Colors, pick it. (4) File > Save As "24-bit Bitmap" and "TIFF"; File >
+Open both. (5) Text tool: open the font list in the text toolbar.
+-> (1) None of the five files is loaded at start. (2) The app starts
+(Service Worker). (3)-(5) Everything works offline as before; each library
+shows up in Network ("(ServiceWorker)") only at its first use; no error in
+the console.

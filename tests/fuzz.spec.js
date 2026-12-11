@@ -22,6 +22,9 @@ const RANDOM_MUTATIONS = 40; // per seed
 // Runs in the page: returns { name: [bytes...] } of valid seed files.
 function makeSeeds(page) {
 	return page.evaluate(async () => {
+		// D-033: these libraries load on first use.
+		const { load_script } = await import("/src/helpers.js");
+		await Promise.all(["lib/bmp.js", "lib/UTIF.js", "lib/anypalette-0.6.0.js"].map(load_script));
 		const canvas = document.createElement("canvas");
 		canvas.width = 7;
 		canvas.height = 5;
@@ -162,6 +165,8 @@ function runCase(page, kind, name, bytes) {
 		}
 		const ext = name.split(".").pop();
 		const file = new File([data], `fuzz.${ext}`);
+		// A page reopened after a crash has not loaded it yet (D-033).
+		await (await import("/src/helpers.js")).load_script("lib/anypalette-0.6.0.js");
 		return finish((done) => AnyPalette.loadPalette({ file }, (error, palette) => {
 			done(error ? "error" : `palette ${palette.length}`);
 		}));

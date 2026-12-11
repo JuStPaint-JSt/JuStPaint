@@ -616,6 +616,18 @@ gets an "Amendment" under it; numbers are never reused.
   lag stays as it is - the code takes 0.17 ms per move; the delay is the
   input-to-screen pipeline, and pointer prediction is not worth its
   complexity. Lazy loading (item 3) is done after D-034.
+- Note (2026-12-11, item 3 done): UTIF.js, bmp.js, anypalette, FileSaver.js
+  and font-detective.js load on first use through `load_script()`
+  (`src/helpers.js`); they stay in the precache. The writable palette
+  formats are a static table in `file-format-data.js`, checked against
+  `AnyPalette.formats` by a test. Measured (2 alternating rounds, busy
+  machine, so times only as a direction): JS heap after load 3694 -> 3374
+  KiB (-320, both rounds), renderer PSS -2.4..-3.3 MiB, cold and warm start
+  faster in both rounds. `app/` +3.7 KB. A library that cannot be loaded
+  (no SW cache and no server) shows "Internal application error" naming the
+  file, never "Paint cannot open this file" (code review); a dedicated
+  message would need new UI strings for a case that needs the app's own
+  files to be unreachable.
 
 ## D-034 Fast PNG open and autosave in IndexedDB
 - Context: the owner opens big PNGs (3072x2048 RGB, 6.8 MB) with "Open

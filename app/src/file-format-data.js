@@ -106,18 +106,44 @@ const image_format_categories = (image_formats) => {
 };
 */
 
+// The palette formats AnyPalette can write: [id, name, file extensions], in
+// its order. WHY a copy: anypalette (378 KB) loads on first use (D-033), but
+// the file dialogs need this list before that. tests/smoke.spec.js checks it
+// against AnyPalette.formats, so a library update cannot leave it stale.
+/** @type {[string, string, string[]][]} */
+const writable_palette_formats = [
+	["PAINT_SHOP_PRO_PALETTE", "Paint Shop Pro palette", ["psppalette", "pal"]],
+	["RIFF_PALETTE", "RIFF PAL", ["pal"]],
+	["PAINTDOTNET_PALETTE", "Paint.NET palette", ["txt"]],
+	["GIMP_PALETTE", "GIMP palette", ["gpl", "gimp", "colors"]],
+	["KDE_RGB_PALETTE", "KolourPaint palette", ["colors"]],
+	["SKENCIL_PALETTE", "Skencil palette", ["spl"]],
+	["SKETCH_JSON_PALETTE", "Sketch palette", ["sketchpalette"]],
+	["SK1_PALETTE", "sK1 palette", ["skp"]],
+	["ADOBE_SWATCH_EXCHANGE_PALETTE", "Adobe Swatch Exchange", ["ase"]],
+	["STAROFFICE_PALETTE", "StarOffice Colors", ["soc"]],
+	["CSS_VARIABLES", "CSS variables", ["css"]],
+	["SCSS_VARIABLES", "SCSS variables", ["scss"]],
+	["SASS_VARIABLES", "SASS variables", ["sass"]],
+	["LESS_VARIABLES", "LESS variables", ["less"]],
+	["STYLUS_VARIABLES", "Stylus variables", ["styl"]],
+	["HOMESITE_PALETTE", "Homesite palette", ["hpl"]],
+	["ADOBE_COLOR_SWATCH_PALETTE", "Adobe Color Swatch", ["aco"]],
+	["ADOBE_COLOR_TABLE_PALETTE", "Adobe Color Table", ["act"]],
+	["STARCRAFT_PALETTE", "StarCraft palette", ["pal"]],
+	["STARCRAFT_PADDED", "StarCraft terrain palette", ["wpe"]],
+];
+
 /** @type {PaletteFileFormat[]} */
 const palette_formats = [];
-for (const [format_id, format] of Object.entries(AnyPalette.formats)) {
-	if (format.write) {
-		const inside_parens = format.fileExtensions.map((extension) => `*.${extension}`).join(";");
-		palette_formats.push({
-			formatID: format_id,
-			name: format.name,
-			nameWithExtensions: `${format.name} (${inside_parens})`,
-			extensions: format.fileExtensions,
-		});
-	}
+for (const [format_id, name, extensions] of writable_palette_formats) {
+	const inside_parens = extensions.map((extension) => `*.${extension}`).join(";");
+	palette_formats.push({
+		formatID: format_id,
+		name,
+		nameWithExtensions: `${name} (${inside_parens})`,
+		extensions,
+	});
 }
 palette_formats.sort((a, b) =>
 	// Order important formats first, starting with RIFF PAL format:

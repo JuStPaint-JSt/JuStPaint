@@ -1034,7 +1034,9 @@ test("the Fingerprinting Protection notice shows until Don't show again", async 
 // "Paint cannot open this file", not in "Internal application error".
 test("broken BMP, PNG and TIFF files get \"Paint cannot open this file\" (A2)", async ({ page }) => {
 	await openApp(page);
-	const files = await page.evaluate((pngBase64) => {
+	const files = await page.evaluate(async (pngBase64) => {
+		const { load_script } = await import("/src/helpers.js");
+		await Promise.all([load_script("lib/bmp.js"), load_script("lib/UTIF.js")]);
 		const png = Uint8Array.from(atob(pngBase64), (c) => c.charCodeAt(0));
 		const canvas = document.createElement("canvas");
 		canvas.width = 7;
@@ -1058,4 +1060,73 @@ test("broken BMP, PNG and TIFF files get \"Paint cannot open this file\" (A2)", 
 		await page.locator(".window:visible", { hasText: "Paint cannot open this file." }).getByRole("button", { name: "OK" }).click();
 		await expect(message).toHaveCount(0);
 	}
+});
+
+test("rarely used libraries load on first use (D-033)", async ({ page }) => {
+	await openApp(page);
+	const globals = () => page.evaluate(() => ["UTIF", "encodeBMP", "AnyPalette", "saveAs", "FontDetective"].filter((name) => name in window));
+	expect(await globals()).toEqual([]);
+
+	// BMP and TIFF: save, then open again.
+	const sizes = await page.evaluate(async () => {
+		const { read_image_file, write_image_file } = await import("/src/functions.js");
+		const canvas = Object.assign(document.createElement("canvas"), { width: 7, height: 5 });
+		const roundTrip = (type) => new Promise((resolve) => {
+			write_image_file(canvas, type, (blob) => {
+				read_image_file(blob, (error, info) => {
+					resolve(error ? `error ${error.message}` : `${info.file_format} ${info.image_data.width}x${info.image_data.height}`);
+				});
+			});
+		});
+		return [await roundTrip("image/bmp"), await roundTrip("image/tiff")];
+	});
+	expect(sizes).toEqual(["image/bmp 7x5", "image/tiff 7x5"]);
+
+	// The palette formats in the file dialogs match what AnyPalette can write.
+	const [table, library] = await page.evaluate(async () => {
+		const { load_script } = await import("/src/helpers.js");
+		const { palette_formats } = await import("/src/file-format-data.js");
+		await load_script("lib/anypalette-0.6.0.js");
+		const sorted = (list) => list.map((entry) => JSON.stringify(entry)).sort();
+		return [
+			sorted(palette_formats.map(({ formatID, name, extensions }) => [formatID, name, extensions])),
+			sorted(Object.entries(AnyPalette.formats).filter(([, format]) => format.write).map(([id, format]) => [id, format.name, format.fileExtensions])),
+		];
+	});
+	expect(table).toEqual(library);
+
+	// Colors > Save Colors: AnyPalette writes, FileSaver downloads.
+	await menu(page, "Colors", "Save Colors");
+	const dialog = page.locator(".window:visible").last();
+	const downloadPromise = page.waitForEvent("download");
+	await dialog.locator("button", { hasText: "Save" }).click();
+	const download = await downloadPromise;
+	expect(download.suggestedFilename()).toBe("untitled.pal");
+	const stream = await download.createReadStream();
+	const chunks = [];
+	for await (const chunk of stream) chunks.push(chunk);
+	expect(Buffer.concat(chunks).subarray(0, 4).toString("latin1")).toBe("RIFF");
+
+	// Text tool: font-detective preloads.
+	await selectTool(page, "Text");
+	await expect.poll(globals).toEqual(["UTIF", "encodeBMP", "AnyPalette", "saveAs", "FontDetective"]);
+});
+
+test("a library that cannot load is not reported as a broken file (D-033)", async ({ page, context, guard }) => {
+	guard.allowErrors.push(/bmp\.js|Unhandled Rejection|Failed to load resource|Service Worker/);
+	// WHY context.route: it also sees the Service Worker's requests, so the
+	// precache cannot fetch the file either.
+	await context.route("**/lib/bmp.js", (route) => route.abort());
+	await openApp(page);
+	await page.evaluate(() => {
+		// "BM" is enough: the file is detected as BMP, decoding never starts.
+		const bmp = new Uint8Array(54);
+		bmp.set([0x42, 0x4D]);
+		const dt = new DataTransfer();
+		dt.items.add(new File([bmp], "file.bmp"));
+		document.querySelector(".canvas-area").dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+	});
+	await expect(page.locator(".window:visible", { hasText: "Internal application error" })).toHaveCount(1);
+	await expect(page.locator(".window:visible", { hasText: "failed to load lib/bmp.js" })).toHaveCount(1);
+	await expect(page.locator(".window:visible", { hasText: "Paint cannot open this file." })).toHaveCount(0);
 });
