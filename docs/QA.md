@@ -382,15 +382,31 @@ switch the system light/dark. -> The theme follows, the edited color stays.
 (Picking a theme by hand in Extras > Themes resets the palette, as
 upstream does.)
 
-## Optimization pass (D-033, D-034)
+## Optimization pass (D-033, D-034, D-035)
 
 **Q30 (D) Big PNG and its autosave.** Use a big photo-like PNG (e.g.
-3072x2048, several MB). (1) Open it with "Open with" (installed app) and,
-in another window, with File > Open. (2) Draw a line on it, wait 2 s,
-reload (F5). (3) File > Manage Storage.
--> (1) The image shows in well under a second; the app never freezes for
-seconds; no "Storage Error". Colors match other viewers (no gamma or
-color-profile shift). (2) The image with the line comes back. (3) Its
-thumbnail is listed; Remove deletes it.
+3840x2160, several MB; Ctrl+Shift+R first). (1) Open it with "Open with"
+(installed app) and, in another window, with File > Open. (2) Draw a line
+on it, wait 2 s, reload (F5). (3) File > Manage Storage. (4) In the other
+window (File > Open, not reloaded yet): draw a line, Ctrl+Z, wait 2 s, F5.
+-> (1) The image shows at once (well under a second, no freeze after it);
+no "Storage Error". Colors match other viewers (no gamma or color-profile
+shift). (2) The image with the line comes back. (3) It is the first row,
+the list starts at the top and the first Remove button has the focus;
+Remove deletes it. (4) The image comes back without the line, colors
+unchanged.
 
 **Q31** retired: old autosaves are not migrated (D-034 Amendment).
+
+**Q32 (D) Fingerprinting Protection notice.** Brave with fingerprinting
+blocking on (the default) for the app's address. (1) Open the app, Ctrl+Shift+R.
+(2) OK, then reload. (3) "Don't show again", then reload. (4) Polish
+(Extras > Language): F12 > Console,
+`localStorage.removeItem("canvas noise notice off")`, reload. (5) Follow
+the notice: lion icon > turn off fingerprinting blocking for this site,
+remove the key as in (4), reload.
+-> (1) A "Fingerprinting Protection" box explains the noise and the Brave
+setting; ASCII hyphens only. (2) It shows again. (3) It no longer shows.
+(4) The same box in Polish ("Ochrona przed fingerprintingiem"). (5) No box:
+the browser no longer changes the pixels. The console check from the
+owner's report (gray square) now gives 0.

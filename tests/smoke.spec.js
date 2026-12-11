@@ -928,6 +928,107 @@ test("a big image is autosaved, with no Storage Error", async ({ page }) => {
 	expect(await windowTitles(page)).toEqual([]);
 });
 
+// D-035: "size:hash" of bytes, as readAutosave reports a stored Blob.
+function bytesId(bytes) {
+	let hash = 2166136261; // FNV-1a
+	for (const byte of bytes) hash = Math.imul(hash ^ byte, 16777619);
+	return `${bytes.length}:${hash >>> 0}`;
+}
+
+// D-035: opening a PNG reads no pixels back (each read of a big image costs
+// ~105 ms in Brave and adds noise); its autosave is the file itself while
+// the "Open" state is current, also after an undo back to it.
+test("opening a PNG reads no pixels back and autosaves the file as is", async ({ page }) => {
+	await openApp(page);
+	const row = (alpha) => [0, ...Array(40).fill(alpha === undefined ? [10, 200, 30] : [10, 200, 30, alpha]).flat()];
+	const rgb = makePng(40, 30, 2, zlib.deflateRawSync(Buffer.from(Array(30).fill(row()).flat())));
+	const rgba = makePng(40, 30, 6, zlib.deflateRawSync(Buffer.from(Array(30).fill(row(100)).flat())));
+	const open = (png) => page.evaluate(async (base64) => {
+		const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+		const { open_from_image_info, read_image_file } = await import("/src/functions.js");
+		const info = await new Promise((resolve, reject) => read_image_file(new Blob([bytes]), (error, info) => {
+			if (error) reject(error); else resolve(info);
+		}));
+		let reads = 0;
+		const getImageData = CanvasRenderingContext2D.prototype.getImageData;
+		CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+			if (this.canvas.width === 40) reads++;
+			return getImageData.apply(this, args);
+		};
+		try {
+			await new Promise((resolve, reject) => open_from_image_info(info, resolve, reject, true));
+		} finally {
+			CanvasRenderingContext2D.prototype.getImageData = getImageData;
+		}
+		/* eslint-disable no-undef */
+		return { reads, transparency, bitmap: current_history_node.image_data instanceof ImageBitmap };
+		/* eslint-enable no-undef */
+	}, png.toString("base64"));
+
+	// RGBA: the alpha must still be checked, pixel by pixel.
+	expect(await open(rgba)).toEqual({ reads: 1, transparency: true, bitmap: true });
+	await expect.poll(() => readAutosave(page)).toBe(bytesId(rgba));
+
+	expect(await open(rgb)).toEqual({ reads: 0, transparency: false, bitmap: true });
+	await expect.poll(() => readAutosave(page)).toBe(bytesId(rgb));
+
+	await selectTool(page, "Rectangle");
+	await dragOnCanvas(page);
+	await waitForAutosave(page);
+	expect(await readAutosave(page)).not.toBe(bytesId(rgb));
+	await page.keyboard.press("Control+z");
+	await expect.poll(() => readAutosave(page)).toBe(bytesId(rgb));
+	await expect.poll(async () => maxDifference(await canvasSample(page, 1), [40, 30, ...Array(40 * 30).fill([10, 200, 30, 255]).flat()])).toBeLessThanOrEqual(1);
+});
+
+// D-035 (owner QA Q30): the newest autosave is listed first, and the list
+// opens at the top.
+test("Manage Storage lists the newest autosave first", async ({ page }) => {
+	await openApp(page);
+	await selectTool(page, "Rectangle");
+	await dragOnCanvas(page);
+	await waitForAutosave(page);
+	await page.evaluate(async () => {
+		const { autosave_store } = await import("/src/storage.js");
+		const blob = await new Promise((resolve) => document.createElement("canvas").toBlob(resolve, "image/png"));
+		for (const key of ["image#older", "image#newer"]) {
+			await autosave_store.set(key, blob);
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+	});
+	const current = await page.evaluate(() => location.hash);
+	await menu(page, "File", "Manage Storage");
+	const links = page.locator(".storage-manager tr a", { hasText: "Open" });
+	await expect(links).toHaveCount(3);
+	expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["#local:newer", "#local:older", current]);
+	await expect(page.locator(".storage-manager .remove-button").first()).toBeFocused();
+});
+
+// D-035: Brave's fingerprinting protection alters canvas reads (also in the
+// test browser), so the notice shows until "Don't show again".
+test("the Fingerprinting Protection notice shows until Don't show again", async ({ page }) => {
+	await openApp(page);
+	const show = () => page.evaluate(async () => {
+		const { show_canvas_noise_notice } = await import("/src/pwa.js");
+		show_canvas_noise_notice();
+	});
+	expect(await page.evaluate(async () => (await import("/src/pwa.js")).canvas_readback_is_altered())).toBe(true);
+	await page.evaluate(() => localStorage.removeItem("canvas noise notice off"));
+	const notice = page.locator(".window:visible", { hasText: "fingerprinting blocking for this site" });
+	await show();
+	await expect(notice).toHaveCount(1);
+	await expect(notice.locator(".window-title")).toHaveText("Fingerprinting Protection");
+	await notice.getByRole("button", { name: "OK" }).click();
+	await expect(notice).toHaveCount(0);
+	await show();
+	await notice.getByRole("button", { name: "Don't show again" }).click();
+	await expect(notice).toHaveCount(0);
+	expect(await page.evaluate(() => localStorage.getItem("canvas noise notice off"))).toBe("1");
+	await show();
+	await page.waitForTimeout(300);
+	await expect(notice).toHaveCount(0);
+});
+
 /* global encodeBMP, UTIF */
 // Audit A2 (D-030): a decoder that throws on a broken file ends in MS Paint's
 // "Paint cannot open this file", not in "Internal application error".

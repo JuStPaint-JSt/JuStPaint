@@ -35,6 +35,17 @@ export const test = base.extend({
 		}
 		for (const page of context.pages()) attach(page);
 
+		// WHY: Brave farbles canvas reads in the test browser too, so the
+		// "Fingerprinting Protection" notice (D-035) would cover every test.
+		// Its own test clears this key.
+		await context.addInitScript(() => {
+			try {
+				localStorage.setItem("canvas noise notice off", "1");
+			} catch {
+				// no localStorage (about:blank)
+			}
+		});
+
 		const guard = { external, errors, allowErrors: [] };
 		await use(guard);
 

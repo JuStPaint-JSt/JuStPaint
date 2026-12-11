@@ -102,7 +102,7 @@ function manage_storage() {
 		});
 	};
 
-	// (Autosaves live in IndexedDB since D-034; this dialog only manages images.)
+	// (Autosaves live in IndexedDB since D-034, the newest first (D-035); this dialog only manages images.)
 	autosave_store.entries().then((entries) => {
 		if (closed) return;
 		for (const [k, blob] of entries) {
@@ -114,7 +114,9 @@ function manage_storage() {
 			$message.html("<p>All clear!</p>");
 		}
 		$storage_manager.center();
-		$storage_manager.find(".remove-button").focus();
+		// WHY first(): focusing every button left the last one focused, so the
+		// list opened scrolled to the bottom; the newest image is at the top (D-035).
+		$storage_manager.find(".remove-button").first().trigger("focus");
 	}, () => {
 		if (closed) return;
 		// @TODO: DRY with similar message

@@ -1,5 +1,5 @@
 // @ts-check
-/* global localize, main_canvas, redos, undos */
+/* global current_history_node, localize, main_canvas, redos, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { change_url_param, open_from_image_info, read_image_file, redo, show_error_message, undo } from "./functions.js";
@@ -89,10 +89,13 @@ function show_recovery_window(no_longer_blank) {
 }
 
 let last_undos_length = undos.length;
-function handle_data_loss() {
+/**
+ * @param {boolean} has_image_data - the canvas is not blank
+ */
+function handle_data_loss(has_image_data) {
 	const window_is_open = $recovery_window && !$recovery_window.closed;
 	let save_paused = false;
-	if (!canvas_has_any_apparent_image_data()) {
+	if (!has_image_data) {
 		if (!window_is_open) {
 			show_recovery_window();
 		}
@@ -121,17 +124,34 @@ class LocalSession {
 		const ls_key = `image#${session_id}`;
 		log(`Local storage key: ${ls_key}`);
 
-		const write_snapshot = () => {
-			/** @type {Promise<Blob>} */
-			const blob_promise = new Promise((resolve, reject) => {
-				main_canvas.toBlob((blob) => {
-					if (blob) {
-						resolve(blob);
-					} else {
-						reject(new Error("toBlob gave no image"));
-					}
-				}, "image/png");
-			});
+		/** @returns {Promise<Blob>} */
+		const encode_canvas = () => new Promise((resolve, reject) => {
+			main_canvas.toBlob((blob) => {
+				if (blob) {
+					resolve(blob);
+				} else {
+					reject(new Error("toBlob gave no image"));
+				}
+			}, "image/png");
+		});
+		/**
+		 * @param {Blob | null} source_png - the PNG the canvas was opened from, unchanged since
+		 */
+		const write_snapshot = (source_png) => {
+			// WHY a copy of the bytes: IndexedDB reads a File from disk only when
+			// it stores it, and fails if the file changed since it was opened.
+			// Reading it now either gives the bytes that were opened or fails;
+			// then the canvas is encoded, after the blank check that was skipped
+			// for the file (a blank canvas must not overwrite a good autosave).
+			const encode_unless_blank = () => {
+				if (!canvas_has_any_apparent_image_data()) {
+					throw new Error("the canvas is blank; autosave skipped");
+				}
+				return encode_canvas();
+			};
+			const blob_promise = source_png ?
+				source_png.arrayBuffer().then((bytes) => new Blob([bytes], { type: "image/png" }), encode_unless_blank) :
+				encode_canvas();
 			// Handled in the chain below, which may attach only after the previous
 			// write; without this, an early failure is an "unhandled rejection".
 			blob_promise.catch(() => { });
@@ -158,7 +178,11 @@ class LocalSession {
 		let ended = false;
 		// save image to storage
 		this.save_image_to_storage_immediately = () => {
-			const save_paused = handle_data_loss();
+			// WHY (D-035): while the current state is a PNG just opened (or restored),
+			// the canvas holds exactly that file: it is stored as is, with no
+			// full-canvas readback for the blank check and no PNG encoding.
+			const source_png = current_history_node.source_png;
+			const save_paused = handle_data_loss(source_png ? true : canvas_has_any_apparent_image_data());
 			if (save_paused) {
 				return;
 			}
@@ -168,7 +192,7 @@ class LocalSession {
 			}
 			log(`Saving image to storage: ${ls_key}`);
 			saving = true;
-			write_snapshot().then(() => {
+			write_snapshot(source_png).then(() => {
 				saving = false;
 				if (save_again && !ended) {
 					save_again = false;

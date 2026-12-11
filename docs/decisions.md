@@ -659,3 +659,47 @@ gets an "Amendment" under it; numbers are never reused.
   images are exported by hand, PROGRESS "Po v1" 7). The one-time move from
   localStorage is removed; old `image#` keys are ignored (on the dev server
   they can be deleted in DevTools).
+
+## D-035 No pixel readback when opening; Brave farbling notice; newest autosaves first
+- Context: opening a 3840x2160 PNG still showed after ~350 ms, then the app
+  froze twice (~260 and ~190 ms). Almost all of it is four full-canvas
+  readbacks: `has_any_transparency`, the undo snapshot "Open", the blank
+  check before the autosave and the autosave's `toBlob`. Each costs ~105 ms
+  in Brave on the app's origin and ~18 ms on `about:blank`: Brave's
+  fingerprinting protection ("farbling") post-processes every readback.
+  It also changes the pixels: +-1 in ~0.6 % of pixels per readback
+  (measured on a `toBlob` PNG; the owner's Brave: 239 of 10000 pixels of a
+  gray square), so autosaves, File > Save and undo add noise to the image.
+  Canva-like apps never read the pixels back. Separately (owner QA Q30),
+  Manage Storage lists autosaves by random session id and opens scrolled to
+  the bottom, so a new image is hard to find.
+- Options: leave the readbacks and only tell the owner to allow
+  fingerprinting for the app's site; remove the readbacks that opening a
+  file does not need; keep undo history as canvases instead of ImageData
+  (no readback per stroke either, but a large refactor of history).
+- Decision (owner, 2026-12-11):
+  - **(A)** Transparency from the file header when the format says it
+    is opaque (PNG gray/RGB/palette without tRNS, JPEG); other files are
+    still checked pixel by pixel.
+  - **(B)** The "Open" history state of a natively decoded PNG keeps the
+    `ImageBitmap` itself instead of `getImageData` (undo draws it back:
+    exact pixels, no farbling noise).
+  - **(C)** While the current history state is the one a PNG was opened
+    into (or restored from an autosave), the autosave stores that PNG file
+    as is: no blank check, no `toBlob`. If the file cannot be read any
+    more, it falls back to `toBlob` (after the blank check). No visible
+    side effect: a restored file's palette and Black-and-white mode are
+    not applied, as before (`enable_palette_loading_from_indexed_images`
+    is off in upstream).
+  - **(D)** A notice when the browser alters canvas readbacks: checked
+    once at start on a small gray canvas; it explains the noise and how to
+    allow fingerprinting for the site in Brave. Buttons: OK (shown again
+    at the next launch while the problem persists) and "Don't show again".
+  - **(E)** Manage Storage lists the newest autosave first and opens at the
+    top. The stored value becomes `{ image: Blob, saved: <ms> }`; the
+    database goes to version 2, which drops the version 1 store (no
+    migration, D-034 Amendment; only the dev server had any).
+  - Not now: strokes on big images still read the canvas back three times
+    (undo snapshot, blank check, `toBlob`). History as canvases is a
+    separate decision.
+- Date: 2026-12-11.

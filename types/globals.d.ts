@@ -737,10 +737,12 @@ interface HistoryNode {
 	timestamp: number;
 	/** indicates that undo should skip this state; it can still be accessed with the History window */
 	soft: boolean;
-	/** the image data for the canvas (TODO: region updates) */
-	image_data: ImageData | null;
+	/** the image data for the canvas (TODO: region updates); the decoded bitmap for a PNG's "Open" state (D-035) */
+	image_data: ImageData | ImageBitmap | null;
 	/** the image data for the selection, if any */
 	selection_image_data: ImageData | null;
+	/** the PNG file this state was opened from; the autosave stores it as is (D-035) */
+	source_png: Blob | null;
 	/** the x position of the selection, if any */
 	selection_x: number;
 	/** the y position of the selection, if any */
@@ -834,6 +836,10 @@ interface ImageInfo {
 	image_data?: ImageData, // exclusive with image
 	source_blob: Blob,
 	source_file_handle?: UserFileHandle,
+	/** the file format has no alpha, so has_any_transparency can be skipped (D-035) */
+	opaque?: boolean,
+	/** source_blob is a PNG that decodes to exactly these pixels (D-035) */
+	source_is_png?: boolean,
 }
 
 /** It's up to the user of the API to define this; could be parametrized in a better version of the JS Paint API. */

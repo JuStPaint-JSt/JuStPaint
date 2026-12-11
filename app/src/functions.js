@@ -705,6 +705,7 @@ function make_history_node({
 		soft,
 		image_data,
 		selection_image_data,
+		source_png: null,
 		selection_x,
 		selection_y,
 		textbox_text,
@@ -816,12 +817,17 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 
 		main_ctx.copy(info.image || info.image_data);
 		apply_file_format_and_palette_info(info);
-		transparency = has_any_transparency(main_ctx);
+		// WHY no readbacks here (D-035): each full-canvas getImageData of a 4K
+		// image costs ~105 ms in Brave (farbling) and adds pixel noise.
+		transparency = info.opaque ? false : has_any_transparency(main_ctx);
 		$canvas_area.trigger("resize");
 
 		current_history_node.name = localize("Open");
-		current_history_node.image_data = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+		// The decoded bitmap is the canvas, pixel for pixel; undo draws it back.
+		current_history_node.image_data = info.image instanceof ImageBitmap ? info.image : main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
 		current_history_node.icon = get_help_folder_icon("p_open.png");
+		// While this state is current, the autosave stores the file itself.
+		current_history_node.source_png = info.source_is_png ? info.source_blob : null;
 
 		if (canvas_modified_while_loading || !from_session_load) {
 			// normally we don't want to autosave if we're loading a session,
@@ -1720,6 +1726,7 @@ function make_or_update_undoable(undoable_meta, undoable_action) {
 	if (current_history_node.futures.length === 0 && undoable_meta.match(current_history_node)) {
 		undoable_action();
 		current_history_node.image_data = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+		current_history_node.source_png = null; // the canvas no longer matches the file (D-035)
 		current_history_node.selection_image_data = selection && selection.canvas.ctx.getImageData(0, 0, selection.canvas.width, selection.canvas.height);
 		current_history_node.selection_x = selection && selection.x;
 		current_history_node.selection_y = selection && selection.y;
@@ -3634,9 +3641,11 @@ function read_image_file(blob, callback) {
 					}
 				}
 				file_format = "image/png";
+				// Gray (0), RGB (2) and palette (3) PNGs without tRNS have no alpha.
+				const opaque = (ctype === 0 || ctype === 2 || ctype === 3) && !tRNS;
 				decode_png(blob, arrayBuffer).then((decoded) => {
 					const pixels = decoded instanceof ImageData ? { image_data: decoded } : { image: decoded };
-					reply(null, { file_format, monochrome, palette, ...pixels, source_blob: blob });
+					reply(null, { file_format, monochrome, palette, ...pixels, opaque, source_is_png: true, source_blob: blob });
 				}, (error) => {
 					reply(make_decoding_error(error));
 				});
@@ -3701,7 +3710,7 @@ function read_image_file(blob, callback) {
 						handle_decode_fail();
 						return;
 					}
-					reply(null, { file_format, monochrome, palette, image: img, source_blob: blob });
+					reply(null, { file_format, monochrome, palette, image: img, opaque: detected_type_id === "jpeg", source_blob: blob });
 				};
 				img.onerror = handle_decode_fail;
 				img.src = blob_uri;

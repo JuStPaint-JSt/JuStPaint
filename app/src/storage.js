@@ -85,7 +85,8 @@ const localStore = {
 // WHY IndexedDB and not localStorage: a PNG data URL of a big image does not
 // fit in localStorage (~5 MB per origin), so big images had no backup, and
 // `toDataURL` blocked the app for hundreds of ms. IndexedDB stores the Blob
-// from the async `toBlob`, and its quota is a share of the disk.
+// from the async `toBlob` (or the opened PNG file itself, D-035), and its
+// quota is a share of the disk.
 const AUTOSAVE_DB = "justpaint";
 const AUTOSAVE_STORE = "autosaves";
 
@@ -122,9 +123,16 @@ async function autosave_transaction(mode, action) {
 /** @returns {Promise<IDBDatabase>} */
 function open_autosave_db() {
 	autosave_db ??= new Promise((resolve, reject) => {
-		const request = indexedDB.open(AUTOSAVE_DB, 1);
+		const request = indexedDB.open(AUTOSAVE_DB, 2);
 		request.onupgradeneeded = () => {
-			request.result.createObjectStore(AUTOSAVE_STORE);
+			const db = request.result;
+			// WHY drop version 1: it stored bare Blobs; version 2 stores
+			// { image, saved } for the newest-first list. No migration: the app was
+			// never published with version 1 (D-035, D-034 Amendment).
+			if (db.objectStoreNames.contains(AUTOSAVE_STORE)) {
+				db.deleteObjectStore(AUTOSAVE_STORE);
+			}
+			db.createObjectStore(AUTOSAVE_STORE);
 		};
 		request.onsuccess = () => {
 			const db = request.result;
@@ -147,19 +155,31 @@ function open_autosave_db() {
 	return autosave_db;
 }
 
+/**
+ * @typedef {object} Autosave
+ * @property {Blob} image - a PNG
+ * @property {number} saved - when it was stored (ms since 1970), for the newest-first list
+ */
+
 const autosave_store = {
 	/**
 	 * @param {string} key - `image#<session id>`
 	 * @returns {Promise<Blob | undefined>}
 	 */
-	get: (key) => autosave_transaction("readonly", (store) => store.get(key)),
+	get: async (key) => {
+		/** @type {Autosave | undefined} */
+		const autosave = await autosave_transaction("readonly", (store) => store.get(key));
+		return autosave?.image;
+	},
 	/**
 	 * @param {string} key
-	 * @param {Blob} blob - a PNG
+	 * @param {Blob} image - a PNG
 	 * @returns {Promise<void>}
 	 */
-	set: async (key, blob) => {
-		await autosave_transaction("readwrite", (store) => { store.put(blob, key); });
+	set: async (key, image) => {
+		/** @type {Autosave} */
+		const autosave = { image, saved: Date.now() };
+		await autosave_transaction("readwrite", (store) => { store.put(autosave, key); });
 	},
 	/**
 	 * @param {string} key
@@ -169,21 +189,24 @@ const autosave_store = {
 		await autosave_transaction("readwrite", (store) => { store.delete(key); });
 	},
 	/**
-	 * All autosaves, ordered by key.
+	 * All autosaves, the newest first.
 	 * @returns {Promise<[string, Blob][]>}
 	 */
 	entries: async () => {
 		/** @type {IDBValidKey[]} */
 		let keys = [];
-		/** @type {Blob[]} */
-		let blobs = [];
+		/** @type {Autosave[]} */
+		let autosaves = [];
 		await autosave_transaction("readonly", (store) => {
 			const keys_request = store.getAllKeys();
 			const values_request = store.getAll();
 			keys_request.onsuccess = () => { keys = keys_request.result; };
-			values_request.onsuccess = () => { blobs = values_request.result; };
+			values_request.onsuccess = () => { autosaves = values_request.result; };
 		});
-		return keys.map((key, i) => [String(key), blobs[i]]);
+		return keys
+			.map((key, i) => ({ key: String(key), autosave: autosaves[i] }))
+			.sort((a, b) => b.autosave.saved - a.autosave.saved)
+			.map(({ key, autosave }) => /** @type {[string, Blob]} */([key, autosave.image]));
 	},
 };
 

@@ -118,7 +118,7 @@ export function windowTitles(page) {
 
 /**
  * Reads the autosave of the current #local: session (D-034: a PNG Blob in
- * IndexedDB) in the page. "bytes": "size:hash" of the Blob (exact), or null.
+ * IndexedDB, stored as { image, saved } since D-035) in the page. "bytes": "size:hash" of the Blob (exact), or null.
  * "difference": the largest channel difference from the canvas; Infinity
  * if there is no autosave or its size differs.
  * WHY not exact pixels: Brave "farbles" canvas reads, so two reads of the
@@ -138,7 +138,7 @@ function inspectAutosave(page, mode) {
 			if (db.objectStoreNames.contains("autosaves")) {
 				blob = await new Promise((resolve, reject) => {
 					const request = db.transaction("autosaves").objectStore("autosaves").get(key);
-					request.onsuccess = () => resolve(request.result);
+					request.onsuccess = () => resolve(request.result?.image);
 					request.onerror = () => reject(request.error);
 				});
 			}
