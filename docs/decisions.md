@@ -189,6 +189,9 @@ gets an "Amendment" under it; numbers are never reused.
   "JS Paint without the Pain - **JSt**. Just paint." ("JSt" in bold in
   About), so it spells out where the short name comes from. README uses the
   same text.
+- Amendment (2026-12-11, owner): **JuStPaint (JSt) is the final name.**
+  The collision check is repeated before publishing; the "Just" UI
+  (D-031) takes its name from it.
 
 ## D-018 File formats
 - Decision: keep everything upstream supports; libraries for exotic formats
@@ -541,3 +544,12 @@ gets an "Amendment" under it; numbers are never reused.
   - Open: Ctrl+wheel zoom in the Win98 family; Ctrl+V with plain text
     (the owner checks Windows 11 Paint in a VM).
 - Date: 2026-12-11.
+- Amendment (2026-12-11, owner): both open items resolved.
+  - **Ctrl+wheel zooms at the cursor in the Win98 family too**, like
+    upstream's Alt+wheel. Windows 98 had no Ctrl+wheel; without it the
+    browser zooms the whole page (menus included) on Ctrl+wheel and
+    touchpad pinch. JS Paint already improves the Win98 workflow this way.
+  - **Ctrl+V with plain text: dropped.** Windows 11 Paint does nothing
+    (checked in a VM); Windows 98 shows "The information on the Clipboard
+    can't be inserted into Paint.", which the Win98 family keeps. The
+    "Just" UI does nothing, as Windows 11 Paint.

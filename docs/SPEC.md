@@ -156,7 +156,8 @@ Publishing -> home server deploy and migration (section 7).
   system light/dark setting; default for anyone who never chose a theme).
   In an installed app window the menus show the real Win98 shortcuts
   (Ctrl+W, Ctrl+R, Ctrl+N, Ctrl+PgUp/PgDn) instead of the browser-tab
-  fallbacks. Open: Ctrl+wheel zoom in the Win98 family.
+  fallbacks. Ctrl+wheel (and touchpad pinch) zooms at the cursor, like
+  upstream's Alt+wheel - a JS Paint-style workflow improvement.
   Upstream bug: Image > Attributes accepts Width/Height 0 (the canvas is
   clamped to 1 px, no validation message, because OK closes the dialog
   before the form is submitted, so `min="1"` is never checked).
@@ -165,12 +166,6 @@ Publishing -> home server deploy and migration (section 7).
   Element is not connected" - the same keydown that runs the menu item
   reaches the `keydown` listener `view_bitmap()` just added on `document`,
   so the view is removed before `requestFullscreen()` resolves (D-026).
-  Idea (owner, 2026-12-10): Ctrl+V with plain text on the clipboard and no
-  open text box creates a text box (Text tool) holding that text, instead
-  of "The information on the Clipboard can't be inserted into Paint.".
-  Open: the owner checks Windows 11 Paint in a VM; Windows 98 shows that
-  message, so by D-031 this may belong to "Just" only. Pasting into an
-  open text box already works.
 - **Optimization pass (version not assigned; after v1.5, before v2):** performance, memory, code
   simplicity, dependency and code updates, measured against SPEC 10
   (D-026). Known items: Chromium "Multiple readback operations using
@@ -185,12 +180,15 @@ Publishing -> home server deploy and migration (section 7).
   Ctrl+PgUp/PgDn zoom steps, rulers (Ctrl+R), F11 full screen, the rest of
   its UI. Becomes the default. A UI mode, not only a stylesheet: the plan
   covers architecture, a Windows 11 Paint feature inventory (reference:
-  owner's Windows 11 VM) and the byte/RAM cost. Icons: Fluent UI System
+  owner's Windows 11 VM; screenshots in git-ignored
+  `captures/reference/`, never committed - Microsoft UI) and the byte/RAM
+  cost. Clean, optimized code; Just must feel as instant as the Win98
+  themes, and its code loads only when a Just theme is on. Icons: Fluent UI System
   Icons (MIT) or our own; no ripped Microsoft assets; no bundled Segoe UI
   (system fonts).
 - **v2.5 - mobile:** a separate touch UI for phones.
 - **v3 - layers** (core change; upstream is single-canvas).
-- **Publishing:** final name + collision check (D-017), `docs/RELEASE.md`,
+- **Publishing:** repeat the name collision check (name final, D-017), `docs/RELEASE.md`,
   GitHub WszystkoiNic, GitHub Pages, a repeat privacy/security audit.
 - **home server deploy and migration (last, D-029):** `scripts/deploy.sh`, server
   setup, moving the owner's autosaves off the old Lite.
