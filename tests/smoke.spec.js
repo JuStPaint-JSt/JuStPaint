@@ -112,6 +112,19 @@ test("dialogs open and close", async ({ page }) => {
 	}
 });
 
+test("View Bitmap chosen with the keyboard stays open (D-032)", async ({ page }) => {
+	await openApp(page);
+	await page.keyboard.press("Alt+v");
+	await expect(page.locator(".menu-button[aria-expanded=true]")).toHaveText("View");
+	await page.keyboard.press("v");
+	// WHY wait: the bug closed the view within the same keydown, and
+	// requestFullscreen() then rejected a moment later.
+	await page.waitForTimeout(500);
+	await expect(page.locator(".bitmap-view")).toHaveCount(1);
+	await page.keyboard.press("x");
+	await expect(page.locator(".bitmap-view")).toHaveCount(0);
+});
+
 test("print items call print()", async ({ page }) => {
 	await openApp(page);
 	// WHY: a real print dialog would block; only the wiring is tested here.

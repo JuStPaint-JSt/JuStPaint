@@ -2345,8 +2345,16 @@ function view_bitmap() {
 			cleanup_bitmap_view();
 		}
 	}
+	// WHY: when View Bitmap is chosen from the menu with the keyboard (Alt+V, V),
+	// the keydown that ran the menu item is still bubbling and reaches this
+	// listener next, closing the view at once (and requestFullscreen() then
+	// rejects with "Element is not connected"). Ignore keys until the current
+	// event dispatch is over; key events are dispatched synchronously.
+	let ignore_keys = true;
+	setTimeout(() => { ignore_keys = false; }, 0);
 	let repeating_f = false;
 	function onKeyDown(event) {
+		if (ignore_keys) { return; }
 		// console.log(event.key, event.repeat);
 		repeating_f = repeating_f || event.repeat && (event.key === "f" || event.key === "F");
 		if (event.repeat) { return; }

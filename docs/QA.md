@@ -317,3 +317,11 @@ the baseline.
 
 **Q19 (M) Save on the phone.** Draw, File > Save.
 -> The file appears in the phone's Downloads.
+
+## v1.5 improvements (D-032)
+
+**Q25 (D) View Bitmap from the keyboard.** Press Alt+V, then V. Then press
+any key. Repeat with Ctrl+F, then Ctrl+F again (hold Ctrl, press F twice).
+-> The picture shows full screen and stays there until the key; the key
+closes it, the app is back as before. No "Internal application error"
+window. Ctrl+F+F opens and closes it without reopening.
