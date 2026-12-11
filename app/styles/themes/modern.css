@@ -157,7 +157,9 @@ body {
 	text-align: center;
 }
 .window-close-button::after {
-	content: "×";
+	/* WHY the escape (U+00D7 multiplication sign): a stylesheet without a
+	   charset can be decoded as windows-1252, which showed an A with tilde and a dash here (Fonts window). */
+	content: "\D7";
 }
 .window-minimize-button::after {
 	content: "-";

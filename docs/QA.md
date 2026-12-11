@@ -422,3 +422,12 @@ Open both. (5) Text tool: open the font list in the text toolbar.
 (Service Worker). (3)-(5) Everything works offline as before; each library
 shows up in Network ("(ServiceWorker)") only at its first use; no error in
 the console.
+
+**Q34 (D) Window close button glyph.** Theme Modern Dark (or Modern).
+(1) Text tool: drag a text box, look at the top-right corner of the
+"Fonts" window. (2) The same on the Tools and Colors windows (drag one out
+of its dock) and on any dialog (e.g. Image > Attributes). (3) Theme
+Classic: File > Open any non-image file (e.g. a `.txt`), look at the
+arrows of the "Bitmap Image" / "Palette" sections, open one.
+-> (1)-(2) A plain "x" (multiplication sign), never "A with tilde and a
+dash". (3) A right triangle, a down triangle when open; never garbled text.
