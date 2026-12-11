@@ -9,7 +9,8 @@ network.
 
 - **Classic Paint.** Every MS Paint tool, menu and dialog, as in JS Paint.
   History, Manage Storage and four themes (Classic and Modern, light and
-  dark) stay. English and Polish.
+  dark) stay, plus "System", which follows the system light/dark setting.
+  English and Polish.
 - **Offline.** An installable web app (PWA). After the first start it runs
   with no network.
 - **Private.** It talks only to the server it was installed from: no

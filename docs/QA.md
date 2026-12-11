@@ -80,10 +80,10 @@ toolbar; View > Text Toolbar toggles it.
 (Ctrl+Shift+Y).
 -> The undone branch is visible and can be restored.
 
-**Q13 (D, M) Themes.** Switch Classic Light, Classic Dark, Modern Light,
-Modern Dark; relaunch.
--> All four look right; the choice persists. First ever launch = Modern
-Dark. No other themes exist.
+**Q13 (D, M) Themes.** Switch System, Classic Light, Classic Dark, Modern
+Light, Modern Dark; relaunch.
+-> All look right; the choice persists. First ever launch = System
+(D-032, see Q29). No other themes exist.
 
 **Q14 (D) Print.** File > Print.
 -> Print preview shows the image only (no canvas border or UI).
@@ -196,9 +196,10 @@ theme in turn; in each, look at the menus, tool box, color box, Colors >
 Edit Colors and Image > Attributes. (4) F12 > Console, type
 `localStorage["jspaint theme"] = "winter.css"`, Enter, reload (F5) with the
 Network tab open.
--> (1) Modern Dark, no grinch button in the bottom-right corner (also in
-December). (2) Exactly four: Classic Light, Classic Dark, Modern Light,
-Modern Dark. (3) Each looks exactly as before. (4) Modern Dark loads; no
+-> (1) System (Modern Dark if the system is dark, Modern Light if light),
+no grinch button in the bottom-right corner (also in December). (2) System
+plus exactly four: Classic Light, Classic Dark, Modern Light, Modern Dark.
+(3) Each looks exactly as before. (4) System loads (as in 1); no
 request to `winter.css`, `fonts.googleapis.com` or any other host; no
 errors.
 
@@ -215,7 +216,7 @@ handle. (3) Image > Stretch/Skew. (4) File > Open, pick a `.txt` file.
 -> (1) The paint icon is in the tab. (2) Every tool shows its cursor; the
 handle shows a resize arrow. (3) Four small icons next to the inputs.
 (4) "Paint cannot open this file." with the yellow warning icon. (5) A History
-hint with the blue info icon. (6) Four themes, no "New!" or "Updated!" GIFs.
+hint with the blue info icon. (6) System + four themes, no "New!" or "Updated!" GIFs.
 DevTools Console: no "Failed to load resource" errors.
 
 **Q14o (D) Polish: JS Paint strings and access keys.** Extras > Language >
@@ -356,3 +357,15 @@ shortcut. (2) App window: New "Ctrl+N", Exit "Alt+F4", Tool Box "Ctrl+T",
 Normal Size "Ctrl+PgUp", Large Size "Ctrl+PgDn", Flip/Rotate "Ctrl+R",
 Stretch/Skew "Ctrl+W", Clear Image "Ctrl+Shift+N". Each key does its menu
 item; the window never closes, reloads or opens a new window.
+
+**Q29 (D, M) Theme "System".** (1) Brave private window (empty storage):
+open the app. (2) KDE System Settings > Colors & Themes: switch between
+Breeze Light and Breeze Dark with the app open (phone: Android dark
+theme on/off). (3) Extras > Themes > Classic Light, switch the system
+again. (4) Extras > Themes > System, reload. Polish: the item is
+"Systemowy".
+-> (1) Extras > Themes shows System greyed out (current); the look
+matches the system: Modern Dark when dark, Modern Light when light.
+(2) The app switches at once, no reload. (3) Stays Classic Light.
+(4) Follows the system again, also after the reload. If Brave itself is
+set to a fixed light/dark appearance, it follows Brave instead.

@@ -464,6 +464,8 @@ loaded_localizations("pl", {
 	"History": "Historia",
 	"Shows the document history and lets you navigate to states not accessible with Undo or Repeat.": "Pokazuje historię dokumentu i pozwala przejść do stanów niedostępnych przez Cofnij i Powtórz.",
 	"Themes": "Motywy",
+	"System": "Systemowy",
+	"Follows the system light or dark setting, with Modern Light or Modern Dark.": "Dopasowuje się do jasnego lub ciemnego trybu systemu: Nowoczesny jasny albo Nowoczesny ciemny.",
 	"Classic Light": "Klasyczny jasny",
 	"Makes JuStPaint look like MS Paint from Windows 98.": "Nadaje programowi JuStPaint wygląd programu Paint z Windows 98.",
 	"Classic Dark": "Klasyczny ciemny",

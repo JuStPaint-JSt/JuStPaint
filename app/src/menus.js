@@ -8,7 +8,7 @@ import { palette_formats } from "./file-format-data.js";
 import { are_you_sure, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
 import { $G, get_rgba_from_color } from "./helpers.js";
 import { manage_storage } from "./manage-storage.js";
-import { get_theme, set_theme } from "./theme.js";
+import { SYSTEM_THEME, get_theme_choice, set_theme } from "./theme.js";
 
 const looksLikeChrome = !!(window.chrome && (window.chrome.loadTimes || window.chrome.csi));
 // NOTE: Microsoft Edge includes window.chrome.app
@@ -479,12 +479,21 @@ const menus = {
 			label: localize("&Themes"),
 			submenu: [
 				{
+					emoji_icon: "🌓",
+					label: localize("&System"),
+					action: () => {
+						set_theme(SYSTEM_THEME);
+					},
+					enabled: () => get_theme_choice() != SYSTEM_THEME,
+					description: localize("Follows the system light or dark setting, with Modern Light or Modern Dark."),
+				},
+				{
 					emoji_icon: "⬜",
 					label: localize("&Classic Light"),
 					action: () => {
 						set_theme("classic.css");
 					},
-					enabled: () => get_theme() != "classic.css",
+					enabled: () => get_theme_choice() != "classic.css",
 					description: localize("Makes JuStPaint look like MS Paint from Windows 98."),
 				},
 				{
@@ -493,7 +502,7 @@ const menus = {
 					action: () => {
 						set_theme("dark.css");
 					},
-					enabled: () => get_theme() != "dark.css",
+					enabled: () => get_theme_choice() != "dark.css",
 					description: localize("Makes JuStPaint look like MS Paint from Windows 98, with a dark color scheme."),
 				},
 				{
@@ -502,7 +511,7 @@ const menus = {
 					action: () => {
 						set_theme("modern.css");
 					},
-					enabled: () => get_theme() != "modern.css",
+					enabled: () => get_theme_choice() != "modern.css",
 					description: localize("Gives JuStPaint a more modern look, with light colors."),
 				},
 				{
@@ -511,7 +520,7 @@ const menus = {
 					action: () => {
 						set_theme("modern-dark.css");
 					},
-					enabled: () => get_theme() != "modern-dark.css",
+					enabled: () => get_theme_choice() != "modern-dark.css",
 					description: localize("Gives JuStPaint a more modern look, with dark colors."),
 				},
 			],
