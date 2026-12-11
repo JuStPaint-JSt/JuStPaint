@@ -70,7 +70,8 @@ toolbar; View > Text Toolbar toggles it.
 
 ## Kept extras
 
-**Q10 (D) Autosave.** Draw something, close the app, reopen it.
+**Q10 (D) Autosave.** Draw something, close the app, reopen it (autosaves
+live in IndexedDB since D-034; see also Q30, Q31).
 -> The drawing is restored.
 
 **Q11 (D) Manage Storage.** Open Manage Storage.
@@ -380,3 +381,21 @@ set to a fixed light/dark appearance, it follows Brave instead.
 switch the system light/dark. -> The theme follows, the edited color stays.
 (Picking a theme by hand in Extras > Themes resets the palette, as
 upstream does.)
+
+## Optimization pass (D-033, D-034)
+
+**Q30 (D) Big PNG and its autosave.** Use a big photo-like PNG (e.g.
+3072x2048, several MB). (1) Open it with "Open with" (installed app) and,
+in another window, with File > Open. (2) Draw a line on it, wait 2 s,
+reload (F5). (3) File > Manage Storage.
+-> (1) The image shows in well under a second; the app never freezes for
+seconds; no "Storage Error". Colors match other viewers (no gamma or
+color-profile shift). (2) The image with the line comes back. (3) Its
+thumbnail is listed; Remove deletes it.
+
+**Q31 (D) Old autosaves move over.** Only once, on a profile that used
+v1.5 or older at this address (e.g. the dev server 8700 with old
+drawings): open the app, then File > Manage Storage.
+-> The old drawings are listed with thumbnails and open as before.
+DevTools > Application > Local storage: no `image#...` keys are left;
+IndexedDB > `justpaint` > `autosaves` holds them.

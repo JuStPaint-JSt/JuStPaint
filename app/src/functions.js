@@ -1467,7 +1467,7 @@ async function choose_file_to_paste() {
 }
 
 /**
- * @param {HTMLImageElement | HTMLCanvasElement} img_or_canvas
+ * @param {HTMLImageElement | HTMLCanvasElement | ImageBitmap} img_or_canvas
  */
 function paste(img_or_canvas) {
 
@@ -3479,15 +3479,18 @@ UPNG.decode._decompress = (/** @type {any} */ out, /** @type {Uint8Array} */ dd,
 };
 
 /**
- * WHY: UPNG.decode copies chunk data byte by byte for the length the chunk
- * claims, so one damaged length field (up to 4 GB) in a tiny file kept the
- * tab busy for minutes (D-030, audit A1). Checked before decoding: every
- * chunk's data must be in the file. A missing CRC or IEND at the very end is
- * still accepted, as UPNG did.
+ * Walks the chunks of a PNG file and returns what the Colors box needs.
+ * WHY the length check: UPNG.decode copies chunk data byte by byte for the
+ * length the chunk claims, so one damaged length field (up to 4 GB) in a
+ * tiny file kept the tab busy for minutes (D-030, audit A1). Every chunk's
+ * data must be in the file. A missing CRC or IEND at the very end is still
+ * accepted, as UPNG did.
  * @param {Uint8Array} bytes - a whole PNG file
+ * @returns {{ ctype: number, PLTE?: Uint8Array, tRNS?: Uint8Array }}
  */
-function check_png_chunk_lengths(bytes) {
+function read_png_chunks(bytes) {
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	const info = { ctype: -1, PLTE: undefined, tRNS: undefined };
 	let offset = 8; // after the PNG signature
 	while (offset + 8 <= bytes.length) {
 		const length = view.getUint32(offset);
@@ -3495,11 +3498,50 @@ function check_png_chunk_lengths(bytes) {
 		if (offset + 8 + length > bytes.length) {
 			throw new Error("PNG file is truncated or damaged");
 		}
-		if (type === "IEND") {
+		const data = bytes.subarray(offset + 8, offset + 8 + length);
+		if (type === "IHDR" && length >= 10) {
+			info.ctype = data[9]; // after width (4), height (4), bit depth (1)
+		} else if (type === "PLTE" || type === "tRNS") {
+			info[type] = data;
+		} else if (type === "IEND") {
 			break;
 		}
 		offset += 12 + length; // length, type, data, CRC
 	}
+	return info;
+}
+
+/**
+ * WHY native first: UPNG + pako decode on the main thread; a 3072x2048 PNG
+ * froze the app for ~400 ms. The browser decodes off the main thread.
+ * `colorSpaceConversion: "none"` gives the stored pixel values, identical to
+ * UPNG's (measured on 34 PNG kinds; the default applies gAMA/iCCP) - D-034.
+ * The native decoder rejects files UPNG still opens (e.g. a damaged IDAT
+ * with a bad CRC), so UPNG stays as the fallback and nothing stops opening.
+ * @param {Blob} blob
+ * @param {ArrayBuffer} arrayBuffer - the same file
+ * @returns {Promise<ImageBitmap | ImageData>}
+ */
+async function decode_png(blob, arrayBuffer) {
+	try {
+		return await createImageBitmap(blob, { colorSpaceConversion: "none" });
+	} catch (native_error) {
+		window.console?.log("Native PNG decoding failed, trying UPNG.js:", native_error);
+	}
+	const decoded = UPNG.decode(arrayBuffer);
+	const rgba = UPNG.toRGBA8(decoded)[0];
+	return new ImageData(new Uint8ClampedArray(rgba), decoded.width, decoded.height);
+}
+
+/**
+ * A new Error: UPNG and UTIF throw strings, and a DOMException's code is read-only.
+ * @param {any} error
+ */
+function make_decoding_error(error) {
+	const decoding_error = new Error(`failed to decode image: ${error?.message ?? error}`);
+	// @ts-ignore
+	decoding_error.code = "decoding-failure";
+	return decoding_error;
 }
 
 /**
@@ -3565,38 +3607,39 @@ function read_image_file(blob, callback) {
 				// }
 				reply(null, { file_format, monochrome, palette, image_data: imageData, source_blob: blob });
 			} else if (detected_type_id === "png") {
-				check_png_chunk_lengths(file_bytes);
-				const decoded = UPNG.decode(arrayBuffer);
-				const rgba = UPNG.toRGBA8(decoded)[0];
-				const { width, height, tabs, ctype } = decoded;
+				const { ctype, PLTE, tRNS } = read_png_chunks(file_bytes);
 				// If it's a palettized PNG, load the palette for the Colors box.
 				// Note: PLTE (palette) chunk must be present for palettized PNGs,
 				// but can also be present as a recommended set of colors in true-color mode.
 				// tRNs (transparency) chunk can provide alpha data associated with each color in the PLTE chunk.
 				// It may contain as many transparency entries as there are palette entries, or as few as one.
 				// tRNS chunk can also be used to specify a single color to be considered fully transparent in true-color mode.
-				if (tabs.PLTE && tabs.PLTE.length >= 3 * 2 && ctype === 3 /* palettized */) {
-					if (tabs.PLTE.length === 3 * 2) {
+				if (PLTE && PLTE.length >= 3 * 2 && ctype === 3 /* palettized */) {
+					if (PLTE.length === 3 * 2) {
 						palette = make_monochrome_palette(
-							[...tabs.PLTE.slice(0, 3), tabs.tRNS?.[0] ?? 255],
-							[...tabs.PLTE.slice(3, 6), tabs.tRNS?.[1] ?? 255]
+							[...PLTE.slice(0, 3), tRNS?.[0] ?? 255],
+							[...PLTE.slice(3, 6), tRNS?.[1] ?? 255]
 						);
 						monochrome = true;
 					} else {
-						palette = new Array(tabs.PLTE.length / 3);
+						palette = new Array(PLTE.length / 3);
 						for (let i = 0; i < palette.length; i++) {
-							if (tabs.tRNS && tabs.tRNS.length >= i + 1) {
-								palette[i] = `rgba(${tabs.PLTE[i * 3 + 0]}, ${tabs.PLTE[i * 3 + 1]}, ${tabs.PLTE[i * 3 + 2]}, ${tabs.tRNS[i] / 255})`;
+							if (tRNS && tRNS.length >= i + 1) {
+								palette[i] = `rgba(${PLTE[i * 3 + 0]}, ${PLTE[i * 3 + 1]}, ${PLTE[i * 3 + 2]}, ${tRNS[i] / 255})`;
 							} else {
-								palette[i] = `rgb(${tabs.PLTE[i * 3 + 0]}, ${tabs.PLTE[i * 3 + 1]}, ${tabs.PLTE[i * 3 + 2]})`;
+								palette[i] = `rgb(${PLTE[i * 3 + 0]}, ${PLTE[i * 3 + 1]}, ${PLTE[i * 3 + 2]})`;
 							}
 						}
 						monochrome = false;
 					}
 				}
 				file_format = "image/png";
-				const image_data = new ImageData(new Uint8ClampedArray(rgba), width, height);
-				reply(null, { file_format, monochrome, palette, image_data, source_blob: blob });
+				decode_png(blob, arrayBuffer).then((decoded) => {
+					const pixels = decoded instanceof ImageData ? { image_data: decoded } : { image: decoded };
+					reply(null, { file_format, monochrome, palette, ...pixels, source_blob: blob });
+				}, (error) => {
+					reply(make_decoding_error(error));
+				});
 			} else if (detected_type_id === "tiff_be" || detected_type_id === "tiff_le") {
 				// IFDs = image file directories
 				// VSNs = ???
@@ -3672,11 +3715,7 @@ function read_image_file(blob, callback) {
 			if (replied) {
 				throw error;
 			}
-			// A new Error: UPNG and UTIF throw strings, and a DOMException's code is read-only.
-			const decoding_error = new Error(`failed to decode image: ${error?.message ?? error}`);
-			// @ts-ignore
-			decoding_error.code = "decoding-failure";
-			reply(decoding_error);
+			reply(make_decoding_error(error));
 		}
 	}, (error) => {
 		reply(error);

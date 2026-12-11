@@ -4,6 +4,7 @@ import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { E } from "./helpers.js";
 import { showMessageBox } from "./msgbox.js";
+import { autosave_store } from "./storage.js";
 
 /** @type {OSGUI$Window & I$DialogWindow} */
 let $storage_manager;
@@ -55,11 +56,24 @@ function manage_storage() {
 	const $close = $storage_manager.$Button("Close", () => {
 		$storage_manager.close();
 	});
+	/** @type {string[]} */
+	const thumbnail_urls = [];
+	let closed = false;
+	$storage_manager.on("close", () => {
+		closed = true;
+		thumbnail_urls.forEach((url) => URL.revokeObjectURL(url));
+	});
 
-	const addRow = (k, imgSrc) => {
+	/**
+	 * @param {string} k
+	 * @param {Blob} blob
+	 */
+	const addRow = (k, blob) => {
 		const $tr = $(E("tr")).appendTo($table);
 
-		const $img = $(E("img")).attr({ src: imgSrc }).addClass("thumbnail-img");
+		const thumbnail_url = URL.createObjectURL(blob);
+		thumbnail_urls.push(thumbnail_url);
+		const $img = $(E("img")).attr({ src: thumbnail_url }).addClass("thumbnail-img");
 		const $remove = $(E("button")).text("Remove").addClass("remove-button").attr("type", "button");
 		const href = `#${k.replace("image#", "local:")}`;
 		// The Electron app is a single window for now. This isn't a great experience, but it's better than a broken link.
@@ -78,7 +92,9 @@ function manage_storage() {
 			$tr.prev().find(".remove-button").focus();
 			$tr.next().find(".remove-button").focus();
 
-			localStorage.removeItem(k);
+			autosave_store.remove(k).catch((error) => {
+				window.console?.log("Could not remove the autosave:", error);
+			});
 			$tr.remove();
 			if ($table.find("tr").length == 0) {
 				$message.html("<p>All clear!</p>");
@@ -86,46 +102,28 @@ function manage_storage() {
 		});
 	};
 
-	let localStorageAvailable = false;
-	try {
-		if (localStorage.length > 0) {
-			// This is needed in case it's COMPLETELY full.
-			// Test with https://stackoverflow.com/questions/45760110/how-to-fill-javascript-localstorage-to-its-max-capacity-quickly
-			// Of course, this dialog only manages images, not other data (for now anyway).
-			localStorageAvailable = true;
-		} else {
-			localStorage._available = true;
-			localStorageAvailable = localStorage._available;
-			delete localStorage._available;
-		}
-	} catch (_error) { /* ignore */ }
-
-	if (localStorageAvailable) {
-		for (const k in localStorage) {
+	// (Autosaves live in IndexedDB since D-034; this dialog only manages images.)
+	autosave_store.entries().then((entries) => {
+		if (closed) return;
+		for (const [k, blob] of entries) {
 			if (k.match(/^image#/)) {
-				let v = localStorage[k];
-				try {
-					if (v[0] === '"') {
-						v = JSON.parse(v);
-					}
-				} catch (_error) { /* ignore */ }
-				addRow(k, v);
+				addRow(k, blob);
 			}
 		}
-	}
-
-	if (!localStorageAvailable) {
+		if ($table.find("tr").length == 0) {
+			$message.html("<p>All clear!</p>");
+		}
+		$storage_manager.center();
+		$storage_manager.find(".remove-button").focus();
+	}, () => {
+		if (closed) return;
 		// @TODO: DRY with similar message
 		// @TODO: instructions for your browser; it's called Cookies in chrome/chromium at least, and "storage" gives NO results
 		$message.html("<p>Please enable local storage in your browser's settings for local backup. It may be called Cookies, Storage, or Site Data.</p>");
-	} else if ($table.find("tr").length == 0) {
-		$message.html("<p>All clear!</p>");
-	}
+	});
 
 	$storage_manager.$content.width(450);
 	$storage_manager.center();
-
-	$storage_manager.find(".remove-button").focus();
 }
 
 export {

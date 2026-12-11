@@ -3,8 +3,8 @@
 import zlib from "node:zlib";
 import { test, expect } from "./fixtures.js";
 import {
-	canvasHash, canvasSample, clickOnCanvas, closeMenus, dragOnCanvas, maxDifference, menu, menuLabels, openApp, selectTool,
-	windowTitles
+	canvasHash, canvasSample, clickOnCanvas, closeMenus, dragOnCanvas, maxDifference, menu, menuLabels, openApp, readAutosave,
+	selectTool, waitForAutosave, windowTitles
 } from "./helpers.js";
 
 // Expected menu structure. Removing a feature = deleting its line here in the
@@ -531,26 +531,13 @@ test("reload restores the autosave", async ({ page }) => {
 	await expect(page).toHaveURL(/#local:/);
 	// WHY: LocalSession stores the blank canvas at start and then saves on a
 	// debounce; wait until the stored image equals the drawn canvas.
-	await expect.poll(() => page.evaluate(() => {
-		const key = `image#${location.hash.replace(/^#local:/, "")}`;
-		// eslint-disable-next-line no-undef
-		return JSON.parse(localStorage.getItem(key) || "null") === main_canvas.toDataURL("image/png");
-	})).toBe(true);
+	await waitForAutosave(page);
 	await page.reload();
 	await openApp(page, new URL(page.url()).hash);
 	await expect.poll(async () => maxDifference(await canvasSample(page), drawn)).toBeLessThanOrEqual(2);
 	await expect(page.locator(".window:visible")).toHaveCount(0);
 	expect(await windowTitles(page)).toEqual([]);
 });
-
-/** Waits until the autosave of the current #local: session equals the canvas. */
-async function waitForAutosave(page) {
-	await expect.poll(() => page.evaluate(() => {
-		const key = `image#${location.hash.replace(/^#local:/, "")}`;
-		// eslint-disable-next-line no-undef
-		return JSON.parse(localStorage.getItem(key) || "null") === main_canvas.toDataURL("image/png");
-	})).toBe(true);
-}
 
 // Extra autosave coverage before R01/R02 touch sessions.js (AUDIT 10.3).
 test("Manage Storage lists the autosave and removes it", async ({ page }) => {
@@ -568,7 +555,7 @@ test("Manage Storage lists the autosave and removes it", async ({ page }) => {
 	await rows.locator(".remove-button").click();
 	await expect(rows).toHaveCount(0);
 	await expect($manager).toContainText("All clear!");
-	expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+	await expect.poll(() => readAutosave(page)).toBeNull();
 });
 
 test("data loss opens Recover Document and pauses autosave", async ({ page }) => {
@@ -576,10 +563,7 @@ test("data loss opens Recover Document and pauses autosave", async ({ page }) =>
 	await selectTool(page, "Rectangle");
 	await dragOnCanvas(page);
 	await waitForAutosave(page);
-	const [key, saved] = await page.evaluate(() => {
-		const k = `image#${location.hash.replace(/^#local:/, "")}`;
-		return [k, localStorage.getItem(k)];
-	});
+	const saved = await readAutosave(page);
 	// Simulate the browser dropping the canvas: fully transparent, then the
 	// same event a real edit fires.
 	await page.evaluate(() => {
@@ -592,7 +576,7 @@ test("data loss opens Recover Document and pauses autosave", async ({ page }) =>
 	// WHY: the debounced save runs 100 ms after the event; give it time to
 	// (wrongly) overwrite the backup.
 	await page.waitForTimeout(500);
-	expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(saved);
+	expect(await readAutosave(page)).toEqual(saved);
 	// Undo in the dialog brings back a non-empty canvas.
 	await page.locator(".window:visible button", { hasText: "Undo" }).click();
 	await expect.poll(() => page.evaluate(() =>
@@ -793,7 +777,7 @@ test("the CSP blocks other origins", async ({ page, guard }) => {
 // billions of bytes). Each must now end at once. The seed is a 7x5 PNG.
 const PNG_7X5 = "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAFCAYAAACJmvbYAAAAR0lEQVR4ASSMARIAIQgCV1/efbw9NJqBULAFuVgYjJZePeezGdRQUps0CanMenl2MVB5BHuHVmNei3r/kdeclWlkUtG1Q8APAAD//+iiYTEAAAAGSURBVAMA7Bckfez+zDwAAAAASUVORK5CYII=";
 // A PNG with the given IHDR fields and raw deflate data (zlib wrapper added).
-function makePng(width, height, colorType, deflated) {
+function makePng(width, height, colorType, deflated, extraChunks = {}) {
 	const chunk = (type, data) => {
 		const head = Buffer.alloc(8);
 		head.writeUInt32BE(data.length);
@@ -807,7 +791,7 @@ function makePng(width, height, colorType, deflated) {
 	ihdr.writeUInt32BE(height, 4);
 	ihdr.set([8, colorType, 0, 0, 0], 8);
 	const idat = Buffer.concat([Buffer.from([0x78, 0x9c]), deflated, Buffer.alloc(4)]); // Adler-32 is not checked
-	return Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), chunk("IHDR", ihdr), chunk("IDAT", idat), chunk("IEND", Buffer.alloc(0))]);
+	return Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), chunk("IHDR", ihdr), ...Object.entries(extraChunks).map(([type, data]) => chunk(type, Buffer.from(data))), chunk("IDAT", idat), chunk("IEND", Buffer.alloc(0))]);
 }
 // A deflate bomb: 4 GiB of zeros in ~4 MB. Blocks after a full flush stand
 // alone, so one compressed MiB repeated is a valid stream; 0x03 0x00 ends it.
@@ -853,7 +837,11 @@ test("broken PNGs do not freeze the tab (A1)", async ({ page }) => {
 				};
 				const onRejection = (event) => { event.preventDefault(); settle("UNHANDLED"); };
 				window.addEventListener("unhandledrejection", onRejection);
-				read_image_file(new Blob([bytes]), (error, info) => settle(error ? "error" : `image ${info.image_data.width}x${info.image_data.height}`));
+				// D-034: PNGs come back as an ImageBitmap (native) or ImageData (UPNG fallback).
+				read_image_file(new Blob([bytes]), (error, info) => {
+					const pixels = info && (info.image || info.image_data);
+					settle(error ? "error" : `image ${pixels.width}x${pixels.height}`);
+				});
 			});
 		}
 		return result;
@@ -866,6 +854,102 @@ test("broken PNGs do not freeze the tab (A1)", async ({ page }) => {
 		"deflate bomb": "image 7x5",
 		"bad color type, huge size": "error",
 	});
+});
+
+// D-034: the palette of a PNG is read by our chunk walker (UPNG used to).
+test("palettized PNGs still give their palette and Black and white", async ({ page }) => {
+	await openApp(page);
+	const pixel = zlib.deflateRawSync(Buffer.from([0, 0])); // filter 0, index 0
+	const files = {
+		three: makePng(1, 1, 3, pixel, { PLTE: [255, 0, 0, 0, 255, 0, 0, 0, 255], tRNS: [128] }),
+		two: makePng(1, 1, 3, pixel, { PLTE: [0, 0, 0, 255, 255, 255] }),
+		truecolor: makePng(1, 1, 2, zlib.deflateRawSync(Buffer.from([0, 9, 8, 7])), { PLTE: [1, 2, 3, 4, 5, 6, 7, 8, 9] }),
+	};
+	const results = await page.evaluate(async (files) => {
+		const { read_image_file } = await import("/src/functions.js");
+		const out = {};
+		for (const [name, base64] of Object.entries(files)) {
+			const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+			out[name] = await new Promise((resolve) => read_image_file(new Blob([bytes]), (error, info) => {
+				resolve(error ? "error" : {
+					file_format: info.file_format,
+					monochrome: info.monochrome,
+					palette: info.palette && (info.monochrome ? info.palette.length : info.palette),
+					kind: info.image ? info.image.constructor.name : "ImageData",
+				});
+			}));
+		}
+		return out;
+	}, Object.fromEntries(Object.entries(files).map(([name, bytes]) => [name, bytes.toString("base64")])));
+	expect(results).toEqual({
+		three: { file_format: "image/png", monochrome: false, palette: ["rgba(255, 0, 0, 0.5019607843137255)", "rgb(0, 255, 0)", "rgb(0, 0, 255)"], kind: "ImageBitmap" },
+		two: { file_format: "image/png", monochrome: true, palette: 28, kind: "ImageBitmap" },
+		truecolor: { file_format: "image/png", monochrome: false, palette: undefined, kind: "ImageBitmap" },
+	});
+});
+
+// D-034: a damaged PNG that the browser rejects still opens through UPNG.js,
+// as before (here: a wrong IDAT CRC, which UPNG does not check).
+test("a PNG with a bad CRC opens through the UPNG fallback", async ({ page }) => {
+	await openApp(page);
+	const outcome = await page.evaluate(async (base64) => {
+		const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+		bytes[bytes.length - 12 - 4] ^= 0xFF; // last byte of the IDAT CRC (before the 12-byte IEND)
+		const { read_image_file } = await import("/src/functions.js");
+		return new Promise((resolve) => read_image_file(new Blob([bytes]), (error, info) => {
+			resolve(error ? "error" : `${info.image_data ? "ImageData" : "ImageBitmap"} ${(info.image || info.image_data).width}x${(info.image || info.image_data).height}`);
+		}));
+	}, PNG_7X5);
+	expect(outcome).toBe("ImageData 7x5");
+});
+
+// D-034: autosaves live in IndexedDB.
+test("an old autosave in localStorage moves to IndexedDB", async ({ page }) => {
+	const row = [0, ...Array(4).fill([255, 0, 0]).flat()]; // filter 0, 4 red pixels
+	const png = makePng(4, 3, 2, zlib.deflateRawSync(Buffer.from(Array(3).fill(row).flat())));
+	const red4x3 = `data:image/png;base64,${png.toString("base64")}`;
+	await page.addInitScript((uri) => {
+		if (!sessionStorage.getItem("seeded")) {
+			sessionStorage.setItem("seeded", "1");
+			localStorage.setItem("image#broken", "\"data:image/png;base64,trunc"); // bad JSON
+			localStorage.setItem("image#legacy1", JSON.stringify(uri));
+		}
+	}, red4x3);
+	await openApp(page, "#local:legacy1");
+	// eslint-disable-next-line no-undef
+	await expect.poll(() => page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([4, 3]);
+	expect(await page.evaluate(() => localStorage.getItem("image#legacy1"))).toBeNull();
+	// A broken entry stays where it was and does not stop the others.
+	expect(await page.evaluate(() => localStorage.getItem("image#broken"))).not.toBeNull();
+	await waitForAutosave(page);
+	await page.reload();
+	await openApp(page, "#local:legacy1");
+	// eslint-disable-next-line no-undef
+	await expect.poll(() => page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([4, 3]);
+});
+
+test("a big image is autosaved, with no Storage Error", async ({ page }) => {
+	await openApp(page);
+	// 3072x2048 of noise: its PNG data URL (~33 MB) never fit in localStorage.
+	await page.evaluate(async () => {
+		const canvas = new OffscreenCanvas(3072, 2048);
+		const ctx = canvas.getContext("2d");
+		const image_data = ctx.createImageData(3072, 2048);
+		const words = new Uint32Array(image_data.data.buffer);
+		let seed = 1;
+		for (let i = 0; i < words.length; i++) {
+			seed = Math.imul(seed, 1664525) + 1013904223;
+			words[i] = seed | 0xFF000000; // opaque
+		}
+		ctx.putImageData(image_data, 0, 0);
+		const blob = await canvas.convertToBlob({ type: "image/png" });
+		const { open_from_image_info, read_image_file } = await import("/src/functions.js");
+		await new Promise((resolve, reject) => read_image_file(blob, (error, info) => {
+			if (error) reject(error); else open_from_image_info(info, resolve, reject, true);
+		}));
+	});
+	await waitForAutosave(page, { timeout: 20000 });
+	expect(await windowTitles(page)).toEqual([]);
 });
 
 /* global encodeBMP, UTIF */

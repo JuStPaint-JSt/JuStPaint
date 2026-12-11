@@ -156,7 +156,7 @@ function runCase(page, kind, name, bytes) {
 			const { read_image_file } = await import("/src/functions.js");
 			return finish((done) => read_image_file(new Blob([data]), (error, info) => {
 				if (error) return done("error");
-				const d = info.image_data;
+				const d = info.image || info.image_data; // D-034: an ImageBitmap for most PNGs
 				done(d ? `image ${d.width}x${d.height}` : `image (${info.file_format})`);
 			}));
 		}

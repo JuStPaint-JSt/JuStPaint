@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect } from "./fixtures.js";
-import { openApp } from "./helpers.js";
+import { openApp, waitForAutosave } from "./helpers.js";
 import { generate } from "../scripts/gen-sw.mjs";
 
 const APP = fileURLToPath(new URL("../app/", import.meta.url));
@@ -150,7 +150,7 @@ test("a file from launchQueue opens in the app, once per window", async ({ page 
 
 	// Chromium repeats the launch after a reload: the autosave must win.
 	// Wait for the autosave of the session the opened file started.
-	await expect.poll(() => page.evaluate(() => Boolean(localStorage.getItem(`image#${location.hash.replace("#local:", "")}`)))).toBe(true);
+	await waitForAutosave(page);
 	await page.reload();
 	await expect.poll(canvasSize).toEqual([3, 2]);
 	await launch([5, 5]);

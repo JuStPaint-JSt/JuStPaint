@@ -192,7 +192,7 @@ function image_data_match(a, b, threshold) {
  */
 /**
  * @overload
- * @param {HTMLImageElement | HTMLCanvasElement | ImageData} source  image to copy
+ * @param {HTMLImageElement | HTMLCanvasElement | ImageBitmap | ImageData} source  image to copy
  * @returns {PixelCanvas}  a new canvas element, augmented with `ctx` property, which is also augmented
  */
 /**

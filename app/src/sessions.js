@@ -2,11 +2,11 @@
 /* global localize, main_canvas, redos, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { change_url_param, load_image_from_uri, open_from_image_info, redo, show_error_message, undo } from "./functions.js";
+import { change_url_param, open_from_image_info, read_image_file, redo, show_error_message, undo } from "./functions.js";
 import { $G, debounce } from "./helpers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
-import { localStore } from "./storage.js";
+import { autosave_store } from "./storage.js";
 
 const log = (...args) => {
 	window.console?.log(...args);
@@ -107,51 +107,104 @@ function handle_data_loss() {
 	return save_paused;
 }
 
+// WHY one chain for all sessions: `toBlob` copies the canvas when it is
+// called, but encodes and stores later (D-034). Every write waits for the
+// previous one, so an older image never overwrites a newer one; and a session
+// reads its autosave only after the writes before it, so going back to a
+// session right after leaving it loads its last image, not an older one.
+/** @type {Promise<void>} */
+let last_write = Promise.resolve();
+
 class LocalSession {
 	constructor(session_id) {
 		this.id = session_id;
 		const ls_key = `image#${session_id}`;
 		log(`Local storage key: ${ls_key}`);
+
+		const write_snapshot = () => {
+			/** @type {Promise<Blob>} */
+			const blob_promise = new Promise((resolve, reject) => {
+				main_canvas.toBlob((blob) => {
+					if (blob) {
+						resolve(blob);
+					} else {
+						reject(new Error("toBlob gave no image"));
+					}
+				}, "image/png");
+			});
+			// Handled in the chain below, which may attach only after the previous
+			// write; without this, an early failure is an "unhandled rejection".
+			blob_promise.catch(() => { });
+			last_write = last_write
+				.then(() => blob_promise)
+				.then((blob) => autosave_store.set(ls_key, blob))
+				.catch((error) => {
+					if (error?.name === "QuotaExceededError") {
+						storage_quota_exceeded();
+					} else {
+						// e.g. storage is disabled
+						// (or there's some other error?)
+						// @TODO: show warning with "Don't tell me again" type option
+						log("Autosave failed:", error);
+					}
+				});
+			return last_write;
+		};
+
+		// WHY coalescing: encoding a big image takes longer than the debounce,
+		// so changes during a save are stored by one more save after it.
+		let saving = false;
+		let save_again = false;
+		let ended = false;
 		// save image to storage
 		this.save_image_to_storage_immediately = () => {
 			const save_paused = handle_data_loss();
 			if (save_paused) {
 				return;
 			}
+			if (saving && !ended) {
+				save_again = true;
+				return;
+			}
 			log(`Saving image to storage: ${ls_key}`);
-			localStore.set(ls_key, main_canvas.toDataURL("image/png"), (err) => {
-				if (err) {
-					// @ts-ignore (quotaExceeded is added by storage.js)
-					if (err.quotaExceeded) {
-						storage_quota_exceeded();
-					} else {
-						// e.g. localStorage is disabled
-						// (or there's some other error?)
-						// @TODO: show warning with "Don't tell me again" type option
-					}
+			saving = true;
+			write_snapshot().then(() => {
+				saving = false;
+				if (save_again && !ended) {
+					save_again = false;
+					this.save_image_to_storage_immediately();
 				}
 			});
 		};
 		this.save_image_to_storage_soon = debounce(this.save_image_to_storage_immediately, 100);
-		localStore.get(ls_key, (err, uri) => {
-			if (err) {
-				if (localStorageAvailable) {
-					show_error_message("Failed to retrieve image from local storage.", err);
-				} else {
-					// @TODO: DRY with storage manager message
-					showMessageBox({
-						message: "Please enable local storage in your browser's settings for local backup. It may be called Cookies, Storage, or Site Data.",
-					});
-				}
-			} else if (uri) {
-				load_image_from_uri(uri).then((info) => {
-					open_from_image_info(info, null, null, true, true);
-				}, (error) => {
-					show_error_message("Failed to open image from local storage.", error);
+		// The final save of end() takes its snapshot at once, even during a save.
+		this.mark_ended = () => {
+			ended = true;
+		};
+		last_write.then(() => autosave_store.get(ls_key)).then((blob) => {
+			if (ended) {
+				return;
+			}
+			if (blob) {
+				read_image_file(blob, (error, info) => {
+					if (error) {
+						show_error_message("Failed to open image from local storage.", error);
+					} else if (!ended) {
+						open_from_image_info(info, null, null, true, true);
+					}
 				});
 			} else {
-				// no uri so lets save the blank canvas
+				// no image stored, so lets save the blank canvas
 				this.save_image_to_storage_soon();
+			}
+		}, (error) => {
+			if (localStorageAvailable) {
+				show_error_message("Failed to retrieve image from local storage.", error);
+			} else {
+				// @TODO: DRY with storage manager message
+				showMessageBox({
+					message: "Please enable local storage in your browser's settings for local backup. It may be called Cookies, Storage, or Site Data.",
+				});
 			}
 		});
 		$G.on("session-update.session-hook", () => {
@@ -161,6 +214,7 @@ class LocalSession {
 	end() {
 		// Skip debounce and save immediately
 		this.save_image_to_storage_soon.cancel();
+		this.mark_ended();
 		this.save_image_to_storage_immediately();
 		// Remove session-related hooks
 		$G.off(".session-hook");

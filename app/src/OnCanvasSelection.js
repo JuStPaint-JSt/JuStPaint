@@ -13,7 +13,7 @@ class OnCanvasSelection extends OnCanvasObject {
 	 * @param {number} y
 	 * @param {number} width
 	 * @param {number} height
-	 * @param {HTMLImageElement | HTMLCanvasElement | ImageData=} image_source
+	 * @param {HTMLImageElement | HTMLCanvasElement | ImageBitmap | ImageData=} image_source
 	 */
 	constructor(x, y, width, height, image_source) {
 		super(x, y, width, height, true);
@@ -41,7 +41,7 @@ class OnCanvasSelection extends OnCanvasObject {
 		update_helper_layer(); // @TODO: under-grid specific helper layer?
 	}
 	/**
-	 * @param {HTMLImageElement | HTMLCanvasElement | ImageData=} image_source
+	 * @param {HTMLImageElement | HTMLCanvasElement | ImageBitmap | ImageData=} image_source
 	 */
 	instantiate(image_source) {
 		this.$el.css({

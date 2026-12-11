@@ -115,3 +115,65 @@ export async function selectTool(page, title) {
 export function windowTitles(page) {
 	return page.locator(".window:visible .window-title").allTextContents();
 }
+
+/**
+ * Reads the autosave of the current #local: session (D-034: a PNG Blob in
+ * IndexedDB) in the page. "bytes": "size:hash" of the Blob (exact), or null.
+ * "difference": the largest channel difference from the canvas; Infinity
+ * if there is no autosave or its size differs.
+ * WHY not exact pixels: Brave "farbles" canvas reads, so two reads of the
+ * same big canvas can differ by 1 in a few hundred values.
+ * WHY one function with a mode: the app's CSP forbids eval in the page.
+ */
+function inspectAutosave(page, mode) {
+	return page.evaluate(async (mode) => {
+		const key = `image#${location.hash.replace(/^#local:/, "")}`;
+		const db = await new Promise((resolve, reject) => {
+			const request = indexedDB.open("justpaint");
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error);
+		});
+		let blob;
+		try {
+			if (db.objectStoreNames.contains("autosaves")) {
+				blob = await new Promise((resolve, reject) => {
+					const request = db.transaction("autosaves").objectStore("autosaves").get(key);
+					request.onsuccess = () => resolve(request.result);
+					request.onerror = () => reject(request.error);
+				});
+			}
+		} finally {
+			db.close();
+		}
+		if (mode === "bytes") {
+			if (!blob) return null;
+			const bytes = new Uint8Array(await blob.arrayBuffer());
+			let hash = 2166136261; // FNV-1a
+			for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 16777619);
+			return `${bytes.length}:${hash >>> 0}`;
+		}
+		if (!blob) return Infinity;
+		const bitmap = await createImageBitmap(blob, { colorSpaceConversion: "none" });
+		/* eslint-disable no-undef */
+		if (bitmap.width !== main_canvas.width || bitmap.height !== main_canvas.height) return Infinity;
+		const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+		const ctx = canvas.getContext("2d");
+		ctx.drawImage(bitmap, 0, 0);
+		const stored = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+		const shown = main_ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+		/* eslint-enable no-undef */
+		let max = 0;
+		for (let i = 0; i < stored.length; i++) max = Math.max(max, Math.abs(stored[i] - shown[i]));
+		return max;
+	}, mode);
+}
+
+/** The stored autosave as "size:hash" of its bytes (exact), or null. */
+export function readAutosave(page) {
+	return inspectAutosave(page, "bytes");
+}
+
+/** Waits until the autosave of the current #local: session equals the canvas. */
+export async function waitForAutosave(page, options = {}) {
+	await expect.poll(() => inspectAutosave(page, "difference"), options).toBeLessThanOrEqual(1);
+}

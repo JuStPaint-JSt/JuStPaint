@@ -612,3 +612,44 @@ gets an "Amendment" under it; numbers are never reused.
   bracket/spacing rules in favor of `list-style`, which covers far more
   (call and parameter lists); the old rules still work and stay until a
   major version drops them.
+- Note (2026-12-11, owner, after the profiling of items 3a/3b): window drag
+  lag stays as it is - the code takes 0.17 ms per move; the delay is the
+  input-to-screen pipeline, and pointer prediction is not worth its
+  complexity. Lazy loading (item 3) is done after D-034.
+
+## D-034 Fast PNG open and autosave in IndexedDB
+- Context: the owner opens big PNGs (3072x2048 RGB, 6.8 MB) with "Open
+  with"; it takes 3-5 s. Profile: 694 ms until shown (UPNG + pako decode
+  ~400 ms on the main thread, the undo snapshot `getImageData` 255 ms),
+  then the autosave blocks 470 ms (`toDataURL` 371 ms) and ends in
+  "Storage Error": a PNG data URL of that size does not fit in
+  localStorage (~5 MB per origin), so big images get no backup at all.
+- Options: (a) keep UPNG, move it to a Worker (new file, same work);
+  (b) decode PNGs natively; (c) for autosave: keep localStorage (no backup
+  for big images), or IndexedDB with Blobs (async, quota is a share of the
+  disk).
+- Decision (owner, 2026-12-11): (b) + IndexedDB.
+  - **PNG decoded natively**: `createImageBitmap(blob,
+    { colorSpaceConversion: "none" })`, off the main thread. JS only walks
+    the chunks (the A1 length check it already did) and reads IHDR, PLTE
+    and tRNS for the palette and Black-and-white detection. Measured in
+    Brave (`captures/opt/png-native-vs-upng.mjs`): pixels identical to
+    UPNG for 34 files - gray, palette, RGB, gray+alpha, RGBA, 1-16 bits,
+    interlaced, tRNS, gAMA, cHRM, iCCP. `colorSpaceConversion: "none"` is
+    required: the default applies gAMA/iCCP and changes up to 99 levels.
+    If the native decoder fails (e.g. a damaged IDAT that UPNG still
+    opens), the old UPNG path runs, so every file opens as before. UPNG
+    stays for saving (better compression) and as that fallback.
+  - **Autosave in IndexedDB**: database `justpaint`, store `autosaves`,
+    same keys as before (`image#<session id>`), value = PNG Blob from
+    `canvas.toBlob` (async; no data URL string). Saves run one at a time;
+    a change during a save triggers one more save after it. Legacy
+    `image#` entries in localStorage are moved to IndexedDB once, when
+    the database opens, and then removed from localStorage. Manage Storage
+    lists and removes IndexedDB entries (thumbnails as blob: URLs,
+    revoked when the dialog closes). A quota error shows the same
+    "Storage Error" dialog. Settings stay in localStorage.
+  - Known trade-off: the save is async, so closing the tab within the
+    ~100 ms debounce plus the encode can lose the last stroke - as it
+    could before with the debounce alone.
+- Date: 2026-12-11.

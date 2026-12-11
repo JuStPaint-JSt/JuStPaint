@@ -126,7 +126,7 @@ interface I$Component {
 // helpers.js
 declare function make_css_cursor(name: string, coords: [number, number], fallback: string): string;
 declare function make_canvas(width: number, height: number): PixelCanvas;
-declare function make_canvas(source: HTMLImageElement | HTMLCanvasElement | ImageData): PixelCanvas;
+declare function make_canvas(source: HTMLImageElement | HTMLCanvasElement | ImageBitmap | ImageData): PixelCanvas;
 declare function make_canvas(): PixelCanvas;
 declare const $G: JQuery<Window>;
 
@@ -793,7 +793,7 @@ interface PixelCanvas extends HTMLCanvasElement {
 interface PixelContext extends CanvasRenderingContext2D {
 	disable_image_smoothing(): void;
 	enable_image_smoothing(): void;
-	copy(image: HTMLImageElement | HTMLCanvasElement | ImageData): void;
+	copy(image: HTMLImageElement | HTMLCanvasElement | ImageBitmap | ImageData): void;
 	canvas: PixelCanvas;
 }
 
@@ -830,7 +830,7 @@ interface ImageInfo {
 	file_format: string,
 	monochrome: boolean,
 	palette?: string[],
-	image?: HTMLImageElement, // exclusive with image_data
+	image?: HTMLImageElement | ImageBitmap, // exclusive with image_data; ImageBitmap for PNG (D-034)
 	image_data?: ImageData, // exclusive with image
 	source_blob: Blob,
 	source_file_handle?: UserFileHandle,
