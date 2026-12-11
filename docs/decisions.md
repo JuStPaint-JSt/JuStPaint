@@ -447,3 +447,32 @@ gets an "Amendment" under it; numbers are never reused.
   Phone QA for v1 uses `adb reverse` to the dev server (localhost is a
   secure context), so no home server is needed.
 - Date: 2026-12-10.
+
+## D-030 Privacy and security audit findings A1-A4
+- Context: the Phase 5 audit (`AUDIT.md` 12.1) found four items that need
+  the owner. A1 and A2 are upstream bugs; fixing them changes behavior,
+  which v1 (subtraction, D-026) normally defers.
+- Options: per finding, fix in v1.0.0 or defer (A1, A2 to v1.5; A3 leave as
+  is; A4 to the Publishing milestone).
+- Decision (owner, all recommendations): **fix all four in v1.0.0**. A1 and
+  A2 are an explicit exception to D-026: a tab frozen for good by a broken
+  file, and an "Internal application error" for a file MS Paint would just
+  refuse, are not fidelity worth keeping.
+  - **A1:** PNG data is inflated with pako (already loaded for UTIF.js and
+    the PNG encoder) instead of UPNG.js's own inflater, which loops forever
+    on a broken deflate stream. Done by overriding `UPNG.inflateRaw` from
+    our code; `lib/UPNG.js` stays unedited. Raw inflate, as before: the
+    zlib header and Adler-32 are still not checked, so files that open
+    today keep opening.
+  - **A2:** `read_image_file` catches decoder exceptions and passes them to
+    its callback, so a broken BMP, PNG or TIFF ends in "Paint cannot open
+    this file" (and the palette fallback runs). An exception thrown by the
+    callback itself is rethrown, not reported twice.
+  - **A3:** CSP gains `form-action 'none'; frame-src 'none'`, checked by
+    the CSP test.
+  - **A4:** `NOTICE` gets one section per third-party library (name,
+    version, author, license, full text); a copy ships in `app/` and About
+    links to it.
+  - The malformed-file fuzz test (`tests/fuzz.spec.js`) must pass after A1
+    and A2.
+- Date: 2026-12-11.
