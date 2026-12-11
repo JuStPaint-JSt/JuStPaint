@@ -653,3 +653,9 @@ gets an "Amendment" under it; numbers are never reused.
     ~100 ms debounce plus the encode can lose the last stroke - as it
     could before with the debounce alone.
 - Date: 2026-12-11.
+- Amendment (2026-12-11, owner QA Q31): no migration of old autosaves.
+  The app is not published yet and nobody updates from a build that kept
+  images in localStorage; the deploy is a new origin anyway (the old Lite's
+  images are exported by hand, PROGRESS "Po v1" 7). The one-time move from
+  localStorage is removed; old `image#` keys are ignored (on the dev server
+  they can be deleted in DevTools).

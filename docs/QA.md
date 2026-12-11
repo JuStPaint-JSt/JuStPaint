@@ -71,7 +71,7 @@ toolbar; View > Text Toolbar toggles it.
 ## Kept extras
 
 **Q10 (D) Autosave.** Draw something, close the app, reopen it (autosaves
-live in IndexedDB since D-034; see also Q30, Q31).
+live in IndexedDB since D-034; see also Q30).
 -> The drawing is restored.
 
 **Q11 (D) Manage Storage.** Open Manage Storage.
@@ -393,9 +393,4 @@ seconds; no "Storage Error". Colors match other viewers (no gamma or
 color-profile shift). (2) The image with the line comes back. (3) Its
 thumbnail is listed; Remove deletes it.
 
-**Q31 (D) Old autosaves move over.** Only once, on a profile that used
-v1.5 or older at this address (e.g. the dev server 8700 with old
-drawings): open the app, then File > Manage Storage.
--> The old drawings are listed with thumbnails and open as before.
-DevTools > Application > Local storage: no `image#...` keys are left;
-IndexedDB > `justpaint` > `autosaves` holds them.
+**Q31** retired: old autosaves are not migrated (D-034 Amendment).

@@ -904,30 +904,6 @@ test("a PNG with a bad CRC opens through the UPNG fallback", async ({ page }) =>
 });
 
 // D-034: autosaves live in IndexedDB.
-test("an old autosave in localStorage moves to IndexedDB", async ({ page }) => {
-	const row = [0, ...Array(4).fill([255, 0, 0]).flat()]; // filter 0, 4 red pixels
-	const png = makePng(4, 3, 2, zlib.deflateRawSync(Buffer.from(Array(3).fill(row).flat())));
-	const red4x3 = `data:image/png;base64,${png.toString("base64")}`;
-	await page.addInitScript((uri) => {
-		if (!sessionStorage.getItem("seeded")) {
-			sessionStorage.setItem("seeded", "1");
-			localStorage.setItem("image#broken", "\"data:image/png;base64,trunc"); // bad JSON
-			localStorage.setItem("image#legacy1", JSON.stringify(uri));
-		}
-	}, red4x3);
-	await openApp(page, "#local:legacy1");
-	// eslint-disable-next-line no-undef
-	await expect.poll(() => page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([4, 3]);
-	expect(await page.evaluate(() => localStorage.getItem("image#legacy1"))).toBeNull();
-	// A broken entry stays where it was and does not stop the others.
-	expect(await page.evaluate(() => localStorage.getItem("image#broken"))).not.toBeNull();
-	await waitForAutosave(page);
-	await page.reload();
-	await openApp(page, "#local:legacy1");
-	// eslint-disable-next-line no-undef
-	await expect.poll(() => page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([4, 3]);
-});
-
 test("a big image is autosaved, with no Storage Error", async ({ page }) => {
 	await openApp(page);
 	// 3072x2048 of noise: its PNG data URL (~33 MB) never fit in localStorage.
