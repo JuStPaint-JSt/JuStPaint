@@ -916,7 +916,7 @@ $G.on("keydown", (e) => {
 });
 // #endregion
 
-// #region Alt+Mousewheel Zooming (and also some dev helper that I haven't used in years)
+// #region Alt+Mousewheel and Ctrl+Mousewheel Zooming (and also some dev helper that I haven't used in years)
 let alt_zooming = false;
 addEventListener("keyup", (e) => {
 	if (e.key === "Alt" && alt_zooming) {
@@ -928,7 +928,11 @@ addEventListener("keyup", (e) => {
 });
 // $G.on("wheel", (e) => {
 addEventListener("wheel", (e) => {
-	if (e.altKey) {
+	// WHY Ctrl too (D-032): Windows 98 Paint had no Ctrl+wheel zoom, but without
+	// it the browser zooms the whole page, menus included. Touchpad pinch also
+	// arrives as Ctrl+wheel (small, fractional deltaY), so it zooms smoothly here.
+	// preventDefault() needs this listener to be non-passive (see below).
+	if (e.altKey || e.ctrlKey) {
 		e.preventDefault();
 		let new_magnification = magnification;
 		const factor = 1 + Math.min(0.5, Math.abs(e.deltaY) / 100);
@@ -939,7 +943,7 @@ addEventListener("wheel", (e) => {
 		}
 		new_magnification = Math.max(0.5, Math.min(new_magnification, 80));
 		set_magnification(new_magnification, to_canvas_coords(e));
-		alt_zooming = true;
+		alt_zooming = e.altKey;
 	}
 }, { passive: false });
 // #endregion

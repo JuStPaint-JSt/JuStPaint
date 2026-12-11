@@ -149,6 +149,42 @@ test("Image > Attributes refuses a size under 1 px (D-032)", async ({ page }) =>
 	await expect(attributes).toBeHidden();
 });
 
+test("Ctrl+wheel zooms at the cursor, not the page (D-032)", async ({ page }) => {
+	await openApp(page);
+	const box = await page.locator(".main-canvas").boundingBox();
+	const [x, y] = [box.x + box.width * 0.75, box.y + box.height * 0.6];
+	// Canvas pixel under the mouse; it must stay under the mouse after zooming.
+	const state = () => page.evaluate(([cx, cy]) => {
+		// eslint-disable-next-line no-undef
+		const rect = main_canvas.getBoundingClientRect();
+		// eslint-disable-next-line no-undef
+		const m = magnification;
+		return { m, px: (cx - rect.left) / m, py: (cy - rect.top) / m, dpr: devicePixelRatio };
+	}, [x, y]);
+	const ctrlWheel = async (deltaY) => {
+		await page.keyboard.down("Control");
+		await page.mouse.wheel(0, deltaY);
+		await page.keyboard.up("Control");
+	};
+	const start = await state();
+	expect(start.m).toBe(1);
+	await page.mouse.move(x, y);
+	await ctrlWheel(-100);
+	await expect.poll(async () => (await state()).m).toBeGreaterThan(1);
+	// WHY two steps: while the whole picture fits in the window there is
+	// nothing to scroll, so the zoom grows from the top-left corner (upstream,
+	// same as Alt+wheel); the anchor holds once the picture overflows.
+	const first = await state();
+	await ctrlWheel(-100);
+	await expect.poll(async () => (await state()).m).toBeGreaterThan(first.m);
+	const second = await state();
+	expect(second.dpr).toBe(start.dpr); // the browser did not zoom the page
+	expect(Math.abs(second.px - first.px)).toBeLessThan(1);
+	expect(Math.abs(second.py - first.py)).toBeLessThan(1);
+	await ctrlWheel(100);
+	await expect.poll(async () => (await state()).m).toBeLessThan(second.m);
+});
+
 test("print items call print()", async ({ page }) => {
 	await openApp(page);
 	// WHY: a real print dialog would block; only the wiring is tested here.

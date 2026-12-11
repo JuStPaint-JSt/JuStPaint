@@ -333,3 +333,14 @@ OK. (2) Width 300, Height empty, OK. (3) Units Inches, Width 0.001, OK.
 liczbę dodatnią."); after its OK the Attributes window is still open, the
 wrong field selected, the picture unchanged. (4) The picture becomes
 300 x 200.
+
+**Q27 (D) Ctrl+wheel and touchpad pinch zoom.** Open a big picture (e.g.
+a screenshot), Ctrl+Shift+R first. (1) Point at a detail, Ctrl+wheel up
+a few notches, then down. (2) Same with a touchpad pinch out / in.
+(3) Alt+wheel still zooms. (4) Ctrl+wheel over the menu bar and over a
+dialog (Image > Attributes).
+-> (1) The picture zooms in and out; once it is bigger than the window,
+the detail stays under the cursor. While the whole picture fits, it grows
+from the top-left corner (upstream, same as Alt+wheel). (2) Smooth zoom,
+same anchor. (1)-(4) The menus, tool box and dialogs never change size
+(no browser page zoom; Brave shows no zoom icon in the address bar).
