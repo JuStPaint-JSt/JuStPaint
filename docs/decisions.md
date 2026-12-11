@@ -589,3 +589,14 @@ gets an "Amendment" under it; numbers are never reused.
     PNGs recompressed losslessly with `oxipng` (installed by the owner).
   - Version after the pass: **1.6.0**.
 - Date: 2026-12-11.
+- Note (2026-12-11, library review): **pako 2.2.0, not 3.x** - 3.0 is a
+  breaking release (`onEnd` no longer sets `err`/`msg`, which the A1 PNG
+  inflate guard reads; the changelog says nothing about the UMD build).
+  **UPNG.js and UTIF.js stay as they are**: their current GitHub sources
+  (no releases, no changelog) moved UPNG's internals into a closure, so our
+  A1 overrides (`UPNG.inflateRaw`, `UPNG.decode._decompress`) would stop
+  working without an error, and UTIF now inflates with its own inflater
+  (the kind that froze the tab in UPNG) and deflate-compresses saved TIFFs
+  (a behavior change); it also grows by 34 KB. FileSaver.js (only a Node
+  guard differs from 2.0.5), libtess.js (only JS Paint's wrapper differs),
+  bmp.js and Font Detective (adapted or unmaintained) have nothing to take.
