@@ -19,13 +19,13 @@ JS Paint by Isaiah Odhner: LICENSE.txt (MIT). Our changes: GPL-3.0.txt.
 
 ------------------------------------------------------------------------
 1. jQuery
-Version: 3.4.1
-Files:   lib/jquery-3.4.1.min.js
+Version: 3.8.0
+Files:   lib/jquery-3.8.0.min.js
 Source:  https://github.com/jquery/jquery
 License: MIT
 ------------------------------------------------------------------------
 
-Copyright JS Foundation and other contributors, https://js.foundation/
+Copyright OpenJS Foundation and other contributors, https://openjsf.org/
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
