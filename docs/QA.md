@@ -344,3 +344,15 @@ the detail stays under the cursor. While the whole picture fits, it grows
 from the top-left corner (upstream, same as Alt+wheel). (2) Smooth zoom,
 same anchor. (1)-(4) The menus, tool box and dialogs never change size
 (no browser page zoom; Brave shows no zoom icon in the address bar).
+
+**Q28 (D) Real Win98 shortcuts in the app window.** (1) In a normal Brave
+tab: open File, View > Zoom and Image, read the shortcuts. (2) In the
+installed app (its own window): the same menus, then press Ctrl+N (answer
+"No"/Cancel if asked to save), Ctrl+T twice, Ctrl+PgDn, Ctrl+PgUp, Ctrl+R
+(Cancel), Ctrl+W (Cancel), Ctrl+Shift+N, Ctrl+Z.
+-> (1) Tab: New "Ctrl+Alt+N", Flip/Rotate "Ctrl+Alt+R", Stretch/Skew
+"Ctrl+Alt+W"; Exit, Tool Box, Normal/Large Size and Clear Image show no
+shortcut. (2) App window: New "Ctrl+N", Exit "Alt+F4", Tool Box "Ctrl+T",
+Normal Size "Ctrl+PgUp", Large Size "Ctrl+PgDn", Flip/Rotate "Ctrl+R",
+Stretch/Skew "Ctrl+W", Clear Image "Ctrl+Shift+N". Each key does its menu
+item; the window never closes, reloads or opens a new window.

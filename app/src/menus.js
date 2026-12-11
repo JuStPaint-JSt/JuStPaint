@@ -14,12 +14,21 @@ const looksLikeChrome = !!(window.chrome && (window.chrome.loadTimes || window.c
 // NOTE: Microsoft Edge includes window.chrome.app
 // (also this browser detection logic could likely use some more nuance)
 
+// WHY (D-032): in an installed app window Chromium reserves no shortcuts
+// (BrowserCommandController::IsReservedCommandOrKey: "In Apps mode, no keys
+// are reserved"), so Ctrl+N, Ctrl+W, Ctrl+PgUp... reach the page, as they do
+// in Electron, and the menus can show the real Windows 98 shortcuts. In a
+// browser tab they would open/close tabs, so the fallbacks stay there.
+// Checked once, when the menus are built: a page does not move between a
+// browser tab and an app window.
+const is_app_window = Boolean(window.is_electron_app) || matchMedia("(display-mode: standalone)").matches;
+
 /** @type {OSGUITopLevelMenus} */
 const menus = {
 	[localize("&File")]: [
 		{
 			label: localize("&New"),
-			...shortcut(window.is_electron_app ? "Ctrl+N" : "Ctrl+Alt+N"), // Ctrl+N opens a new browser window
+			...shortcut(is_app_window ? "Ctrl+N" : "Ctrl+Alt+N"), // Ctrl+N opens a new browser window
 			action: () => { file_new(); },
 			description: localize("Creates a new document."),
 		},
@@ -94,7 +103,7 @@ const menus = {
 		MENU_DIVIDER,
 		{
 			label: localize("E&xit"),
-			...shortcut(window.is_electron_app ? "Alt+F4" : ""), // Alt+F4 closes the browser window (in most window managers)
+			...shortcut(is_app_window ? "Alt+F4" : ""), // Alt+F4 closes the browser window (in most window managers)
 			action: () => {
 				are_you_sure(() => {
 					// D-023 Q5: no redirect to an external site (upstream went to 98.js.org).
@@ -191,7 +200,7 @@ const menus = {
 	[localize("&View")]: [
 		{
 			label: localize("&Tool Box"),
-			...shortcut(window.is_electron_app ? "Ctrl+T" : ""), // Ctrl+T opens a new browser tab, Ctrl+Alt+T opens a Terminal in Ubuntu, and Ctrl+Shift+Alt+T feels silly.
+			...shortcut(is_app_window ? "Ctrl+T" : ""), // Ctrl+T opens a new browser tab, Ctrl+Alt+T opens a Terminal in Ubuntu, and Ctrl+Shift+Alt+T feels silly.
 			checkbox: {
 				toggle: () => {
 					$toolbox.toggle();
@@ -240,7 +249,7 @@ const menus = {
 			submenu: [
 				{
 					label: localize("&Normal Size"),
-					...shortcut(window.is_electron_app ? "Ctrl+PgUp" : ""), // Ctrl+PageUp cycles thru browser tabs in Chrome & Firefox; can be overridden in Chrome in fullscreen only
+					...shortcut(is_app_window ? "Ctrl+PgUp" : ""), // Ctrl+PageUp cycles thru browser tabs in Chrome & Firefox; can be overridden in Chrome in fullscreen only
 					description: localize("Zooms the picture to 100%."),
 					enabled: () => magnification !== 1,
 					action: () => {
@@ -249,7 +258,7 @@ const menus = {
 				},
 				{
 					label: localize("&Large Size"),
-					...shortcut(window.is_electron_app ? "Ctrl+PgDn" : ""), // Ctrl+PageDown cycles thru browser tabs in Chrome & Firefox; can be overridden in Chrome in fullscreen only
+					...shortcut(is_app_window ? "Ctrl+PgDn" : ""), // Ctrl+PageDown cycles thru browser tabs in Chrome & Firefox; can be overridden in Chrome in fullscreen only
 					description: localize("Zooms the picture to 400%."),
 					enabled: () => magnification !== 4,
 					action: () => {
@@ -335,13 +344,13 @@ const menus = {
 	[localize("&Image")]: [
 		{
 			label: localize("&Flip/Rotate"),
-			...shortcut((window.is_electron_app && !window.electron_is_dev) ? "Ctrl+R" : "Ctrl+Alt+R"), // Ctrl+R reloads the browser tab (or Electron window in dev mode via electron-debug)
+			...shortcut((is_app_window && !window.electron_is_dev) ? "Ctrl+R" : "Ctrl+Alt+R"), // Ctrl+R reloads the browser tab (or Electron window in dev mode via electron-debug)
 			action: () => { image_flip_and_rotate(); },
 			description: localize("Flips or rotates the picture or a selection."),
 		},
 		{
 			label: localize("&Stretch/Skew"),
-			...shortcut(window.is_electron_app ? "Ctrl+W" : "Ctrl+Alt+W"), // Ctrl+W closes the browser tab
+			...shortcut(is_app_window ? "Ctrl+W" : "Ctrl+Alt+W"), // Ctrl+W closes the browser tab
 			action: () => { image_stretch_and_skew(); },
 			description: localize("Stretches or skews the picture or a selection."),
 		},
@@ -359,7 +368,7 @@ const menus = {
 		},
 		{
 			label: localize("&Clear Image"),
-			...shortcut((window.is_electron_app || !looksLikeChrome) ? "Ctrl+Shift+N" : ""), // Ctrl+Shift+N opens incognito window in chrome
+			...shortcut((is_app_window || !looksLikeChrome) ? "Ctrl+Shift+N" : ""), // Ctrl+Shift+N opens incognito window in chrome
 			// (mspaint says "Ctrl+Shft+N")
 			action: () => { if (!selection) { clear(); } },
 			enabled: () => !selection,
@@ -551,7 +560,9 @@ export { menus };
  */
 function shortcut(shortcutLabel) {
 	if (!shortcutLabel) return {};
-	const ariaKeyShortcuts = shortcutLabel.replace(/Ctrl/g, "Control").replace(/\bDel\b/, "Delete");//.replace(/\bEsc\b/, "Escape").replace(/\bIns\b/, "Insert");
+	// WHY PgUp/PgDn (D-032): those labels were only used in Electron before;
+	// ARIA wants the KeyboardEvent.key names.
+	const ariaKeyShortcuts = shortcutLabel.replace(/Ctrl/g, "Control").replace(/\bDel\b/, "Delete").replace(/\bPgUp\b/, "PageUp").replace(/\bPgDn\b/, "PageDown");//.replace(/\bEsc\b/, "Escape").replace(/\bIns\b/, "Insert");
 	if (!validateAriaKeyshortcuts(ariaKeyShortcuts)) {
 		console.error(`Invalid ARIA key shortcuts: ${JSON.stringify(ariaKeyShortcuts)} (from shortcut label: ${JSON.stringify(shortcutLabel)}) (or validator is incomplete)`);
 	}

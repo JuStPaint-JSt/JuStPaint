@@ -185,6 +185,27 @@ test("Ctrl+wheel zooms at the cursor, not the page (D-032)", async ({ page }) =>
 	await expect.poll(async () => (await state()).m).toBeLessThan(second.m);
 });
 
+test("menus show the real Win98 shortcuts only in an app window (D-032)", async ({ page }) => {
+	const LABELS = ["New", "Exit", "Tool Box", "Normal Size", "Large Size", "Flip/Rotate", "Stretch/Skew", "Clear Image"];
+	const shortcuts = () => Promise.all(LABELS.map(async (label) =>
+		(await page.locator(`.menu-item[aria-label="${label}"]`).first().locator(".menu-item-shortcut").textContent()).trim()));
+	await openApp(page);
+	expect(await shortcuts()).toEqual(["Ctrl+Alt+N", "", "", "", "", "Ctrl+Alt+R", "Ctrl+Alt+W", ""]);
+
+	// An installed app window: display-mode is standalone (manifest).
+	await page.addInitScript(() => {
+		const real = window.matchMedia.bind(window);
+		window.matchMedia = (q) => q === "(display-mode: standalone)" ?
+			/** @type {MediaQueryList} */ ({ ...real(q), matches: true, media: q }) : real(q);
+	});
+	await openApp(page);
+	expect(await shortcuts()).toEqual(["Ctrl+N", "Alt+F4", "Ctrl+T", "Ctrl+PgUp", "Ctrl+PgDn", "Ctrl+R", "Ctrl+W", "Ctrl+Shift+N"]);
+	// The real shortcuts work (the browser does not take them in an app window).
+	await page.locator(".main-canvas").click({ position: { x: 5, y: 5 } });
+	await page.keyboard.press("Control+w");
+	await expect(page.locator(".window:visible .window-title")).toHaveText(["Stretch and Skew"]);
+});
+
 test("print items call print()", async ({ page }) => {
 	await openApp(page);
 	// WHY: a real print dialog would block; only the wiring is tested here.

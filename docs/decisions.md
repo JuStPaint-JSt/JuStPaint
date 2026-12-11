@@ -553,3 +553,7 @@ gets an "Amendment" under it; numbers are never reused.
     (checked in a VM); Windows 98 shows "The information on the Clipboard
     can't be inserted into Paint.", which the Win98 family keeps. The
     "Just" UI does nothing, as Windows 11 Paint.
+- Note (2026-12-11, implementation): "real Win98 shortcuts in an app window"
+  covers every label upstream showed only in Electron: also Alt+F4 (Exit),
+  Ctrl+T (Tool Box) and Ctrl+Shift+N (Clear Image). The keys already worked;
+  only the labels change. App window = `display-mode: standalone`.
