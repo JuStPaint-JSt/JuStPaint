@@ -256,9 +256,11 @@ Clipboard can't be inserted into Paint." and nothing is downloaded.
 **Q20 (D) About.** Help > About Paint.
 -> Icon, "JuStPaint", "Version 1.0.0", "JS Paint without the Pain -
 JSt. Just paint." ("JSt" in bold), "Offline JS Paint fork by WiN - GPL-3.0", "Based on JS Paint by
-Isaiah Odhner - MIT License". "WiN" opens github.com/WszystkoiNic in a new
-browser tab; "GPL-3.0" and "MIT License" open the local license texts (also
-offline). "What's New?" opens Project News.
+Isaiah Odhner - MIT License - Libraries". "WiN" opens github.com/WszystkoiNic in a new
+browser tab; "GPL-3.0", "MIT License" and "Libraries" open the local
+license texts (also offline); in "Libraries" the copyright lines of
+FileSaver.js ("Copyright (c) 2016 Eli Grey" with a real copyright sign) and
+bmp-js (three Chinese characters) are not garbled. "What's New?" opens Project News.
 
 **Q21 (D) Icon in the system.** With the app installed (one installed
 before Phase 4: launch it; Brave may ask to accept the new name and icon -
@@ -294,6 +296,14 @@ does nothing when clicked.
 **Q16 (D) Zero foreign requests.** DevTools (F12) > Network, "Preserve
 log" on, reload, use several tools, open every dialog.
 -> Every request goes to the app's own origin. Nothing else.
+
+**Q24 (D) Broken image files (D-030).** Make two broken files (fish):
+`head -c 3000 /usr/share/icons/hicolor/256x256/apps/brave-origin.png > /tmp/broken.png`
+(any PNG over 3 KB works) and `printf 'BM%s' 0123456789 > /tmp/broken.bmp`.
+Drag each onto the canvas; then File > Open each; then Edit > Paste From.
+-> Every time, within a second, "Paint cannot open this file." (never
+"Internal application error"), OK closes it, the picture is unchanged and
+the app keeps working (draw a line). The tab never freezes.
 
 **Q17 (D) RAM.** Brave Task Manager (Shift+Esc) after load and after a few
 minutes of drawing.

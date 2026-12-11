@@ -17,6 +17,13 @@ First version: JS Paint 1.1.0, stripped down and made offline.
 - JuStPaint name, icon and About.
 - Polish translations for the strings JS Paint added; menu access keys
   (Alt+letter) work in Polish.
+- License notices of the bundled libraries, linked from About.
+
+### Fixed
+- A broken or truncated PNG no longer freezes the tab for good.
+- A broken BMP, PNG or TIFF shows "Paint cannot open this file" instead of
+  "Internal application error".
+- Small interlaced PNGs open correctly.
 
 ### Removed
 - Multi-user (Firebase), Imgur upload, Load From URL, update checks to
