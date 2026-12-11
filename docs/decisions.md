@@ -628,6 +628,15 @@ gets an "Amendment" under it; numbers are never reused.
   file, never "Paint cannot open this file" (code review); a dedicated
   message would need new UI strings for a case that needs the app's own
   files to be unreachable.
+- Note (2026-12-11, item 4 rejected): `willReadFrequently` gives no
+  measurable gain. Three variants run alternately, two rounds (no flag /
+  flag on every canvas from `make_canvas` / main canvas only): brush
+  strokes, fills, undo/redo at 683x384 and 1920x1080, and strokes and
+  fills on a 3840x2160 PNG. Differences between variants (0-10 %, no
+  steady direction) are smaller than between rounds (~20 %). On big
+  images the cost of a full read is Brave's farbling (D-035), which a
+  CPU-backed canvas does not remove. Measured on battery power; the
+  comparison is relative. No code change.
 
 ## D-034 Fast PNG open and autosave in IndexedDB
 - Context: the owner opens big PNGs (3072x2048 RGB, 6.8 MB) with "Open
