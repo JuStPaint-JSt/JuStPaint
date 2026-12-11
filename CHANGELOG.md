@@ -4,6 +4,27 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
+## Unreleased - 1.5.0
+
+Small improvements. The Classic and Modern themes keep Windows 98 Paint
+behavior (D-031).
+
+### Added
+- Theme "System": follows the system light/dark setting with Modern Light
+  or Modern Dark, and switches at once when the system does. The default
+  for anyone who never chose a theme.
+- Ctrl+mouse wheel and touchpad pinch zoom at the cursor, like Alt+wheel;
+  the browser no longer zooms the whole window.
+- In the installed app the menus show the real Windows 98 shortcuts
+  (Ctrl+N, Ctrl+T, Ctrl+R, Ctrl+W, Ctrl+PgUp, Ctrl+PgDn, Ctrl+Shift+N,
+  Alt+F4) instead of the browser tab fallbacks.
+
+### Fixed
+- View > View Bitmap chosen with the keyboard (Alt+V, V) closed at once
+  with an error.
+- Image > Attributes accepted 0 or an empty size and quietly made the
+  picture 1 pixel; it now asks for a positive integer.
+
 ## 1.0.0 - 2026-12-11
 
 First version: JS Paint 1.1.0, stripped down and made offline.
