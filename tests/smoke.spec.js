@@ -605,3 +605,48 @@ test("the CSP blocks other origins", async ({ page, guard }) => {
 	expect(violated).toEqual(["connect-src", "img-src", "script-src-elem"]);
 	expect(guard.external).toEqual([]); // refused before any request was made
 });
+
+// Audit A1 (D-030): broken PNGs that froze the tab for good (UPNG.js's own
+// inflater looped forever; huge declared sizes made it copy or unfilter
+// billions of bytes). Each must now end at once. The seed is a 7x5 PNG.
+const PNG_7X5 = "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAFCAYAAACJmvbYAAAAR0lEQVR4ASSMARIAIQgCV1/efbw9NJqBULAFuVgYjJZePeezGdRQUps0CanMenl2MVB5BHuHVmNei3r/kdeclWlkUtG1Q8APAAD//+iiYTEAAAAGSURBVAMA7Bckfez+zDwAAAAASUVORK5CYII=";
+test("broken PNGs do not freeze the tab (A1)", async ({ page, guard }) => {
+	guard.allowErrors.push(/./); // the A2 fix (next) turns these into normal errors
+	await openApp(page);
+	const outcomes = await page.evaluate(async (seedBase64) => {
+		const { read_image_file } = await import("/src/functions.js");
+		const seed = Uint8Array.from(atob(seedBase64), (c) => c.charCodeAt(0));
+		const withU32 = (offset, value) => {
+			const copy = seed.slice();
+			new DataView(copy.buffer).setUint32(offset, value);
+			return copy;
+		};
+		const cases = {
+			"valid": seed,
+			"truncated in IDAT": seed.slice(0, 73),
+			"30000x30000 header": withU32(20, 30000).slice(), // height; width below
+			"huge IDAT length": withU32(33, 0xF0000000),
+		};
+		new DataView(cases["30000x30000 header"].buffer).setUint32(16, 30000);
+		const result = {};
+		for (const [name, bytes] of Object.entries(cases)) {
+			const started = performance.now();
+			result[name] = await new Promise((resolve) => {
+				const settle = (outcome) => {
+					window.removeEventListener("unhandledrejection", onRejection);
+					resolve(`${outcome}${performance.now() - started > 2000 ? " (slow)" : ""}`);
+				};
+				const onRejection = (event) => { event.preventDefault(); settle("ended"); };
+				window.addEventListener("unhandledrejection", onRejection);
+				read_image_file(new Blob([bytes]), (error, info) => settle(error ? "ended" : `image ${info.image_data.width}x${info.image_data.height}`));
+			});
+		}
+		return result;
+	}, PNG_7X5);
+	expect(outcomes).toEqual({
+		"valid": "image 7x5",
+		"truncated in IDAT": "ended",
+		"30000x30000 header": "ended",
+		"huge IDAT length": "ended",
+	});
+});

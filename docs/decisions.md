@@ -463,7 +463,14 @@ gets an "Amendment" under it; numbers are never reused.
     on a broken deflate stream. Done by overriding `UPNG.inflateRaw` from
     our code; `lib/UPNG.js` stays unedited. Raw inflate, as before: the
     zlib header and Adler-32 are still not checked, so files that open
-    today keep opening.
+    today keep opening. Two more freezes of the same kind, found while
+    fixing it, are closed the same way: a chunk length larger than the file
+    (UPNG copied up to 4 GB byte by byte) is refused before decoding, and
+    image data shorter than the header needs (a damaged width or height)
+    is refused before UPNG unfilters billions of missing pixels (our copy
+    of `UPNG.decode._decompress` with that check). Side effect: small
+    interlaced PNGs, which UPNG's too-small output buffer cut short or
+    broke, now decode correctly.
   - **A2:** `read_image_file` catches decoder exceptions and passes them to
     its callback, so a broken BMP, PNG or TIFF ends in "Paint cannot open
     this file" (and the palette fallback runs). An exception thrown by the

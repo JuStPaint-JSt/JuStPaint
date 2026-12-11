@@ -12,6 +12,7 @@
 declare const libtess: any;
 declare const UTIF: any;
 declare const UPNG: any;
+declare const pako: any;
 declare const encodeBMP: any;
 declare const decodeBMP: any;
 declare const saveAs: any;
