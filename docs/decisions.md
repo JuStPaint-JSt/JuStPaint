@@ -557,3 +557,35 @@ gets an "Amendment" under it; numbers are never reused.
   covers every label upstream showed only in Electron: also Alt+F4 (Exit),
   Ctrl+T (Tool Box) and Ctrl+Shift+N (Clear Image). The keys already worked;
   only the labels change. App window = `display-mode: standalone`.
+
+## D-033 Optimization pass scope (version 1.6.0)
+- Context: the Optimization pass (D-026, D-029) starts after v1.5.0.
+  Rule: a change lands only if a measurement shows a gain or it makes the
+  code simpler; behavior stays the same. One item = one commit.
+- Decision (owner, 2026-12-11):
+  - Baseline first: `scripts/measure-runtime.mjs` gains a warm start (from
+    the Service Worker cache) and a drawing benchmark (brush strokes,
+    fill, undo/redo, in ms).
+  - Dev-only type declarations (`src/globals.d.ts`,
+    `lib/os-gui/os-gui.d.ts`) move out of `app/` (to `types/`); a script
+    checks that every file in `app/` is referenced (orphans).
+  - Libraries: **jQuery 3.4.1 -> 3.8.0** (same API, XSS fixes
+    CVE-2020-11022/11023). jQuery 4.x rejected: breaking changes, os-gui
+    targets 3.x, no user gain. pako to the latest with the same UMD API;
+    UPNG, UTIF, bmp, FileSaver, libtess, font-detective updated only for
+    real fixes (UPNG keeps the A1 patch, D-030).
+  - **Dev tooling updated too** (owner: update dependencies when it does
+    not hurt behavior or stability - security and speed). TypeScript,
+    ESLint and friends move to the newest versions that keep typecheck and
+    lint meaningful; a version that needs a rewrite of JSDoc or rules is
+    held back and noted here.
+  - Lazy loading of rarely used libraries (anypalette, UTIF, bmp,
+    font-detective, FileSaver) on first use; they stay in the precache, so
+    offline works. Lands only if the measurement shows a gain.
+  - `willReadFrequently` only where the benchmark shows a gain.
+  - Dead code: `is_electron_app` branches (always false since R10) and
+    code traced as unused (D-012).
+  - Assets: `audio/chord.wav` -> Opus (lossy, sounds the same, ~-87 KB);
+    PNGs recompressed losslessly with `oxipng` (installed by the owner).
+  - Version after the pass: **1.6.0**.
+- Date: 2026-12-11.
