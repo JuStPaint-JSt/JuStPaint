@@ -56,11 +56,15 @@ const get_theme = () => current_stylesheet;
 /** The user's choice: "system" or a stylesheet name; for the Themes menu. */
 const get_theme_choice = () => current_theme;
 
-function apply_stylesheet(stylesheet) {
+/**
+ * @param {string} stylesheet
+ * @param {boolean} [from_system] the system light/dark setting changed, not the user's choice
+ */
+function apply_stylesheet(stylesheet, from_system = false) {
 	current_stylesheet = stylesheet;
 
 	const signal_theme_load = () => {
-		$(window).triggerHandler("theme-load");
+		$(window).triggerHandler("theme-load", [{ from_system }]);
 		$(window).trigger("resize"); // not exactly, but get dynamic cursor to update its offset
 	};
 
@@ -86,7 +90,7 @@ const set_theme = (theme) => {
 // to dark in the evening); "system" follows it at once.
 system_dark.addEventListener("change", () => {
 	if (current_theme === SYSTEM_THEME) {
-		apply_stylesheet(stylesheet_for(SYSTEM_THEME));
+		apply_stylesheet(stylesheet_for(SYSTEM_THEME), true);
 	}
 });
 

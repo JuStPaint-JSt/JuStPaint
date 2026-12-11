@@ -438,6 +438,8 @@ interface Window {
 // Extending OS-GUI's MenuBar API
 interface OSGUIMenuItem {
 	emoji_icon?: string;
+	/** D-032: the shortcut in an app window and in a browser tab ("" = none). */
+	window_shortcuts?: { app: string, tab: string };
 }
 
 // The JS Paint `systemHooks` API

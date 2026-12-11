@@ -187,23 +187,51 @@ test("Ctrl+wheel zooms at the cursor, not the page (D-032)", async ({ page }) =>
 
 test("menus show the real Win98 shortcuts only in an app window (D-032)", async ({ page }) => {
 	const LABELS = ["New", "Exit", "Tool Box", "Normal Size", "Large Size", "Flip/Rotate", "Stretch/Skew", "Clear Image"];
+	const TAB = ["Ctrl+Alt+N", "", "", "", "", "Ctrl+Alt+R", "Ctrl+Alt+W", ""];
+	const APP = ["Ctrl+N", "Alt+F4", "Ctrl+T", "Ctrl+PgUp", "Ctrl+PgDn", "Ctrl+R", "Ctrl+W", "Ctrl+Shift+N"];
 	const shortcuts = () => Promise.all(LABELS.map(async (label) =>
 		(await page.locator(`.menu-item[aria-label="${label}"]`).first().locator(".menu-item-shortcut").textContent()).trim()));
 	await openApp(page);
-	expect(await shortcuts()).toEqual(["Ctrl+Alt+N", "", "", "", "", "Ctrl+Alt+R", "Ctrl+Alt+W", ""]);
+	expect(await shortcuts()).toEqual(TAB);
 
-	// An installed app window: display-mode is standalone (manifest).
+	// An installed app window: display-mode is standalone (manifest). The fake
+	// query can be flipped, as when Chromium moves the open page between a tab
+	// and the app window ("Open in ...").
 	await page.addInitScript(() => {
 		const real = window.matchMedia.bind(window);
-		window.matchMedia = (q) => q === "(display-mode: standalone)" ?
-			/** @type {MediaQueryList} */ ({ ...real(q), matches: true, media: q }) : real(q);
+		const fake = Object.assign(new EventTarget(), { media: "(display-mode: standalone)", standalone: true });
+		Object.defineProperty(fake, "matches", { get: () => fake.standalone });
+		window.set_standalone = (value) => {
+			fake.standalone = value;
+			fake.dispatchEvent(new Event("change"));
+		};
+		window.matchMedia = (q) => q === fake.media ? /** @type {MediaQueryList} */ (/** @type {unknown} */ (fake)) : real(q);
 	});
 	await openApp(page);
-	expect(await shortcuts()).toEqual(["Ctrl+N", "Alt+F4", "Ctrl+T", "Ctrl+PgUp", "Ctrl+PgDn", "Ctrl+R", "Ctrl+W", "Ctrl+Shift+N"]);
+	expect(await shortcuts()).toEqual(APP);
 	// The real shortcuts work (the browser does not take them in an app window).
 	await page.locator(".main-canvas").click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press("Control+w");
 	await expect(page.locator(".window:visible .window-title")).toHaveText(["Stretch and Skew"]);
+	// In a text field they must not reach the browser (close / reload / new window).
+	const prevented = (key) => page.evaluate((k) => {
+		const input = document.body.appendChild(document.createElement("input"));
+		const event = new KeyboardEvent("keydown", { key: k, ctrlKey: true, bubbles: true, cancelable: true });
+		input.dispatchEvent(event);
+		input.remove();
+		return event.defaultPrevented;
+	}, key);
+	expect(await Promise.all(["w", "r", "n", "t", "a"].map(prevented))).toEqual([true, true, true, true, false]);
+	await closeTopWindow(page);
+
+	// eslint-disable-next-line no-undef
+	await page.evaluate(() => set_standalone(false));
+	expect(await shortcuts()).toEqual(TAB);
+	expect(await page.locator('.menu-item[aria-label="Stretch/Skew"]').first().getAttribute("aria-keyshortcuts")).toBe("Control+Alt+W");
+	expect(await prevented("w")).toBe(false); // a tab: the browser's Ctrl+W, as before
+	// eslint-disable-next-line no-undef
+	await page.evaluate(() => set_standalone(true));
+	expect(await shortcuts()).toEqual(APP);
 });
 
 test("print items call print()", async ({ page }) => {
@@ -463,6 +491,22 @@ test("System follows the system setting live; a chosen theme does not (D-032)", 
 	await page.reload();
 	await page.emulateMedia({ colorScheme: "dark" });
 	await expect.poll(() => themeLoaded(page)).toBe("modern-dark.css");
+});
+
+test("a system light/dark switch keeps an edited palette (D-032)", async ({ page }) => {
+	await page.emulateMedia({ colorScheme: "light" });
+	await openApp(page);
+	// eslint-disable-next-line no-undef
+	await page.evaluate(() => { palette = ["rgb(1, 2, 3)", ...palette.slice(1)]; });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await expect.poll(() => themeLoaded(page)).toBe("modern-dark.css");
+	await page.waitForTimeout(200);
+	// eslint-disable-next-line no-undef
+	expect(await page.evaluate(() => palette[0])).toBe("rgb(1, 2, 3)");
+	// Choosing a theme by hand still resets it, as upstream does.
+	await menu(page, "Extras", "Themes", "Classic Light");
+	// eslint-disable-next-line no-undef
+	await expect.poll(() => page.evaluate(() => palette[0])).not.toBe("rgb(1, 2, 3)");
 });
 
 test("a removed saved theme falls back to System (R09, D-032)", async ({ page }) => {

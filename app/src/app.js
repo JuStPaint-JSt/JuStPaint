@@ -12,7 +12,7 @@ import { image_formats } from "./file-format-data.js";
 import { $this_version_news, cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
 import { $G, E, TAU, get_file_extension, get_help_folder_icon, make_canvas, to_canvas_coords } from "./helpers.js";
 import { init_webgl_stuff, rotate } from "./image-manipulation.js";
-import { menus } from "./menus.js";
+import { app_window_query, is_app_window, menus, shortcut } from "./menus.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
 import { set_theme } from "./theme.js";
@@ -531,6 +531,25 @@ for (const [menu_item, menu_item_element] of traverse_menu(menus[extras_menu_key
 }
 $("<style>").text(emoji_css).appendTo(menu_document.head);
 
+// WHY (D-032): Chromium can move an open page between a browser tab and the
+// app window without reloading it ("Open in Brave" / "Open in JuStPaint"), so
+// the shortcut labels follow; Ctrl+W shown in a tab would close the tab.
+app_window_query.addEventListener("change", () => {
+	const menu_buttons = menu_bar.element.querySelectorAll(".menu-button");
+	Object.keys(menus).forEach((menu_key, index) => {
+		const menu_popup = menu_document.getElementById(menu_buttons[index].getAttribute("aria-controls"));
+		for (const [menu_item, menu_item_element] of traverse_menu(menus[menu_key], menu_popup)) {
+			if (!menu_item.window_shortcuts) {
+				continue;
+			}
+			const { app, tab } = menu_item.window_shortcuts;
+			const { shortcutLabel = "", ariaKeyShortcuts = "" } = shortcut(is_app_window() ? app : tab);
+			menu_item_element.querySelector(".menu-item-shortcut").textContent = shortcutLabel;
+			menu_item_element.setAttribute("aria-keyshortcuts", ariaKeyShortcuts);
+		}
+	});
+});
+
 // #endregion
 
 let $toolbox = $ToolBox(tools);
@@ -683,6 +702,13 @@ $G.on("keydown", (e) => {
 		e.target instanceof HTMLInputElement ||
 		e.target instanceof HTMLTextAreaElement
 	) {
+		// WHY (D-032): the app window reserves no keys, so Ctrl+N, Ctrl+R, Ctrl+T
+		// or Ctrl+W typed in a text field (e.g. the Text tool's box) would open a
+		// window, reload (losing the text) or close the app - and the menus
+		// advertise these keys there. Block the browser command; the text stays.
+		if ((e.ctrlKey || e.metaKey) && is_app_window() && ["N", "R", "T", "W"].includes(e.key.toUpperCase())) {
+			e.preventDefault();
+		}
 		return;
 	}
 
@@ -1078,7 +1104,13 @@ if (window.initial_system_file_handle) {
 
 // WHY kept without the Winter palette (R09): upstream resets the palette to
 // the default on every theme load; keeping it keeps that behavior unchanged.
-const update_palette_from_theme = () => {
+// WHY not on a system light/dark switch (D-032): the "System" theme changes
+// the stylesheet on its own; that must not throw away an edited or
+// black-and-white palette, so theme.js marks that load as from_system.
+const update_palette_from_theme = (_event, info) => {
+	if (info?.from_system) {
+		return;
+	}
 	palette = default_palette;
 	$colorbox.rebuild_palette();
 };

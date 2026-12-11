@@ -357,6 +357,13 @@ shortcut. (2) App window: New "Ctrl+N", Exit "Alt+F4", Tool Box "Ctrl+T",
 Normal Size "Ctrl+PgUp", Large Size "Ctrl+PgDn", Flip/Rotate "Ctrl+R",
 Stretch/Skew "Ctrl+W", Clear Image "Ctrl+Shift+N". Each key does its menu
 item; the window never closes, reloads or opens a new window.
+(3) App window, Text tool: drag a text box, type "abc", press Ctrl+W,
+Ctrl+R, Ctrl+N, Ctrl+T. -> Nothing happens; the window stays, "abc" stays.
+(4) App window: Brave's app menu (three dots in the title bar) > "Open in
+Brave", then open File and Image. -> The page moves to a tab without
+reloading and shows the tab shortcuts from (1). (5) In that tab use the
+address bar's "Open in JuStPaint" icon. -> Back in the app window with the
+shortcuts from (2).
 
 **Q29 (D, M) Theme "System".** (1) Brave private window (empty storage):
 open the app. (2) KDE System Settings > Colors & Themes: switch between
@@ -369,3 +376,7 @@ matches the system: Modern Dark when dark, Modern Light when light.
 (2) The app switches at once, no reload. (3) Stays Classic Light.
 (4) Follows the system again, also after the reload. If Brave itself is
 set to a fixed light/dark appearance, it follows Brave instead.
+(5) System theme: Colors > Edit Colors, change the first color, OK; then
+switch the system light/dark. -> The theme follows, the edited color stays.
+(Picking a theme by hand in Extras > Themes resets the palette, as
+upstream does.)

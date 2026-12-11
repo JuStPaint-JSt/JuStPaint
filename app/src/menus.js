@@ -19,16 +19,29 @@ const looksLikeChrome = !!(window.chrome && (window.chrome.loadTimes || window.c
 // are reserved"), so Ctrl+N, Ctrl+W, Ctrl+PgUp... reach the page, as they do
 // in Electron, and the menus can show the real Windows 98 shortcuts. In a
 // browser tab they would open/close tabs, so the fallbacks stay there.
-// Checked once, when the menus are built: a page does not move between a
-// browser tab and an app window.
-const is_app_window = Boolean(window.is_electron_app) || matchMedia("(display-mode: standalone)").matches;
+// Checked live: Chromium can move an open page between a tab and the app
+// window without reloading it ("Open in ..."); app.js then updates the labels.
+const app_window_query = matchMedia("(display-mode: standalone)");
+const is_app_window = () => Boolean(window.is_electron_app) || app_window_query.matches;
+
+/**
+ * A shortcut the browser takes in a tab but leaves to the page in an app window.
+ * @param {string} app_label
+ * @param {string} tab_label "" for no shortcut
+ */
+function window_shortcut(app_label, tab_label) {
+	return {
+		...shortcut(is_app_window() ? app_label : tab_label),
+		window_shortcuts: { app: app_label, tab: tab_label },
+	};
+}
 
 /** @type {OSGUITopLevelMenus} */
 const menus = {
 	[localize("&File")]: [
 		{
 			label: localize("&New"),
-			...shortcut(is_app_window ? "Ctrl+N" : "Ctrl+Alt+N"), // Ctrl+N opens a new browser window
+			...window_shortcut("Ctrl+N", "Ctrl+Alt+N"), // Ctrl+N opens a new browser window
 			action: () => { file_new(); },
 			description: localize("Creates a new document."),
 		},
@@ -103,7 +116,7 @@ const menus = {
 		MENU_DIVIDER,
 		{
 			label: localize("E&xit"),
-			...shortcut(is_app_window ? "Alt+F4" : ""), // Alt+F4 closes the browser window (in most window managers)
+			...window_shortcut("Alt+F4", ""), // Alt+F4 closes the browser window (in most window managers)
 			action: () => {
 				are_you_sure(() => {
 					// D-023 Q5: no redirect to an external site (upstream went to 98.js.org).
@@ -200,7 +213,7 @@ const menus = {
 	[localize("&View")]: [
 		{
 			label: localize("&Tool Box"),
-			...shortcut(is_app_window ? "Ctrl+T" : ""), // Ctrl+T opens a new browser tab, Ctrl+Alt+T opens a Terminal in Ubuntu, and Ctrl+Shift+Alt+T feels silly.
+			...window_shortcut("Ctrl+T", ""), // Ctrl+T opens a new browser tab, Ctrl+Alt+T opens a Terminal in Ubuntu, and Ctrl+Shift+Alt+T feels silly.
 			checkbox: {
 				toggle: () => {
 					$toolbox.toggle();
@@ -249,7 +262,7 @@ const menus = {
 			submenu: [
 				{
 					label: localize("&Normal Size"),
-					...shortcut(is_app_window ? "Ctrl+PgUp" : ""), // Ctrl+PageUp cycles thru browser tabs in Chrome & Firefox; can be overridden in Chrome in fullscreen only
+					...window_shortcut("Ctrl+PgUp", ""), // Ctrl+PageUp cycles thru browser tabs in Chrome & Firefox; can be overridden in Chrome in fullscreen only
 					description: localize("Zooms the picture to 100%."),
 					enabled: () => magnification !== 1,
 					action: () => {
@@ -258,7 +271,7 @@ const menus = {
 				},
 				{
 					label: localize("&Large Size"),
-					...shortcut(is_app_window ? "Ctrl+PgDn" : ""), // Ctrl+PageDown cycles thru browser tabs in Chrome & Firefox; can be overridden in Chrome in fullscreen only
+					...window_shortcut("Ctrl+PgDn", ""), // Ctrl+PageDown cycles thru browser tabs in Chrome & Firefox; can be overridden in Chrome in fullscreen only
 					description: localize("Zooms the picture to 400%."),
 					enabled: () => magnification !== 4,
 					action: () => {
@@ -344,13 +357,13 @@ const menus = {
 	[localize("&Image")]: [
 		{
 			label: localize("&Flip/Rotate"),
-			...shortcut((is_app_window && !window.electron_is_dev) ? "Ctrl+R" : "Ctrl+Alt+R"), // Ctrl+R reloads the browser tab (or Electron window in dev mode via electron-debug)
+			...window_shortcut("Ctrl+R", "Ctrl+Alt+R"), // Ctrl+R reloads the browser tab (or Electron window in dev mode via electron-debug)
 			action: () => { image_flip_and_rotate(); },
 			description: localize("Flips or rotates the picture or a selection."),
 		},
 		{
 			label: localize("&Stretch/Skew"),
-			...shortcut(is_app_window ? "Ctrl+W" : "Ctrl+Alt+W"), // Ctrl+W closes the browser tab
+			...window_shortcut("Ctrl+W", "Ctrl+Alt+W"), // Ctrl+W closes the browser tab
 			action: () => { image_stretch_and_skew(); },
 			description: localize("Stretches or skews the picture or a selection."),
 		},
@@ -368,7 +381,7 @@ const menus = {
 		},
 		{
 			label: localize("&Clear Image"),
-			...shortcut((is_app_window || !looksLikeChrome) ? "Ctrl+Shift+N" : ""), // Ctrl+Shift+N opens incognito window in chrome
+			...window_shortcut("Ctrl+Shift+N", looksLikeChrome ? "" : "Ctrl+Shift+N"), // Ctrl+Shift+N opens incognito window in chrome
 			// (mspaint says "Ctrl+Shft+N")
 			action: () => { if (!selection) { clear(); } },
 			enabled: () => !selection,
@@ -557,7 +570,7 @@ const menus = {
 	],
 };
 
-export { menus };
+export { app_window_query, is_app_window, menus, shortcut };
 
 /**
  * Expands a shortcut label into an object with the label and a corresponding ARIA key shortcuts value.
