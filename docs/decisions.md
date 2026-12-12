@@ -660,6 +660,14 @@ gets an "Amendment" under it; numbers are never reused.
   same). Checked: every PNG drawn in Brave on about:blank (no farbling)
   before and after - zero differing pixels. The PWA icon test counts alpha
   levels in decoded pixels, as oxipng stores some icons as RGBA.
+- Note (2026-12-12, owner, item 5): the code behind upstream's two
+  always-false flags stays: `enable_fs_access_api` (save through the system
+  file dialog, Ctrl+S over the opened file - a likely base for v2.0, whose
+  Windows 11 Paint saves over the file) and
+  `enable_palette_loading_from_indexed_images` (~0.6 KB). Removing both
+  would save ~8-9 KB only. The helpers only that path would use
+  (`formats_unique_per_file_extension`, `get_format_from_extension`, the
+  commented-out `image_format_categories`) stay with it.
 
 ## D-034 Fast PNG open and autosave in IndexedDB
 - Context: the owner opens big PNGs (3072x2048 RGB, 6.8 MB) with "Open
