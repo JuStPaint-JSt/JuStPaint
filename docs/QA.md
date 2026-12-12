@@ -256,7 +256,7 @@ Clipboard can't be inserted into Paint." and nothing is downloaded.
 ## Branding (Phase 4)
 
 **Q20 (D) About.** Help > About Paint.
--> Icon, "JuStPaint", "Version 1.5.0", "JS Paint without the Pain -
+-> Icon, "JuStPaint", "Version 1.6.0", "JS Paint without the Pain -
 JSt. Just paint." ("JSt" in bold), "Offline JS Paint fork by WiN - GPL-3.0", "Based on JS Paint by
 Isaiah Odhner - MIT License - Libraries". "WiN" opens github.com/WszystkoiNic in a new
 browser tab; "GPL-3.0", "MIT License" and "Libraries" open the local
@@ -441,3 +441,15 @@ cursors over the canvas, the Text toolbar, the app icon in the title bar /
 taskbar.
 -> (1) The usual Windows 98 chord, same length and tone as before.
 (2) Everything looks exactly the same (colors, edges, transparency).
+
+**Q36 (D) Backup of a file that changed on disk (1.6.0 code review).**
+Dev server on 8700. In a terminal (fish):
+`cp /usr/share/wallpapers/cachyos-wallpapers/DarkStreaks.png ~/q36.png`.
+(1) File > Open `~/q36.png`; do not draw. Wait 2 s. (2) In the terminal:
+`cp /usr/share/wallpapers/cachyos-wallpapers/limine-splash.png ~/q36.png`
+(the opened file changes on disk). (3) File > New. (4) File > Manage
+Storage. (5) Repeat (1)-(2), then File > Open any other image instead of
+File > New, and open Manage Storage again. Afterwards: `rm ~/q36.png`.
+-> (4) and (5): the backup of the earlier session shows the DarkStreaks
+picture (dark streaks), never a blank white page and never the picture
+opened after it. No error message.

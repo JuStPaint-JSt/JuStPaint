@@ -4,6 +4,35 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
+## 1.6.0 - unreleased
+
+Optimization pass (D-033): faster with big images, smaller, same behavior.
+
+### Changed
+- Big PNG files open much faster: decoded natively by the browser, and
+  opening reads no pixels back (a 3840x2160 PNG shows in ~170 ms instead of
+  ~650 ms, with no long freezes).
+- Autosaves are stored in IndexedDB instead of localStorage, so big images
+  are autosaved too instead of showing "Storage Error". Autosaves from
+  earlier builds are not carried over (D-034).
+- File > Manage Storage lists the newest autosave first.
+- Rarely used libraries (TIFF, BMP, palette formats, fonts list, file
+  saving) load on first use. With the rest of the pass: start ~20 %
+  faster, ~10 MiB less memory.
+- Smaller app: the message box sound is Opus instead of WAV, and the PNG
+  images are recompressed losslessly (-182 KB in all).
+- jQuery 3.8.0 (security fixes) and pako 2.2.0.
+
+### Added
+- A "Fingerprinting Protection" message at start when Brave's
+  fingerprinting protection alters canvas reads: it explains the noise and
+  how to allow it for the site. OK shows it again at the next launch;
+  "Don't show again" turns it off.
+
+### Fixed
+- The Close button of the Fonts window could show "Ã—" in Modern Dark;
+  the theme stylesheets are now plain ASCII.
+
 ## 1.5.0 - 2026-12-11
 
 Small improvements. The Classic and Modern themes keep Windows 98 Paint
