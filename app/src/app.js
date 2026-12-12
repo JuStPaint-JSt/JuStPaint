@@ -603,10 +603,7 @@ $("body").on("dragover dragenter", (/** @type {JQuery.DragOverEvent | JQuery.Dra
 		// @TODO: sort files/items in priority of image, theme, palette
 		// and then try loading them in series, with async await to avoid race conditions?
 		// or maybe support opening multiple documents in tabs
-		// Note: don't use FS Access API in Electron app because:
-		// 1. it's faulty (permissions problems, 0 byte files maybe due to the perms problems)
-		// 2. we want to save the file.path, which the dt.files code path takes care of
-		if (window.FileSystemHandle && !window.is_electron_app) {
+		if (window.FileSystemHandle) {
 			for (const item of dt.items) {
 				// kind will be "file" for file/directory entries.
 				if (item.kind === "file") {
@@ -1090,17 +1087,6 @@ localStore.get({
 		$canvas_area.trigger("resize");
 	});
 });
-
-if (window.initial_system_file_handle) {
-	systemHooks.readBlobFromHandle(window.initial_system_file_handle).then((file) => {
-		if (file) {
-			open_from_file(file, window.initial_system_file_handle);
-		}
-	}, (error) => {
-		// this handler is not always called, sometimes error message is shown from readBlobFromHandle
-		show_error_message(`Failed to open file ${window.initial_system_file_handle}`, error);
-	});
-}
 // #endregion
 
 // #region Palette Updating From Theme

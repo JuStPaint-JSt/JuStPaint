@@ -161,30 +161,6 @@ const get_rgba_from_color_implementation = (color) => {
 const get_rgba_from_color = memoize_synchronous_function(get_rgba_from_color_implementation);
 
 /**
- * Compare two ImageData.
- * Note: putImageData is lossy, due to premultiplied alpha.
- * @param {ImageData} a
- * @param {ImageData} b
- * @param {number} threshold  maximum difference in channel values
- * @returns {boolean} whether all pixels match within the specified threshold
-*/
-function image_data_match(a, b, threshold) {
-	const a_data = a.data;
-	const b_data = b.data;
-	if (a_data.length !== b_data.length) {
-		return false;
-	}
-	for (let len = a_data.length, i = 0; i < len; i++) {
-		if (a_data[i] !== b_data[i]) {
-			if (Math.abs(a_data[i] - b_data[i]) > threshold) {
-				return false;
-			}
-		}
-	}
-	return true;
-}
-
-/**
  * @overload
  * @param {number} width
  * @param {number} height
@@ -485,7 +461,6 @@ export {
 	get_icon_for_tool,
 	get_icon_for_tools,
 	get_rgba_from_color,
-	image_data_match,
 	load_image_simple,
 	load_script,
 	make_canvas,

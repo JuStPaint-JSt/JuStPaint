@@ -637,6 +637,18 @@ gets an "Amendment" under it; numbers are never reused.
   images the cost of a full read is Brave's farbling (D-035), which a
   CPU-backed canvas does not remove. Measured on battery power; the
   comparison is relative. No code change.
+- Note (2026-12-12, item 5, dead code): found by V8 coverage of the whole
+  test suite (`COVERAGE=1 npm test`, `scripts/coverage-report.mjs`) crossed
+  with a static search for names nothing references; coverage alone is only
+  a list of candidates (most never-run functions are real features without
+  a test). Removed: every `is_electron_app` branch, `initial_system_file_handle`
+  (set only by upstream's Electron app), Electron's `file.path` (a plain
+  File now clears the handle with `null`, same as before for the checks),
+  `get_url_param`, the empty `switch_to_polychrome_palette`,
+  `monochrome_palette_as_colors`, `image_data_match` with the two
+  commented-out safety checks that called it, and the then-unused
+  `use_loose_canvas_changes` option. TypeScript `--noUnusedLocals
+  --noUnusedParameters` finds nothing more.
 
 ## D-034 Fast PNG open and autosave in IndexedDB
 - Context: the owner opens big PNGs (3072x2048 RGB, 6.8 MB) with "Open

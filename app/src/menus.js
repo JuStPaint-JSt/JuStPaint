@@ -16,13 +16,13 @@ const looksLikeChrome = !!(window.chrome && (window.chrome.loadTimes || window.c
 
 // WHY (D-032): in an installed app window Chromium reserves no shortcuts
 // (BrowserCommandController::IsReservedCommandOrKey: "In Apps mode, no keys
-// are reserved"), so Ctrl+N, Ctrl+W, Ctrl+PgUp... reach the page, as they do
-// in Electron, and the menus can show the real Windows 98 shortcuts. In a
+// are reserved"), so Ctrl+N, Ctrl+W, Ctrl+PgUp... reach the page, and the
+// menus can show the real Windows 98 shortcuts. In a
 // browser tab they would open/close tabs, so the fallbacks stay there.
 // Checked live: Chromium can move an open page between a tab and the app
 // window without reloading it ("Open in ..."); app.js then updates the labels.
 const app_window_query = matchMedia("(display-mode: standalone)");
-const is_app_window = () => Boolean(window.is_electron_app) || app_window_query.matches;
+const is_app_window = () => app_window_query.matches;
 
 /**
  * A shortcut the browser takes in a tab but leaves to the page in an app window.
@@ -357,7 +357,7 @@ const menus = {
 	[localize("&Image")]: [
 		{
 			label: localize("&Flip/Rotate"),
-			...window_shortcut("Ctrl+R", "Ctrl+Alt+R"), // Ctrl+R reloads the browser tab (or Electron window in dev mode via electron-debug)
+			...window_shortcut("Ctrl+R", "Ctrl+Alt+R"), // Ctrl+R reloads the browser tab
 			action: () => { image_flip_and_rotate(); },
 			description: localize("Flips or rotates the picture or a selection."),
 		},

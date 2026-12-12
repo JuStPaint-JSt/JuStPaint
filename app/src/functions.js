@@ -64,10 +64,6 @@ function get_all_url_params() {
 	return params;
 }
 
-function get_url_param(param_name) {
-	return get_all_url_params()[param_name];
-}
-
 /**
  * @param {string} param_name
  * @param {string | boolean} value
@@ -841,9 +837,8 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 
 		if (info.source_blob instanceof File) {
 			file_name = info.source_blob.name;
-			// file.path is available in Electron (see https://www.electronjs.org/docs/api/file-object#file-object)
-			// @ts-ignore
-			system_file_handle = info.source_blob.path;
+			// A plain File has no handle to save back to (upstream read Electron's file.path here).
+			system_file_handle = null;
 		}
 		if (info.source_file_handle) {
 			system_file_handle = info.source_file_handle;
@@ -1562,13 +1557,6 @@ function go_to_history_node(target_history_node, canceling) {
 		}
 		return;
 	}
-	/* For performance (especially with two finger panning), I'm disabling this safety check that preserves certain document states in the history.
-	const current_image_data = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
-	if (!current_history_node.image_data || !image_data_match(current_history_node.image_data, current_image_data, 5)) {
-		window.console?.log("Canvas image data changed outside of undoable", current_history_node, "current_history_node.image_data:", current_history_node.image_data, "document's current image data:", current_image_data);
-		undoable({name: "Unknown [go_to_history_node]", use_loose_canvas_changes: true}, ()=> {});
-	}
-	*/
 	current_history_node = target_history_node;
 
 	deselect(true);
@@ -1667,17 +1655,7 @@ function go_to_history_node(target_history_node, canceling) {
  * @param {ActionMetadata} options
  * @param {function=} callback
  */
-function undoable({ name, icon, use_loose_canvas_changes, soft, assume_saved }, callback) {
-	if (!use_loose_canvas_changes) {
-		/* For performance (especially with two finger panning), I'm disabling this safety check that preserves certain document states in the history.
-		const current_image_data = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
-		if (!current_history_node.image_data || !image_data_match(current_history_node.image_data, current_image_data, 5)) {
-			window.console?.log("Canvas image data changed outside of undoable", current_history_node, "current_history_node.image_data:", current_history_node.image_data, "document's current image data:", current_image_data);
-			undoable({name: "Unknown [undoable]", use_loose_canvas_changes: true}, ()=> {});
-		}
-		*/
-	}
-
+function undoable({ name, icon, soft, assume_saved }, callback) {
 	if (!assume_saved) { // flag is used for undoable file reloading on save, for reduction in color depth
 		saved = false;
 		update_title();
@@ -2016,7 +1994,6 @@ function meld_selection_into_canvas(going_to_history_node) {
 		undoable({
 			name: "Deselect",
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
-			use_loose_canvas_changes: true, // HACK; @TODO: make OnCanvasSelection not change the canvas outside undoable, same rules as tools
 		}, () => { });
 	}
 }
@@ -2599,10 +2576,6 @@ function make_monochrome_palette(rgba1 = [0, 0, 0, 255], rgba2 = [255, 255, 255,
 	}
 
 	return palette;
-}
-
-function switch_to_polychrome_palette() {
-
 }
 
 function make_opaque() {
@@ -3810,10 +3783,7 @@ function sanity_check_blob(blob, okay_callback, magic_number_bytes, magic_wanted
 						// 	<p>${localize("Unexpected file format.")}</p>
 						// 	<p>${localize("An unsupported operation was attempted.")}</p>
 						// `,
-						message:
-							window.is_electron_app ?
-								"Writing images in this file format is not supported." :
-								"Your browser does not support writing images in this file format.",
+						message: "Your browser does not support writing images in this file format.",
 						iconID: "error",
 					});
 				}
@@ -3832,8 +3802,8 @@ export {
 	$this_version_news,
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
-	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, get_url_param, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, switch_to_polychrome_palette, toggle_grid,
+	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
 	toggle_thumbnail, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

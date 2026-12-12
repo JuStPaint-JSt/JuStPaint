@@ -246,7 +246,6 @@ declare const $toolbox: JQuery<HTMLDivElement> & I$Component & I$ToolBox;
 declare const canvas_handles: Handles;
 declare const clipboardData: DataTransfer | null; // old IE?
 declare const debugKeepMenusOpen: boolean; // for debugging (otherwise you need `setTimeout(() => { debugger; }, 4000);`)
-declare const initial_system_file_handle: UserFileHandle | null;
 declare const menu_bar: MenuBar;
 declare const systemHookDefaults: SystemHooks;
 declare const systemHooks: SystemHooks;
@@ -356,7 +355,6 @@ interface Window {
 	canvas_handles: Handles;
 	clipboardData: DataTransfer | null; // old IE?
 	debugKeepMenusOpen: boolean; // for debugging (otherwise you need `setTimeout(() => { debugger; }, 4000);`)
-	initial_system_file_handle: UserFileHandle | null;
 	menu_bar: MenuBar;
 	systemHookDefaults: SystemHooks;
 	systemHooks: SystemHooks;
@@ -423,10 +421,6 @@ interface Window {
 	new_local_session: () => void;
 	// image-manipulation.js
 	WEBGL_lose_context: WEBGL_lose_context | null; // just for debugging
-	// Set by upstream's Electron app (removed, R10). Never set here; kept because
-	// shared menu/shortcut code still reads them (always falsy = browser behavior).
-	is_electron_app?: boolean;
-	electron_is_dev?: boolean;
 	// OS-GUI's MenuBar.js
 	MenuBar: typeof MenuBar;
 	// Local Font Access API
@@ -776,7 +770,6 @@ interface HistoryNode {
 interface ActionMetadata {
 	name: string;
 	icon?: HTMLImageElement | HTMLCanvasElement;
-	use_loose_canvas_changes?: boolean;
 	soft?: boolean;
 	assume_saved?: boolean;
 }
