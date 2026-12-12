@@ -4,10 +4,31 @@
 //    that is not in KNOWN_EXTERNAL_HOSTS (all such requests are aborted), or
 //  - a console error / uncaught exception happens that was not caused by
 //    one of those aborted requests.
+import fs from "node:fs";
+import path from "node:path";
 import { test as base, expect } from "@playwright/test";
 import { KNOWN_EXTERNAL_HOSTS } from "./known-external.js";
 
+// Dev-only: `COVERAGE=1 npm test` writes V8 block coverage of the main page
+// of every test to captures/coverage/ (merged by scripts/coverage-report.mjs).
+// Used to find code no test ever runs (D-033 item 5); off by default.
+const COVERAGE_DIR = process.env.COVERAGE ? path.resolve("captures/coverage") : null;
+
 export const test = base.extend({
+	page: async ({ page }, use, testInfo) => {
+		if (!COVERAGE_DIR) return use(page);
+		await page.coverage.startJSCoverage({ resetOnNavigation: false });
+		await use(page);
+		let entries;
+		try {
+			entries = await page.coverage.stopJSCoverage();
+		} catch {
+			return; // the test closed the page itself
+		}
+		fs.mkdirSync(COVERAGE_DIR, { recursive: true });
+		const kept = entries.filter((e) => e.url.includes("/src/")).map(({ url, source, functions }) => ({ url, source, functions }));
+		fs.writeFileSync(path.join(COVERAGE_DIR, `${testInfo.testId}-${testInfo.retry}.json`), JSON.stringify(kept));
+	},
 	guard: [async ({ context, baseURL }, use) => {
 		const origin = new URL(baseURL).origin;
 		const external = []; // every aborted request URL
