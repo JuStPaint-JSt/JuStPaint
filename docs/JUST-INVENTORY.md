@@ -1,20 +1,18 @@
 # Windows 11 Paint inventory for the "Just" UI (v2.0, D-031, D-036)
 
-Status: **DRAFT - stage A.** Built from Microsoft sources where they exist
-and from knowledge of the app; every row marked `VM` must be confirmed (or
-corrected) in the owner's Windows 11 26H2 VM. Reference screenshots go to
-git-ignored `captures/reference/` and are never committed (Microsoft UI).
+Status: **stage A done, two gaps open (section 9).** Confirmed in the
+owner's VM: Windows 11 26H2, **Paint 11.2609.441.0**, display language
+en-GB (so the VM says "Colours", "Centre"; JSt keeps US English like
+upstream: "Colors", "Center"). Reference screenshots: git-ignored
+`captures/reference/` (never committed - Microsoft UI); file names below.
 
-- Paint app version in the VM: **TODO (Settings > About Paint)**.
-- Sources (`MS`):
-  [Paint release notes](https://learn.microsoft.com/en-us/windows-insider/release-notes/apps/paint) (updated 2026-11-06);
-  Windows Insider blog:
-  [2023-06-01 dark mode, zoom](https://blogs.windows.com/windows-insider/2023/06/01/updated-paint-app-for-windows-11-begins-rolling-out-to-windows-insiders-with-dark-mode-and-zoom-improvements/),
-  [2023-09-18 layers, transparency](https://blogs.windows.com/windows-insider/2023/09/18/paint-app-update-adding-support-for-layers-and-transparency-begins-rolling-out-to-windows-insiders/),
-  [2024-03-13 size slider](https://blogs.windows.com/windows-insider/2024/03/13/paint-update-begins-rolling-out-to-windows-insiders/),
-  [2025-09-17 opacity, projects](https://blogs.windows.com/windows-insider/2025/09/17/paint-snipping-tool-and-notepad-app-updates-begin-rolling-out-to-windows-insiders/).
-  Microsoft's Paint shortcut page could not be fetched (404), so the
-  shortcut list is `VM` throughout.
+Sources: `VM` = owner's screenshots (file name given) or owner's check;
+`MS` = Microsoft pages:
+[Paint release notes](https://learn.microsoft.com/en-us/windows-insider/release-notes/apps/paint),
+[2023-06-01 dark mode, zoom](https://blogs.windows.com/windows-insider/2023/06/01/updated-paint-app-for-windows-11-begins-rolling-out-to-windows-insiders-with-dark-mode-and-zoom-improvements/),
+[2023-09-18 layers](https://blogs.windows.com/windows-insider/2023/09/18/paint-app-update-adding-support-for-layers-and-transparency-begins-rolling-out-to-windows-insiders/),
+[2024-03-13 size slider](https://blogs.windows.com/windows-insider/2024/03/13/paint-update-begins-rolling-out-to-windows-insiders/),
+[2025-09-17 opacity, projects](https://blogs.windows.com/windows-insider/2025/09/17/paint-snipping-tool-and-notepad-app-updates-begin-rolling-out-to-windows-insiders/).
 
 ## Legend
 
@@ -22,152 +20,149 @@ git-ignored `captures/reference/` and are never committed (Microsoft UI).
 |---|---|
 | **map** | exists in the engine; Just only gives it Windows 11 UI |
 | **new** | new UI behavior built in v2.0 (D-031) |
-| **dummy** | button exists, "Coming soon!" tooltip, no action (D-036); engine work in v2.1 (or v3 for Layers) |
+| **dummy** | shown, "Coming soon!" tooltip on hover and click, no action (D-036); engine in v2.1 (Layers: v3) |
 | **omit** | never shown: AI, cloud, account, or impossible in a browser |
 | **ours** | JSt / JS Paint feature with no Windows 11 counterpart; kept, restyled |
 
-Source column: `MS` = confirmed by a Microsoft page above, `VM` = to
-confirm in the VM, `ref` = visible in `captures/reference/win11-paint-main.png`.
+## 1. Window layout (`2-mainwindow-L/D`)
 
-## 1. Window layout (top to bottom)
+| Element | Windows 11 Paint | Status | Engine / note |
+|---|---|---|---|
+| Menu row, left | File, Edit, View; Save; Share; Undo, Redo | map (Share: omit) | Undo/Redo are only here and in the keys, not in Edit |
+| Menu row, right | What's new (megaphone), account, Settings gear | Settings: new; rest omit | |
+| Toolbar | Selection, Image, Tools, Brushes, Shapes, Colours, Copilot, Layers; chevron at right (show/hide toolbar) | see 3 | Copilot: omit; Layers: dummy |
+| Left of canvas | two vertical sliders in cards: Size (top icon: lines), Opacity (top icon: drop) | Size: map; Opacity: dummy | shown for pencil, brushes, eraser; hidden for shapes (they use a thickness dropdown) |
+| Canvas area | gray (dark: near-black) background, white canvas centered, 8 handles | map | upstream drags 3 of them (right, bottom, corner) |
+| Rulers | top + left, pixels, 0 at the canvas edge, negative to the left; labels every 100 px at 82.5 %, every 10 px at 800 % (`8-rulers-gridlines`, `8-zoom800`) | new | |
+| Gridlines | visible at **any** zoom, spacing adapts (dense at 82.5 %, 1 px cells at 800 %) | new | upstream draws the grid only at >= 400 % |
+| Status bar | pointer position; selection size "116 x 28px"; canvas size "768 x 480px"; file size "Size: 2.9KB" (after save); Fit to window button; zoom dropdown "82.5%"; zoom out; slider; zoom in | map + new | |
+| Selection | dashed frame, 8 handles, **rotate handle** above; floating mini-bar under it (Generative erase, Remove background) | map; rotate handle: v2.1 (no button, so no dummy); mini-bar: omit (AI only) | `12-hoover-pencil`, `11-context-menu-with-selection` |
+| Tooltips | dark rounded box, "Pencil (P)", "Fill (B)" (`12-hoover-*`) | new | letters for the other tools: section 9 |
 
-| Element | Windows 11 Paint | Status | Src | Engine / note |
-|---|---|---|---|---|
-| Title bar | "Untitled - Paint" | map | ref | browser/PWA title, already "<file> - JuStPaint" |
-| Menu row, left | File, Edit, View; Save; Share; Undo, Redo | map (Share: omit) | ref | |
-| Menu row, right | update badge, What's new, account, Settings gear | Settings: new; rest omit | ref | |
-| Toolbar | groups Selection, Image, Tools, Brushes, Shapes, Colours, Copilot, Layers; collapse chevron at right | see 3 | ref | Copilot: omit |
-| Left of canvas | Size slider; Opacity slider | size: map; opacity: dummy | ref, MS | size = pencil/brush/eraser/airbrush/stroke size |
-| Canvas area | white canvas on gray, centered, 8 resize handles, scrollbars | map | ref | upstream has 3 handles (right, bottom, corner): check VM |
-| Rulers | top and left, pixels | new | VM | View > Rulers, Ctrl+R |
-| Status bar | cursor position, selection size, canvas size "768 x 480px", Fit to window, zoom dropdown, zoom out, slider, zoom in | map + new | ref | |
-| Narrow window | groups collapse into dropdowns | new | VM | screenshots at ~1000, 800, 600 px wide |
+## 2. Menus
 
-## 2. Menus (`VM` unless marked)
-
-### File
+### File (`3-file-menu`, `3-import-to-canvas`, `3-recent`, `3-save-as`, `3-print`, `3-set-as-desktop-background`)
 | Item | Shortcut | Status | Engine |
 |---|---|---|---|
 | New | Ctrl+N | map | `file_new` |
 | Open | Ctrl+O | map | `file_open` |
-| Import to canvas > From a file | - | map | paste from file (`paste_image_from_file`) |
-| Import to canvas > From a scanner or camera | - | omit | |
-| Recent images | - | VM: decide | upstream "Recent File" is a no-op placeholder |
+| Import to canvas > From a file | - | map | `paste_image_from_file` flow |
+| Import to canvas > From scanner or camera | - | omit (disabled in VM too) | |
+| Recent > file list | - | dummy | browser: needs stored file handles; not drawing, decide with v2.1 |
 | Save | Ctrl+S | map | `file_save` |
-| Save as > PNG / JPEG / BMP / GIF / Other format | Ctrl+Shift+S? / F12? | map | `file_save_as` with a preset format |
-| Save as project (.paint) | - | omit (proprietary format; layers) | MS 2025 |
+| Save as > PNG / JPEG / BMP / GIF picture, Other format | F12 | map | `file_save_as` with a preset format; Other format = the full dialog |
+| Save as project | Ctrl+Shift+S | omit | Microsoft's .paint format; a layered project format is a v3 question |
 | Print > Print / Page setup / Print preview | Ctrl+P | map | upstream Print, Page Setup, Print Preview |
 | Share | - | omit | |
-| Set as desktop background, lock screen | - | omit | browser cannot |
-| Image properties | Ctrl+E | map | `image_attributes`, Fluent dialog |
-| About Paint | - | ours | About JuStPaint (Settings page) |
-| Exit | Alt+F4 | map | as v1.5 |
-| *Manage Storage (autosaves)* | - | ours | placement proposal: File menu |
+| Set as desktop background > Fill / Tile / Centre | - | omit | browser cannot |
+| Image properties | Ctrl+E | map | `image_attributes`, new layout (section 5) |
+| Exit | Alt+F4 | map | as v1.5 (app window) |
+| *Manage Storage* | - | ours | proposal: File menu, after Print |
 
-### Edit
-| Item | Shortcut | Status | Engine |
-|---|---|---|---|
-| Undo / Redo | Ctrl+Z / Ctrl+Y | map | |
-| Cut / Copy / Paste | Ctrl+X / C / V | map | |
-| Paste from (file)? | - | VM | |
-| Select all, Invert selection, Delete | Ctrl+A, -, Del | map (Invert selection: new) | invert selection = complement of a free-form selection: check cost |
-| *History* | Ctrl+Shift+Y | ours | placement proposal: Edit menu |
-
-### View
-| Item | Shortcut | Status | Engine |
-|---|---|---|---|
-| Zoom > Zoom in / Zoom out | Ctrl+PgUp / Ctrl+PgDn | new | `set_magnification` (fractional zoom already works) |
-| Zoom > 100% / Fit to window | Ctrl+0? / ? | new | "fit to screen" is MS 2023 |
-| Rulers | Ctrl+R | new | |
-| Gridlines | Ctrl+G | map | `toggle_grid` (upstream draws the grid only at >= 400 %: check VM) |
-| Status bar | - | map | |
-| Full screen | F11 | new | VM: image-only view (like View Bitmap) or the whole UI? |
-| Thumbnail | - | VM | upstream has one |
-
-### Settings page (gear)
-| Item | Status | Src |
+### Edit (`4-edit-menu`)
+| Item | Shortcut | Status |
 |---|---|---|
-| App theme: Light / Dark / Use system setting | map (Just Light / Just Dark / System) | MS 2023 |
-| Classic interface: the four Win98-family themes | ours (D-036) | - |
-| Language | ours (upstream Language menu) | - |
-| About (version, licenses, Libraries) | ours | - |
-| Project News | ours | - |
+| Cut / Copy / Paste | Ctrl+X / Ctrl+C / Ctrl+V | map |
+| Copy visible layers | Ctrl+Shift+C | dummy (v3) |
+| *History* | Ctrl+Shift+Y | ours (proposal: Edit menu) |
+
+### View (`4-view-menu`)
+| Item | Shortcut | Status | Engine |
+|---|---|---|---|
+| Zoom > 100% | Ctrl+0 | new | `set_magnification(1)` |
+| Zoom > Zoom in / Zoom out | Ctrl+PageUp / Ctrl+PageDown | new | fractional zoom already works |
+| Zoom > Fit to window | Ctrl+1 | new | |
+| Rulers | Ctrl+R | new | |
+| Gridlines | Ctrl+G | new (any zoom) | |
+| Status bar (check) | - | map | |
+| Always show toolbar / Automatically hide toolbar (radio) | - | new | the chevron at the toolbar's right does the same |
+| Full screen | F11 | map | image only, no UI (`10-fullscreen`) = upstream View Bitmap |
+| Thumbnail | - | map | upstream thumbnail window |
+
+### Canvas context menu (`11-context-menu*`)
+Cut, Copy, Paste, Copy visible layers (dummy), Crop (Ctrl+Shift+X), Select
+all (Ctrl+A), Invert selection, Delete (Delete), Remove background (omit),
+Generative erase (omit), Rotate >, Flip >, Resize (Ctrl+W), Invert colour
+(Ctrl+Shift+I). Crop/Invert selection/Delete are disabled without a
+selection.
+
+### Settings page (gear; `1-about-settings-L/D`)
+| Item | Status |
+|---|---|
+| Back arrow + "Settings" title; full page replacing the canvas | new |
+| Appearance > App theme (expander): Light / Dark / Use system setting | map (Just Light / Just Dark / System) |
+| Manage your AI generated work (watermark) | omit |
+| About Paint: version, session id, copyright, Licence Terms, Privacy Policy, Third-Party Software Acknowledgements, Send feedback | ours: version, our credits (D-003), Licenses, Libraries, What's New; no session id, no feedback |
+| *Classic interface: the four Win98-family themes* | ours (D-036) |
+| *Language* | ours (upstream Language menu) |
 
 ## 3. Toolbar groups
 
-| Group | Items | Status | Engine |
+| Group | Items (VM) | Status | Engine |
 |---|---|---|---|
-| Selection | Rectangle, Free-form; Select all; Invert selection; Transparent selection; Delete | map (Invert: new) | select tools, `tool_transparent_mode` |
-| Selection | Remove background | omit | AI-like (MS 2023 post links it) |
-| Image | Crop (Ctrl+Shift+X) | new | crop canvas to selection bounds |
-| Image | Resize and skew (Ctrl+W): percentage/pixels, keep aspect ratio, skew degrees | map | `image_stretch_and_skew` + pixel mode: check VM dialog |
-| Image | Rotate/flip: right 90, left 90, 180, flip vertical, flip horizontal | map | `rotate`, flip |
-| Tools | Pencil, Fill, Text, Eraser, Color picker, Magnifier | map | ref |
-| Brushes | Brush | map | round brush shape |
-| Brushes | Calligraphy brush 1, Calligraphy brush 2 | map | upstream diagonal brush shapes |
-| Brushes | Airbrush | map | |
-| Brushes | Oil brush, Crayon, Marker, Natural pencil, Watercolor brush (Stamp? release notes 2026) | dummy | v2.1 |
-| Shapes | Line, Curve, Oval, Rectangle, Rounded rectangle, Polygon | map | |
-| Shapes | Triangle, Right triangle, Diamond, Pentagon, Hexagon, arrows (4), stars (4-, 5-, 6-point), callouts (3), Heart, Lightning | dummy | v2.1 |
-| Shapes | Outline / Fill: none, solid | map | upstream fill styles (outline, fill, both) |
-| Shapes | Outline / Fill: crayon, marker, oil, natural pencil, watercolor | dummy | v2.1 |
-| Colours | Colour 1 / Colour 2 | map | primary / secondary |
-| Colours | 20 basic + 10 custom slots | map | palette: VM exact colors (own values measured from screenshots are facts, not assets) |
-| Colours | Edit colours (spectrum, hex, RGB/HSV) | new UI | engine `edit-colors.js` logic reused |
+| Selection (`5-selection`) | split button; menu: Rectangle, Free-form, Select all (Ctrl+A), Invert selection, Transparent selection (toggle), Delete (Delete) | map; Invert selection: new | select tools, `tool_transparent_mode` |
+| Image (`5-rotate`, `5-flip`) | Crop; Rotate > Rotate right 90°, Rotate left 90°, Rotate 180°, Rotate customised; Remove background; Flip > Flip vertical, Flip horizontal; Resize and skew (large button) | map; Crop: new; Remove background: omit | Rotate customised = upstream rotate by angle |
+| Tools | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | |
+| Brushes (`5-brushes-L/D`) | Brush, Calligraphy brush, Calligraphy pen, Airbrush, Oil brush, Crayon, Marker, Natural pencil, Watercolour brush (each with a stroke preview) | Brush, Calligraphy brush, Calligraphy pen, Airbrush: map; the other 5: dummy | calligraphy = upstream diagonal brush shapes |
+| Shapes (`5-shapes*`) | scrolling gallery, 23: Line, Curve, Oval, Rectangle, Rounded rectangle, Polygon, Triangle, Right triangle, Diamond, Pentagon, Hexagon, Right/Left/Up/Down arrow, 4-, 5-, 6-point star, Rounded rectangular callout, Oval callout, Cloud callout, Heart, Lightning | first 6: map; other 17: dummy | |
+| Shapes options | Outline: No outline, Solid outline, Crayon, Marker, Oil brush, Natural pencil, Watercolour brush; Fill: No fill, Solid fill, same 5; Thickness: 1, 3, 5, 8 px (enabled once a shape is chosen) | none/solid: map; textured: dummy | upstream fill styles + stroke sizes |
+| Colours | Colour 1 / Colour 2 (large circles); 10 x 3 grid: row 1 black, gray, dark red, red, orange, yellow, green, blue, indigo, purple; row 2 white, light gray, brown, pink, gold, light yellow, lime, light turquoise, blue-gray, lavender; row 3 ten custom slots (dashed); Edit colours (rainbow + "+") | map | exact values: measured from the screenshots (facts, not assets) |
 | Copilot | - | omit | |
-| Layers | Layers panel, background, Ctrl+Shift+B/H/C | dummy | v3 (MS 2023, 2024) |
-| Text (contextual) | font, size, B, I, U, strikethrough, fill background | map (strikethrough: VM vs engine) | `$FontBox` features |
+| Layers | Layers panel button | dummy (v3) | |
+| Text (`6-text-tool*`) | floating bar above the canvas: font, size, Bold, Italic, Underline, Strikethrough, align left/center/right, Background fill (checkbox); the text box has a rotate handle | map: font, size, B, I, U, Background fill; Strikethrough, alignment: dummy unless `$FontBox` has them (check in stage E) | |
 
 ## 4. Zoom
 
-- Presets in the dropdown, a slider with finer steps, custom value, Fit to
-  window (MS 2023). Numeric range and preset values: **VM**.
-- Ctrl+wheel and touchpad pinch zoom at the cursor (already in the engine).
+- Status bar: Fit to window button, dropdown with presets, -/slider/+.
+  Default view of a new image: fit (82.5 % in the VM window).
+- Ctrl+PageUp/PageDown, Ctrl+0 (100 %), Ctrl+1 (Fit), Ctrl+wheel and
+  pinch (engine has these).
+- Up to at least 800 %; the slider at 800 % is not at its end (`8-zoom800`).
+  Exact min/max and the preset list: section 9.
 
-## 5. Keyboard shortcuts (all `VM`)
+## 5. Dialogs
 
-Ctrl+N, Ctrl+O, Ctrl+S, F12 (Save as?), Ctrl+P, Alt+F4, Ctrl+Z, Ctrl+Y,
-Ctrl+A, Ctrl+X, Ctrl+C, Ctrl+V, Del, Ctrl+Shift+X (Crop), Ctrl+E (Image
+| Dialog | Windows 11 Paint (VM) | Status |
+|---|---|---|
+| Image Properties (`7-image-properties`) | File Attributes: Last saved, Size on disk, Resolution (96 DPI); Units: Inches / Centimetres / Pixels; Image size: Width, Height, Default; OK / Cancel | map (upstream Attributes has the same data), new layout |
+| Resize and Skew (`7-resize-and-skew`) | Resize: Percentage / Pixels, Horizontal, Vertical, aspect-ratio lock toggle; Skew: Horizontal, Vertical (degrees); OK / Cancel | map (`image_stretch_and_skew`); Pixels mode + lock: new |
+| Edit colours (`7-edit-colours`) | spectrum square, preview, lightness slider, hex field, RGB/HSV dropdown, three value fields; Basic colours 4 x 12; Customised colours 4 x 6 + "+"; OK / Cancel | new UI on `edit-colors.js` logic |
+| Save changes (`7-save-changes`) | "Do you want to save your work?" / "There are unsaved changes in "<path>"." / Save, Don't save, Cancel | map (upstream prompt), new look |
+
+## 6. Keyboard shortcuts (owner confirmed in the VM)
+
+Ctrl+N, Ctrl+O, Ctrl+S, F12 (Save as), Ctrl+P, Alt+F4, Ctrl+Z, Ctrl+Y,
+Ctrl+A, Ctrl+X, Ctrl+C, Ctrl+V, Delete, Ctrl+Shift+X (Crop), Ctrl+E (Image
 properties), Ctrl+W (Resize and skew), Ctrl+R (Rulers), Ctrl+G
-(Gridlines), F11 (Full screen), Ctrl+PgUp / Ctrl+PgDn (zoom), Ctrl+B /
-Ctrl+I / Ctrl+U (text), Ctrl+"+" / Ctrl+"-" (size?), arrows (move a
-selection by 1 px, MS app shortcut page), Shift+F10 (context menu), Esc,
-F10 / Alt (access keys). In a browser tab the reserved keys (Ctrl+W, Ctrl+N,
-Ctrl+PgUp/PgDn...) get fallback labels as in v1.5 (D-032); in an app window
-the real keys work.
-
-## 6. Context menu on the canvas (`VM`)
-
-Cut, Copy, Paste, Select all, Invert selection, Delete, Crop, Rotate,
-Flip, Resize, Invert color.
+(Gridlines), F11 (Full screen), Ctrl+PageUp / Ctrl+PageDown (zoom), Ctrl+B
+/ Ctrl+I / Ctrl+U (text), Ctrl+"+" / Ctrl+"-" (size), arrows (move a
+selection by 1 px), Shift+F10 (context menu), Esc, F10 / Alt (access keys).
+From the menus: Ctrl+0 (100 %), Ctrl+1 (Fit to window), Ctrl+Shift+I
+(Invert colour), Ctrl+Shift+C (Copy visible layers: dummy), Ctrl+Shift+S
+(Save as project: omit). Tool letters from tooltips: P (Pencil), B (Fill).
+In a browser tab the reserved keys (Ctrl+W, Ctrl+N, Ctrl+PageUp/PageDown...)
+get fallback labels as in v1.5 (D-032); in an app window the real keys work.
 
 ## 7. Win98-family features with no Windows 11 counterpart
 
-Not shown in Just unless the VM shows a counterpart: 12 brush shapes
-(only round + calligraphy map), eraser/magnifier fixed sizes (slider
-instead), Edit > Copy To / Paste From, Clear Selection, Image > Clear
-Image, Draw Opaque (-> Transparent selection), Colors > Get Colors / Save
-Colors, View > Tool Box / Color Box / Text Toolbar, View Bitmap, Custom
-zoom dialog, Black and white mode. They stay in the Win98 family.
+Not shown in Just (they stay in the Win98 family): 12 brush shapes (only
+round + calligraphy map), fixed eraser/magnifier sizes (slider instead),
+Edit > Copy To / Paste From, Clear Selection, Repeat, Image > Clear Image,
+Draw Opaque (-> Transparent selection), Colors > Get Colors / Save Colors,
+View > Tool Box / Color Box / Text Toolbar, Custom zoom dialog, Black and
+white mode, Set As Wallpaper.
 
-## 8. Screenshot checklist for the owner (VM)
+## 8. Dummies (D-036) - checked by a test in stage F
 
-Save as `captures/reference/<name>.png`, Light and Dark where marked (L/D).
+Opacity slider; Brushes: Oil brush, Crayon, Marker, Natural pencil,
+Watercolour brush; 17 shapes; textured outline and fill styles (5 + 5);
+Layers button; Edit > Copy visible layers (and its context menu item);
+File > Recent; Text: Strikethrough and alignment if the engine lacks them.
 
-1. Settings > About Paint (app version) and the whole Settings page (L/D).
-2. Main window, maximized (L/D); window ~1000, ~800, ~600 px wide.
-3. File menu, every submenu open (Import to canvas, Save as, Print).
-4. Edit menu; View menu with the Zoom submenu.
-5. Selection, Rotate/flip, Brushes, Shapes dropdowns; Shapes with a shape
-   selected (outline/fill controls).
-6. Text tool active, with text being typed (text toolbar).
-7. Image properties (Ctrl+E), Resize and skew (Ctrl+W), Edit colours
-   (expanded), Save-changes prompt on New.
-8. Rulers + gridlines on, zoomed to 800 %; status bar with a selection.
-9. Zoom dropdown open; zoom slider at minimum and maximum (with the % shown).
-10. Full screen (F11).
-11. Right-click context menu on the canvas, with and without a selection.
-12. Hover tooltip of one toolbar button (tooltip style and text format,
-    e.g. "Pencil (P)?").
-13. A list of shortcuts that work: try every key from section 5 and note
-    what happens (a text note is enough).
+## 9. Still open (not blocking stage B)
+
+1. Zoom dropdown open (preset list) and the slider at its minimum and
+   maximum with the % shown (checklist item 9).
+2. The main window at ~800 and ~600 px wide (how the groups collapse).
+3. Tooltip letter for Text, Eraser, Colour picker, Magnifier, Brushes,
+   Shapes (hover each).
