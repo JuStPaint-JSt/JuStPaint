@@ -771,3 +771,58 @@ gets an "Amendment" under it; numbers are never reused.
     (undo snapshot, blank check, `toBlob`). History as canvases is a
     separate decision.
 - Date: 2026-12-11.
+
+## D-036 v2.0 "Just" UI: reference, scope, architecture
+- Context: the owner started v2.0 (D-029, D-031). The reference VM runs
+  the current Windows 11 Paint (Windows 11 26H2), not the 2021 redesign:
+  size and opacity sliders left of the canvas, Layers, Copilot. Windows 11
+  Paint also has drawing features the engine lacks (brush types, ~23
+  shapes, outline/fill styles, opacity, layers).
+- Options: reference = 2021 redesign or the current app; new drawing
+  features in v2.0 or later; where the UI families switch; rebuild or
+  restyle the dialogs Windows 11 Paint does not have.
+- Decision (owner):
+  - **Reference: the current Windows 11 Paint in the owner's VM**
+    (Windows 11 26H2), without AI, cloud and account features (Copilot,
+    image generation, background removal, sign-in, Share). The Paint app
+    version is recorded in `docs/JUST-INVENTORY.md`.
+  - **v2.0 = the Windows 11 Paint UI and behavior (D-031) on the existing
+    engine.** Drawing features the engine lacks (new brush types, new
+    shapes, outline/fill styles, opacity, Layers) are a later milestone:
+    "v2.1" in SPEC 12 (Layers: v3).
+  - **Their buttons still exist in v2.0, as dummies**: same place and look
+    as in Windows 11 Paint, a "Coming soon!" tooltip (on hover and on
+    click/tap, for touch), no action. This is an explicit exception to the
+    "no dead menu items" check; `docs/JUST-INVENTORY.md` lists every dummy
+    and a test checks that each one does nothing but show the tooltip.
+    Features that will never come (AI, cloud, account, wallpaper, scanner)
+    are not shown at all.
+  - **Switching families:** in Just, Settings (gear) has "App theme:
+    Light / Dark / Use system setting", as Windows 11 Paint, plus a
+    "Classic interface" section with the four Win98-family themes. In the
+    Win98 family, View > Themes gains "Just Light" and "Just Dark". The
+    switch is live, without a reload.
+  - **Dialogs Windows 11 Paint does not have** (Manage Storage, History,
+    About, Project News, our notices) keep their function; in Just they
+    are only restyled in Fluent style.
+  - **Architecture:** the UI family is app state (`theme.js`). `app.js`
+    builds the Win98 chrome only for the Win98 family; the engine (canvas,
+    tools, history, files, autosave) is shared. Just code lives in
+    `app/src/just/` and loads with `import()` only when a Just theme is
+    on (preloaded from `<head>` when it is the saved choice). The other
+    family's chrome is built on the first switch, then only hidden.
+    Shortcuts follow the family (D-031). Reuse over duplication: the
+    `os-gui` MenuBar with its own menu definition, `functions.js` actions.
+  - **Icons:** Fluent UI System Icons (MIT) via the npm dev-dependency
+    `@fluentui/svg-icons` (repo-local install, owner OK); a dev script
+    copies the chosen icons into one sprite in `app/`; the license goes to
+    `THIRD-PARTY-NOTICES.txt`. System fonts only.
+  - **Budgets:** `app/` at most +400 KB; Win98 family cold start, JS heap
+    and PSS unchanged within noise (Just code never loads there); Just
+    cold start at most +15 % and JS heap at most +1 MiB over the Win98
+    family, measured with `scripts/measure-runtime.mjs`.
+  - **Stages:** A inventory -> B UI/engine seam (Win98 unchanged) -> C Just
+    chrome -> D Windows 11 behavior (zoom slider, Fit, Crop, rulers, F11,
+    dialogs) -> E tool options, text toolbar, colors, restyled dialogs ->
+    F Just as default, metrics, code review, 2.0.0.
+- Date: 2026-12-12.
