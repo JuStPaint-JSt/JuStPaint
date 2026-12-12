@@ -3,6 +3,8 @@
 // plus warm start and a drawing benchmark (Optimization pass, D-033).
 // Usage: node scripts/measure-runtime.mjs <dir>:<port> [<dir>:<port> ...]
 //   --bench-only: skip start/heap/PSS, run only warm start + drawing benchmark
+//   --theme=<stylesheet>: start in this theme (with the dev flag for the Just
+//     themes, D-036), e.g. --theme=just-light.css; default: the app default
 //   e.g. node scripts/measure-runtime.mjs oldjspaint:8701 ref/jspaint-1.1.0:8702 app:8703
 // For each target it serves <dir> with python on 127.0.0.1:<port>, drives
 // Brave Origin (headless, fresh profile) and prints one JSON line.
@@ -75,8 +77,16 @@ function rendererPids(profileDir) {
 	return ps.filter((p) => descendants.has(p.pid) && p.args.includes("--type=renderer")).map((p) => p.pid);
 }
 
+const THEME = process.argv.find((a) => a.startsWith("--theme="))?.slice("--theme=".length);
+
 async function newGuardedPage(browser, origin) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+	if (THEME) {
+		await context.addInitScript((theme) => {
+			localStorage["jspaint dev just"] = "true";
+			localStorage["jspaint theme"] = theme;
+		}, THEME);
+	}
 	await context.route("**/*", (route) => {
 		const url = new URL(route.request().url());
 		if (url.origin === origin || url.protocol === "data:" || url.protocol === "blob:") return route.continue();
@@ -87,8 +97,10 @@ async function newGuardedPage(browser, origin) {
 	return { context, page, cdp };
 }
 
+// A selected tool button: the Win98 Tool Box or the Just toolbar.
 const READY = () => document.readyState === "complete" &&
-	document.querySelector(".main-canvas") && document.querySelector(".tool.selected");
+	document.querySelector(".main-canvas") &&
+	document.querySelector(".tool.selected, .just-toolbar [aria-pressed='true']");
 
 async function warmStart(browser, origin) {
 	const { context, page } = await newGuardedPage(browser, origin);
@@ -120,7 +132,9 @@ async function warmStart(browser, origin) {
 /** Runs in the page: times strokes, fills, undo and redo. */
 async function drawingBench({ strokes, fills, undos }) {
 	const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector(".main-canvas"));
-	const tool = (title) => /** @type {HTMLElement} */ (document.querySelector(`.tool[title="${title}"]`)).click();
+	// The Win98 Tool Box button, or its Just toolbar counterpart.
+	const just_tool = { "Brush": ".just-group-brushes .just-split-main", "Fill With Color": ".just-group-tools [data-tooltip='Fill']" };
+	const tool = (title) => /** @type {HTMLElement} */ (document.querySelector(`.tool[title="${title}"], ${just_tool[title]}`)).click();
 	const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 	const pointer = (type, target, x, y, button) => {
 		const rect = canvas.getBoundingClientRect();
@@ -233,7 +247,7 @@ async function measure(dir, port, benchOnly) {
 		};
 		const heapAfterLoad = await heap();
 
-		await page.locator(".tool[title=Brush]").click();
+		await page.locator(".tool[title=Brush], .just-group-brushes .just-split-main").click();
 		const box = await page.locator(".main-canvas").boundingBox();
 		for (let s = 0; s < STROKES; s += 1) {
 			const x = box.x + 10 + ((s * 37) % (box.width - 20));

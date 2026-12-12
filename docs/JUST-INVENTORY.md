@@ -1,6 +1,6 @@
 # Windows 11 Paint inventory for the "Just" UI (v2.0, D-031, D-036)
 
-Status: **stage A done, two gaps open (section 9).** Confirmed in the
+Status: **stage A done; section 9 filled in (stage C).** Confirmed in the
 owner's VM: Windows 11 26H2, **Paint 11.2609.441.0**, display language
 en-GB (so the VM says "Colours", "Centre"; JSt keeps US English like
 upstream: "Colors", "Center"). Reference screenshots: git-ignored
@@ -48,7 +48,7 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 | Open | Ctrl+O | map | `file_open` |
 | Import to canvas > From a file | - | map | `paste_image_from_file` flow |
 | Import to canvas > From scanner or camera | - | omit (disabled in VM too) | |
-| Recent > file list | - | dummy | browser: needs stored file handles; not drawing, decide with v2.1 |
+| Recent > file list | - | map: disabled, as in the VM with no recent files (stage C) | browser: needs stored file handles; not drawing, decide with v2.1 |
 | Save | Ctrl+S | map | `file_save` |
 | Save as > PNG / JPEG / BMP / GIF picture, Other format | F12 | map | `file_save_as` with a preset format; Other format = the full dialog |
 | Save as project | Ctrl+Shift+S | omit | Microsoft's .paint format; a layered project format is a v3 question |
@@ -157,12 +157,22 @@ white mode, Set As Wallpaper.
 Opacity slider; Brushes: Oil brush, Crayon, Marker, Natural pencil,
 Watercolour brush; 17 shapes; textured outline and fill styles (5 + 5);
 Layers button; Edit > Copy visible layers (and its context menu item);
-File > Recent; Text: Strikethrough and alignment if the engine lacks them.
+Text: Strikethrough and alignment if the engine lacks them.
 
-## 9. Still open (not blocking stage B)
+## 9. Zoom presets, narrow windows, tool letters (owner, stage C)
 
-1. Zoom dropdown open (preset list) and the slider at its minimum and
-   maximum with the % shown (checklist item 9).
-2. The main window at ~800 and ~600 px wide (how the groups collapse).
-3. Tooltip letter for Text, Eraser, Colour picker, Magnifier, Brushes,
-   Shapes (hover each).
+1. Zoom (`9-zoom-expanded`, `9-minimal-zoom`, `9-maximum-zoom`): range
+   **10 % to 1000 %**; the dropdown is an editable field with a scrolling
+   preset list 1000 %, 900 % ... 200 %, 100 %, and more below 100 % (not
+   captured; JSt uses 75, 50, 25, 12.5, 10 %). The slider ends exactly at
+   10 % and 1000 %.
+2. Narrow windows (`9-less-width*`, `9-shorter-toolbar*`,
+   `9-shortest-toolbar`): the Shapes gallery shrinks first (fewer columns),
+   then groups fold into one button each (icon + chevron, label below), in
+   this order: Shapes, Image, Tools, Colors; Selection, Brushes and Layers
+   are single buttons already. At the narrowest the status bar drops the
+   canvas size, then the selection size. JSt folds at its own breakpoints
+   (`just.css`), in the same order.
+3. Tool letters: Text (T), Eraser (E) (`9-tooltip-text`, `9-tooltip-eraser`),
+   besides Pencil (P), Fill (B). Color picker, Magnifier, Brushes, Shapes:
+   not captured; the tooltips get letters with the shortcuts in stage D.

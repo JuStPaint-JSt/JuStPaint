@@ -1,7 +1,7 @@
 ﻿JuStPaint - third-party notices
 
-JuStPaint ships these third-party libraries in lib/. Each keeps its own
-license. The license texts below are verbatim from each library's npm
+JuStPaint ships these third-party libraries in lib/ (and the icons of
+item 12 in images/just/). Each keeps its own license. The license texts below are verbatim from each library's npm
 package (or, where noted, from the shipped file itself).
 JS Paint by Isaiah Odhner: LICENSE.txt (MIT). Our changes: GPL-3.0.txt.
 
@@ -16,6 +16,7 @@ JS Paint by Isaiah Odhner: LICENSE.txt (MIT). Our changes: GPL-3.0.txt.
  9. libtess.js - SGI Free Software License B 2.0
 10. OS-GUI - MIT
 11. 98.css (custom build) - MIT
+12. Fluent UI System Icons (selected icons, one sprite) - MIT
 
 ------------------------------------------------------------------------
 1. jQuery
@@ -805,3 +806,34 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------
+12. Fluent UI System Icons (selected icons, combined into one sprite by
+    scripts/gen-just-icons.mjs; the SVG paths are unchanged)
+Version: @fluentui/svg-icons 1.1.348
+Files:   images/just/icons.svg
+Source:  https://github.com/microsoft/fluentui-system-icons
+License: MIT (text from the repository's LICENSE; the npm package has none)
+------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2020 Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

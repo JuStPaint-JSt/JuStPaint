@@ -1028,14 +1028,19 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	});
 }
 
-function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true) {
+/**
+ * @param {() => void} [maybe_saved_callback]
+ * @param {boolean} [update_from_saved]
+ * @param {string} [format_id] preselected format, e.g. "image/png" (Just UI: File > Save as > PNG picture)
+ */
+function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true, format_id = file_format) {
 	deselect();
 	systemHooks.showSaveFileDialog({
 		dialogTitle: localize("Save As"),
 		formats: image_formats,
 		defaultFileName: file_name,
 		defaultPath: typeof system_file_handle === "string" ? system_file_handle : null,
-		defaultFileFormatID: file_format,
+		defaultFileFormatID: format_id,
 		getBlob: (new_file_type) => {
 			return new Promise((resolve) => {
 				write_image_file(main_canvas, new_file_type, (blob) => {

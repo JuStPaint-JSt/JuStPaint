@@ -1,9 +1,39 @@
 /*
-	Just Dark (D-031, D-036): Windows 11 Paint look. Stage B placeholder:
-	the Modern Dark look until the Just chrome is styled in stage C.
+	Just Dark (D-031, D-036): Windows 11 Paint look, dark. Layout in
+	just.css; colors measured from the reference screenshots.
+	modern-dark.css styles the dialogs until stage E.
 */
 @import "./modern-dark.css";
+@import "./just.css";
 
 :root {
 	--theme-loaded: "just-dark.css";
+
+	--just-window: #202020;
+	--just-layer: #272727;
+	--just-layer-alt: #2c2c2c;
+	--just-card: #2b2b2b;
+	--just-card-stroke: #1d1d1d;
+	--just-divider: #1d1d1d;
+	--just-stroke: #3a3a3a;
+	--just-stroke-strong: #5a5a5a;
+	--just-flyout: #2c2c2c;
+	--just-flyout-stroke: #1c1c1c;
+	--just-tooltip: #2c2c2c;
+	--just-shadow: 0 8px 16px rgba(0, 0, 0, 0.26);
+	--just-control-fill: #2d2d2d;
+	--just-control-solid: #454545;
+	--just-subtle-hover: rgba(255, 255, 255, 0.0605);
+	--just-subtle-pressed: rgba(255, 255, 255, 0.0419);
+	--just-subtle-selected: rgba(255, 255, 255, 0.0837);
+	--just-text: #ffffff;
+	--just-text-secondary: rgba(255, 255, 255, 0.786);
+	--just-text-disabled: rgba(255, 255, 255, 0.363);
+	--just-accent: #4cc2ff;
+	--just-focus: #ffffff;
+	--just-slider-track: #9f9f9f;
+	--just-swatch-stroke: rgba(255, 255, 255, 0.3);
+
+	--Hilight: #4cc2ff;
+	color-scheme: dark;
 }

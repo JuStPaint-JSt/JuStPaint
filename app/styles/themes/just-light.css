@@ -1,9 +1,39 @@
 /*
-	Just Light (D-031, D-036): Windows 11 Paint look. Stage B placeholder:
-	the Modern Light look until the Just chrome is styled in stage C.
+	Just Light (D-031, D-036): Windows 11 Paint look, light. Layout in
+	just.css; colors measured from the reference screenshots. modern.css
+	styles the dialogs until stage E.
 */
 @import "./modern.css";
+@import "./just.css";
 
 :root {
 	--theme-loaded: "just-light.css";
+
+	--just-window: #f3f3f3;
+	--just-layer: #f9f9f9;
+	--just-layer-alt: #f9f9f9;
+	--just-card: #fbfbfb;
+	--just-card-stroke: #e5e5e5;
+	--just-divider: #ebebeb;
+	--just-stroke: #e0e0e0;
+	--just-stroke-strong: #c4c4c4;
+	--just-flyout: #f9f9f9;
+	--just-flyout-stroke: #e0e0e0;
+	--just-tooltip: #f9f9f9;
+	--just-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
+	--just-control-fill: #fbfbfb;
+	--just-control-solid: #ffffff;
+	--just-subtle-hover: rgba(0, 0, 0, 0.0373);
+	--just-subtle-pressed: rgba(0, 0, 0, 0.0241);
+	--just-subtle-selected: rgba(0, 0, 0, 0.0578);
+	--just-text: rgba(0, 0, 0, 0.896);
+	--just-text-secondary: rgba(0, 0, 0, 0.606);
+	--just-text-disabled: rgba(0, 0, 0, 0.361);
+	--just-accent: #0067c0;
+	--just-focus: rgba(0, 0, 0, 0.896);
+	--just-slider-track: #8a8a8a;
+	--just-swatch-stroke: rgba(0, 0, 0, 0.25);
+
+	--Hilight: #0067c0;
+	color-scheme: light;
 }

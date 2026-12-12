@@ -1,0 +1,863 @@
+/*
+	The Just UI (D-031, D-036): Windows 11 Paint look, shared by Just Light
+	and Just Dark (they set the color tokens). Loaded only with a Just
+	theme, after modern.css, which still styles the dialogs until stage E.
+	Sizes and colors: docs/JUST-INVENTORY.md, measured from the reference
+	screenshots (facts, not Microsoft assets). System fonts only.
+*/
+
+:root {
+	--just-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+	--just-radius: 4px;
+	--just-radius-large: 8px;
+	--just-control: 32px;
+
+	/* modern.css menus, in Windows 11 colors */
+	--menu-background-color: var(--just-flyout);
+	--menu-text-color: var(--just-text);
+	--menu-hover-color: var(--just-subtle-hover);
+	--menu-active-color: var(--just-subtle-pressed);
+	--menu-text-disabled-color: var(--just-text-disabled);
+	--menu-divider-color: var(--just-stroke);
+	--canvas-area-background-color: var(--just-window);
+	--canvas-area-border-color: var(--just-window);
+}
+
+body {
+	font-family: var(--just-font);
+	font-size: 14px;
+	background: var(--just-window);
+	color: var(--just-text);
+}
+
+/* Docking areas of the Win98 tool windows: unused here. */
+.jspaint .component-area {
+	display: none;
+}
+
+.jspaint-just {
+	font-family: var(--just-font);
+	color: var(--just-text);
+}
+
+.just-icon {
+	width: 20px;
+	height: 20px;
+	flex: 0 0 auto;
+	fill: currentColor;
+}
+.just-icon-space {
+	display: inline-block;
+	width: 20px;
+}
+
+/* #region Buttons */
+.just-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-width: var(--just-control);
+	height: var(--just-control);
+	padding: 0 6px;
+	margin: 0;
+	border: 1px solid transparent;
+	border-radius: var(--just-radius);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	outline: none;
+	cursor: default;
+}
+.just-button:hover:not(:disabled) {
+	background: var(--just-subtle-hover);
+}
+.just-button:active:not(:disabled),
+.just-button.just-open {
+	background: var(--just-subtle-pressed);
+}
+.just-button:disabled {
+	color: var(--just-text-disabled);
+}
+.just-button:focus-visible,
+.just-flyout-item:focus-visible,
+.just-slider:focus-visible,
+.just-zoom-input:focus-visible {
+	outline: 2px solid var(--just-focus);
+	outline-offset: 1px;
+}
+.just-button[aria-pressed="true"],
+.just-split.just-selected {
+	background: var(--just-subtle-selected);
+	border-color: var(--just-stroke-strong);
+}
+.just-button.just-standard {
+	padding: 0 12px;
+	background: var(--just-control-fill);
+	border-color: var(--just-stroke);
+	border-bottom-color: var(--just-stroke-strong);
+}
+.just-dropdown .just-icon + .just-icon {
+	width: 12px;
+	height: 12px;
+	color: var(--just-text-secondary);
+}
+.just-dropdown:disabled .just-icon + .just-icon {
+	color: inherit;
+}
+.just-big {
+	width: 44px;
+	height: 52px;
+}
+.just-big.just-group-collapsed,
+.just-big.just-dropdown {
+	flex-flow: column;
+	gap: 2px;
+}
+.just-dummy {
+	opacity: 1;
+}
+/* #endregion */
+
+/* #region Menu row */
+.just-top {
+	flex: 0 0 auto;
+	background: var(--just-window);
+}
+.just-menu-row {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 40px;
+	padding: 0 8px 0 4px;
+	border-bottom: 1px solid var(--just-divider);
+}
+.just-menu-row .menus {
+	display: flex;
+	background: transparent;
+	box-shadow: none;
+	color: var(--just-text);
+	font: inherit;
+	border: 0;
+}
+.just-menu-row .menu-button {
+	height: 32px;
+	margin: 0;
+	padding: 0 11px;
+	border: 0;
+	border-radius: var(--just-radius);
+	line-height: 32px;
+	background: transparent;
+	color: inherit;
+}
+.just-menu-row .menu-button:hover,
+.just-menu-row .menu-button.highlight {
+	background: var(--just-subtle-hover);
+}
+.just-menu-row .menu-button.active,
+.just-menu-row .menu-button:active {
+	background: var(--just-subtle-pressed);
+}
+/* Windows 11 shows access keys only as key tips; the keys still work. */
+.just-menu-row .menu-hotkey {
+	text-decoration: none;
+}
+.just-divider {
+	width: 1px;
+	height: 20px;
+	margin: 0 6px;
+	background: var(--just-stroke);
+}
+.just-spacer {
+	flex: 1;
+}
+
+/* os-gui menu popups (in <body>), Windows 11 flyout look */
+.menu-popup {
+	padding: 4px;
+	border: 1px solid var(--just-flyout-stroke);
+	border-radius: var(--just-radius-large);
+	box-shadow: var(--just-shadow);
+	font-family: var(--just-font);
+	font-size: 14px;
+}
+.menu-popup-table {
+	border-spacing: 0;
+}
+.menu-item td {
+	height: 32px;
+}
+.menu-item td:first-child {
+	padding-left: 8px;
+	border-radius: var(--just-radius) 0 0 var(--just-radius);
+}
+.menu-item td:last-child {
+	padding-right: 8px;
+	border-radius: 0 var(--just-radius) var(--just-radius) 0;
+}
+.menu-item.highlight,
+.menu-item:hover {
+	background: var(--just-subtle-hover);
+}
+.menu-item .menu-item-shortcut {
+	padding-left: 32px;
+	color: var(--just-text-secondary);
+	font-size: 12px;
+}
+.menu-item .menu-hotkey {
+	text-decoration: none;
+}
+.menu-popup .menu-hr {
+	margin: 2px -4px;
+	border-bottom-color: var(--just-flyout-stroke);
+}
+/* #endregion */
+
+/* #region Toolbar */
+.just-toolbar {
+	position: relative;
+	display: flex;
+	align-items: stretch;
+	height: 104px;
+	padding: 0 36px 0 2px;
+	background: var(--just-layer);
+	border-bottom: 1px solid var(--just-divider);
+	overflow: hidden;
+}
+.just-toolbar.just-toolbar-hidden {
+	height: 8px;
+}
+.just-toolbar.just-toolbar-hidden > .just-group {
+	display: none;
+}
+.just-toolbar-toggle {
+	position: absolute;
+	right: 4px;
+	bottom: 4px;
+	min-width: 28px;
+	height: 28px;
+	padding: 0;
+}
+.just-toolbar-toggle .just-icon {
+	width: 16px;
+	height: 16px;
+}
+.just-toolbar-hidden .just-toolbar-toggle {
+	bottom: auto;
+	top: -14px;
+}
+.just-group {
+	position: relative;
+	display: flex;
+	flex-flow: column;
+	align-items: center;
+	flex: 0 0 auto;
+	padding: 8px 10px 0;
+}
+.just-group + .just-group::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 10px;
+	bottom: 10px;
+	width: 1px;
+	background: var(--just-stroke);
+}
+.just-group-body {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 68px;
+}
+.just-group-label {
+	margin-top: auto;
+	padding-bottom: 6px;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--just-text-secondary);
+	white-space: nowrap;
+}
+.just-group-collapsed {
+	display: none;
+}
+.just-grid {
+	display: grid;
+	grid-template-rows: repeat(2, var(--just-control));
+	grid-auto-flow: column;
+	gap: 4px;
+}
+.just-image-grid {
+	grid-template-columns: var(--just-control) auto;
+}
+.just-tools-grid {
+	grid-template-columns: repeat(3, var(--just-control));
+}
+.just-split {
+	display: flex;
+	flex-flow: column;
+	width: 44px;
+	height: 60px;
+	border: 1px solid transparent;
+	border-radius: var(--just-radius);
+}
+.just-split .just-button {
+	width: 100%;
+	min-width: 0;
+	border-radius: 0;
+	border: 0;
+	background: transparent;
+}
+.just-split .just-split-main {
+	flex: 1;
+	border-radius: var(--just-radius) var(--just-radius) 0 0;
+}
+.just-split .just-split-more {
+	height: 18px;
+	border-radius: 0 0 var(--just-radius) var(--just-radius);
+}
+.just-split .just-split-more .just-icon {
+	width: 12px;
+	height: 12px;
+	color: var(--just-text-secondary);
+}
+.just-split .just-button:hover {
+	background: var(--just-subtle-hover);
+}
+.just-split.just-selected {
+	border-color: var(--just-accent);
+}
+
+/* Shapes */
+.just-shapes-gallery {
+	display: grid;
+	grid-template-columns: repeat(7, 22px);
+	grid-auto-rows: 22px;
+	gap: 0;
+	height: 66px;
+	padding: 2px 4px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	border: 1px solid var(--just-stroke);
+	border-radius: var(--just-radius);
+	background: var(--just-control-fill);
+}
+.just-shape.just-button {
+	min-width: 22px;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+}
+.just-shape svg {
+	width: 16px;
+	height: 16px;
+}
+.just-shape-styles {
+	display: flex;
+	flex-flow: column;
+	gap: 4px;
+}
+
+/* Colors */
+.just-color-slots {
+	display: flex;
+	flex-flow: column;
+	align-items: center;
+	gap: 2px;
+}
+.just-color-slot.just-button {
+	width: 34px;
+	min-width: 34px;
+	height: 34px;
+	padding: 0;
+	border-radius: 50%;
+}
+.just-color-slot.just-button[aria-pressed="true"] {
+	background: transparent;
+	border: 2px solid var(--just-accent);
+}
+.just-color-slot .just-swatch {
+	width: 26px;
+	height: 26px;
+}
+.just-swatches {
+	display: grid;
+	grid-template-columns: repeat(10, 24px);
+	grid-template-rows: repeat(3, 24px);
+	align-items: center;
+	justify-items: center;
+}
+.just-color.just-button {
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	padding: 0;
+	border-radius: 50%;
+}
+.just-swatch {
+	display: block;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px var(--just-swatch-stroke);
+}
+.just-color-custom {
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	border: 1px solid var(--just-stroke-strong);
+	box-sizing: border-box;
+}
+.just-rainbow {
+	display: block;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background:
+		radial-gradient(circle, #fff 0, transparent 70%),
+		conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+}
+.just-edit-colors:disabled .just-rainbow {
+	opacity: 0.4;
+}
+/* #endregion */
+
+/* #region Collapsing groups for narrow windows (docs/JUST-INVENTORY.md section 9):
+	Shapes first, then Image, Tools, Colors. */
+@media (max-width: 1220px) {
+	.just-shapes-gallery {
+		grid-template-columns: repeat(5, 22px);
+	}
+}
+@media (max-width: 1120px) {
+	.just-group-shapes > .just-group-body,
+	.just-group-shapes > .just-group-collapsed {
+		display: none;
+	}
+	.just-group-shapes > .just-group-collapsed {
+		display: inline-flex;
+	}
+}
+@media (max-width: 1000px) {
+	.just-group-image > .just-group-body {
+		display: none;
+	}
+	.just-group-image > .just-group-collapsed {
+		display: inline-flex;
+	}
+}
+@media (max-width: 900px) {
+	.just-group-tools > .just-group-body {
+		display: none;
+	}
+	.just-group-tools > .just-group-collapsed {
+		display: inline-flex;
+	}
+}
+@media (max-width: 760px) {
+	.just-group-colors > .just-group-body {
+		display: none;
+	}
+	.just-group-colors > .just-group-collapsed {
+		display: inline-flex;
+	}
+}
+.just-group-collapsed {
+	margin-top: 8px;
+}
+/* #endregion */
+
+/* #region Flyouts and tooltips */
+.just-flyout {
+	position: fixed;
+	z-index: 100000;
+	display: flex;
+	flex-flow: column;
+	min-width: 160px;
+	max-height: calc(100vh - 8px);
+	overflow-y: auto;
+	padding: 4px;
+	box-sizing: border-box;
+	background: var(--just-flyout);
+	color: var(--just-text);
+	border: 1px solid var(--just-flyout-stroke);
+	border-radius: var(--just-radius-large);
+	box-shadow: var(--just-shadow);
+	font-family: var(--just-font);
+	font-size: 14px;
+}
+.just-flyout[hidden] {
+	display: none;
+}
+.just-flyout hr {
+	width: calc(100% + 8px);
+	margin: 2px -4px;
+	border: 0;
+	border-top: 1px solid var(--just-flyout-stroke);
+}
+.just-flyout-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 32px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: var(--just-radius);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	outline: none;
+	cursor: default;
+}
+.just-flyout-item:hover:not(:disabled) {
+	background: var(--just-subtle-hover);
+}
+.just-flyout-item:active:not(:disabled) {
+	background: var(--just-subtle-pressed);
+}
+.just-flyout-item:disabled {
+	color: var(--just-text-disabled);
+}
+.just-flyout-item[aria-checked="true"] {
+	background: var(--just-subtle-selected);
+}
+.just-flyout-item[role="menuitemcheckbox"][aria-checked="true"]::after {
+	content: "\2713";
+	margin-left: auto;
+}
+.just-flyout-label {
+	flex: 1;
+	white-space: nowrap;
+}
+.just-flyout-shortcut {
+	color: var(--just-text-secondary);
+	font-size: 12px;
+}
+.just-stroke-preview {
+	width: 56px;
+	height: 14px;
+}
+.just-brushes-flyout .just-icon-space {
+	display: none;
+}
+.just-thickness-line {
+	width: 56px;
+	background: currentColor;
+	border-radius: 1px;
+}
+.just-group-flyout {
+	flex-flow: row;
+	min-width: 0;
+}
+.just-group-flyout .just-group-body {
+	display: flex;
+	height: auto;
+	padding: 4px;
+}
+.just-zoom-flyout {
+	min-width: 100px;
+}
+.just-tooltip {
+	position: fixed;
+	z-index: 100001;
+	max-width: 320px;
+	padding: 5px 8px 6px;
+	background: var(--just-tooltip);
+	color: var(--just-text);
+	border: 1px solid var(--just-flyout-stroke);
+	border-radius: var(--just-radius);
+	box-shadow: var(--just-shadow);
+	font-family: var(--just-font);
+	font-size: 12px;
+	pointer-events: none;
+	white-space: nowrap;
+}
+.just-tooltip[hidden] {
+	display: none;
+}
+/* #endregion */
+
+/* #region Sliders */
+.just-side {
+	display: flex;
+	gap: 10px;
+	align-self: center;
+	padding: 0 4px 0 12px;
+}
+.just-side[hidden] {
+	display: none;
+}
+.just-slider-card {
+	display: flex;
+	flex-flow: column;
+	align-items: center;
+	gap: 6px;
+	width: 40px;
+	height: 356px;
+	padding: 12px 0;
+	box-sizing: border-box;
+	background: var(--just-layer-alt);
+	border: 1px solid var(--just-card-stroke);
+	border-radius: var(--just-radius-large);
+}
+.just-slider {
+	--fill: 0%;
+	flex: 1;
+	width: 20px;
+	margin: 0;
+	writing-mode: vertical-lr;
+	direction: rtl;
+	-webkit-appearance: none;
+	appearance: none;
+	background: transparent;
+	outline: none;
+}
+.just-slider::-webkit-slider-runnable-track {
+	width: 4px;
+	border-radius: 2px;
+	background: linear-gradient(to top, var(--just-accent) var(--fill), var(--just-slider-track) var(--fill));
+}
+.just-slider::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	width: 20px;
+	height: 20px;
+	margin-left: -8px;
+	border-radius: 50%;
+	background: var(--just-accent);
+	box-shadow: 0 0 0 4px var(--just-control-solid) inset, 0 0 0 1px var(--just-stroke);
+}
+.just-slider:disabled::-webkit-slider-thumb {
+	background: var(--just-accent);
+}
+.just-slider::-moz-range-track {
+	width: 4px;
+	border-radius: 2px;
+	background: linear-gradient(to top, var(--just-accent) var(--fill), var(--just-slider-track) var(--fill));
+}
+.just-slider::-moz-range-thumb {
+	width: 12px;
+	height: 12px;
+	border: 4px solid var(--just-control-solid);
+	border-radius: 50%;
+	background: var(--just-accent);
+}
+/* #endregion */
+
+/* #region Canvas area */
+.jspaint .canvas-area {
+	background: var(--just-window);
+	border: 1px solid var(--just-window);
+}
+.canvas-area .handle {
+	width: 5px;
+	height: 5px;
+	box-sizing: border-box;
+	background: var(--just-control-solid);
+	border: 1px solid var(--just-text-secondary);
+}
+.canvas-area .useless-handle {
+	background: var(--just-control-solid);
+	box-shadow: none;
+}
+/* #endregion */
+
+/* #region Status bar */
+.just-status-bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex: 0 0 auto;
+	height: 36px;
+	padding: 0 8px 0 12px;
+	background: var(--just-window);
+	font-size: 12px;
+	white-space: nowrap;
+}
+.just-status-bar[hidden] {
+	display: none;
+}
+.just-status-fields {
+	display: flex;
+}
+.just-status-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 116px;
+	padding-right: 16px;
+}
+.just-status-field .just-icon {
+	width: 16px;
+	height: 16px;
+}
+.just-status-bar .status-coordinates {
+	display: inline;
+	flex: none;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+	background: transparent;
+	min-width: 0;
+	width: auto;
+}
+.just-status-bar .just-button {
+	min-width: 28px;
+	height: 28px;
+	padding: 0 4px;
+}
+.just-zoom-box {
+	display: inline-flex;
+	align-items: center;
+	height: 30px;
+	margin: 0 4px;
+	padding-left: 8px;
+	box-sizing: border-box;
+	background: var(--just-control-fill);
+	border: 1px solid var(--just-stroke);
+	border-bottom-color: var(--just-stroke-strong);
+	border-radius: var(--just-radius);
+}
+.just-zoom-input {
+	width: 56px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	outline: none;
+}
+.just-zoom-box .just-zoom-more .just-icon {
+	width: 12px;
+	height: 12px;
+}
+@media (max-width: 640px) {
+	.just-status-fields .just-status-selection,
+	.just-status-bar > .just-status-field {
+		display: none;
+	}
+}
+/* #endregion */
+
+/* #region Settings page */
+.jspaint {
+	position: relative;
+}
+.just-settings-open .just-top,
+.just-settings-open .horizontal,
+.just-settings-open .just-status-bar {
+	visibility: hidden;
+}
+.just-settings {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	overflow: auto;
+	padding: 12px 24px 24px;
+	background: var(--just-window);
+	-webkit-user-select: text;
+	user-select: text;
+}
+.just-settings[hidden] {
+	display: none;
+}
+.just-settings-header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+.just-settings h1 {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 600;
+}
+.just-settings h2 {
+	margin: 20px 0 8px;
+	font-size: 14px;
+	font-weight: 600;
+}
+.just-settings-columns {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 48px;
+	padding-left: 44px;
+}
+.just-settings-column {
+	flex: 1 1 360px;
+	max-width: 560px;
+}
+.just-settings-column > h2:first-child {
+	margin-top: 0;
+}
+.just-card {
+	padding: 12px 16px;
+	background: var(--just-card);
+	border: 1px solid var(--just-card-stroke);
+	border-radius: var(--just-radius-large);
+}
+.just-card-text {
+	margin: 0 0 8px;
+	color: var(--just-text-secondary);
+}
+.just-expander {
+	padding: 0;
+}
+.just-expander summary {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 48px;
+	padding: 0 16px;
+	list-style: none;
+	background: none;
+	border: 0;
+	border-radius: var(--just-radius-large);
+	color: inherit;
+	cursor: default;
+}
+.just-expander[open] > summary {
+	border-bottom: 0;
+	border-radius: var(--just-radius-large) var(--just-radius-large) 0 0;
+}
+.just-expander summary:hover {
+	background: var(--just-subtle-hover);
+}
+.just-expander summary::-webkit-details-marker {
+	display: none;
+}
+.just-expander summary span {
+	flex: 1;
+}
+.just-expander summary .just-icon:last-child {
+	width: 12px;
+	height: 12px;
+	transition: transform 0.1s;
+}
+.just-expander[open] summary .just-icon:last-child {
+	transform: rotate(180deg);
+}
+.just-expander .just-radios {
+	padding: 4px 16px 12px 48px;
+	border-top: 1px solid var(--just-card-stroke);
+}
+.just-radios {
+	display: flex;
+	flex-flow: column;
+}
+.just-radio {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 32px;
+}
+.just-radio input {
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	accent-color: var(--just-accent);
+}
+.just-settings-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+/* #endregion */

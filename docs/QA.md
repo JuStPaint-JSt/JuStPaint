@@ -476,6 +476,40 @@ canvas with the pencil, press Alt+F. (4) In the Console:
 `import("/src/theme.js").then((m) => m.set_theme("modern.css"))`.
 -> (2) The menu bar, Tool Box and Color Box disappear at once (no reload);
 the canvas stays; a plain bottom bar shows the pointer position.
-(3) Drawing works; Alt+F opens nothing. (4) The Win98 UI is back, the
+(3) Drawing works; Alt+F opens nothing (since stage C: the Just File
+menu, see Q39). (4) The Win98 UI is back, the
 Color Box still hidden (View > Color Box brings it back), the drawing is
 still there, Alt+F opens the File menu.
+
+**Q39 (D) Stage C: the Just chrome.** Flag on, Extras > Themes > Just Light,
+window maximized. Compare with Windows 11 Paint (`docs/JUST-INVENTORY.md`).
+(1) Look: menu row (File, Edit, View, Save, Undo, Redo, gear), toolbar
+groups Selection, Image, Tools, Brushes, Shapes, Colors, Layers, two
+sliders left of the canvas, the white canvas centered, status bar at the
+bottom. (2) Click each tool in Tools; open Brushes (the small arrow) and
+pick Calligraphy pen, Airbrush; draw with each. (3) With the pencil, brush
+and eraser drag the Size slider (a bubble shows "Npx"); draw. Pick Fill:
+the sliders hide. (4) Click Rectangle in Shapes, open Fill > Solid fill,
+Size > 8px, click Red, then the lower big circle (Color 2), then Blue;
+draw a rectangle. (5) Undo / Redo buttons; File > Save as > PNG picture;
+Image > Rotate > Rotate right 90°, Flip > Flip horizontal, Resize and skew.
+(6) Status bar: the zoom arrow > 200%, type 50 in the zoom field + Enter,
+the +/- buttons, Fit to window. (7) Hover and click the dummies: Layers,
+a shape after Polygon (e.g. Triangle), Brushes > Oil brush, the Opacity
+slider, Edit > Copy visible layers. (8) Alt+F, Alt+E, Alt+V; Esc.
+(9) Gear: Settings page; App theme Dark, then Use system setting; then
+Classic interface > Classic Light. (10) Back in Win98: Extras > Themes >
+Just Dark. (11) Make the window narrow (about 1100, 1000, 900, 750 px).
+-> (1) Looks like the reference screenshots (Segoe-like system font,
+Fluent icons, rounded hover backgrounds). (2)-(4) Each button selects its
+tool (pressed look); drawings use the chosen brush, size, fill, thickness
+and colors. (5) All act on the picture; Save as opens the save dialog with
+PNG preselected. (6) The zoom follows; the canvas stays centered when it
+is smaller than the window. (7) Each shows a "... - Coming soon!" tooltip
+and does nothing else. (8) The Just menus open (Import to canvas, Save as
+>, Print >, Image properties...). (9) The theme switches at once; Classic
+Light brings back the Win98 UI with the drawing kept. (10) Just Dark: same
+layout, dark colors. (11) Shapes, then Image, Tools and Colors fold into
+single buttons; each opens its controls in a popup. Not yet (stage D/E):
+Crop, Invert selection and Edit colors are disabled; Windows 11 shortcuts,
+zoom slider, rulers; Win98-style dialogs.

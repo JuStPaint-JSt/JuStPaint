@@ -9,18 +9,28 @@ const available_themes = [SYSTEM_THEME, "classic.css", "dark.css", "modern.css",
 // D-036: the "Just" UI (Windows 11 Paint) is unfinished until v2.0 stage F;
 // until then only this dev flag offers its themes.
 const JUST_THEMES = ["just-light.css", "just-dark.css"];
+// Settings > App theme > "Use system setting" in the Just UI: like "system",
+// but it follows the system with Just Light / Just Dark.
+const JUST_SYSTEM_THEME = "just-system";
 let just_enabled = false;
 try {
 	just_enabled = localStorage["jspaint dev just"] === "true";
 } catch (_error) { /* ignore */ }
 if (just_enabled) {
-	available_themes.push(...JUST_THEMES);
+	available_themes.push(...JUST_THEMES, JUST_SYSTEM_THEME);
 }
 const theme_storage_key = "jspaint theme";
 const href_for = (stylesheet) => `styles/themes/${stylesheet}`;
 const system_dark = matchMedia("(prefers-color-scheme: dark)");
-const stylesheet_for = (theme) =>
-	theme === SYSTEM_THEME ? (system_dark.matches ? "modern-dark.css" : "modern.css") : theme;
+const stylesheet_for = (theme) => {
+	if (theme === SYSTEM_THEME) {
+		return system_dark.matches ? "modern-dark.css" : "modern.css";
+	}
+	if (theme === JUST_SYSTEM_THEME) {
+		return system_dark.matches ? "just-dark.css" : "just-light.css";
+	}
+	return theme;
+};
 
 let iid;
 function wait_for_theme_loaded(theme, callback) {
@@ -136,8 +146,8 @@ const use_win98_for_now = () => {
 // The system setting can change while the app is open (e.g. KDE switching
 // to dark in the evening); "system" follows it at once.
 system_dark.addEventListener("change", () => {
-	if (current_theme === SYSTEM_THEME) {
-		apply_stylesheet(stylesheet_for(SYSTEM_THEME), true);
+	if (current_theme === SYSTEM_THEME || current_theme === JUST_SYSTEM_THEME) {
+		apply_stylesheet(stylesheet_for(current_theme), true);
 	}
 });
 
@@ -152,5 +162,5 @@ function update_not_for_modern_theme() {
 /** @param {string} theme */
 const is_theme_available = (theme) => available_themes.includes(theme);
 
-export { SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, is_theme_available, set_theme, use_win98_for_now };
+export { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, is_theme_available, set_theme, use_win98_for_now };
 

@@ -9,10 +9,12 @@
     "lint": "eslint",
     "test": "playwright test",
     "sw": "node scripts/gen-sw.mjs",
-    "orphans": "node scripts/check-orphans.mjs"
+    "orphans": "node scripts/check-orphans.mjs",
+    "icons": "node scripts/gen-just-icons.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@fluentui/svg-icons": "1.1.348",
     "@playwright/test": "1.66.0",
     "@stylistic/eslint-plugin": "6.1.0",
     "@types/jquery": "3.5.34",

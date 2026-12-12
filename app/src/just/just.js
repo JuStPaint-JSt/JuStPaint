@@ -1,8 +1,42 @@
 // @ts-check
+/* global MenuBar */
+/* global airbrush_size:writable, brush_size:writable, eraser_size:writable, pencil_size:writable */
+/* global $canvas_area, magnification, main_canvas, redos, selected_tool, undos */
 // The "Just" UI: Windows 11 Paint chrome for the Just Light / Just Dark themes
-// (D-031, D-036). Imported by app.js only when a Just theme is in use.
-// Stage B: only the status bar, to prove the UI-family seam; the rest of the
-// chrome comes in stage C (docs/JUST-INVENTORY.md).
+// (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
+// and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
+// status bar, canvas area, Settings page.
+import { file_save, redo, set_magnification, show_about_paint, show_news, undo, update_canvas_rect } from "../functions.js";
+import { $G } from "../helpers.js";
+import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_PENCIL } from "../tools.js";
+import { ZOOM_STEPS, make_just_menus, zoom_step, zoom_to_fit } from "./just-menus.js";
+import { build_toolbar } from "./just-toolbar.js";
+import { attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, show_tooltip } from "./just-ui.js";
+
+/** The size slider's range (px). */
+const SIZE_MIN = 1;
+const SIZE_MAX = 50;
+/** The smallest margin around the centered canvas (px). */
+const CANVAS_MARGIN = 16;
+
+/**
+ * The size of the current tool, for the size slider; null hides the sliders
+ * (Windows 11 Paint shows them for the pencil, brushes and eraser).
+ * @returns {{ get: () => number, set: (size: number) => void } | null}
+ */
+function size_of_tool() {
+	switch (selected_tool.id) {
+		case TOOL_PENCIL: return { get: () => pencil_size, set: (size) => { pencil_size = size; } };
+		case TOOL_BRUSH: return { get: () => brush_size, set: (size) => { brush_size = size; } };
+		case TOOL_AIRBRUSH: return { get: () => airbrush_size, set: (size) => { airbrush_size = size; } };
+		case TOOL_ERASER: return { get: () => eraser_size, set: (size) => { eraser_size = size; } };
+		default: return null;
+	}
+}
+
+/** @param {number} scale */
+const percent = (scale) => `${Math.round(scale * 1000) / 10}%`;
 
 /**
  * Builds the Just chrome into the app layout.
@@ -13,15 +47,312 @@
  * @returns {UIChrome}
  */
 function build_just_chrome({ $V, $status_position, $status_size }) {
-	const status_bar = document.createElement("div");
-	status_bar.className = "just-status-bar";
+	const app = /** @type {HTMLElement} */ ($V[0].closest(".jspaint"));
+	const canvas_area = $canvas_area[0];
+	const horizontal = /** @type {HTMLElement} */ (canvas_area.parentElement);
+	let is_active = false;
+
+	// #region Menu row
+	const status_bar = el("div", "jspaint-just just-status-bar");
+	const menu_bar = MenuBar(make_just_menus({
+		toggle: () => { status_bar.hidden = !status_bar.hidden; },
+		check: () => !status_bar.hidden,
+	}));
+	menu_bar.setKeyboardScope(); // until set_active(true)
+	// Dummy menu items (D-036) describe themselves as "Coming soon!".
+	$(menu_bar.element).on("info", (event) => {
+		// @ts-ignore
+		const description = event.detail?.description;
+		const item = /** @type {HTMLElement | null} */ (document.querySelector(".menu-popup .menu-item.highlight"));
+		if (description && item) {
+			show_tooltip(item, description);
+		} else {
+			hide_tooltip();
+		}
+	});
+	$(menu_bar.element).on("default-info", hide_tooltip);
+
+	const save = button({ icon: "save", tooltip: "Save (Ctrl+S)", action: () => { file_save(); } });
+	const undo_button = button({ icon: "undo", tooltip: "Undo (Ctrl+Z)", action: () => { undo(); } });
+	const redo_button = button({ icon: "redo", tooltip: "Redo (Ctrl+Y)", action: () => { redo(); } });
+	// event.detail is 0 for a click made with Enter or Space: then focus moves along.
+	const settings_button = button({ icon: "settings", tooltip: "Settings", action: (event) => { show_settings(true, event.detail === 0); } });
+	const menu_row = el("div", "just-menu-row", [
+		menu_bar.element,
+		el("span", "just-divider"),
+		save,
+		el("span", "just-divider"),
+		undo_button,
+		redo_button,
+		el("span", "just-spacer"),
+		settings_button,
+	]);
+	const update_history_buttons = () => {
+		undo_button.disabled = undos.length < 1;
+		redo_button.disabled = redos.length < 1;
+	};
+	// #endregion
+
+	const { toolbar, update: update_toolbar } = build_toolbar();
+	const top = el("div", "jspaint-just just-top", [menu_row, toolbar]);
+
+	// #region Sliders
+	const size_slider = el("input", "just-slider");
+	size_slider.type = "range";
+	size_slider.min = String(SIZE_MIN);
+	size_slider.max = String(SIZE_MAX);
+	size_slider.setAttribute("aria-label", "Size");
+	const update_fill = () => {
+		const fraction = (Number(size_slider.value) - SIZE_MIN) / (SIZE_MAX - SIZE_MIN);
+		size_slider.style.setProperty("--fill", `${fraction * 100}%`);
+	};
+	size_slider.addEventListener("input", () => {
+		update_fill();
+		const size = size_of_tool();
+		if (size) {
+			size.set(Number(size_slider.value));
+			$G.trigger("option-changed");
+			size_slider.dataset.tooltip = `${size_slider.value}px`;
+			show_tooltip(size_slider);
+		}
+	});
+	const opacity_slider = el("input", "just-slider");
+	opacity_slider.type = "range";
+	opacity_slider.value = "100"; // the default max of a range input
+	opacity_slider.style.setProperty("--fill", "100%");
+	opacity_slider.disabled = true;
+	opacity_slider.setAttribute("aria-label", "Opacity");
+	const opacity_card = el("div", "just-slider-card", [icon("opacity"), opacity_slider]);
+	opacity_card.setAttribute("aria-label", "Opacity");
+	// WHY on the card: a disabled input gets no pointer events, the card does.
+	make_dummy(opacity_card, "Opacity");
+	const side = el("div", "jspaint-just just-side", [
+		el("div", "just-slider-card", [icon("size"), size_slider]),
+		opacity_card,
+	]);
+	const update_sliders = () => {
+		const size = size_of_tool();
+		side.hidden = !size;
+		if (size) {
+			size_slider.value = String(Math.min(SIZE_MAX, Math.max(SIZE_MIN, size.get())));
+			size_slider.dataset.tooltip = `Size: ${size.get()}px`;
+			update_fill();
+		}
+	};
+	// #endregion
+
+	// #region Status bar
+	const canvas_size = el("span", "just-status-text");
+	const zoom_input = el("input", "just-zoom-input");
+	zoom_input.setAttribute("aria-label", "Zoom");
+	zoom_input.addEventListener("change", () => {
+		const value = parseFloat(zoom_input.value);
+		if (isFinite(value) && value > 0) {
+			set_magnification(Math.max(ZOOM_STEPS[0], Math.min(ZOOM_STEPS[ZOOM_STEPS.length - 1], value / 100)));
+		}
+		update_status();
+	});
+	zoom_input.addEventListener("focus", () => { zoom_input.select(); });
+	// WHY: "change" fires on Enter while the field still has focus, so
+	// update_status() kept the typed text; show the real zoom once it leaves.
+	zoom_input.addEventListener("blur", () => { update_status(); });
+	zoom_input.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") {
+			zoom_input.blur();
+		}
+	});
+	const zoom_flyout = make_flyout("just-zoom-flyout");
+	for (const step of [...ZOOM_STEPS].reverse()) {
+		zoom_flyout.append(flyout_item({ label: percent(step), action: () => { set_magnification(step); } }));
+	}
+	const zoom_more = button({ icon: "chevron-down", tooltip: "Zoom presets", class_name: "just-zoom-more" });
+	attach_flyout(zoom_more, zoom_flyout);
+	const status_fields = el("span", "just-status-fields");
+	status_bar.append(
+		status_fields,
+		el("span", "just-status-field", [icon("canvas-size"), canvas_size]),
+		el("span", "just-spacer"),
+		button({ icon: "fit", tooltip: "Fit to window", action: zoom_to_fit }),
+		el("span", "just-zoom-box", [zoom_input, zoom_more]),
+		button({ icon: "zoom-out", tooltip: "Zoom out", action: () => { zoom_step(-1); } }),
+		button({ icon: "zoom-in", tooltip: "Zoom in", action: () => { zoom_step(1); } }),
+	);
+	const position_field = el("span", "just-status-field just-status-position", [icon("pointer")]);
+	const size_field = el("span", "just-status-field just-status-selection", [icon("select")]);
+	status_fields.append(position_field, size_field);
+	const update_status = () => {
+		canvas_size.textContent = `${main_canvas.width} × ${main_canvas.height}px`;
+		if (document.activeElement !== zoom_input) {
+			zoom_input.value = percent(magnification);
+		}
+	};
+	// #endregion
+
+	// #region Canvas area
+	// Windows 11 Paint centers the picture in the canvas area. The engine
+	// places the canvas at the area's padding (handles read it), so the
+	// padding does the centering.
+	const center_canvas = () => {
+		if (!is_active) {
+			return;
+		}
+		const width = main_canvas.width * magnification;
+		const height = main_canvas.height * magnification;
+		const left = Math.max(CANVAS_MARGIN, Math.floor((canvas_area.clientWidth - width) / 2));
+		const top = Math.max(CANVAS_MARGIN, Math.floor((canvas_area.clientHeight - height) / 2));
+		const padding = `${top}px ${left}px`;
+		if (canvas_area.style.padding !== padding) {
+			canvas_area.style.padding = padding;
+			// Handles, grid and the cached canvas rect follow the new position.
+			update_canvas_rect();
+			$G.triggerHandler("resize");
+		}
+		update_status();
+	};
+	// WHY a frame later: changing the padding inside the observer callback
+	// resizes what it observes ("ResizeObserver loop" error).
+	let center_queued = false;
+	const canvas_observer = new ResizeObserver(() => {
+		if (!center_queued) {
+			center_queued = true;
+			requestAnimationFrame(() => {
+				center_queued = false;
+				center_canvas();
+			});
+		}
+	});
+	// #endregion
+
+	// #region Settings page
+	const settings = el("div", "jspaint-just just-settings");
+	settings.hidden = true;
+	settings.setAttribute("role", "region");
+	settings.setAttribute("aria-label", "Settings");
+	/**
+	 * @param {string} name radio group
+	 * @param {[string, string][]} choices [theme, label]
+	 */
+	const theme_radios = (name, choices) => choices.map(([theme, label]) => {
+		const radio = el("input");
+		radio.type = "radio";
+		radio.name = name;
+		radio.value = theme;
+		radio.addEventListener("change", () => { set_theme(theme); });
+		return el("label", "just-radio", [radio, label]);
+	});
+	const app_theme = el("details", "just-card just-expander", [
+		el("summary", "", [icon("brush"), el("span", "", ["App theme"]), icon("chevron-down")]),
+		el("div", "just-radios", theme_radios("just-app-theme", [
+			["just-light.css", "Light"],
+			["just-dark.css", "Dark"],
+			[JUST_SYSTEM_THEME, "Use system setting"],
+		])),
+	]);
+	app_theme.open = true;
+	const version = document.getElementById("jspaint-version")?.textContent ?? "";
+	settings.append(
+		el("div", "just-settings-header", [
+			button({ icon: "back", tooltip: "Back", action: (event) => { show_settings(false, event.detail === 0); } }),
+			el("h1", "", ["Settings"]),
+		]),
+		el("div", "just-settings-columns", [
+			el("div", "just-settings-column", [
+				el("h2", "", ["Appearance"]),
+				app_theme,
+				el("h2", "", ["Classic interface"]),
+				el("div", "just-card", [
+					el("p", "just-card-text", ["The Windows 98 look, with its menus, Tool Box and Color Box."]),
+					el("div", "just-radios", theme_radios("just-classic-theme", [
+						[SYSTEM_THEME, "Modern - follows the system setting"],
+						["classic.css", "Classic Light"],
+						["dark.css", "Classic Dark"],
+						["modern.css", "Modern Light"],
+						["modern-dark.css", "Modern Dark"],
+					])),
+				]),
+			]),
+			el("div", "just-settings-column just-settings-about", [
+				el("h2", "", ["About JuStPaint"]),
+				el("p", "", [version]),
+				el("div", "just-settings-buttons", [
+					button({ label: "About JuStPaint", class_name: "just-standard", action: () => { show_about_paint(); } }),
+					button({ label: "What's new", class_name: "just-standard", action: () => { show_news(); } }),
+				]),
+			]),
+		]),
+	);
+	/**
+	 * @param {boolean} show
+	 * @param {boolean} [move_focus] for keyboard users
+	 */
+	function show_settings(show, move_focus = false) {
+		close_flyout();
+		menu_bar.closeMenus();
+		settings.hidden = !show;
+		app.classList.toggle("just-settings-open", show);
+		if (show) {
+			for (const radio of settings.querySelectorAll("input")) {
+				radio.checked = radio.value === get_theme_choice();
+			}
+			if (move_focus) {
+				settings.querySelector("button")?.focus();
+			}
+		} else if (move_focus) {
+			settings_button.focus();
+		}
+	}
+	settings.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") {
+			show_settings(false, true);
+		}
+	});
+	// #endregion
+
+	$V.prepend(top);
 	$V.append(status_bar);
+	horizontal.insertBefore(side, canvas_area);
+	app.append(settings);
+	const parts = [top, side, status_bar];
+	// Built hidden: only set_active(true) shows them (the family may have
+	// changed back to Win98 while this module was loading).
+	for (const part of parts) {
+		part.classList.add("ui-family-hidden");
+	}
+
+	const update = () => {
+		if (!is_active) {
+			return;
+		}
+		update_toolbar();
+		update_sliders();
+		update_history_buttons();
+		update_status();
+	};
+	$G.on("selected-tools-changed option-changed history-update session-update", update);
+	$G.on("magnification-changed", update_status);
 
 	return {
 		set_active(active) {
-			status_bar.hidden = !active;
+			is_active = active;
+			for (const part of parts) {
+				part.classList.toggle("ui-family-hidden", !active);
+			}
 			if (active) {
-				status_bar.append($status_position[0], $status_size[0]);
+				position_field.append($status_position[0]);
+				size_field.append($status_size[0]);
+				menu_bar.setKeyboardScope(window);
+				canvas_observer.observe(canvas_area);
+				canvas_observer.observe(main_canvas);
+				update();
+			} else {
+				show_settings(false);
+				menu_bar.closeMenus();
+				menu_bar.setKeyboardScope();
+				canvas_observer.disconnect();
+				// The Win98 UI keeps the canvas at its own padding.
+				canvas_area.style.padding = "";
+				update_canvas_rect();
+				$G.triggerHandler("resize");
 			}
 		},
 	};

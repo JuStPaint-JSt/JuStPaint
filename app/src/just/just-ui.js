@@ -1,0 +1,281 @@
+// @ts-check
+// Small building blocks of the Just UI (D-036): icons, buttons, tooltips,
+// flyouts. Plain DOM, no framework (D-004).
+
+const ICONS = "images/just/icons.svg";
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** Shown by every dummy button and menu item (D-036). */
+const COMING_SOON = "Coming soon!";
+
+/**
+ * An icon from the Fluent sprite (scripts/gen-just-icons.mjs), in the text color.
+ * @param {string} id
+ * @returns {SVGSVGElement}
+ */
+function icon(id) {
+	const svg = document.createElementNS(SVG_NS, "svg");
+	svg.setAttribute("class", "just-icon");
+	svg.setAttribute("aria-hidden", "true");
+	const use = document.createElementNS(SVG_NS, "use");
+	use.setAttribute("href", `${ICONS}#${id}`);
+	svg.append(use);
+	return svg;
+}
+
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} tag
+ * @param {string} [class_name]
+ * @param {(Node | string)[]} [children]
+ * @returns {HTMLElementTagNameMap[K]}
+ */
+function el(tag, class_name, children = []) {
+	const element = document.createElement(tag);
+	if (class_name) {
+		element.className = class_name;
+	}
+	element.append(...children);
+	return element;
+}
+
+// #region Tooltips
+// One shared tooltip box, like Windows 11 Paint: dark, rounded, shown after a
+// short hover. "data-tooltip" holds the text.
+const tooltip = el("div", "just-tooltip");
+tooltip.setAttribute("role", "tooltip");
+tooltip.hidden = true;
+let tooltip_timer = 0;
+/** @type {HTMLElement | null} */
+let tooltip_target = null;
+
+/**
+ * @param {HTMLElement} target
+ * @param {string} [text] defaults to the target's data-tooltip
+ */
+function show_tooltip(target, text = target.dataset.tooltip) {
+	if (!text || !target.isConnected) {
+		return;
+	}
+	if (!tooltip.isConnected) {
+		document.body.append(tooltip);
+	}
+	tooltip_target = target;
+	tooltip.textContent = text;
+	tooltip.hidden = false;
+	const rect = target.getBoundingClientRect();
+	const tip = tooltip.getBoundingClientRect();
+	let top = rect.bottom + 6;
+	if (top + tip.height > innerHeight - 4) {
+		top = rect.top - tip.height - 6;
+	}
+	const left = Math.min(Math.max(4, rect.left + (rect.width - tip.width) / 2), innerWidth - tip.width - 4);
+	tooltip.style.left = `${left}px`;
+	tooltip.style.top = `${top}px`;
+}
+
+function hide_tooltip() {
+	clearTimeout(tooltip_timer);
+	tooltip.hidden = true;
+	tooltip_target = null;
+}
+
+// WHY delegated: one listener set covers every control, also ones built
+// later (flyout items); mouse only - touch gets the tooltip of dummies on tap.
+document.addEventListener("pointerover", (event) => {
+	// Menus show their tooltips themselves (just.js, "info" events).
+	if (event.pointerType !== "mouse" || !(event.target instanceof Element) || event.target.closest(".menu-popup")) {
+		return;
+	}
+	const target = /** @type {HTMLElement | null} */ (event.target.closest(".jspaint-just [data-tooltip], .just-flyout [data-tooltip]"));
+	if (target === tooltip_target) {
+		return;
+	}
+	hide_tooltip();
+	if (target) {
+		tooltip_timer = window.setTimeout(() => show_tooltip(target), 500);
+	}
+});
+document.addEventListener("pointerdown", (event) => {
+	// A dummy keeps its "Coming soon!" tooltip on click (D-036).
+	if (!(event.target instanceof Element && event.target.closest(".just-dummy"))) {
+		hide_tooltip();
+	}
+}, true);
+document.addEventListener("pointerleave", hide_tooltip);
+window.addEventListener("blur", hide_tooltip);
+// #endregion
+
+/**
+ * A toolbar or status bar button.
+ * @param {object} options
+ * @param {string} [options.icon]
+ * @param {string} [options.label] visible text
+ * @param {string} [options.tooltip] hover text; also the accessible name without a label
+ * @param {string} [options.class_name]
+ * @param {(event: MouseEvent) => void} [options.action]
+ * @returns {HTMLButtonElement}
+ */
+function button({ icon: icon_id, label, tooltip: tooltip_text, class_name = "", action }) {
+	const b = el("button", `just-button ${class_name}`.trim());
+	b.type = "button";
+	if (icon_id) {
+		b.append(icon(icon_id));
+	}
+	if (label) {
+		b.append(el("span", "just-button-label", [label]));
+	}
+	if (tooltip_text) {
+		b.dataset.tooltip = tooltip_text;
+		if (!label) {
+			b.setAttribute("aria-label", tooltip_text);
+		}
+	}
+	if (action) {
+		b.addEventListener("click", action);
+	}
+	return b;
+}
+
+/**
+ * Marks a control as a dummy (D-036): it does nothing but say "Coming soon!",
+ * on hover and on click or tap.
+ * @template {HTMLElement} T
+ * @param {T} element
+ * @param {string} [name] what it is, before "Coming soon!"
+ * @returns {T}
+ */
+function make_dummy(element, name = element.dataset.tooltip ?? element.getAttribute("aria-label") ?? "") {
+	element.classList.add("just-dummy");
+	element.dataset.tooltip = name ? `${name} - ${COMING_SOON}` : COMING_SOON;
+	element.addEventListener("click", (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		clearTimeout(tooltip_timer);
+		show_tooltip(element);
+	});
+	return element;
+}
+
+// #region Flyouts
+/** @type {{ flyout: HTMLElement, anchor: HTMLElement, on_close?: () => void } | null} */
+let open_flyout = null;
+
+function close_flyout() {
+	if (!open_flyout) {
+		return;
+	}
+	const { flyout, anchor, on_close } = open_flyout;
+	open_flyout = null;
+	flyout.hidden = true;
+	anchor.setAttribute("aria-expanded", "false");
+	anchor.classList.remove("just-open");
+	on_close?.();
+}
+
+/**
+ * Opens a popup under its button (dropdowns, collapsed toolbar groups).
+ * The flyout lives in <body> so that the toolbar's overflow cannot clip it.
+ * @param {HTMLElement} anchor
+ * @param {HTMLElement} flyout
+ * @param {() => void} [on_close]
+ * @param {boolean} [focus_first] opened from the keyboard: focus the first item
+ */
+function toggle_flyout(anchor, flyout, on_close, focus_first = false) {
+	if (open_flyout?.flyout === flyout) {
+		close_flyout();
+		return;
+	}
+	close_flyout();
+	hide_tooltip();
+	if (!flyout.isConnected) {
+		document.body.append(flyout);
+	}
+	flyout.hidden = false;
+	anchor.setAttribute("aria-expanded", "true");
+	anchor.classList.add("just-open");
+	open_flyout = { flyout, anchor, on_close };
+	const rect = anchor.getBoundingClientRect();
+	const box = flyout.getBoundingClientRect();
+	let top = rect.bottom + 4;
+	if (top + box.height > innerHeight - 4 && rect.top - box.height - 4 >= 4) {
+		top = rect.top - box.height - 4;
+	}
+	const left = Math.min(Math.max(4, rect.left), innerWidth - box.width - 4);
+	flyout.style.left = `${left}px`;
+	flyout.style.top = `${Math.max(4, top)}px`;
+	if (focus_first) {
+		/** @type {HTMLButtonElement | null} */ (flyout.querySelector("button:not(:disabled)"))?.focus({ preventScroll: true });
+	}
+}
+
+/**
+ * @param {string} [class_name]
+ * @returns {HTMLDivElement}
+ */
+function make_flyout(class_name = "") {
+	const flyout = el("div", `just-flyout ${class_name}`.trim());
+	flyout.hidden = true;
+	return flyout;
+}
+
+document.addEventListener("pointerdown", (event) => {
+	if (open_flyout && event.target instanceof Node &&
+		!open_flyout.flyout.contains(event.target) && !open_flyout.anchor.contains(event.target)) {
+		close_flyout();
+	}
+}, true);
+document.addEventListener("keydown", (event) => {
+	if (event.key === "Escape" && open_flyout) {
+		const { anchor } = open_flyout;
+		close_flyout();
+		anchor.focus();
+		event.stopPropagation();
+	}
+}, true);
+window.addEventListener("blur", close_flyout);
+window.addEventListener("resize", close_flyout);
+
+/**
+ * A button that opens a flyout (dropdown).
+ * @param {HTMLElement} anchor
+ * @param {HTMLElement} flyout
+ */
+function attach_flyout(anchor, flyout) {
+	anchor.setAttribute("aria-haspopup", "true");
+	anchor.setAttribute("aria-expanded", "false");
+	// event.detail is 0 for a click made with Enter or Space.
+	anchor.addEventListener("click", (event) => toggle_flyout(anchor, flyout, undefined, event.detail === 0));
+}
+
+/**
+ * A row in a dropdown list.
+ * @param {object} options
+ * @param {string} options.label
+ * @param {string} [options.icon]
+ * @param {string} [options.shortcut]
+ * @param {Node} [options.preview] e.g. a brush stroke
+ * @param {() => void} [options.action] closes the flyout first
+ * @returns {HTMLButtonElement}
+ */
+function flyout_item({ label, icon: icon_id, shortcut, preview, action }) {
+	const item = el("button", "just-flyout-item");
+	item.type = "button";
+	item.append(icon_id ? icon(icon_id) : el("span", "just-icon-space"), el("span", "just-flyout-label", [label]));
+	if (shortcut) {
+		item.append(el("span", "just-flyout-shortcut", [shortcut]));
+	}
+	if (preview) {
+		item.append(preview);
+	}
+	if (action) {
+		item.addEventListener("click", () => {
+			close_flyout();
+			action();
+		});
+	}
+	return item;
+}
+// #endregion
+
+export { COMING_SOON, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, show_tooltip, toggle_flyout };

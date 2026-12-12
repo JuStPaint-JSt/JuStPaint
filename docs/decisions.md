@@ -836,3 +836,25 @@ gets an "Amendment" under it; numbers are never reused.
   Just themes appear only with the dev flag `localStorage["jspaint dev
   just"] = "true"`; a saved Just theme without the flag falls back to
   System.
+- Note (2026-12-12, stage C): the Just chrome lives in `src/just/`
+  (`just.js` layout, sliders, status bar, Settings; `just-toolbar.js`;
+  `just-menus.js` on the os-gui MenuBar; `just-ui.js` icons, buttons,
+  tooltips, flyouts) and `styles/themes/just.css` (tokens in
+  `just-light.css` / `just-dark.css`, which still import the Modern themes
+  for the dialogs until stage E). Icons: `scripts/gen-just-icons.mjs` ->
+  `images/just/icons.svg` (42 Fluent icons, 16 KB); the 23 shape glyphs and
+  brush strokes are small SVG paths of our own. Choices made in stage C,
+  open to the owner's review: Settings > "Use system setting" is a new
+  theme choice `just-system` (Just Light / Just Dark by the system
+  setting); the Size slider spans 1-50 px for pencil, brushes and eraser
+  (hidden for the other tools, as are the Opacity dummy); shape outline and
+  fill are shared by the four shape tools, and "No outline" with "No fill"
+  is not possible (the other part turns solid); the zoom presets are 10 % to
+  1000 % (section 9); File > Recent is disabled, as in Windows 11 Paint with
+  no recent files, not a dummy; File > Save as > PNG / JPEG / BMP / GIF open
+  the save dialog with that format preselected (`file_save_as` got an
+  optional format argument). Disabled until their stage: Crop and Invert
+  selection (D), Edit colors (E). Measured (Just Light vs the default
+  Win98 theme, `captures/v2/C-*.jsonl`): cold start 427/291 vs 546/361 ms,
+  JS heap 3188-3203 vs 3378-3380 KiB, renderer PSS ~135 vs ~156 MB: the
+  Just UI is lighter than the Win98 one (no Tool Box sprites, no 98.css).
