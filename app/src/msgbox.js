@@ -13,7 +13,9 @@ import { make_window_supporting_scale } from "./$ToolWindow.js";
 
 const exports = {};
 
-const CHORD_WAV_URL = "audio/chord.wav";
+// WHY Opus: 16 KB instead of the 97 KB WAV, sounds the same (D-033 item 6);
+// decodeAudioData decodes Ogg Opus in every browser the app targets.
+const CHORD_URL = "audio/chord.opus";
 
 try {
 	// <audio> element is simpler for sound effects,
@@ -22,7 +24,7 @@ try {
 	// And Web Audio API is better for playing SFX anyway because it can play a sound overlapping with itself.
 	const audioContext = window.audioContext = window.audioContext || new AudioContext();
 	const audio_buffer_promise =
-		fetch(CHORD_WAV_URL)
+		fetch(CHORD_URL)
 			.then((response) => response.arrayBuffer())
 			.then((array_buffer) => audioContext.decodeAudioData(array_buffer));
 	var play_chord = async function () {
@@ -139,7 +141,7 @@ function showMessageBox_implementation({
 	try {
 		play_chord();
 	} catch (error) {
-		console.log(`Failed to play ${CHORD_WAV_URL}: `, error);
+		console.log(`Failed to play ${CHORD_URL}: `, error);
 	}
 	return promise;
 }

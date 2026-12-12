@@ -431,3 +431,13 @@ Classic: File > Open any non-image file (e.g. a `.txt`), look at the
 arrows of the "Bitmap Image" / "Palette" sections, open one.
 -> (1)-(2) A plain "x" (multiplication sign), never "A with tilde and a
 dash". (3) A right triangle, a down triangle when open; never garbled text.
+
+**Q35 (D) Recompressed sound and images (D-033 item 6).** Sound on.
+(1) File > Open a non-image file (e.g. a `.txt`) and pick "Bitmap Image" -
+the error message box opens. (2) Compare with the old Lite side by
+side: the icon of that message box and of File > New on an edited image
+(warning), the tool icons in all four themes, the Airbrush and Fill
+cursors over the canvas, the Text toolbar, the app icon in the title bar /
+taskbar.
+-> (1) The usual Windows 98 chord, same length and tone as before.
+(2) Everything looks exactly the same (colors, edges, transparency).

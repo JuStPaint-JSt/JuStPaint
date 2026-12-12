@@ -191,19 +191,26 @@ test("the GitHub Pages privacy notice shows once, only on github.io", async ({ p
 	await expect(notice).toHaveCount(0);
 });
 
-// scripts/gen-icons.sh writes 256-color palette PNGs. Their tRNS chunk holds
-// one alpha value per palette entry; ImageMagick's `PNG8:` output keeps only
-// on/off transparency, which gives jagged edges (Phase 4 code review).
-test("app icons keep anti-aliased transparency", () => {
+// scripts/gen-icons.sh writes 256-color palette PNGs with one alpha value per
+// palette entry; ImageMagick's `PNG8:` output keeps only on/off transparency,
+// which gives jagged edges (Phase 4 code review). oxipng may store an icon as
+// RGBA instead (D-033 item 6), so the decoded pixels are checked, not tRNS.
+// WHY about:blank: Brave farbles canvas reads on the app's origin (D-035).
+test("app icons keep anti-aliased transparency", async ({ page }) => {
+	await page.goto("about:blank");
 	for (const size of [16, 32, 36, 48, 72, 96, 128, 144, 192, 512]) {
-		const png = readFileSync(join(APP, `images/icons/${size}x${size}.png`));
-		let alphas = new Set();
-		for (let at = 8; at < png.length;) {
-			const length = png.readUInt32BE(at);
-			const type = png.toString("latin1", at + 4, at + 8);
-			if (type === "tRNS") alphas = new Set(png.subarray(at + 8, at + 8 + length));
-			at += 12 + length;
-		}
-		expect(alphas.size, `${size}x${size}.png alpha levels`).toBeGreaterThan(2);
+		const url = "data:image/png;base64," + readFileSync(join(APP, `images/icons/${size}x${size}.png`)).toString("base64");
+		const levels = await page.evaluate(async (url) => {
+			const img = new Image();
+			img.src = url;
+			await img.decode();
+			const ctx = new OffscreenCanvas(img.width, img.height).getContext("2d");
+			ctx.drawImage(img, 0, 0);
+			const { data } = ctx.getImageData(0, 0, img.width, img.height);
+			const alphas = new Set();
+			for (let i = 3; i < data.length; i += 4) alphas.add(data[i]);
+			return alphas.size;
+		}, url);
+		expect(levels, `${size}x${size}.png alpha levels`).toBeGreaterThan(2);
 	}
 });

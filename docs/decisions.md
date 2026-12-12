@@ -649,6 +649,17 @@ gets an "Amendment" under it; numbers are never reused.
   commented-out safety checks that called it, and the then-unused
   `use_loose_canvas_changes` option. TypeScript `--noUnusedLocals
   --noUnusedParameters` finds nothing more.
+- Note (2026-12-12, item 6, assets): `audio/chord.wav` (97 KB) is now
+  `audio/chord.opus` (16 KB; libopus 96 kb/s VBR, metadata dropped; 64 kb/s
+  would save 6 KB more, not worth any audible risk). 63 PNGs recompressed
+  with `oxipng -o max --strip safe`: 169 KB -> 108 KB. "Lossless" is not
+  enough: oxipng's `safe` drops `gAMA`/`cHRM`/`iCCP`, which Brave applies,
+  and five 32x32 icons rendered one level off; those five keep their color
+  chunks (`--keep gAMA,cHRM,iCCP,sRGB,cICP`; that variant in turn changes
+  the Airbrush cursor, so each file takes the variant that renders the
+  same). Checked: every PNG drawn in Brave on about:blank (no farbling)
+  before and after - zero differing pixels. The PWA icon test counts alpha
+  levels in decoded pixels, as oxipng stores some icons as RGBA.
 
 ## D-034 Fast PNG open and autosave in IndexedDB
 - Context: the owner opens big PNGs (3072x2048 RGB, 6.8 MB) with "Open
