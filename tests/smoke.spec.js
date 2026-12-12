@@ -981,6 +981,51 @@ test("opening a PNG reads no pixels back and autosaves the file as is", async ({
 	await expect.poll(async () => maxDifference(await canvasSample(page, 1), [40, 30, ...Array(40 * 30).fill([10, 200, 30, 255]).flat()])).toBeLessThanOrEqual(1);
 });
 
+// D-035 (1.6.0 code review): when the opened file can no longer be read (it
+// changed on disk), the last save of the session falls back to encoding the
+// canvas. File > New replaces the canvas before that read fails, so the
+// fallback must use a copy taken when the session ended, not the new canvas.
+test("an unreadable source file does not put the next document into the old session's autosave", async ({ page }) => {
+	await openApp(page);
+	const row = [0, ...Array(40).fill([10, 200, 30]).flat()];
+	const png = makePng(40, 30, 2, zlib.deflateRawSync(Buffer.from(Array(30).fill(row).flat())));
+	await page.evaluate(async (base64) => {
+		const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+		const { open_from_image_info, read_image_file } = await import("/src/functions.js");
+		const info = await new Promise((resolve, reject) => read_image_file(new Blob([bytes]), (error, info) => {
+			if (error) reject(error); else resolve(info);
+		}));
+		await new Promise((resolve, reject) => open_from_image_info(info, resolve, reject, true));
+	}, png.toString("base64"));
+	await expect.poll(() => readAutosave(page)).toBe(bytesId(png));
+	const old_key = await page.evaluate(() => `image#${location.hash.replace(/^#local:/, "")}`);
+
+	await page.evaluate(async () => {
+		// Like a File whose file changed on disk: the read fails a bit later.
+		/* eslint-disable-next-line no-undef */
+		current_history_node.source_png.arrayBuffer = () => new Promise((_resolve, reject) => setTimeout(() => {
+			window.__source_read_failed = true;
+			reject(new DOMException("The file changed.", "NotReadableError"));
+		}, 50));
+		(await import("/src/functions.js")).file_new();
+	});
+	expect(await page.evaluate(() => `image#${location.hash.replace(/^#local:/, "")}`)).not.toBe(old_key);
+	// All writes share one chain, so the new session's first autosave comes
+	// after the old session's last one.
+	await waitForAutosave(page);
+	expect(await page.evaluate(() => window.__source_read_failed)).toBe(true);
+
+	const stored = await page.evaluate(async (key) => {
+		const { autosave_store } = await import("/src/storage.js");
+		const bitmap = await createImageBitmap(await autosave_store.get(key), { colorSpaceConversion: "none" });
+		const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+		const ctx = canvas.getContext("2d");
+		ctx.drawImage(bitmap, 0, 0);
+		return [bitmap.width, bitmap.height, ...ctx.getImageData(0, 0, bitmap.width, bitmap.height).data];
+	}, old_key);
+	expect(maxDifference(stored, [40, 30, ...Array(40 * 30).fill([10, 200, 30, 255]).flat()])).toBeLessThanOrEqual(1);
+});
+
 // D-035 (owner QA Q30): the newest autosave is listed first, and the list
 // opens at the top.
 test("Manage Storage lists the newest autosave first", async ({ page }) => {

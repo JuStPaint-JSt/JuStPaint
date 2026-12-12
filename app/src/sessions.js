@@ -3,7 +3,7 @@
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { change_url_param, open_from_image_info, read_image_file, redo, show_error_message, undo } from "./functions.js";
-import { $G, debounce } from "./helpers.js";
+import { $G, debounce, make_canvas } from "./helpers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
 import { autosave_store } from "./storage.js";
@@ -25,8 +25,8 @@ try {
 // I could have the image in one storage slot and the state in another
 
 const match_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
-const canvas_has_any_apparent_image_data = () =>
-	main_canvas.ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data.some((v) => v > match_threshold);
+const canvas_has_any_apparent_image_data = (canvas = main_canvas) =>
+	canvas.ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v > match_threshold);
 
 let $recovery_window;
 function show_recovery_window(no_longer_blank) {
@@ -124,9 +124,12 @@ class LocalSession {
 		const ls_key = `image#${session_id}`;
 		log(`Local storage key: ${ls_key}`);
 
-		/** @returns {Promise<Blob>} */
-		const encode_canvas = () => new Promise((resolve, reject) => {
-			main_canvas.toBlob((blob) => {
+		/**
+		 * @param {PixelCanvas} [canvas]
+		 * @returns {Promise<Blob>}
+		 */
+		const encode_canvas = (canvas = main_canvas) => new Promise((resolve, reject) => {
+			canvas.toBlob((blob) => {
 				if (blob) {
 					resolve(blob);
 				} else {
@@ -136,18 +139,26 @@ class LocalSession {
 		});
 		/**
 		 * @param {Blob | null} source_png - the PNG the canvas was opened from, unchanged since
+		 * @param {boolean} [last] - the session is ending; the canvas is about to get another document
 		 */
-		const write_snapshot = (source_png) => {
+		const write_snapshot = (source_png, last = false) => {
 			// WHY a copy of the bytes: IndexedDB reads a File from disk only when
 			// it stores it, and fails if the file changed since it was opened.
 			// Reading it now either gives the bytes that were opened or fails;
 			// then the canvas is encoded, after the blank check that was skipped
 			// for the file (a blank canvas must not overwrite a good autosave).
+			// WHY a copy on the last save: the file is read asynchronously, and
+			// when the session ends, File > New or Open replaces the canvas before
+			// the read can fail; the fallback must encode this session's picture,
+			// not the next one. drawImage is cheap (no pixel readback), so only the
+			// fallback pays for the blank check and the encoding. Within a session
+			// a later picture under the same key is fine: it is the newer state.
+			const fallback_canvas = source_png && last ? make_canvas(main_canvas) : main_canvas;
 			const encode_unless_blank = () => {
-				if (!canvas_has_any_apparent_image_data()) {
+				if (!canvas_has_any_apparent_image_data(fallback_canvas)) {
 					throw new Error("the canvas is blank; autosave skipped");
 				}
-				return encode_canvas();
+				return encode_canvas(fallback_canvas);
 			};
 			const blob_promise = source_png ?
 				source_png.arrayBuffer().then((bytes) => new Blob([bytes], { type: "image/png" }), encode_unless_blank) :
@@ -192,7 +203,7 @@ class LocalSession {
 			}
 			log(`Saving image to storage: ${ls_key}`);
 			saving = true;
-			write_snapshot(source_png).then(() => {
+			write_snapshot(source_png, ended).then(() => {
 				saving = false;
 				if (save_again && !ended) {
 					save_again = false;
