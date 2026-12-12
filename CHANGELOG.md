@@ -4,7 +4,7 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
-## 1.6.0 - unreleased
+## 1.6.0 - 2026-12-12
 
 Optimization pass (D-033): faster with big images, smaller, same behavior.
 
