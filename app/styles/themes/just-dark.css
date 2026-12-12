@@ -1,0 +1,9 @@
+/*
+	Just Dark (D-031, D-036): Windows 11 Paint look. Stage B placeholder:
+	the Modern Dark look until the Just chrome is styled in stage C.
+*/
+@import "./modern-dark.css";
+
+:root {
+	--theme-loaded: "just-dark.css";
+}

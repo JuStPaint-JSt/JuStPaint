@@ -1,0 +1,9 @@
+/*
+	Just Light (D-031, D-036): Windows 11 Paint look. Stage B placeholder:
+	the Modern Light look until the Just chrome is styled in stage C.
+*/
+@import "./modern.css";
+
+:root {
+	--theme-loaded: "just-light.css";
+}

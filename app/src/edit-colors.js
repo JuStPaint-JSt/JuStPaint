@@ -1,6 +1,6 @@
 // @ts-check
 /* global palette:writable */
-/* global $colorbox, localize, main_ctx, monochrome, selected_colors, selection */
+/* global localize, main_ctx, monochrome, selected_colors, selection */
 import { $Swatch, update_$swatch } from "./$ColorBox.js";
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
@@ -40,6 +40,9 @@ try {
 if (dev_edit_colors) {
 	$(() => {
 		show_edit_colors_window();
+		if (!$edit_colors_window) {
+			return; // no palette swatch to edit (Just UI, D-036)
+		}
 		$(".define-custom-colors-button").click();
 		$edit_colors_window.css({
 			left: 80,
@@ -62,7 +65,13 @@ if (dev_edit_colors) {
  */
 function show_edit_colors_window($swatch_to_edit, color_selection_slot_to_edit) {
 	// console.log($swatch_to_edit, $colorbox.data("$last_fg_color_button"));
-	$swatch_to_edit = $swatch_to_edit || $colorbox.data("$last_fg_color_button");
+	// The Win98 Color Box remembers the last swatch clicked; the Just UI must
+	// pass one (D-036). Without a swatch there is no palette cell to edit.
+	$swatch_to_edit = $swatch_to_edit || window.$colorbox?.data("$last_fg_color_button");
+	if (!$swatch_to_edit) {
+		console.warn("Edit Colors needs a palette swatch to edit");
+		return;
+	}
 	color_selection_slot_to_edit = color_selection_slot_to_edit || "foreground";
 
 	const $palette = $swatch_to_edit.closest(".palette, .color-box");
@@ -140,7 +149,7 @@ function show_edit_colors_window($swatch_to_edit, color_selection_slot_to_edit) 
 			} else {
 				palette = make_monochrome_palette(new_rgba, other_rgba);
 			}
-			$colorbox.rebuild_palette();
+			$G.triggerHandler("palette-changed");
 			selected_colors.foreground = palette[0];
 			selected_colors.background = palette[14]; // first in second row
 			selected_colors.ternary = "";

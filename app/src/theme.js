@@ -6,6 +6,16 @@ const SYSTEM_THEME = "system";
 const default_theme = SYSTEM_THEME;
 // D-008: only these four themes ship (R09 removed Winter, Occult, Bubblegum).
 const available_themes = [SYSTEM_THEME, "classic.css", "dark.css", "modern.css", "modern-dark.css"];
+// D-036: the "Just" UI (Windows 11 Paint) is unfinished until v2.0 stage F;
+// until then only this dev flag offers its themes.
+const JUST_THEMES = ["just-light.css", "just-dark.css"];
+let just_enabled = false;
+try {
+	just_enabled = localStorage["jspaint dev just"] === "true";
+} catch (_error) { /* ignore */ }
+if (just_enabled) {
+	available_themes.push(...JUST_THEMES);
+}
 const theme_storage_key = "jspaint theme";
 const href_for = (stylesheet) => `styles/themes/${stylesheet}`;
 const system_dark = matchMedia("(prefers-color-scheme: dark)");
@@ -42,6 +52,27 @@ if (!available_themes.includes(current_theme)) {
 /** The stylesheet in use: what "system" resolved to, or the chosen theme. */
 let current_stylesheet = stylesheet_for(current_theme);
 
+/**
+ * D-031: the UI family follows the theme. "win98" = the four upstream themes
+ * (Windows 98 Paint), "just" = Just Light / Just Dark (Windows 11 Paint).
+ * @param {string} stylesheet
+ * @returns {"win98" | "just"}
+ */
+const ui_family_for = (stylesheet) => JUST_THEMES.includes(stylesheet) ? "just" : "win98";
+/** The UI family in use. */
+const get_ui_family = () => ui_family_for(current_stylesheet);
+// For CSS ([data-ui-family="just"]) and tests.
+document.documentElement.dataset.uiFamily = get_ui_family();
+
+// WHY: the Just UI is imported only when it is used (D-036); when it is the
+// saved choice, start fetching it now, in parallel with the app's scripts.
+if (get_ui_family() === "just") {
+	const preload = document.createElement("link");
+	preload.rel = "modulepreload";
+	preload.href = "src/just/just.js";
+	document.head.appendChild(preload);
+}
+
 const theme_link = document.createElement("link");
 theme_link.rel = "stylesheet";
 theme_link.type = "text/css";
@@ -61,7 +92,14 @@ const get_theme_choice = () => current_theme;
  * @param {boolean} [from_system] the system light/dark setting changed, not the user's choice
  */
 function apply_stylesheet(stylesheet, from_system = false) {
+	const old_family = get_ui_family();
 	current_stylesheet = stylesheet;
+	const family = get_ui_family();
+	document.documentElement.dataset.uiFamily = family;
+	if (family !== old_family) {
+		// app.js swaps the chrome (menu bar, tool and color boxes, status bar).
+		$(window).triggerHandler("ui-family-change", [family]);
+	}
 
 	const signal_theme_load = () => {
 		$(window).triggerHandler("theme-load", [{ from_system }]);
@@ -86,6 +124,15 @@ const set_theme = (theme) => {
 	apply_stylesheet(stylesheet_for(theme));
 };
 
+/**
+ * Uses the Win98 look of "System" for this session, without saving it: the
+ * fallback when the Just UI cannot load (app.js), so that the menus to
+ * choose another theme are there.
+ */
+const use_win98_for_now = () => {
+	apply_stylesheet(stylesheet_for(SYSTEM_THEME));
+};
+
 // The system setting can change while the app is open (e.g. KDE switching
 // to dark in the evening); "system" follows it at once.
 system_dark.addEventListener("change", () => {
@@ -97,9 +144,13 @@ system_dark.addEventListener("change", () => {
 function update_not_for_modern_theme() {
 	const not_for_modern = /** @type {NodeListOf<HTMLLinkElement>} */(document.querySelectorAll("link.not-for-modern"));
 	for (const link of not_for_modern) {
-		link.disabled = current_stylesheet === "modern.css" || current_stylesheet === "modern-dark.css";
+		// The Just themes have their own controls, like the Modern themes.
+		link.disabled = current_stylesheet === "modern.css" || current_stylesheet === "modern-dark.css" || get_ui_family() === "just";
 	}
 }
 
-export { SYSTEM_THEME, get_theme, get_theme_choice, set_theme };
+/** @param {string} theme */
+const is_theme_available = (theme) => available_themes.includes(theme);
+
+export { SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, is_theme_available, set_theme, use_win98_for_now };
 

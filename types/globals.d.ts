@@ -133,6 +133,11 @@ declare const $G: JQuery<Window>;
 // color-data.js
 declare const default_palette: (string | CanvasPattern)[];
 // storage.js
+/** The chrome of one UI family (D-031, D-036): built once, then shown or hidden. */
+interface UIChrome {
+	set_active(active: boolean): void;
+}
+
 interface LocalStore {
 	get(key: string, callback: (error: Error | null, value: string) => void): void,
 

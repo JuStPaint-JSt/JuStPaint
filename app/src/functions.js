@@ -1,7 +1,7 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global $thumbnail_window:writable, canvas_bounding_client_rect:writable, current_history_node:writable, file_format:writable, file_name:writable, helper_layer:writable, history_node_to_cancel_to:writable, magnification:writable, monochrome:writable, palette:writable, pointer:writable, return_to_magnification:writable, return_to_tools:writable, root_history_node:writable, saved:writable, selected_colors:writable, selected_tool:writable, selected_tools:writable, selection:writable, show_grid:writable, show_thumbnail:writable, system_file_handle:writable, textbox:writable, thumbnail_canvas:writable, tool_transparent_mode:writable, transparency:writable, undos:writable */
-/* global $canvas, $canvas_area, $colorbox, $toolbox, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, pako, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth, UPNG, UTIF */
+/* global $canvas, $canvas_area, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, pako, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth, UPNG, UTIF */
 
 import { $DialogWindow } from "./$ToolWindow.js";
 import { OnCanvasHelperLayer } from "./OnCanvasHelperLayer.js";
@@ -880,7 +880,7 @@ function open_from_file(file, source_file_handle) {
 						return;
 					}
 					palette = new_palette.map((color) => color.toString());
-					$colorbox.rebuild_palette();
+					$G.triggerHandler("palette-changed");
 					window.console?.log(`Loaded palette: ${palette.map(() => "%c█").join("")}`, ...palette.map((color) => `color: ${color};`));
 				});
 			}, (as_palette_error) => {
@@ -913,7 +913,7 @@ function apply_file_format_and_palette_info(info) {
 		palette = default_palette;
 		reset_selected_colors();
 	}
-	$colorbox.rebuild_palette();
+	$G.triggerHandler("palette-changed");
 
 	monochrome = info.monochrome;
 }
@@ -2446,8 +2446,7 @@ function select_tool(tool, toggle) {
 		tool.preload();
 	}
 
-	$toolbox.update_selected_tool();
-	// $toolbox2.update_selected_tool();
+	$G.triggerHandler("selected-tools-changed");
 }
 
 /**
@@ -2791,7 +2790,7 @@ function image_attributes() {
 			selected_colors.foreground = palette[0];
 			selected_colors.background = palette[14]; // first in second row
 			selected_colors.ternary = "";
-			$colorbox.rebuild_palette();
+			$G.triggerHandler("palette-changed");
 			$G.trigger("option-changed");
 		}
 

@@ -873,3 +873,8 @@ summary {
 	user-select: none;
 	cursor: pointer;
 }
+
+/* D-036: the chrome of the UI family not in use (theme.js, app.js). */
+.ui-family-hidden {
+	display: none !important;
+}

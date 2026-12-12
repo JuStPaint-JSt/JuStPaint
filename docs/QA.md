@@ -453,3 +453,29 @@ File > New, and open Manage Storage again. Afterwards: `rm ~/q36.png`.
 -> (4) and (5): the backup of the earlier session shows the DarkStreaks
 picture (dark streaks), never a blank white page and never the picture
 opened after it. No error message.
+
+## v2.0 "Just" UI (D-036)
+
+The Just UI is unfinished until stage F; only a dev flag offers it. To turn
+it on: dev server on 8700, DevTools Console:
+`localStorage["jspaint dev just"] = "true"`, then reload. To turn it off:
+`delete localStorage["jspaint dev just"]`, reload (a saved Just theme then
+falls back to System).
+
+**Q37 (D) Stage B: the Win98 UI is unchanged.** Flag off. Use the app as
+usual for a minute in Classic Light and Modern Dark: tools, colors, menus
+with the mouse and with Alt+letters, View > Tool Box / Color Box / Status
+Bar, drag the Tool Box out of its dock and back, Edit Colors, File > Open a
+palette file (Colors > Get Colors).
+-> Everything works and looks exactly as in 1.6.0. The status bar shows
+the pointer position and the selection size as before.
+
+**Q38 (D) Stage B: switching UI families.** Flag on, reload. (1) View >
+Color Box (hide it). (2) Extras > Themes > Just Light. (3) Draw on the
+canvas with the pencil, press Alt+F. (4) In the Console:
+`import("/src/theme.js").then((m) => m.set_theme("modern.css"))`.
+-> (2) The menu bar, Tool Box and Color Box disappear at once (no reload);
+the canvas stays; a plain bottom bar shows the pointer position.
+(3) Drawing works; Alt+F opens nothing. (4) The Win98 UI is back, the
+Color Box still hidden (View > Color Box brings it back), the drawing is
+still there, Alt+F opens the File menu.

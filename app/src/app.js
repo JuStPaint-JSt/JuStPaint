@@ -1,22 +1,21 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global airbrush_size:writable, brush_shape:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, MenuBar:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
-/* global AccessKeys, current_history_node, default_airbrush_size, default_brush_shape, default_brush_size, default_canvas_height, default_canvas_width, default_eraser_size, default_magnification, default_pencil_size, default_stroke_size, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, transparency */
+/* global $colorbox, $toolbox, current_history_node, default_airbrush_size, default_brush_shape, default_brush_size, default_canvas_height, default_canvas_width, default_eraser_size, default_magnification, default_pencil_size, default_stroke_size, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, transparency */
 
-import { $ColorBox } from "./$ColorBox.js";
-import { $ToolBox } from "./$ToolBox.js";
 import { Handles } from "./Handles.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
 import { image_formats } from "./file-format-data.js";
-import { $this_version_news, cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
+import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
 import { $G, E, TAU, get_file_extension, get_help_folder_icon, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
 import { init_webgl_stuff, rotate } from "./image-manipulation.js";
-import { app_window_query, is_app_window, menus, shortcut } from "./menus.js";
+import { is_app_window } from "./menus.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
-import { set_theme } from "./theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, tools } from "./tools.js";
+import { get_ui_family, set_theme, use_win98_for_now } from "./theme.js";
+import { build_win98_chrome } from "./win98-chrome.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "./tools.js";
 
 // #region Exports
 
@@ -364,202 +363,61 @@ window.$right = $right;
 // #endregion
 // (arguably still App UI stuff below, but it becomes a fuzzy line later on)
 
-// #region Status Bar
-const $status_area = $(E("div")).addClass("status-area").appendTo($V);
-window.$status_area = $status_area;
-const $status_text = /** @type {JQuery<HTMLDivElement> & {default: ()=> void}} */($(E("div")).addClass("status-text status-field inset-shallow").appendTo($status_area));
-window.$status_text = $status_text;
-const $status_position = $(E("div")).addClass("status-coordinates status-field inset-shallow").appendTo($status_area);
+// #region Chrome (D-036)
+
+// The engine writes the pointer position and the selection size into these
+// two fields; each UI family shows them in its own status bar.
+const $status_position = $(E("div")).addClass("status-coordinates status-field inset-shallow");
 window.$status_position = $status_position;
-const $status_size = $(E("div")).addClass("status-coordinates status-field inset-shallow").appendTo($status_area);
+const $status_size = $(E("div")).addClass("status-coordinates status-field inset-shallow");
 window.$status_size = $status_size;
 
-// #region News Indicator
-const news_seen_key = "jspaint latest news seen";
-const latest_news_datetime = $this_version_news.find("time").attr("datetime");
-const $news_indicator = $(`
-	<a class="news-indicator" href="#project-news">
-		<img src="images/new.gif" width="40" height="16" alt=""/>
-		<span>
-			<b>First version</b>
-		</span>
-		<!--<span class="marquee" dir="ltr" style="--text-width: 44ch; --animation-duration: 3s;">
-			<span>
-				<b>Cool new things</b> — One thing! Another thing! Something else!
-			</span>
-		</span>
-		<span>
-			<b>Just One Thing</b>
-		</span>-->
-	</a>
-`);
-$news_indicator.on("click auxclick", (event) => {
-	event.preventDefault();
-	show_news();
-	$news_indicator.remove();
-	try {
-		localStorage[news_seen_key] = latest_news_datetime;
-	} catch (_error) { /* ignore */ }
-});
-let news_seen;
-let local_storage_unavailable;
-try {
-	news_seen = localStorage[news_seen_key];
-} catch (_error) {
-	local_storage_unavailable = true;
-}
-const day = 24 * 60 * 60 * 1000;
-const news_period_if_can_dismiss = 15 * day;
-const news_period_if_cannot_dismiss = 5 * day;
-const news_period = local_storage_unavailable ? news_period_if_cannot_dismiss : news_period_if_can_dismiss;
-if (Date.now() < Date.parse(latest_news_datetime) + news_period && news_seen !== latest_news_datetime) {
-	$status_area.append($news_indicator);
-}
-// #endregion
-
-$status_text.default = () => {
-	// WHY empty: the MS Paint default pointed to Help Topics, removed in D-025.
-	$status_text.text("");
-};
-$status_text.default();
-
-// #endregion
-
-// #region Menu Bar
-let menu_bar_outside_frame = false;
-if (frameElement) {
-	try {
-		if (parent.MenuBar) {
-			// @ts-ignore
-			MenuBar = parent.MenuBar;
-			menu_bar_outside_frame = true;
-		}
-	} catch (_error) { /* ignore */ }
-}
-const menu_bar = MenuBar(menus);
-window.menu_bar = menu_bar;
-if (menu_bar_outside_frame) {
-	$(menu_bar.element).insertBefore(frameElement);
-} else {
-	$(menu_bar.element).prependTo($V);
-}
-
-$(menu_bar.element).on("info", (event) => {
-	// @ts-ignore
-	$status_text.text(event.detail?.description ?? "");
-});
-$(menu_bar.element).on("default-info", () => {
-	$status_text.default();
-});
-
-// Extras menu emoji icons
-// (OS-GUI.js doesn't support icons yet but I wanted to spruce it up a bit.)
-// Originally I defined the emoji as part of the label, which worked well for a while.
-// Now I'm rendering the emoji as pseudo elements.
-// - It allows for matching on the menu item text exactly, without including emoji in my tests,
-//   which will hopefully be replaced with custom icons in the future.
-// - It makes it easier to replace the emoji with custom icons in the future.
-// - It hides the emoji from `aria-label`, for screen reader users.
-// - It makes the menu data cleaner.
-// - It allows aligning the emoji nicely, even when some don't show as emoji, depending on the platform.
-
+/** @type {{ win98?: UIChrome, just?: UIChrome }} */
+const chromes = {};
+/** @type {Promise<void>} */
+let just_chrome_loading;
 /**
- * @param {OSGUIMenuFragment[]} menu_items
- * @param {HTMLElement} menu_element
- * @yields {[OSGUIMenuItem, HTMLElement]}
- * @returns {Generator<[OSGUIMenuItem, HTMLElement], void, void>}
+ * Shows the chrome of a UI family (D-031), building it on first use; the
+ * other family's chrome stays built, but hidden.
+ * WHY lazy: building the Win98 chrome takes ~24 ms of a ~266 ms start
+ * (measured for D-036), and the Just UI is a module of its own.
+ * @param {"win98" | "just"} family
  */
-function* traverse_menu(menu_items, menu_element) {
-	// Traverse menu data and elements in tandem, yielding pairs of menu item specifications and elements.
-	// This approach handles identically named menu items in separate menus,
-	// as is the case with "File > Manage Storage" and "Edit > History", both present in the Extras menu,
-	// but also in the other menus for discoverability.
-	// However, it doesn't handle identically named menu items in the same menu,
-	// as it still matches up items within the menu using aria-label.
-
-	// Menu structure:
-	// - Menu popups are not descendants of the menu bar or other menu popups; they are always direct children of the body.
-	// - Menu items that open submenus have "aria-controls" pointing to the ID of the submenu.
-	// - (Menu popups also have "data-semantic-parent" pointing to the ID of the menu item that opens them.)
-	// - `submenu` is an array, but the top level (menu bar) is represented as an object, which is a bit awkward.
-	//   However, this function doesn't deal with the top level.
-
-	const menu_item_elements = /** @type {HTMLElement[]} */([...menu_element.querySelectorAll(".menu-item")]);
-	for (const menu_item of menu_items) {
-		if (typeof menu_item !== "object" || !("label" in menu_item)) {
-			continue;
-		}
-		const aria_label = AccessKeys.toText(menu_item.label);
-		const menu_item_element = menu_item_elements.filter((el) =>
-			el.getAttribute("aria-label") === aria_label
-		)[0];
-		if (!menu_item_element) {
-			console.warn("Couldn't find menu item", menu_item, "with aria-label", aria_label);
-			continue;
-		}
-		yield [menu_item, menu_item_element];
-		if (menu_item.submenu) {
-			yield* traverse_menu(menu_item.submenu, menu_document.getElementById(menu_item_element.getAttribute("aria-controls")));
-		}
-		// if (menu_item.radioItems) {
-		// 	yield* traverse_menu(menu_item.radioItems, menu_element);
-		// }
+function show_ui_family(family) {
+	if (family === "just" && !chromes.just) {
+		just_chrome_loading ??= import("./just/just.js").then(({ build_just_chrome }) => {
+			chromes.just = build_just_chrome({ $V, $status_position, $status_size });
+		});
+		just_chrome_loading.then(() => {
+			// The family may have changed again while the module was loading.
+			if (get_ui_family() === "just") {
+				show_ui_family("just");
+			}
+		}, (error) => {
+			// WHY: without any chrome there would be no menu to choose another
+			// theme. Fall back to the Win98 UI for this session (the saved
+			// choice stays, so a later start tries the Just UI again).
+			just_chrome_loading = undefined;
+			show_error_message("Failed to load the Just interface. Using the classic one for now.", error);
+			if (get_ui_family() === "just") {
+				use_win98_for_now();
+			}
+		});
+		return;
+	}
+	if (family === "win98" && !chromes.win98) {
+		chromes.win98 = build_win98_chrome({ $V, $status_position, $status_size, prevent_selection });
+	}
+	for (const [name, chrome] of Object.entries(chromes)) {
+		chrome.set_active(name === family);
 	}
 }
-
-const menu_document = menu_bar.element.ownerDocument;
-// WHY: the menus key (and the button class) is the localized label, so it is
-// not "E&xtras" once Extras is translated (D-024 Amendment). Buttons follow
-// the key order.
-const extras_menu_key = localize("E&xtras");
-const extras_menu_button = menu_bar.element.querySelectorAll(".menu-button")[Object.keys(menus).indexOf(extras_menu_key)];
-const extras_menu_popup = menu_document.getElementById(extras_menu_button.getAttribute("aria-controls"));
-
-let emoji_css = `
-	.menu-item .menu-item-label::before {
-		display: inline-block;
-		width: 1.8em;
-		margin-right: 0.2em;
-		text-align: center;
-	}
-`;
-for (const [menu_item, menu_item_element] of traverse_menu(menus[extras_menu_key], extras_menu_popup)) {
-	if (menu_item.emoji_icon) {
-		emoji_css += `
-			#${menu_item_element.id} .menu-item-label::before {
-				content: "${menu_item.emoji_icon}";
-			}
-		`;
-	}
-}
-$("<style>").text(emoji_css).appendTo(menu_document.head);
-
-// WHY (D-032): Chromium can move an open page between a browser tab and the
-// app window without reloading it ("Open in Brave" / "Open in JuStPaint"), so
-// the shortcut labels follow; Ctrl+W shown in a tab would close the tab.
-app_window_query.addEventListener("change", () => {
-	const menu_buttons = menu_bar.element.querySelectorAll(".menu-button");
-	Object.keys(menus).forEach((menu_key, index) => {
-		const menu_popup = menu_document.getElementById(menu_buttons[index].getAttribute("aria-controls"));
-		for (const [menu_item, menu_item_element] of traverse_menu(menus[menu_key], menu_popup)) {
-			if (!menu_item.window_shortcuts) {
-				continue;
-			}
-			const { app, tab } = menu_item.window_shortcuts;
-			const { shortcutLabel = "", ariaKeyShortcuts = "" } = shortcut(is_app_window() ? app : tab);
-			menu_item_element.querySelector(".menu-item-shortcut").textContent = shortcutLabel;
-			menu_item_element.setAttribute("aria-keyshortcuts", ariaKeyShortcuts);
-		}
-	});
+show_ui_family(get_ui_family());
+$G.on("ui-family-change", (_event, family) => {
+	show_ui_family(family);
 });
 
 // #endregion
-
-let $toolbox = $ToolBox(tools);
-window.$toolbox = $toolbox;
-
-let $colorbox = $ColorBox();
-window.$colorbox = $colorbox;
 
 $G.on("resize", () => { // for browser zoom, and in-app zoom of the canvas
 	update_canvas_rect();
@@ -920,11 +778,16 @@ $G.on("keydown", (e) => {
 					file_new();
 				}
 				break;
+			// View > Tool Box / Color Box exist only in the Win98 UI (D-031).
 			case "T":
-				$toolbox.toggle();
+				if (get_ui_family() === "win98") {
+					$toolbox.toggle();
+				}
 				break;
 			case "L": // allowed to override in Firefox
-				$colorbox.toggle();
+				if (get_ui_family() === "win98") {
+					$colorbox.toggle();
+				}
 				break;
 			case "R":
 				image_flip_and_rotate();
@@ -1101,7 +964,7 @@ const update_palette_from_theme = (_event, info) => {
 		return;
 	}
 	palette = default_palette;
-	$colorbox.rebuild_palette();
+	$G.triggerHandler("palette-changed");
 };
 
 $G.on("theme-load", update_palette_from_theme);
@@ -1495,9 +1358,6 @@ function prevent_selection($el) {
 }
 
 prevent_selection($app);
-prevent_selection($toolbox);
-// prevent_selection($toolbox2);
-prevent_selection($colorbox);
 // #endregion
 
 // Stop drawing (or dragging or whatever) if you Alt+Tab or whatever

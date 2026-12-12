@@ -826,3 +826,13 @@ gets an "Amendment" under it; numbers are never reused.
     dialogs) -> E tool options, text toolbar, colors, restyled dialogs ->
     F Just as default, metrics, code review, 2.0.0.
 - Date: 2026-12-12.
+- Note (2026-12-12, stage B): the Win98 chrome moved unchanged from `app.js`
+  to `src/win98-chrome.js`; the engine signals it with the events
+  "selected-tools-changed" and "palette-changed" instead of calling
+  `$toolbox` / `$colorbox`. The pointer position and selection size fields
+  are shared: each chrome shows them in its status bar. A hidden chrome
+  gets the `ui-family-hidden` class (View > Tool Box etc. keep their own
+  state) and its menu bar drops its Alt key listener. Until stage F the
+  Just themes appear only with the dev flag `localStorage["jspaint dev
+  just"] = "true"`; a saved Just theme without the flag falls back to
+  System.
