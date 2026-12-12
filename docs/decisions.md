@@ -637,6 +637,14 @@ gets an "Amendment" under it; numbers are never reused.
   images the cost of a full read is Brave's farbling (D-035), which a
   CPU-backed canvas does not remove. Measured on battery power; the
   comparison is relative. No code change.
+- Correction (2026-12-12, code review of the item 4 note): the note above
+  misstates its own data. With the flag, brush strokes were faster in both
+  rounds (683x384 -6/-11 %, 1920x1080 -7/-2 %), 1920x1080 fills -2/-1 %,
+  683x384 fills and undo/redo -20..-27 % in round 2 (no gain in round 1);
+  only 4K showed no pattern. The method was also flawed: the no-flag
+  variant always ran first in each round, so part of the gap may come from
+  the order. Item 4 is open again for the owner: the result is uncertain,
+  not "no gain". A fair rerun rotates the order, on AC power.
 - Note (2026-12-12, item 5, dead code): found by V8 coverage of the whole
   test suite (`COVERAGE=1 npm test`, `scripts/coverage-report.mjs`) crossed
   with a static search for names nothing references; coverage alone is only
