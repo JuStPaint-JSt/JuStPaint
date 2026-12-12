@@ -645,6 +645,14 @@ gets an "Amendment" under it; numbers are never reused.
   variant always ran first in each round, so part of the gap may come from
   the order. Item 4 is open again for the owner: the result is uncertain,
   not "no gain". A fair rerun rotates the order, on AC power.
+- Note (2026-12-12, item 4 rerun, final): rejected. Rerun on AC power
+  (EPP `performance`) with variants built from the current `app/` (no flag /
+  flag on every canvas / main canvas only, the flag checked with
+  `getContextAttributes()`), 6 rounds covering every order of the three
+  variants once. Medians over the rounds differ by at most 1.5 %, and per
+  round the faster variant changes from round to round (faster in 1-5 of 6
+  rounds); the larger 10-30 % gaps are single rounds, in both directions.
+  The earlier gain came from the run order. No code change.
 - Note (2026-12-12, item 5, dead code): found by V8 coverage of the whole
   test suite (`COVERAGE=1 npm test`, `scripts/coverage-report.mjs`) crossed
   with a static search for names nothing references; coverage alone is only
