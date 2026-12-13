@@ -17,7 +17,7 @@ async function openJust(page, theme = "just-light.css", { animation = "off" } = 
 		localStorage["jspaint dev just"] = "true";
 		localStorage["jspaint theme"] = theme;
 		if (animation) {
-			localStorage["jspaint just animation effects"] = animation;
+			localStorage["jspaint just animations"] = animation;
 		}
 	}, [theme, animation]);
 	await page.goto("/");
@@ -296,7 +296,7 @@ test("zoom keeps the point under the cursor (D-037)", async ({ page }) => {
 	expect(Math.abs(after[1] - before[1])).toBeLessThan(1);
 });
 
-test("smooth zoom: one movement per wheel series, Animation effects setting (D-037)", async ({ page }) => {
+test("smooth zoom: one movement per wheel series, Animations setting (D-037)", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await openJust(page, "just-light.css", { animation: null });
 	// No choice stored and no reduced motion: on.
@@ -349,14 +349,98 @@ test("smooth zoom: one movement per wheel series, Animation effects setting (D-0
 	await page.locator(".just-toggle-card").click();
 	await expect(toggle).not.toBeChecked();
 	await expect(page.locator(".just-toggle-card")).toContainText("Off");
-	expect(await page.evaluate(() => localStorage["jspaint just animation effects"])).toBe("off");
+	expect(await page.evaluate(() => localStorage["jspaint just animations"])).toBe("off");
 	await page.locator('.just-settings [data-tooltip="Back"]').click();
 	await page.keyboard.press("Control+0");
 	expect(await page.evaluate(() => magnification)).toBe(1);
 
 	// No choice stored and the system reduces motion: off.
-	await page.evaluate(() => { localStorage.removeItem("jspaint just animation effects"); });
+	await page.evaluate(() => { localStorage.removeItem("jspaint just animations"); });
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
 	await expect(toggle).not.toBeChecked();
+});
+
+test("below 100 % thin lines stay visible (D-037)", async ({ page }) => {
+	await openJust(page);
+	// One black column in every four, on white.
+	await page.evaluate(() => {
+		const ctx = main_canvas.getContext("2d");
+		ctx.fillStyle = "white";
+		ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+		ctx.fillStyle = "black";
+		for (let x = 0; x < main_canvas.width; x += 4) {
+			ctx.fillRect(x, 0, 1, main_canvas.height);
+		}
+	});
+	const view = () => page.evaluate(() => {
+		const area = document.querySelector(".canvas-area");
+		const preview = document.querySelector(".just-canvas-preview");
+		return {
+			smooth: area.classList.contains("just-view-smooth"),
+			preview: Boolean(preview?.isConnected) && getComputedStyle(preview).display !== "none" && area.classList.contains("just-view-preview"),
+			rendering: getComputedStyle(main_canvas).imageRendering,
+			opacity: getComputedStyle(main_canvas).opacity,
+		};
+	});
+	/** Gray levels of the preview's middle row (devicePixelRatio is 1 here). */
+	const previewRow = () => page.evaluate(() => {
+		const preview = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-canvas-preview"));
+		const y = Math.floor(preview.height / 2);
+		const data = preview.getContext("2d").getImageData(0, y, preview.width, 1).data;
+		const row = [];
+		for (let i = 0; i < data.length; i += 4) {
+			row.push(data[i]);
+		}
+		return row;
+	});
+	const previewHash = () => page.evaluate(() => {
+		const preview = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-canvas-preview"));
+		return preview.toDataURL();
+	});
+	const slider = page.locator(".just-zoom-slider");
+
+	// 100 %: sharp pixels, no preview.
+	expect(await view()).toMatchObject({ smooth: false, preview: false, rendering: "pixelated", opacity: "1" });
+	// 50-100 %: the browser's smooth scaling.
+	await slider.fill("75");
+	expect(await view()).toMatchObject({ smooth: true, preview: false, rendering: "auto", opacity: "1" });
+	// Below 50 %: the downscaled preview over the (invisible) canvas; every
+	// column is gray, none lost to white (nearest neighbor would give pure
+	// white and pure black columns).
+	await slider.fill("25");
+	expect(await view()).toMatchObject({ smooth: true, preview: true, opacity: "0" });
+	const preview_box = await page.locator(".just-canvas-preview").boundingBox();
+	const canvas_box = await page.locator(".main-canvas").boundingBox();
+	expect(preview_box).toEqual(canvas_box);
+	const row = await previewRow();
+	expect(row.length).toBe(Math.round(683 * 0.25));
+	const inner = row.slice(1, -1);
+	expect(Math.max(...inner)).toBeLessThan(230);
+	expect(Math.min(...inner)).toBeGreaterThan(120);
+
+	// The preview follows painting and undo (it equals a fresh downscale of
+	// the canvas).
+	const fresh = () => page.evaluate(() => {
+		const preview = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-canvas-preview"));
+		const copy = document.createElement("canvas");
+		copy.width = preview.width;
+		copy.height = preview.height;
+		const ctx = copy.getContext("2d");
+		ctx.imageSmoothingQuality = "high";
+		ctx.drawImage(main_canvas, 0, 0, copy.width, copy.height);
+		return copy.toDataURL();
+	});
+	const before = await previewHash();
+	await dragOnCanvas(page, [0.1, 0.5], [0.9, 0.5]);
+	await expect.poll(previewHash).not.toBe(before);
+	expect(await previewHash()).toBe(await fresh());
+	const painted = await previewHash();
+	await page.keyboard.press("Control+Z");
+	await expect.poll(previewHash).not.toBe(painted);
+	expect(await previewHash()).toBe(await fresh());
+
+	// Back at 100 %: the canvas itself again.
+	await slider.fill("100");
+	expect(await view()).toMatchObject({ smooth: false, preview: false, opacity: "1" });
 });

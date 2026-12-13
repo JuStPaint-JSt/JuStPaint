@@ -141,6 +141,21 @@ function set_canvas_layout_hook(hook) {
 	canvas_layout_hook = hook;
 }
 
+/** @type {(() => void) | null} */
+let canvas_render_hook = null;
+/**
+ * Lets a UI family redraw its own view of the canvas whenever the helper
+ * layer is redrawn.
+ * WHY there (D-037): upstream redraws the helper layer (and the thumbnail)
+ * in the frame after every visible change of the picture - strokes, fills,
+ * selections, scrolling, zoom - so a view drawn from the canvas stays
+ * current without its own change tracking.
+ * @param {(() => void) | null} hook
+ */
+function set_canvas_render_hook(hook) {
+	canvas_render_hook = hook;
+}
+
 function update_magnified_canvas_size() {
 	$canvas.css("width", main_canvas.width * magnification);
 	$canvas.css("height", main_canvas.height * magnification);
@@ -256,6 +271,7 @@ function update_helper_layer_immediately() {
 
 		render_canvas_view(thumbnail_canvas, 1, viewport_x, viewport_y, false); // devicePixelRatio?
 	}
+	canvas_render_hook?.();
 }
 
 /**
@@ -3823,7 +3839,7 @@ export {
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_render_hook, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
 	toggle_thumbnail, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

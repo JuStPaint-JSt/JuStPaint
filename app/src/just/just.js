@@ -11,8 +11,9 @@ import { $G } from "../helpers.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_PENCIL } from "../tools.js";
 import { make_just_menus } from "./just-menus.js";
+import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { build_toolbar } from "./just-toolbar.js";
-import { animation_effects, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animation_effects, show_tooltip } from "./just-ui.js";
+import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The size slider's range (px). */
@@ -220,13 +221,20 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		canvas_area.style.padding = padding;
 		return true;
 	};
+	// WHY the preview here: it must follow the canvas in the same frame, or
+	// it lags one frame behind each zoom step.
+	const layout_canvas = () => {
+		const moved = place_canvas();
+		refresh_canvas_view(false);
+		return moved;
+	};
 	// For a window or picture size change (zoom places the canvas itself,
 	// through set_canvas_layout_hook).
 	const center_canvas = () => {
 		if (!is_active) {
 			return;
 		}
-		if (place_canvas()) {
+		if (layout_canvas()) {
 			// Handles, grid and the cached canvas rect follow the new position.
 			update_canvas_rect();
 			$G.triggerHandler("resize");
@@ -282,14 +290,14 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		animation_state.textContent = animation_switch.checked ? "On" : "Off";
 	};
 	animation_switch.addEventListener("change", () => {
-		set_animation_effects(animation_switch.checked);
+		set_animations(animation_switch.checked);
 		show_animation_state();
 	});
 	const animation_card = el("label", "just-card just-toggle-card", [
 		icon("animation"),
 		el("span", "just-toggle-text", [
-			el("span", "", ["Animation effects"]),
-			el("span", "just-toggle-description", ["Smooth zoom"]),
+			el("span", "", ["Animations"]),
+			el("span", "just-toggle-description", ["Smooth transitions in the app"]),
 		]),
 		animation_state,
 		animation_switch,
@@ -348,7 +356,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					input.checked = input.value === get_theme_choice();
 				}
 			}
-			animation_switch.checked = animation_effects();
+			animation_switch.checked = animations_on();
 			show_animation_state();
 			if (move_focus) {
 				settings.querySelector("button")?.focus();
@@ -408,7 +416,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				menu_bar.setKeyboardScope(window);
 				canvas_observer.observe(canvas_area);
 				canvas_observer.observe(main_canvas);
-				set_canvas_layout_hook(place_canvas);
+				set_canvas_layout_hook(layout_canvas);
+				set_canvas_view_active(true);
 				// The first time (at start) as for an opened picture; later
 				// (back from Win98) the zoom stays, within Just's range.
 				if (activated_before) {
@@ -425,6 +434,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				canvas_observer.disconnect();
 				stop_zoom_animation();
 				set_canvas_layout_hook(null);
+				set_canvas_view_active(false);
 				// The Win98 UI keeps the canvas at its own padding.
 				canvas_area.style.padding = "";
 				update_canvas_rect();

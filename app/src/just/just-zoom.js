@@ -4,10 +4,10 @@
 // 1000 %, steps through presets with the buttons and Ctrl+PageUp/PageDown,
 // fits a picture that is too big when it opens, and keeps the point under
 // the cursor (or the middle of the view) in place, animating each change
-// unless Settings > "Animation effects" is off. The Win98 family keeps
+// unless Settings > "Animations" is off. The Win98 family keeps
 // upstream's zoom (app.js, menus.js).
 import { set_magnification, update_canvas_rect } from "../functions.js";
-import { animation_effects } from "./just-ui.js";
+import { animations_on } from "./just-ui.js";
 
 const ZOOM_MIN = 0.1;
 const ZOOM_MAX = 10;
@@ -66,7 +66,7 @@ const target_zoom = () => animation ? animation.to : magnification;
 
 /**
  * Zooms to a scale within the Just range. Animated, unless `animate` is
- * false or Settings > "Animation effects" is off. A zoom asked for while
+ * false or Settings > "Animations" is off. A zoom asked for while
  * one is running takes it over from where it is (a series of wheel notches
  * runs as one movement), as in Windows 11 Paint.
  * @param {number} scale
@@ -77,7 +77,7 @@ function zoom_to(scale, anchor, animate = true) {
 	const client = anchor ? { clientX: anchor.clientX, clientY: anchor.clientY } : view_center();
 	const point = canvas_point(client.clientX, client.clientY);
 	scale = clamp_zoom(scale);
-	if (!animate || !animation_effects()) {
+	if (!animate || !animations_on()) {
 		stop_zoom_animation();
 		set_magnification(scale, point);
 		return;

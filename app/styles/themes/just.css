@@ -958,3 +958,29 @@ body {
 	outline-offset: 2px;
 }
 /* #endregion */
+
+/* #region Picture below 100 % (D-037, src/just/just-preview.js) */
+.canvas-area.just-view-smooth .main-canvas,
+.canvas-area.just-view-smooth .selection canvas,
+.canvas-area.just-view-smooth .textbox canvas {
+	image-rendering: auto;
+}
+.just-canvas-preview {
+	position: absolute;
+	z-index: 2; /* over .main-canvas (same z-index, later in the page), under selections and the helper layer */
+	pointer-events: none;
+}
+/* WHY opacity, not visibility: the canvas below still takes the pointer events. */
+.canvas-area.just-view-preview .main-canvas {
+	opacity: 0;
+}
+/* Printing shows the picture itself (print.css). */
+@media print {
+	.canvas-area.just-view-preview .main-canvas {
+		opacity: 1;
+	}
+	.just-canvas-preview {
+		display: none;
+	}
+}
+/* #endregion */

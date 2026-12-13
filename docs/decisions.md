@@ -927,3 +927,12 @@ gets an "Amendment" under it; numbers are never reused.
   - **Donate:** platform and URL not chosen yet. Until then a placeholder
     that links nowhere (no external request, no dead link), marked TODO.
 - Date: 2026-12-13.
+- Amendment (2026-12-13, owner, after Q41): the Settings card is
+  **"Animations"** (was "Animation effects"), described as "Smooth
+  transitions in the app" (was "Smooth zoom"), because the same switch
+  will also turn off the stage E UI animations (menus, flyouts, Settings).
+  Its storage key became `jspaint just animations` (nothing published
+  yet, so no migration). Preview thresholds (D3) count device pixels per
+  picture pixel (zoom x `devicePixelRatio`), not the zoom alone: on a 2x
+  screen 50 % still gives each picture pixel a whole device pixel, so it
+  stays sharp; on a 1x screen the thresholds are the 100 % and 50 % above.
