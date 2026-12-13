@@ -374,6 +374,8 @@ window.$status_size = $status_size;
 
 /** @type {{ win98?: UIChrome, just?: UIChrome }} */
 const chromes = {};
+/** The chrome of the UI family in use, once built. */
+const active_chrome = () => chromes[get_ui_family()];
 /** @type {Promise<void>} */
 let just_chrome_loading;
 /**
@@ -569,6 +571,11 @@ $G.on("keydown", (e) => {
 		}
 		return;
 	}
+	// Keys of the active UI family's own (D-031), e.g. the Windows 11 zoom keys.
+	if (active_chrome()?.handle_key?.(e.originalEvent)) {
+		e.preventDefault();
+		return;
+	}
 
 	// @TODO: preventDefault in all cases where the event is handled
 	// also, ideally check that modifiers *aren't* pressed
@@ -699,11 +706,14 @@ $G.on("keydown", (e) => {
 		// Ctrl+PageUp: zoom to 100%
 		// In Chrome and Firefox, these switch to the next/previous tab,
 		// but it's allowed to be overridden in fullscreen in Chrome.
-		if (e.key === "PageDown") {
+		// WHY the family check: Just handles its zoom keys above; while its
+		// module is still loading they must not jump to the Win98 sizes.
+		const win98_keys = get_ui_family() === "win98";
+		if (win98_keys && e.key === "PageDown") {
 			set_magnification(4);
 			e.preventDefault();
 			return;
-		} else if (e.key === "PageUp") {
+		} else if (win98_keys && e.key === "PageUp") {
 			set_magnification(1);
 			e.preventDefault();
 			return;
@@ -823,6 +833,12 @@ addEventListener("wheel", (e) => {
 	// preventDefault() needs this listener to be non-passive (see below).
 	if (e.altKey || e.ctrlKey) {
 		e.preventDefault();
+		alt_zooming = e.altKey;
+		const chrome = active_chrome();
+		if (chrome?.zoom_by_wheel) {
+			chrome.zoom_by_wheel(e);
+			return;
+		}
 		let new_magnification = magnification;
 		const factor = 1 + Math.min(0.5, Math.abs(e.deltaY) / 100);
 		if (e.deltaY < 0) {
@@ -832,7 +848,6 @@ addEventListener("wheel", (e) => {
 		}
 		new_magnification = Math.max(0.5, Math.min(new_magnification, 80));
 		set_magnification(new_magnification, to_canvas_coords(e));
-		alt_zooming = e.altKey;
 	}
 }, { passive: false });
 // #endregion
@@ -1211,7 +1226,8 @@ $G.on("pointermove", (event) => {
 				new_magnification /= 1.5;
 			}
 		}
-		new_magnification = Math.max(0.5, Math.min(new_magnification, 40));
+		const limits = active_chrome()?.zoom_limits ?? { min: 0.5, max: 40 };
+		new_magnification = Math.max(limits.min, Math.min(new_magnification, limits.max));
 		if (new_magnification != magnification) {
 			set_magnification(new_magnification, to_canvas_coords({ clientX: current_pos.x, clientY: current_pos.y }));
 		}

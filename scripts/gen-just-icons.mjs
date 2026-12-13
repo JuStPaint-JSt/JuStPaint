@@ -51,7 +51,7 @@ const ICONS = {
 	"opacity": "drop",
 	"zoom-in": "zoom_in",
 	"zoom-out": "zoom_out",
-	"fit": "scan",
+	"fit": "resize_large",
 	"pointer": "cursor",
 	"canvas-size": "resize",
 	"checkmark": "checkmark",

@@ -136,6 +136,12 @@ declare const default_palette: (string | CanvasPattern)[];
 /** The chrome of one UI family (D-031, D-036): built once, then shown or hidden. */
 interface UIChrome {
 	set_active(active: boolean): void;
+	/** Keys of this family's own; true when handled (app.js then prevents the default). */
+	handle_key?(event: KeyboardEvent): boolean;
+	/** Ctrl/Alt+wheel and touchpad pinch zoom, instead of the Win98 one. */
+	zoom_by_wheel?(event: WheelEvent): void;
+	/** Touch pinch zoom range, instead of the Win98 one. */
+	zoom_limits?: { min: number, max: number };
 }
 
 interface LocalStore {

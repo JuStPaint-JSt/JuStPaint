@@ -513,3 +513,24 @@ layout, dark colors. (11) Shapes, then Image, Tools and Colors fold into
 single buttons; each opens its controls in a popup. Not yet (stage D/E):
 Crop, Invert selection and Edit colors are disabled; Windows 11 shortcuts,
 zoom slider, rulers; Win98-style dialogs.
+
+**Q40 (D) Stage D1: Just zoom (D-037).** Flag on, Just Light, window
+maximized, as a browser tab and then in the installed app window. (1) Hold
+Ctrl and scroll up far, then down far, with the mouse over a corner of the
+picture. (2) Ctrl+0, Ctrl+1, Ctrl+0 again. (3) In the app window only:
+Ctrl+PageUp twice, Ctrl+PageDown three times. (4) Drag the zoom slider in
+the status bar (between - and +) from end to end. (5) Fit to window button
+(new icon). (6) File > Open a small picture (e.g. 100x100), then a big one
+(e.g. a 4000x3000 photo); reload with the big one open. (7) Switch to
+Classic Light, Ctrl+scroll: the Win98 zoom still goes to 8000 %; back to
+Just Light. -> (1) The zoom stops at 1000 % and at 10 %; while the picture
+is bigger than the window the point under the cursor stays put; a smaller
+picture stays centered. (2) 100 %, then the whole picture fits the window,
+then 100 %; in a tab Ctrl+0 / Ctrl+1 do not reset the browser zoom or
+switch tabs. (3) 150 %, 200 %, then 150 %, 100 %, 75 %; in a tab these keys
+switch browser tabs (expected, D-032). (4) The zoom field follows (10 % at
+the left end, 1000 % at the right) and the canvas stays centered while it
+fits. (5) The picture fits the window. (6) The small one opens at 100 %,
+the big one fitted to the window, also after the reload. (7) Win98 zoom
+unchanged; Just shows at most 1000 % again. Not yet: smooth (animated)
+zoom - D2; sharp preview below 100 % - D3.

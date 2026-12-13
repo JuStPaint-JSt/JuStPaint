@@ -6,13 +6,14 @@
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
-import { file_save, redo, set_magnification, show_about_paint, show_news, undo, update_canvas_rect } from "../functions.js";
+import { file_save, redo, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect } from "../functions.js";
 import { $G } from "../helpers.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_PENCIL } from "../tools.js";
-import { ZOOM_STEPS, make_just_menus, zoom_step, zoom_to_fit } from "./just-menus.js";
+import { make_just_menus } from "./just-menus.js";
 import { build_toolbar } from "./just-toolbar.js";
 import { attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, show_tooltip } from "./just-ui.js";
+import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The size slider's range (px). */
 const SIZE_MIN = 1;
@@ -148,7 +149,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	zoom_input.addEventListener("change", () => {
 		const value = parseFloat(zoom_input.value);
 		if (isFinite(value) && value > 0) {
-			set_magnification(Math.max(ZOOM_STEPS[0], Math.min(ZOOM_STEPS[ZOOM_STEPS.length - 1], value / 100)));
+			zoom_to(value / 100);
 		}
 		update_status();
 	});
@@ -163,10 +164,19 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	});
 	const zoom_flyout = make_flyout("just-zoom-flyout");
 	for (const step of [...ZOOM_STEPS].reverse()) {
-		zoom_flyout.append(flyout_item({ label: percent(step), action: () => { set_magnification(step); } }));
+		zoom_flyout.append(flyout_item({ label: percent(step), action: () => { zoom_to(step); } }));
 	}
 	const zoom_more = button({ icon: "chevron-down", tooltip: "Zoom presets", class_name: "just-zoom-more" });
 	attach_flyout(zoom_more, zoom_flyout);
+	// Linear over the whole range, as in Windows 11 Paint (measured from the
+	// inventory screenshots at 82.5 % and 800 %).
+	const zoom_slider = el("input", "just-zoom-slider");
+	zoom_slider.type = "range";
+	zoom_slider.min = String(ZOOM_MIN * 100);
+	zoom_slider.max = String(ZOOM_MAX * 100);
+	zoom_slider.step = "0.5";
+	zoom_slider.setAttribute("aria-label", "Zoom");
+	zoom_slider.addEventListener("input", () => { zoom_to(Number(zoom_slider.value) / 100); });
 	const status_fields = el("span", "just-status-fields");
 	status_bar.append(
 		status_fields,
@@ -175,6 +185,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		button({ icon: "fit", tooltip: "Fit to window", action: zoom_to_fit }),
 		el("span", "just-zoom-box", [zoom_input, zoom_more]),
 		button({ icon: "zoom-out", tooltip: "Zoom out", action: () => { zoom_step(-1); } }),
+		zoom_slider,
 		button({ icon: "zoom-in", tooltip: "Zoom in", action: () => { zoom_step(1); } }),
 	);
 	const position_field = el("span", "just-status-field just-status-position", [icon("pointer")]);
@@ -185,6 +196,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		if (document.activeElement !== zoom_input) {
 			zoom_input.value = percent(magnification);
 		}
+		zoom_slider.value = String(magnification * 100);
+		const fraction = (magnification - ZOOM_MIN) / (ZOOM_MAX - ZOOM_MIN);
+		zoom_slider.style.setProperty("--fill", `${fraction * 100}%`);
 	};
 	// #endregion
 
@@ -192,17 +206,26 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// Windows 11 Paint centers the picture in the canvas area. The engine
 	// places the canvas at the area's padding (handles read it), so the
 	// padding does the centering.
-	const center_canvas = () => {
-		if (!is_active) {
-			return;
-		}
+	/** @returns {boolean} whether the padding changed */
+	const place_canvas = () => {
 		const width = main_canvas.width * magnification;
 		const height = main_canvas.height * magnification;
 		const left = Math.max(CANVAS_MARGIN, Math.floor((canvas_area.clientWidth - width) / 2));
 		const top = Math.max(CANVAS_MARGIN, Math.floor((canvas_area.clientHeight - height) / 2));
 		const padding = `${top}px ${left}px`;
-		if (canvas_area.style.padding !== padding) {
-			canvas_area.style.padding = padding;
+		if (canvas_area.style.padding === padding) {
+			return false;
+		}
+		canvas_area.style.padding = padding;
+		return true;
+	};
+	// For a window or picture size change (zoom places the canvas itself,
+	// through set_canvas_layout_hook).
+	const center_canvas = () => {
+		if (!is_active) {
+			return;
+		}
+		if (place_canvas()) {
 			// Handles, grid and the cached canvas rect follow the new position.
 			update_canvas_rect();
 			$G.triggerHandler("resize");
@@ -330,8 +353,17 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	$G.on("selected-tools-changed option-changed history-update session-update", update);
 	$G.on("magnification-changed", update_status);
+	$G.on("view-reset", () => {
+		if (is_active) {
+			reset_zoom();
+		}
+	});
+	let activated_before = false;
 
 	return {
+		handle_key: handle_zoom_key,
+		zoom_by_wheel,
+		zoom_limits: { min: ZOOM_MIN, max: ZOOM_MAX },
 		set_active(active) {
 			is_active = active;
 			for (const part of parts) {
@@ -343,12 +375,22 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				menu_bar.setKeyboardScope(window);
 				canvas_observer.observe(canvas_area);
 				canvas_observer.observe(main_canvas);
+				set_canvas_layout_hook(place_canvas);
+				// The first time (at start) as for an opened picture; later
+				// (back from Win98) the zoom stays, within Just's range.
+				if (activated_before) {
+					set_magnification(clamp_zoom(magnification));
+				} else {
+					reset_zoom();
+				}
+				activated_before = true;
 				update();
 			} else {
 				show_settings(false);
 				menu_bar.closeMenus();
 				menu_bar.setKeyboardScope();
 				canvas_observer.disconnect();
+				set_canvas_layout_hook(null);
 				// The Win98 UI keeps the canvas at its own padding.
 				canvas_area.style.padding = "";
 				update_canvas_rect();

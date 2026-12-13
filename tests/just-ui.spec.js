@@ -191,3 +191,98 @@ test("a narrow window collapses toolbar groups into flyouts", async ({ page }) =
 	// The controls go back into their group.
 	await expect(tools.locator(".just-group-body")).toHaveCount(1);
 });
+
+/** Drops a white PNG of the given size on the page, which opens it. */
+async function dropImage(page, width, height) {
+	await page.evaluate(async ([width, height]) => {
+		const canvas = new OffscreenCanvas(width, height);
+		const ctx = canvas.getContext("2d");
+		ctx.fillStyle = "#fff";
+		ctx.fillRect(0, 0, width, height);
+		const blob = await canvas.convertToBlob({ type: "image/png" });
+		const dt = new DataTransfer();
+		dt.items.add(new File([blob], "dropped.png", { type: "image/png" }));
+		document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+	}, [width, height]);
+	await page.waitForFunction(([width, height]) => main_canvas.width === width && main_canvas.height === height, [width, height]);
+}
+
+test("zoom: Windows 11 range, keys, slider, fit on open (D-037)", async ({ page }) => {
+	await openJust(page);
+	const zoom = () => page.evaluate(() => magnification);
+	// The default 683x384 picture fits at 100 %.
+	expect(await zoom()).toBe(1);
+
+	// Ctrl+wheel stops at 1000 % and at 10 % (the Win98 family: 50-8000 %).
+	const area = await page.locator(".canvas-area").boundingBox();
+	await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+	await page.keyboard.down("Control");
+	for (let i = 0; i < 20; i++) {
+		await page.mouse.wheel(0, -100);
+	}
+	expect(await zoom()).toBe(10);
+	for (let i = 0; i < 30; i++) {
+		await page.mouse.wheel(0, 100);
+	}
+	await page.keyboard.up("Control");
+	expect(await zoom()).toBeCloseTo(0.1, 6);
+
+	// Ctrl+0 = 100 %, Ctrl+PageUp / PageDown step through the presets, Ctrl+1 fits.
+	await page.keyboard.press("Control+0");
+	expect(await zoom()).toBe(1);
+	await page.keyboard.press("Control+PageUp");
+	expect(await zoom()).toBe(1.5);
+	await page.keyboard.press("Control+PageDown");
+	await page.keyboard.press("Control+PageDown");
+	expect(await zoom()).toBe(0.75);
+	await page.keyboard.press("Control+1");
+	const fitted = await zoom();
+	expect(fitted).toBeGreaterThan(1);
+	const canvas = await page.locator(".main-canvas").boundingBox();
+	expect(canvas.width).toBeLessThanOrEqual(area.width);
+	expect(canvas.height).toBeLessThanOrEqual(area.height);
+
+	// The linear slider follows the zoom and sets it; the canvas stays centered.
+	const slider = page.locator(".just-zoom-slider");
+	await page.keyboard.press("Control+0");
+	await expect(slider).toHaveValue("100");
+	await slider.fill("50");
+	expect(await zoom()).toBe(0.5);
+	await expect(page.locator(".just-zoom-input")).toHaveValue("50%");
+	const small = await page.locator(".main-canvas").boundingBox();
+	expect(Math.abs((small.x - area.x) - (area.x + area.width - small.x - small.width))).toBeLessThan(4);
+
+	// Opening: a small picture shows at 100 %, a big one is fitted.
+	await dropImage(page, 100, 100);
+	expect(await zoom()).toBe(1);
+	await dropImage(page, 4000, 3000);
+	expect(await zoom()).toBeLessThan(1);
+	const big = await page.locator(".main-canvas").boundingBox();
+	expect(big.width).toBeLessThanOrEqual(area.width);
+});
+
+test("zoom keeps the point under the cursor (D-037)", async ({ page }) => {
+	await openJust(page);
+	// WHY 300 %: a picture smaller than the view stays centered (as in
+	// Windows 11 Paint), so only a bigger one can keep the point in place.
+	await page.locator(".just-zoom-slider").fill("300");
+	const area = await page.locator(".canvas-area").boundingBox();
+	// A point left of and above the middle of the view.
+	const at = { x: area.x + area.width * 0.35, y: area.y + area.height * 0.35 };
+	const under = () => page.evaluate(({ x, y }) => {
+		const rect = main_canvas.getBoundingClientRect();
+		return [(x - rect.left) / rect.width * main_canvas.width, (y - rect.top) / rect.height * main_canvas.height];
+	}, at);
+	const before = await under();
+	await page.mouse.move(at.x, at.y);
+	await page.keyboard.down("Control");
+	for (let i = 0; i < 4; i++) {
+		await page.mouse.wheel(0, -100);
+	}
+	await page.keyboard.up("Control");
+	expect(await page.evaluate(() => magnification)).toBeGreaterThan(5);
+	const after = await under();
+	// Within a screen pixel or two, in canvas pixels.
+	expect(Math.abs(after[0] - before[0])).toBeLessThan(1);
+	expect(Math.abs(after[1] - before[1])).toBeLessThan(1);
+});

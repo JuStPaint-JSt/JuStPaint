@@ -1,35 +1,16 @@
 // @ts-check
-/* global MENU_DIVIDER, magnification, main_canvas, selection, show_thumbnail, $canvas_area */
+/* global MENU_DIVIDER, selection, show_thumbnail */
 // The Just menu bar (D-036): File, Edit, View of Windows 11 Paint
 // (docs/JUST-INVENTORY.md section 2), on the os-gui MenuBar and the same
 // actions as the Win98 menus. Stage C: what the engine has today; Rulers,
 // Gridlines at any zoom, the toolbar options and the Windows 11 shortcuts
 // come in stage D. UI strings are English only until the Just UI is
 // localized.
-import { are_you_sure, choose_file_to_paste, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, set_magnification, show_document_history, toggle_thumbnail, view_bitmap } from "../functions.js";
+import { are_you_sure, choose_file_to_paste, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, show_document_history, toggle_thumbnail, view_bitmap } from "../functions.js";
 import { manage_storage } from "../manage-storage.js";
 import { shortcut } from "../menus.js";
 import { COMING_SOON } from "./just-ui.js";
-
-/** Zoom steps of the zoom in / zoom out buttons and menu items. */
-const ZOOM_STEPS = [0.1, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-/** @param {1 | -1} direction */
-function zoom_step(direction) {
-	const steps = direction > 0 ? ZOOM_STEPS : [...ZOOM_STEPS].reverse();
-	const next = steps.find((step) => direction > 0 ? step > magnification + 1e-9 : step < magnification - 1e-9);
-	if (next) {
-		set_magnification(next);
-	}
-}
-
-/** Zooms so that the whole picture fits the canvas area (as Win98 View > Zoom To Window). */
-function zoom_to_fit() {
-	const rect = $canvas_area[0].getBoundingClientRect();
-	const margin = 40; // leave a margin so that no scroll bars appear
-	const fit = Math.min((rect.width - margin) / main_canvas.width, (rect.height - margin) / main_canvas.height);
-	set_magnification(Math.max(0.1, Math.min(10, Math.floor(fit * 1000) / 1000)));
-}
+import { zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /**
  * @param {string} label
@@ -178,10 +159,12 @@ const make_just_menus = (status_bar) => ({
 				},
 				{
 					label: "&100%",
-					action: () => { set_magnification(1); },
+					...shortcut("Ctrl+0"),
+					action: () => { zoom_to(1); },
 				},
 				{
 					label: "&Fit to window",
+					...shortcut("Ctrl+1"),
 					action: () => { zoom_to_fit(); },
 				},
 			],
@@ -205,4 +188,4 @@ const make_just_menus = (status_bar) => ({
 	],
 });
 
-export { ZOOM_STEPS, make_just_menus, zoom_step, zoom_to_fit };
+export { make_just_menus };
