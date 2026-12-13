@@ -706,6 +706,14 @@ function reset_file() {
 	update_title();
 }
 
+/**
+ * A copy of the picture for a history state.
+ * WHY a canvas, not getImageData (D-035 amendment): drawImage copies on the
+ * GPU, while reading a big picture back froze the app after every stroke
+ * (~225 ms for 3000x2000 in Brave, whose farbling also adds pixel noise).
+ */
+const snapshot_main_canvas = () => make_canvas(main_canvas);
+
 function reset_canvas_and_history() {
 	undos.length = 0;
 	redos.length = 0;
@@ -721,7 +729,7 @@ function reset_canvas_and_history() {
 	main_ctx.fillStyle = selected_colors.background;
 	main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
 
-	current_history_node.image_data = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+	current_history_node.image_data = snapshot_main_canvas();
 
 	$canvas_area.trigger("resize");
 	$G.triggerHandler("history-update"); // update history view
@@ -734,7 +742,7 @@ function reset_canvas_and_history() {
  * @param {HistoryNode[]=} options.futures - the states branching off from this state (its children)
  * @param {number=} options.timestamp - when this state was created
  * @param {boolean=} options.soft - indicates that undo should skip this state; it can still be accessed with the History window
- * @param {ImageData | null=} options.image_data - the image data for the canvas (TODO: region updates)
+ * @param {HTMLCanvasElement | ImageBitmap | null=} options.image_data - the picture (a canvas copy, D-035)
  * @param {ImageData | null=} options.selection_image_data - the image data for the selection, if any
  * @param {number=} options.selection_x - the x position of the selection, if any
  * @param {number=} options.selection_y - the y position of the selection, if any
@@ -901,7 +909,7 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 
 		current_history_node.name = localize("Open");
 		// The decoded bitmap is the canvas, pixel for pixel; undo draws it back.
-		current_history_node.image_data = info.image instanceof ImageBitmap ? info.image : main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+		current_history_node.image_data = info.image instanceof ImageBitmap ? info.image : snapshot_main_canvas();
 		current_history_node.icon = get_help_folder_icon("p_open.png");
 		// While this state is current, the autosave stores the file itself.
 		current_history_node.source_png = info.source_is_png ? info.source_blob : null;
@@ -1755,7 +1763,7 @@ function undoable({ name, icon, soft, assume_saved }, callback) {
 		window.console?.log(`History node switched during undoable callback for ${name}, from`, before_callback_history_node, "to", current_history_node);
 	}
 
-	const image_data = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+	const image_data = snapshot_main_canvas();
 
 	redos.length = 0;
 	undos.push(current_history_node);
@@ -1794,7 +1802,7 @@ function undoable({ name, icon, soft, assume_saved }, callback) {
 function make_or_update_undoable(undoable_meta, undoable_action) {
 	if (current_history_node.futures.length === 0 && undoable_meta.match(current_history_node)) {
 		undoable_action();
-		current_history_node.image_data = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+		current_history_node.image_data = snapshot_main_canvas();
 		current_history_node.source_png = null; // the canvas no longer matches the file (D-035)
 		current_history_node.selection_image_data = selection && selection.canvas.ctx.getImageData(0, 0, selection.canvas.width, selection.canvas.height);
 		current_history_node.selection_x = selection && selection.x;

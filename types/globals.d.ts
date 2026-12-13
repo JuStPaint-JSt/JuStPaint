@@ -199,7 +199,7 @@ declare function make_history_node({ parent, futures, timestamp, soft, image_dat
 	futures?: HistoryNode[] | undefined;
 	timestamp?: number | undefined;
 	soft?: boolean | undefined;
-	image_data?: (ImageData | null) | undefined;
+	image_data?: (HTMLCanvasElement | ImageBitmap | null) | undefined;
 	selection_image_data?: (ImageData | null) | undefined;
 	selection_x?: number | undefined;
 	selection_y?: number | undefined;
@@ -312,7 +312,7 @@ interface Window {
 		futures?: HistoryNode[] | undefined;
 		timestamp?: number | undefined;
 		soft?: boolean | undefined;
-		image_data?: (ImageData | null) | undefined;
+		image_data?: (HTMLCanvasElement | ImageBitmap | null) | undefined;
 		selection_image_data?: (ImageData | null) | undefined;
 		selection_x?: number | undefined;
 		selection_y?: number | undefined;
@@ -742,8 +742,8 @@ interface HistoryNode {
 	timestamp: number;
 	/** indicates that undo should skip this state; it can still be accessed with the History window */
 	soft: boolean;
-	/** the image data for the canvas (TODO: region updates); the decoded bitmap for a PNG's "Open" state (D-035) */
-	image_data: ImageData | ImageBitmap | null;
+	/** the picture: a canvas copy (D-035 amendment), or the decoded bitmap for a PNG's "Open" state (D-035) */
+	image_data: HTMLCanvasElement | ImageBitmap | null;
 	/** the image data for the selection, if any */
 	selection_image_data: ImageData | null;
 	/** the PNG file this state was opened from; the autosave stores it as is (D-035) */

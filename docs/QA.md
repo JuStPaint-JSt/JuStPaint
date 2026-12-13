@@ -626,3 +626,14 @@ preview shows only the picture, from the top left with a margin of about
 2 cm: no date, title, address or page number, and More settings has no
 "Headers and footers" option. (2) The whole picture fits on one page,
 nothing cut off at the bottom. (3) The same, the picture at its own size.
+
+**Q46 (D) No freeze after strokes on big pictures (D-035 amendment).**
+Both families. A picture of 3000x2000 (Image > Attributes, or open a
+photo). (1) Brush 248 px (Just) or the biggest brush (Classic): many
+fast strokes one after another, at 100 % and at Fit. (2) Ctrl+Z through
+all of them, Ctrl+Y back, then Edit > History: jump to an older state.
+(3) Draw, wait 2 s, reload. (4) Draw and close the app window at once,
+open it again. -> (1) No pause between strokes (before: ~0.2 s after
+each); one short pause only when you stop drawing for a second (the
+autosave). (2) Every state comes back exactly, no faint noise. (3) and
+(4) The last stroke is there after reopening.

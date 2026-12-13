@@ -774,6 +774,21 @@ gets an "Amendment" under it; numbers are never reused.
     (undo snapshot, blank check, `toBlob`). History as canvases is a
     separate decision.
 - Date: 2026-12-11.
+- Amendment (2026-12-13, owner, after Q44): the "Not now" above is done.
+  Q44: a 248 px brush on a 3000x2000 picture lags on fast strokes. The
+  stroke frames are fine (median 16.7 ms); the lag is the readbacks after
+  each stroke: the undo snapshot `getImageData` (~225 ms in Brave) when
+  the mouse is released, and 100 ms later the autosave's blank check
+  (~75 ms) and `toBlob`, which land in the next stroke. Measured (50
+  strokes 150 ms apart, Brave with GPU, UHD 620): 100 long tasks, 19 s
+  frozen in all; JS heap 1195 MB, renderer PSS 1334 MB.
+  Decision (owner, both UI families):
+  - **History states keep a canvas copy** of the picture (`drawImage`, a
+    copy on the GPU) instead of `ImageData`: no readback, no farbling
+    noise on undo. Only Undo/Redo and the History window read the states.
+  - **The autosave waits until drawing stops**: it runs once no pointer is
+    down and nothing changed for a moment, and at once when the app is
+    hidden or closed (`visibilitychange`), so a change is not lost.
 
 ## D-036 v2.0 "Just" UI: reference, scope, architecture
 - Context: the owner started v2.0 (D-029, D-031). The reference VM runs

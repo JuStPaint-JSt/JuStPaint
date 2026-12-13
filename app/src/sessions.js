@@ -1,5 +1,5 @@
 // @ts-check
-/* global current_history_node, localize, main_canvas, redos, undos */
+/* global current_history_node, localize, main_canvas, pointer_active, redos, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { change_url_param, open_from_image_info, read_image_file, redo, show_error_message, undo } from "./functions.js";
@@ -110,6 +110,9 @@ function handle_data_loss(has_image_data) {
 	return save_paused;
 }
 
+/** How long the picture stays unchanged, with no pointer down, before the autosave (ms). */
+const AUTOSAVE_QUIET_MS = 1000;
+
 // WHY one chain for all sessions: `toBlob` copies the canvas when it is
 // called, but encodes and stores later (D-034). Every write waits for the
 // previous one, so an older image never overwrites a newer one; and a session
@@ -211,7 +214,36 @@ class LocalSession {
 				}
 			});
 		};
-		this.save_image_to_storage_soon = debounce(this.save_image_to_storage_immediately, 100);
+		// WHY after a quiet moment (D-035 amendment): the blank check and
+		// `toBlob` read the whole canvas back (a 3000x2000 picture: ~75 ms and
+		// more in Brave). 100 ms after a stroke, as upstream, they froze the
+		// next stroke; now they wait until no pointer is down and nothing
+		// changed for a second. Hiding or closing the app saves at once.
+		let save_pending = false;
+		const save_when_quiet = debounce(() => {
+			if (pointer_active) {
+				save_when_quiet();
+				return;
+			}
+			save_pending = false;
+			this.save_image_to_storage_immediately();
+		}, AUTOSAVE_QUIET_MS);
+		this.save_image_to_storage_soon = Object.assign(() => {
+			save_pending = true;
+			save_when_quiet();
+		}, {
+			cancel: () => {
+				save_pending = false;
+				save_when_quiet.cancel();
+			},
+		});
+		this.save_on_hide = () => {
+			if (document.visibilityState === "hidden" && save_pending) {
+				this.save_image_to_storage_soon.cancel();
+				this.save_image_to_storage_immediately();
+			}
+		};
+		document.addEventListener("visibilitychange", this.save_on_hide);
 		// The final save of end() takes its snapshot at once, even during a save.
 		this.mark_ended = () => {
 			ended = true;
@@ -253,6 +285,7 @@ class LocalSession {
 		this.save_image_to_storage_immediately();
 		// Remove session-related hooks
 		$G.off(".session-hook");
+		document.removeEventListener("visibilitychange", this.save_on_hide);
 	}
 }
 

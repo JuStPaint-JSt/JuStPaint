@@ -539,6 +539,42 @@ test("reload restores the autosave", async ({ page }) => {
 	expect(await windowTitles(page)).toEqual([]);
 });
 
+// D-035 amendment: the autosave reads the whole canvas back, which froze the
+// next stroke on big pictures; it waits until no pointer is down and nothing
+// changed for a second, and saves at once when the app is hidden.
+test("the autosave waits while drawing and saves at once when hidden", async ({ page }) => {
+	// WHY the log, not the stored image: `toBlob` encodes in idle time, so
+	// the stored image can arrive later than the save starts.
+	let saves = 0;
+	page.on("console", (message) => {
+		if (message.text().startsWith("Saving image to storage")) saves += 1;
+	});
+	await openApp(page);
+	await selectTool(page, "Rectangle");
+	await dragOnCanvas(page);
+	await waitForAutosave(page);
+	const before = saves;
+	// A change, then at once a stroke held down for longer than the quiet
+	// time: nothing is saved while the pointer is down.
+	await selectTool(page, "Fill With Color");
+	await clickOnCanvas(page, [0.35, 0.35]);
+	await selectTool(page, "Pencil");
+	const box = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.move(box.x + 10, box.y + 10);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 60, box.y + 40, { steps: 5 });
+	await page.waitForTimeout(1500);
+	expect(saves).toBe(before);
+	await page.mouse.up();
+	// Hidden right after the stroke, before the quiet time is over: saved now.
+	await page.evaluate(() => {
+		Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+		document.dispatchEvent(new Event("visibilitychange"));
+	});
+	await expect.poll(() => saves, { timeout: 500, intervals: [25] }).toBe(before + 1);
+	await waitForAutosave(page);
+});
+
 // Extra autosave coverage before R01/R02 touch sessions.js (AUDIT 10.3).
 test("Manage Storage lists the autosave and removes it", async ({ page }) => {
 	await openApp(page);
