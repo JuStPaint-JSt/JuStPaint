@@ -5,12 +5,21 @@
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, dragOnCanvas, maxDifference } from "./helpers.js";
 
-/** Opens the app in a Just theme. */
-async function openJust(page, theme = "just-light.css") {
-	await page.addInitScript((theme) => {
+/**
+ * Opens the app in a Just theme.
+ * WHY animation off by default: most tests read the zoom right after a
+ * zoom action; the animation (D-037) has its own test.
+ * @param {string} [theme]
+ * @param {{ animation?: "on" | "off" | null }} [options] null: no choice stored
+ */
+async function openJust(page, theme = "just-light.css", { animation = "off" } = {}) {
+	await page.addInitScript(([theme, animation]) => {
 		localStorage["jspaint dev just"] = "true";
 		localStorage["jspaint theme"] = theme;
-	}, theme);
+		if (animation) {
+			localStorage["jspaint just animation effects"] = animation;
+		}
+	}, [theme, animation]);
 	await page.goto("/");
 	await expect(page.locator(".main-canvas")).toBeVisible();
 	await page.waitForFunction(() => document.readyState === "complete" &&
@@ -285,4 +294,69 @@ test("zoom keeps the point under the cursor (D-037)", async ({ page }) => {
 	// Within a screen pixel or two, in canvas pixels.
 	expect(Math.abs(after[0] - before[0])).toBeLessThan(1);
 	expect(Math.abs(after[1] - before[1])).toBeLessThan(1);
+});
+
+test("smooth zoom: one movement per wheel series, Animation effects setting (D-037)", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await openJust(page, "just-light.css", { animation: null });
+	// No choice stored and no reduced motion: on.
+	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	const toggle = page.locator(".just-settings .just-switch");
+	await expect(toggle).toBeChecked();
+	await expect(page.locator(".just-toggle-card")).toContainText("On");
+	await page.locator('.just-settings [data-tooltip="Back"]').click();
+
+	// Two wheel notches over a point at 300 % (the slider is instant).
+	await page.locator(".just-zoom-slider").fill("300");
+	expect(await page.evaluate(() => magnification)).toBe(3);
+	// A focused slider takes Ctrl+PageUp / PageDown itself (native range keys).
+	await page.locator(".just-zoom-slider").blur();
+	const area = await page.locator(".canvas-area").boundingBox();
+	const at = { x: area.x + area.width * 0.35, y: area.y + area.height * 0.35 };
+	const under = () => page.evaluate(({ x, y }) => {
+		const rect = main_canvas.getBoundingClientRect();
+		return [(x - rect.left) / rect.width * main_canvas.width, (y - rect.top) / rect.height * main_canvas.height];
+	}, at);
+	const before = await under();
+	await page.evaluate(() => {
+		window.zoom_frames = [];
+		$(window).on("magnification-changed", () => { window.zoom_frames.push(magnification); });
+	});
+	await page.mouse.move(at.x, at.y);
+	await page.keyboard.down("Control");
+	await page.mouse.wheel(0, -100);
+	await page.mouse.wheel(0, -100);
+	await page.keyboard.up("Control");
+	// 3 x 1.5 x 1.5, reached through several frames that only ever grow:
+	// the second notch took over the running animation.
+	await page.waitForFunction(() => magnification === 6.75);
+	const frames = await page.evaluate(() => window.zoom_frames);
+	expect(frames.length).toBeGreaterThan(3);
+	for (let i = 1; i < frames.length; i++) {
+		expect(frames[i]).toBeGreaterThan(frames[i - 1]);
+	}
+	expect(frames.at(-1)).toBe(6.75);
+	const after = await under();
+	expect(Math.abs(after[0] - before[0])).toBeLessThan(1);
+	expect(Math.abs(after[1] - before[1])).toBeLessThan(1);
+	// Keys step from where the animation is heading.
+	await page.keyboard.press("Control+PageDown");
+	await page.keyboard.press("Control+PageDown");
+	await page.waitForFunction(() => magnification === 5);
+
+	// Off: zoom changes at once; the choice is kept.
+	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	await page.locator(".just-toggle-card").click();
+	await expect(toggle).not.toBeChecked();
+	await expect(page.locator(".just-toggle-card")).toContainText("Off");
+	expect(await page.evaluate(() => localStorage["jspaint just animation effects"])).toBe("off");
+	await page.locator('.just-settings [data-tooltip="Back"]').click();
+	await page.keyboard.press("Control+0");
+	expect(await page.evaluate(() => magnification)).toBe(1);
+
+	// No choice stored and the system reduces motion: off.
+	await page.evaluate(() => { localStorage.removeItem("jspaint just animation effects"); });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	await expect(toggle).not.toBeChecked();
 });

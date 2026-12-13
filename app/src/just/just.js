@@ -12,8 +12,8 @@ import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "..
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_PENCIL } from "../tools.js";
 import { make_just_menus } from "./just-menus.js";
 import { build_toolbar } from "./just-toolbar.js";
-import { attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, show_tooltip } from "./just-ui.js";
-import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
+import { animation_effects, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animation_effects, show_tooltip } from "./just-ui.js";
+import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The size slider's range (px). */
 const SIZE_MIN = 1;
@@ -176,7 +176,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	zoom_slider.max = String(ZOOM_MAX * 100);
 	zoom_slider.step = "0.5";
 	zoom_slider.setAttribute("aria-label", "Zoom");
-	zoom_slider.addEventListener("input", () => { zoom_to(Number(zoom_slider.value) / 100); });
+	// Dragging follows the thumb directly, without animation.
+	zoom_slider.addEventListener("input", () => { zoom_to(Number(zoom_slider.value) / 100, undefined, false); });
 	const status_fields = el("span", "just-status-fields");
 	status_bar.append(
 		status_fields,
@@ -272,6 +273,27 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		])),
 	]);
 	app_theme.open = true;
+	// A Windows 11 Settings toggle card; the choice is kept per browser (D-037).
+	const animation_switch = el("input", "just-switch");
+	animation_switch.type = "checkbox";
+	animation_switch.setAttribute("role", "switch");
+	const animation_state = el("span", "just-switch-state");
+	const show_animation_state = () => {
+		animation_state.textContent = animation_switch.checked ? "On" : "Off";
+	};
+	animation_switch.addEventListener("change", () => {
+		set_animation_effects(animation_switch.checked);
+		show_animation_state();
+	});
+	const animation_card = el("label", "just-card just-toggle-card", [
+		icon("animation"),
+		el("span", "just-toggle-text", [
+			el("span", "", ["Animation effects"]),
+			el("span", "just-toggle-description", ["Smooth zoom"]),
+		]),
+		animation_state,
+		animation_switch,
+	]);
 	const version = document.getElementById("jspaint-version")?.textContent ?? "";
 	settings.append(
 		el("div", "just-settings-header", [
@@ -282,6 +304,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			el("div", "just-settings-column", [
 				el("h2", "", ["Appearance"]),
 				app_theme,
+				animation_card,
 				el("h2", "", ["Classic interface"]),
 				el("div", "just-card", [
 					el("p", "just-card-text", ["The Windows 98 look, with its menus, Tool Box and Color Box."]),
@@ -311,12 +334,22 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	function show_settings(show, move_focus = false) {
 		close_flyout();
 		menu_bar.closeMenus();
+		// WHY: a clicked radio or switch keeps focus while hidden, and the
+		// app ignores keys typed into inputs, so Ctrl+0 and the rest would
+		// stop working until the next click.
+		if (!show && document.activeElement instanceof HTMLElement && settings.contains(document.activeElement)) {
+			document.activeElement.blur();
+		}
 		settings.hidden = !show;
 		app.classList.toggle("just-settings-open", show);
 		if (show) {
-			for (const radio of settings.querySelectorAll("input")) {
-				radio.checked = radio.value === get_theme_choice();
+			for (const input of settings.querySelectorAll("input")) {
+				if (input.type === "radio") {
+					input.checked = input.value === get_theme_choice();
+				}
 			}
+			animation_switch.checked = animation_effects();
+			show_animation_state();
 			if (move_focus) {
 				settings.querySelector("button")?.focus();
 			}
@@ -390,6 +423,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				menu_bar.closeMenus();
 				menu_bar.setKeyboardScope();
 				canvas_observer.disconnect();
+				stop_zoom_animation();
 				set_canvas_layout_hook(null);
 				// The Win98 UI keeps the canvas at its own padding.
 				canvas_area.style.padding = "";

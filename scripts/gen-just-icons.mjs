@@ -55,6 +55,7 @@ const ICONS = {
 	"pointer": "cursor",
 	"canvas-size": "resize",
 	"checkmark": "checkmark",
+	"animation": "slide_transition",
 };
 
 const symbols = Object.entries(ICONS).map(([id, name]) => {

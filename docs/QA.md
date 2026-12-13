@@ -534,3 +534,23 @@ fits. (5) The picture fits the window. (6) The small one opens at 100 %,
 the big one fitted to the window, also after the reload. (7) Win98 zoom
 unchanged; Just shows at most 1000 % again. Not yet: smooth (animated)
 zoom - D2; sharp preview below 100 % - D3.
+
+**Q41 (D) Stage D2: smooth zoom, Animation effects (D-037).** Flag on, Just
+Light, window maximized, a picture bigger than the window at 100 % (e.g. a
+photo, then Ctrl+0). (1) Zoom in / zoom out buttons, Ctrl+0, Ctrl+1, a
+preset from the zoom list. (2) Ctrl+scroll one notch at a time, then three
+or four notches fast, with the mouse over a detail of the picture. (3) Drag
+the zoom slider. (4) Touchpad pinch, if there is one. (5) Settings (gear):
+the "Animation effects" card under App theme; switch it Off, Back, repeat
+(1) and (2); switch it On again; reload: the choice is kept. (6) In
+Settings click a theme radio button, Back, then Ctrl+0 at once. (7) If
+easy: Windows/KDE "reduce animations" setting with no choice made yet
+(DevTools > Application > Local Storage: delete `jspaint just animation
+effects`). -> (1) Every change slides smoothly in about 0.2 s, slowing down
+at the end; no jumps. (2) The detail under the cursor stays put; fast
+notches make one continuous movement (no stop between notches) and end at
+the same zoom as slow ones. (3) and (4) follow the hand directly, without
+lag. (5) The card shows On/Off next to the switch; Off: zoom changes at
+once. (6) Ctrl+0 works (keys are not lost after Settings). (7) The switch
+shows Off and zoom changes at once. Not yet: sharp preview below 100 % -
+D3.

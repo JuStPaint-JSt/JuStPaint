@@ -3,9 +3,11 @@
 // Zoom of the Just UI (D-036, D-037): Windows 11 Paint zooms from 10 % to
 // 1000 %, steps through presets with the buttons and Ctrl+PageUp/PageDown,
 // fits a picture that is too big when it opens, and keeps the point under
-// the cursor (or the middle of the view) in place. The Win98 family keeps
+// the cursor (or the middle of the view) in place, animating each change
+// unless Settings > "Animation effects" is off. The Win98 family keeps
 // upstream's zoom (app.js, menus.js).
-import { set_magnification } from "../functions.js";
+import { set_magnification, update_canvas_rect } from "../functions.js";
+import { animation_effects } from "./just-ui.js";
 
 const ZOOM_MIN = 0.1;
 const ZOOM_MAX = 10;
@@ -13,6 +15,11 @@ const ZOOM_MAX = 10;
 const ZOOM_STEPS = [0.1, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** Room left around a fitted picture (px), so that no scroll bars appear. */
 const FIT_MARGIN = 40;
+/**
+ * Length of one zoom animation (D-037: about 200 ms, decelerating, measured
+ * frame by frame from a recording of Windows 11 Paint).
+ */
+const ANIMATION_MS = 200;
 
 /** @param {number} scale */
 const clamp_zoom = (scale) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, scale));
@@ -32,26 +39,110 @@ function canvas_point(clientX, clientY) {
 	};
 }
 
-/** The canvas point in the middle of the visible canvas area. */
+/** @typedef {{ clientX: number, clientY: number }} ClientPoint */
+
+/** The middle of the visible canvas area. @returns {ClientPoint} */
 function view_center() {
 	const rect = $canvas_area[0].getBoundingClientRect();
-	return canvas_point(rect.left + rect.width / 2, rect.top + rect.height / 2);
+	return { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
 }
 
 /**
- * Zooms to a scale within the Just range.
- * @param {number} scale
- * @param {{ clientX: number, clientY: number }} [anchor] stays in place; default: the middle of the view
+ * The running zoom animation: from one scale to another, keeping a canvas
+ * point at a client point.
+ * @type {{ from: number, to: number, start: number | null, point: { x: number, y: number }, client: ClientPoint, shown: number } | null}
  */
-function zoom_to(scale, anchor) {
-	const point = anchor ? canvas_point(anchor.clientX, anchor.clientY) : view_center();
-	set_magnification(clamp_zoom(scale), point);
+let animation = null;
+let animation_frame = 0;
+
+function stop_zoom_animation() {
+	animation = null;
+	cancelAnimationFrame(animation_frame);
+	animation_frame = 0;
+}
+
+/** The zoom being reached: the end of a running animation, else the current zoom. */
+const target_zoom = () => animation ? animation.to : magnification;
+
+/**
+ * Zooms to a scale within the Just range. Animated, unless `animate` is
+ * false or Settings > "Animation effects" is off. A zoom asked for while
+ * one is running takes it over from where it is (a series of wheel notches
+ * runs as one movement), as in Windows 11 Paint.
+ * @param {number} scale
+ * @param {ClientPoint} [anchor] stays in place; default: the middle of the view
+ * @param {boolean} [animate]
+ */
+function zoom_to(scale, anchor, animate = true) {
+	const client = anchor ? { clientX: anchor.clientX, clientY: anchor.clientY } : view_center();
+	const point = canvas_point(client.clientX, client.clientY);
+	scale = clamp_zoom(scale);
+	if (!animate || !animation_effects()) {
+		stop_zoom_animation();
+		set_magnification(scale, point);
+		return;
+	}
+	if (Math.abs(scale - magnification) < 1e-9) {
+		stop_zoom_animation();
+		return;
+	}
+	animation = { from: magnification, to: scale, start: null, point, client, shown: magnification };
+	animation_frame ||= requestAnimationFrame(animation_step);
+}
+
+function animation_step() {
+	animation_frame = 0;
+	// WHY not the frame's timestamp: after an idle spell Brave (headless at
+	// least) hands the first frame a stale time, and the animation jumped
+	// most of the way in one frame.
+	const now = performance.now();
+	const step = animation;
+	// Stopped, or the zoom was set by something else meanwhile (touch pinch,
+	// the Magnifier, an opened picture): that wins.
+	if (!step || magnification !== step.shown) {
+		animation = null;
+		return;
+	}
+	// WHY one frame in: the first frame (and every takeover by the next
+	// wheel notch) should already move, not repeat the current zoom.
+	step.start ??= now - 1000 / 60;
+	const t = Math.min(1, (now - step.start) / ANIMATION_MS);
+	const eased = 1 - (1 - t) ** 3;
+	// WHY geometric: equal times give equal zoom ratios, so 10 % -> 20 %
+	// moves as fast as 500 % -> 1000 %.
+	set_magnification(t < 1 ? step.from * (step.to / step.from) ** eased : step.to, step.point);
+	hold_anchor(step.point, step.client);
+	step.shown = magnification;
+	if (t < 1) {
+		animation_frame = requestAnimationFrame(animation_step);
+	} else {
+		animation = null;
+	}
+}
+
+/**
+ * Puts a canvas point back at its client point.
+ * WHY: the browser rounds scroll offsets, and set_magnification() moves the
+ * view by differences, so over a dozen frames the rounding would add up and
+ * the point under the cursor would drift.
+ * @param {{ x: number, y: number }} point
+ * @param {ClientPoint} client
+ */
+function hold_anchor(point, client) {
+	const rect = window.canvas_bounding_client_rect;
+	const dx = Math.round(rect.left + point.x / main_canvas.width * rect.width - client.clientX);
+	const dy = Math.round(rect.top + point.y / main_canvas.height * rect.height - client.clientY);
+	if (dx || dy) {
+		$canvas_area[0].scrollBy({ left: dx, top: dy, behavior: "instant" });
+		update_canvas_rect();
+	}
 }
 
 /** @param {1 | -1} direction */
 function zoom_step(direction) {
+	const from = target_zoom();
 	const steps = direction > 0 ? ZOOM_STEPS : [...ZOOM_STEPS].reverse();
-	const next = steps.find((step) => direction > 0 ? step > magnification + 1e-9 : step < magnification - 1e-9);
+	const next = steps.find((step) => direction > 0 ? step > from + 1e-9 : step < from - 1e-9);
 	if (next) {
 		zoom_to(next);
 	}
@@ -75,6 +166,7 @@ function zoom_to_fit() {
  * picture opens at 100 %).
  */
 function reset_zoom() {
+	stop_zoom_animation();
 	set_magnification(Math.min(1, fit_scale()));
 }
 
@@ -104,7 +196,12 @@ function handle_zoom_key(event) {
  */
 function zoom_by_wheel(event) {
 	const factor = 1 + Math.min(0.5, Math.abs(event.deltaY) / 100);
-	zoom_to(event.deltaY < 0 ? magnification * factor : magnification / factor, event);
+	// WHY: a wheel notch (deltaY 100 or 120 in Chromium) animates and adds to
+	// the running animation's target; a touchpad pinch sends a stream of
+	// small fractional deltas and follows the fingers directly.
+	const notch = Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
+	const from = notch ? target_zoom() : magnification;
+	zoom_to(event.deltaY < 0 ? from * factor : from / factor, event, notch);
 }
 
-export { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit };
+export { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit };

@@ -8,6 +8,31 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 /** Shown by every dummy button and menu item (D-036). */
 const COMING_SOON = "Coming soon!";
 
+const ANIMATION_EFFECTS_KEY = "jspaint just animation effects";
+
+/**
+ * Settings > "Animation effects" (D-037): the user's choice once made,
+ * until then on unless the system asks for reduced motion. Read on every
+ * use, so a change of the system setting applies at once.
+ * @returns {boolean}
+ */
+function animation_effects() {
+	try {
+		const stored = localStorage[ANIMATION_EFFECTS_KEY];
+		if (stored === "on" || stored === "off") {
+			return stored === "on";
+		}
+	} catch (_error) { /* ignore */ }
+	return !matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** @param {boolean} on */
+function set_animation_effects(on) {
+	try {
+		localStorage[ANIMATION_EFFECTS_KEY] = on ? "on" : "off";
+	} catch (_error) { /* ignore */ }
+}
+
 /**
  * An icon from the Fluent sprite (scripts/gen-just-icons.mjs), in the text color.
  * @param {string} id
@@ -278,4 +303,4 @@ function flyout_item({ label, icon: icon_id, shortcut, preview, action }) {
 }
 // #endregion
 
-export { COMING_SOON, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, show_tooltip, toggle_flyout };
+export { COMING_SOON, animation_effects, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animation_effects, show_tooltip, toggle_flyout };

@@ -837,6 +837,9 @@ body {
 	border: 1px solid var(--just-card-stroke);
 	border-radius: var(--just-radius-large);
 }
+.just-card + .just-card {
+	margin-top: 4px;
+}
 .just-card-text {
 	margin: 0 0 8px;
 	color: var(--just-text-secondary);
@@ -902,5 +905,56 @@ body {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+/* A Windows 11 Settings card with a toggle switch on the right. */
+.just-toggle-card {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 48px;
+	box-sizing: border-box;
+	padding-block: 8px;
+}
+.just-toggle-text {
+	display: flex;
+	flex: 1;
+	flex-flow: column;
+}
+.just-toggle-description {
+	color: var(--just-text-secondary);
+	font-size: 12px;
+}
+.just-switch {
+	position: relative;
+	width: 40px;
+	height: 20px;
+	margin: 0;
+	-webkit-appearance: none;
+	appearance: none;
+	border: 1px solid var(--just-text-secondary);
+	border-radius: 10px;
+	background: var(--just-control-fill);
+}
+.just-switch::before {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--just-text-secondary);
+}
+.just-switch:checked {
+	border-color: var(--just-accent);
+	background: var(--just-accent);
+}
+.just-switch:checked::before {
+	left: 22px;
+	background: var(--just-text-on-accent);
+}
+.just-switch:focus-visible {
+	outline: 2px solid var(--just-focus);
+	outline-offset: 2px;
 }
 /* #endregion */
