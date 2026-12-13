@@ -141,19 +141,32 @@ function set_canvas_layout_hook(hook) {
 	canvas_layout_hook = hook;
 }
 
-/** @type {(() => void) | null} */
-let canvas_render_hook = null;
 /**
- * Lets a UI family redraw its own view of the canvas whenever the helper
- * layer is redrawn.
- * WHY there (D-037): upstream redraws the helper layer (and the thumbnail)
- * in the frame after every visible change of the picture - strokes, fills,
- * selections, scrolling, zoom - so a view drawn from the canvas stays
- * current without its own change tracking.
- * @param {(() => void) | null} hook
+ * A UI family's own view of the picture, over the canvas (D-037: the Just UI
+ * below 100 %).
+ * @typedef {object} CanvasView
+ * @property {() => void} render called in the frame the helper layer is
+ * redrawn. WHY there: upstream redraws the helper layer (and the thumbnail)
+ * in the frame after every visible change - strokes, fills, selections,
+ * scrolling, zoom.
+ * @property {(tool: Tool) => boolean} shows_preview whether the view shows
+ * this tool's preview under the grid (a stroke in progress, a shape being
+ * dragged, the brush cursor) itself; the helper layer then leaves it out
+ * @property {(tool: Tool) => void} painted called after a tool painted, from
+ * `pointer_previous` to `pointer`
  */
-function set_canvas_render_hook(hook) {
-	canvas_render_hook = hook;
+/** @type {CanvasView | null} */
+let canvas_view = null;
+/** @param {CanvasView | null} view */
+function set_canvas_view(view) {
+	canvas_view = view;
+}
+/**
+ * For app.js, after a tool painted.
+ * @param {Tool} tool
+ */
+function tool_painted(tool) {
+	canvas_view?.painted(tool);
 }
 
 function update_magnified_canvas_size() {
@@ -220,8 +233,11 @@ function update_helper_layer_immediately() {
 	const viewport_y2 = Math.floor(Math.min(viewport_y + $canvas_area.height() / magnification + margin * 2, main_canvas.height));
 	const viewport_width = viewport_x2 - viewport_x;
 	const viewport_height = viewport_y2 - viewport_y;
-	const resolution_width = viewport_width * scale;
-	const resolution_height = viewport_height * scale;
+	// WHY floor: a canvas size is a whole number; a fractional zoom (the Just
+	// UI zooms smoothly) made the size check below fail in every frame, so
+	// the helper layer was reallocated and cleared each time (D-037).
+	const resolution_width = Math.floor(viewport_width * scale);
+	const resolution_height = Math.floor(viewport_height * scale);
 	if (
 		helper_layer.canvas.width !== resolution_width ||
 		helper_layer.canvas.height !== resolution_height
@@ -229,9 +245,11 @@ function update_helper_layer_immediately() {
 		helper_layer.canvas.width = resolution_width;
 		helper_layer.canvas.height = resolution_height;
 		helper_layer.canvas.ctx.disable_image_smoothing();
-		helper_layer.width = viewport_width;
-		helper_layer.height = viewport_height;
 	}
+	// (Outside the check: below 1 device pixel per picture pixel the
+	// viewport can change while the floored resolution does not.)
+	helper_layer.width = viewport_width;
+	helper_layer.height = viewport_height;
 	helper_layer.x = viewport_x;
 	helper_layer.y = viewport_y;
 	helper_layer.position();
@@ -271,32 +289,15 @@ function update_helper_layer_immediately() {
 
 		render_canvas_view(thumbnail_canvas, 1, viewport_x, viewport_y, false); // devicePixelRatio?
 	}
-	canvas_render_hook?.();
+	canvas_view?.render();
 }
 
 /**
- * @param {PixelCanvas} hcanvas
- * @param {number} scale
- * @param {number} viewport_x
- * @param {number} viewport_y
- * @param {boolean} is_helper_layer
+ * The selected tools whose previews are drawn, in drawing order.
+ * @returns {Tool[]}
  */
-function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_layer) {
-	update_fill_and_stroke_colors_and_lineWidth(selected_tool);
-
-	const grid_visible = show_grid && magnification >= 4 && (window.devicePixelRatio * magnification) >= 4 && is_helper_layer;
-
-	const hctx = hcanvas.ctx;
-
-	hctx.clearRect(0, 0, hcanvas.width, hcanvas.height);
-
-	if (!is_helper_layer) {
-		// Draw the actual document canvas (for the thumbnail)
-		// (For the main canvas view, the helper layer is separate from (and overlaid on top of) the document canvas)
-		hctx.drawImage(main_canvas, viewport_x, viewport_y, hcanvas.width, hcanvas.height, 0, 0, hcanvas.width, hcanvas.height);
-	}
-
-	var tools_to_preview = [...selected_tools];
+function get_tools_to_preview() {
+	let tools_to_preview = [...selected_tools];
 
 	// Don't preview tools while dragging components/component windows
 	// (The magnifier preview is especially confusing looking together with the component preview!)
@@ -328,13 +329,62 @@ function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_la
 	});
 	// two select box previews would just invert and cancel each other out
 	// so only render one if there's one or more
-	var select_box_index = tools_to_preview.findIndex((tool) => tool.selectBox);
+	const select_box_index = tools_to_preview.findIndex((tool) => tool.selectBox);
 	if (select_box_index >= 0) {
 		tools_to_preview = tools_to_preview.filter((tool, index) => !tool.selectBox || index == select_box_index);
 	}
+	return tools_to_preview;
+}
+
+/**
+ * Draws the previews of the tools a canvas view shows itself (see
+ * CanvasView), at one canvas pixel per picture pixel, with the picture point
+ * (x, y) at the context's origin.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} y
+ */
+function draw_tool_previews(ctx, x, y) {
+	if (!canvas_view || !pointer || pointers.length >= 2) {
+		return;
+	}
+	update_fill_and_stroke_colors_and_lineWidth(selected_tool);
+	for (const tool of get_tools_to_preview()) {
+		if (tool.drawPreviewUnderGrid && canvas_view.shows_preview(tool)) {
+			ctx.save();
+			tool.drawPreviewUnderGrid(ctx, pointer.x, pointer.y, false, 1, -x, -y);
+			ctx.restore();
+		}
+	}
+}
+
+/**
+ * @param {PixelCanvas} hcanvas
+ * @param {number} scale
+ * @param {number} viewport_x
+ * @param {number} viewport_y
+ * @param {boolean} is_helper_layer
+ */
+function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_layer) {
+	update_fill_and_stroke_colors_and_lineWidth(selected_tool);
+
+	const grid_visible = show_grid && magnification >= 4 && (window.devicePixelRatio * magnification) >= 4 && is_helper_layer;
+
+	const hctx = hcanvas.ctx;
+
+	hctx.clearRect(0, 0, hcanvas.width, hcanvas.height);
+
+	if (!is_helper_layer) {
+		// Draw the actual document canvas (for the thumbnail)
+		// (For the main canvas view, the helper layer is separate from (and overlaid on top of) the document canvas)
+		hctx.drawImage(main_canvas, viewport_x, viewport_y, hcanvas.width, hcanvas.height, 0, 0, hcanvas.width, hcanvas.height);
+	}
+
+	const tools_to_preview = get_tools_to_preview();
 
 	tools_to_preview.forEach((tool) => {
-		if (tool.drawPreviewUnderGrid && pointer && pointers.length < 2) {
+		// (A canvas view shows some previews itself, see CanvasView.)
+		if (tool.drawPreviewUnderGrid && pointer && pointers.length < 2 && !(is_helper_layer && canvas_view?.shows_preview(tool))) {
 			hctx.save();
 			tool.drawPreviewUnderGrid(hctx, pointer.x, pointer.y, grid_visible, scale, -viewport_x, -viewport_y);
 			hctx.restore();
@@ -3836,11 +3886,11 @@ function sanity_check_blob(blob, okay_callback, magic_number_bytes, magic_wanted
 
 export {
 	$this_version_news,
-	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome,
+	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_render_hook, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
-	toggle_thumbnail, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
+	toggle_thumbnail, tool_painted, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };
 // Temporary globals until all dependent code is converted to ES Modules

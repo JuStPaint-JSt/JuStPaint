@@ -442,9 +442,7 @@ const tools = [{
 				gradient.addColorStop(6 / n, "gold");
 				color = gradient;
 			}
-			const mask_fill_canvas = make_canvas(this.mask_canvas);
-			replace_colors_with_swatch(mask_fill_canvas.ctx, color, 0, 0);
-			ctx.drawImage(mask_fill_canvas, 0, 0);
+			draw_mask_filled(ctx, this.mask_canvas, color);
 		}
 	},
 	pointerup() {
@@ -1131,6 +1129,56 @@ const tools = [{
 
 /* eslint-enable no-restricted-syntax */
 
+/** draw_mask_filled()'s scratch canvas, kept between frames. */
+let mask_fill_canvas = null;
+/**
+ * Draws a picture-sized mask onto `ctx`, filled with `color` where it is
+ * opaque: the previews and commits of the mask tools (pencil, brush,
+ * airbrush, eraser). Only the part `ctx` can show is copied and colored.
+ * WHY: upstream copied and colored the whole mask in every frame of a stroke
+ * ("@TODO: perf"): about 11 ms a frame for a 3072x2048 picture on an Intel
+ * UHD 620, though the helper layer shows only the view, and the Just preview
+ * (D-037) redraws only the few pixels that changed.
+ * @param {CanvasRenderingContext2D} ctx its transform only scales and moves
+ * @param {HTMLCanvasElement} mask
+ * @param {string | CanvasGradient | CanvasPattern} color
+ * @param {(fill_ctx: CanvasRenderingContext2D) => void} [stamp] adds to the
+ * mask, in picture coordinates, for this drawing only (the brush cursor)
+ */
+function draw_mask_filled(ctx, mask, color, stamp) {
+	const transform = ctx.getTransform();
+	// The canvas's corners in picture pixels, a pixel wider for rounding.
+	const x1 = Math.max(0, Math.floor(-transform.e / transform.a) - 1);
+	const y1 = Math.max(0, Math.floor(-transform.f / transform.d) - 1);
+	const x2 = Math.min(mask.width, Math.ceil((ctx.canvas.width - transform.e) / transform.a) + 1);
+	const y2 = Math.min(mask.height, Math.ceil((ctx.canvas.height - transform.f) / transform.d) + 1);
+	if (x2 <= x1 || y2 <= y1) {
+		return;
+	}
+	const width = x2 - x1;
+	const height = y2 - y1;
+	mask_fill_canvas ??= make_canvas(width, height);
+	if (mask_fill_canvas.width !== width || mask_fill_canvas.height !== height) {
+		mask_fill_canvas.width = width;
+		mask_fill_canvas.height = height;
+	}
+	const fill_ctx = mask_fill_canvas.ctx;
+	// "copy" replaces what the last use left (replace_colors_with_swatch()
+	// leaves "source-in" set).
+	fill_ctx.globalCompositeOperation = "copy";
+	fill_ctx.drawImage(mask, x1, y1, width, height, 0, 0, width, height);
+	fill_ctx.globalCompositeOperation = "source-over";
+	if (stamp) {
+		fill_ctx.save();
+		fill_ctx.translate(-x1, -y1);
+		stamp(fill_ctx);
+		fill_ctx.restore();
+	}
+	// (The offset keeps patterns and gradients aligned to the picture.)
+	replace_colors_with_swatch(fill_ctx, color, x1, y1);
+	ctx.drawImage(mask_fill_canvas, x1, y1);
+}
+
 tools.forEach((tool) => {
 	if (tool.selectBox) {
 		// TODO: is drag_start_x/y redundant with pointer_start.x/y?
@@ -1298,10 +1346,7 @@ tools.forEach((tool) => {
 				gradient.addColorStop(6 / n, "gold");
 				color = gradient;
 			}
-			// @TODO: perf: keep this canvas around too
-			const mask_fill_canvas = make_canvas(tool.mask_canvas);
-			replace_colors_with_swatch(mask_fill_canvas.ctx, color, 0, 0);
-			ctx.drawImage(mask_fill_canvas, 0, 0);
+			draw_mask_filled(ctx, tool.mask_canvas, color);
 			return translucent;
 		};
 		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
@@ -1406,16 +1451,13 @@ tools.forEach((tool) => {
 				gradient.addColorStop(6 / n, "gold");
 				color = gradient;
 			}
-			// @TODO: perf: keep this canvas around too
-			const mask_fill_canvas = make_canvas(tool.mask_canvas);
-			if (previewing && tool.dynamic_preview_cursor) {
+			// dynamic cursor preview:
+			// stamp just onto the temporary canvas so it's temporary
+			const stamp_cursor = previewing && tool.dynamic_preview_cursor ? (fill_ctx) => {
 				const brush = tool.get_brush();
-				// dynamic cursor preview:
-				// stamp just onto this temporary canvas so it's temporary
-				stamp_brush_canvas(mask_fill_canvas.ctx, pointer.x, pointer.y, brush.shape, brush.size);
-			}
-			replace_colors_with_swatch(mask_fill_canvas.ctx, color, 0, 0);
-			ctx.drawImage(mask_fill_canvas, 0, 0);
+				stamp_brush_canvas(fill_ctx, pointer.x, pointer.y, brush.shape, brush.size);
+			} : undefined;
+			draw_mask_filled(ctx, tool.mask_canvas, color, stamp_cursor);
 			return translucent;
 		};
 		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {

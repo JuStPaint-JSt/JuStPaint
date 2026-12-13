@@ -573,3 +573,24 @@ not blocky. (2) Strokes, fill, undo and redo show at once, as at 100 %.
 empty strips or stale bits while scrolling (one frame of edge is fine).
 (5) 100 % and above: sharp square pixels, as before. (6) The Win98 family
 looks as before. (7) The print shows the picture, not a blank page.
+
+**Q43 (D) After Q42: strokes smoothed while drawn, theme change, printing
+(D-037).** Flag on, Just Light, a big picture (e.g. a photo 3000x2000)
+with some thin lines drawn on it. (1) Zoom to 39 % (or Fit). Draw with the
+pencil, then a brush (size 20), the airbrush and the eraser; drag a
+rectangle and a line; draw a curve and a polygon. Watch the line while
+drawing and when releasing the mouse. (2) The same at 75 %. (3) Hover over
+the picture with the brush and the eraser. (4) Zoom from 25 % to 50 %,
+100 % and 150 % (wheel and keys, Animations on). (5) Extras > Themes:
+from Classic to Just Light and back, a few times (or Settings > Classic
+interface). (6) At 25 %: File > Print (preview). (7) Draw for a while at
+100 % on the big picture, in both families. -> (1) The stroke and shapes
+look soft and whole while drawn, like the finished picture; nothing
+changes when the mouse is released (at most a barely visible shade on the
+edge of the line). No dotted or broken lines, no boxes or seams around the
+stroke. (2) Same at 75 %. (3) The brush and eraser footprints follow the
+pointer smoothly, leaving no trail. (4) No checkered box stays in the top
+left corner at any zoom (Q42 bug). (5) The new interface appears at once,
+styled: no giant icons or half-styled frame in between (Q42 bug). (6) The
+preview shows only the picture: no sliders, status bar or zoom field
+(Q42 bug). (7) Drawing feels as smooth as before or smoother.

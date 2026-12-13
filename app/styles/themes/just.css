@@ -960,9 +960,8 @@ body {
 /* #endregion */
 
 /* #region Picture below 100 % (D-037, src/just/just-preview.js) */
-.canvas-area.just-view-smooth .main-canvas,
-.canvas-area.just-view-smooth .selection canvas,
-.canvas-area.just-view-smooth .textbox canvas {
+.canvas-area.just-view-preview .selection canvas,
+.canvas-area.just-view-preview .textbox canvas {
 	image-rendering: auto;
 }
 .just-canvas-preview {
@@ -974,13 +973,18 @@ body {
 .canvas-area.just-view-preview .main-canvas {
 	opacity: 0;
 }
-/* Printing shows the picture itself (print.css). */
 @media print {
+	/* Printing shows the picture itself (print.css)... */
 	.canvas-area.just-view-preview .main-canvas {
 		opacity: 1;
 	}
-	.just-canvas-preview {
-		display: none;
+	/* ...and none of the Just chrome (Q42: the sliders and the status bar
+	   were printed under the picture). */
+	.just-canvas-preview,
+	.jspaint-just,
+	.just-flyout,
+	.just-tooltip {
+		display: none !important;
 	}
 }
 /* #endregion */

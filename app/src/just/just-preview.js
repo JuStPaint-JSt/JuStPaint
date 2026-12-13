@@ -1,46 +1,162 @@
 // @ts-check
-/* global $canvas_area, magnification, main_canvas */
-// How the Just UI shows the picture below 100 % (D-037), without dropping
-// thin lines: at 1 device pixel per picture pixel and above, sharp pixels
-// (upstream CSS); from 0.5 to 1 the browser's smooth scaling (CSS
-// `image-rendering: auto`); below 0.5 a downscaled copy drawn with
-// `imageSmoothingQuality: "high"` over the canvas, which stays underneath
+/* global $canvas_area, airbrush_size, brush_size, eraser_size, magnification, main_canvas, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, selected_colors, selected_tools, stroke_size, transparency */
+// How the Just UI shows the picture below 100 % (D-037): smoothly scaled,
+// without dropping thin lines, and with what is being drawn (a stroke, a
+// shape being dragged, the brush cursor) scaled the same way as what is
+// already drawn, as in Windows 11 Paint. At 1 device pixel per picture pixel
+// and above, upstream's sharp pixels and helper layer. Below, a downscaled
+// copy (the preview) is drawn over the canvas, which stays underneath
 // (invisible) for the pointer events. Display only: the picture's pixels
 // never change. The Win98 family keeps upstream's display.
-import { set_canvas_render_hook, update_helper_layer } from "../functions.js";
-import { $G } from "../helpers.js";
+//
+// WHY redrawn in parts: drawing the visible picture with a stroke in progress
+// at 1:1 and downscaling it takes about 20 ms a frame for a 3072x2048
+// picture on an Intel UHD 620; redrawing only what changed (the new part of
+// the stroke, the cursor) takes about 0.3 ms. The picture itself is drawn
+// straight from the canvas, whose downscaled levels the browser keeps while
+// it does not change.
+import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../functions.js";
+import { $G, get_rgba_from_color } from "../helpers.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "../tools.js";
 
 /**
- * Below this many device pixels per picture pixel, sharp (nearest
- * neighbor) scaling drops whole rows and columns of the picture.
+ * Below this many device pixels per picture pixel, sharp (nearest neighbor)
+ * scaling drops whole rows and columns of the picture: the preview takes
+ * over.
  */
-const SMOOTH_BELOW = 1;
+const PREVIEW_BELOW = 1;
 /**
- * Below this, the browser's smooth scaling drops thin lines too (Brave
- * test: gone at 25 %); a drawImage() with "high" quality keeps them (still
- * there at 10 %).
+ * Below this, plain smooth scaling ("low": bilinear, like the browser's CSS
+ * scaling) drops thin lines too (Brave test: gone at 25 %); "high"
+ * (averaged levels, mipmaps) keeps them (still there at 10 %).
  */
-const PREVIEW_BELOW = 0.5;
-
-const preview = document.createElement("canvas");
-preview.className = "just-canvas-preview";
-const preview_ctx = /** @type {CanvasRenderingContext2D} */ (preview.getContext("2d"));
-
+const HIGH_QUALITY_BELOW = 0.5;
 /**
  * Room drawn around the visible part (CSS px), so that scrolling does not
  * show an empty strip for the frame before the preview catches up.
  */
 const MARGIN = 64;
 
+/**
+ * The tools whose previews the preview shows itself (the helper layer then
+ * leaves them out), and how to tell what changed between two frames.
+ * Freehand tools paint around the pointer's path, and the brush and eraser
+ * show their footprint at the pointer: how far that reaches (picture px).
+ * @type {Record<string, () => number>}
+ */
+const FREEHAND_REACH = {
+	[TOOL_PENCIL]: () => pencil_size,
+	[TOOL_BRUSH]: () => brush_size,
+	[TOOL_ERASER]: () => eraser_size,
+	[TOOL_AIRBRUSH]: () => airbrush_size,
+};
+/** @returns {{ x: number, y: number }[]} */
+const dragged = () => (pointer_active && pointer_start && pointer ? [pointer_start, pointer] : []);
+/**
+ * Shapes: the points their preview lies within, with `stroke_size` around.
+ * @type {Record<string, (tool: Tool) => { x: number, y: number }[]>}
+ */
+const SHAPE_POINTS = {
+	[TOOL_LINE]: dragged,
+	[TOOL_RECTANGLE]: dragged,
+	[TOOL_ELLIPSE]: dragged,
+	[TOOL_ROUNDED_RECTANGLE]: dragged,
+	// @ts-ignore (Curve and Polygon keep their points on the tool)
+	[TOOL_CURVE]: (tool) => tool.points,
+	// @ts-ignore
+	[TOOL_POLYGON]: (tool) => tool.points,
+};
+
+/** @typedef {{ x1: number, y1: number, x2: number, y2: number }} Box picture px, x2/y2 excluded */
+
+/**
+ * @param {Box | null} a
+ * @param {Box | null} b
+ * @returns {Box | null}
+ */
+const union = (a, b) => (!a ? b : !b ? a : {
+	x1: Math.min(a.x1, b.x1),
+	y1: Math.min(a.y1, b.y1),
+	x2: Math.max(a.x2, b.x2),
+	y2: Math.max(a.y2, b.y2),
+});
+
+/**
+ * The box around some points, `size` wide (generously: brushes are centered).
+ * @param {{ x: number, y: number }[]} points
+ * @param {number} size
+ * @returns {Box | null}
+ */
+function around(points, size) {
+	const reach = Math.ceil(size / 2) + 2;
+	/** @type {Box | null} */
+	let box = null;
+	for (const { x, y } of points) {
+		box = union(box, { x1: Math.floor(x) - reach, y1: Math.floor(y) - reach, x2: Math.ceil(x) + reach + 1, y2: Math.ceil(y) + reach + 1 });
+	}
+	return box;
+}
+
+const preview = document.createElement("canvas");
+preview.className = "just-canvas-preview";
+const preview_ctx = /** @type {CanvasRenderingContext2D} */ (preview.getContext("2d"));
+/** The tool previews of the part being redrawn, at 1:1. */
+const scratch = document.createElement("canvas");
+const scratch_ctx = /** @type {CanvasRenderingContext2D} */ (scratch.getContext("2d"));
+
+/** Whether the Just UI is shown. */
 let active = false;
-let preview_shown = false;
+/** Whether the preview is in use (below 100 %). */
+let shown = false;
+/** Device pixels per picture pixel the preview was drawn at. */
+let drawn_dots = 0;
+/** Whether the next frame redraws the whole preview (the picture changed). */
+let redraw_all = true;
+/** The selected tools the preview was drawn for. */
+let drawn_tools = "";
 /**
  * The part of the picture the preview holds, in picture pixels.
- * WHY only the visible part: the drawing time grows with the pixels drawn
- * (software canvas, 4000x3000 picture at 49 %: about 75 ms for the whole
- * picture), and a big picture rarely fits the view.
+ * WHY only the visible part: a big picture rarely fits the view, and the
+ * drawing time grows with the pixels drawn.
  */
 const crop = { x: 0, y: 0, width: 0, height: 0 };
+/** Where tools painted since the last frame. */
+let painted = /** @type {Box | null} */ (null);
+/** Where the stroke in progress has painted so far. */
+let stroke = /** @type {Box | null} */ (null);
+/** Where the cursor and shape previews were in the last frame. */
+let last_extent = /** @type {Box | null} */ (null);
+
+/** @param {Tool} tool */
+const shows_preview = (tool) => shown && (tool.id in FREEHAND_REACH || tool.id in SHAPE_POINTS);
+
+/**
+ * Where the cursor and shape previews of the selected tools are now.
+ * @returns {Box | null}
+ */
+function preview_extent() {
+	let extent = /** @type {Box | null} */ (null);
+	for (const tool of selected_tools) {
+		const reach = FREEHAND_REACH[tool.id];
+		if (reach && pointer && (pointer_active || pointer_over_canvas)) {
+			extent = union(extent, around([pointer], reach()));
+		}
+		const points = SHAPE_POINTS[tool.id]?.(tool);
+		if (points?.length) {
+			extent = union(extent, around(points, stroke_size));
+		}
+	}
+	return extent;
+}
+
+/** @param {string | CanvasPattern} color */
+const translucent = (color) => typeof color === "string" && get_rgba_from_color(color)[3] < 253;
+/**
+ * Whether the freehand previews are animated: upstream shows a translucent
+ * stroke (or the eraser on a transparent picture) as a moving rainbow.
+ */
+const animated = () => selected_tools.some((tool) => tool.id in FREEHAND_REACH) &&
+	(transparency || translucent(selected_colors.foreground) || translucent(selected_colors.background));
 
 /**
  * The visible part of the picture, in picture pixels, snapped outwards to
@@ -66,35 +182,6 @@ function visible_part(margin) {
 	return { x, y, width, height };
 }
 
-/**
- * Picks the display for the current zoom, and keeps the preview over the
- * canvas.
- * @param {boolean} redraw whether the picture may have changed; otherwise
- * (a zoom step) the preview is only redrawn if it does not cover the view,
- * else stretched until the next frame redraws it
- */
-function refresh_canvas_view(redraw) {
-	const dots = magnification * window.devicePixelRatio;
-	const smooth = active && dots < SMOOTH_BELOW;
-	const use_preview = active && dots < PREVIEW_BELOW;
-	$canvas_area[0].classList.toggle("just-view-smooth", smooth);
-	$canvas_area[0].classList.toggle("just-view-preview", use_preview);
-	if (use_preview) {
-		if (!preview.isConnected) {
-			main_canvas.after(preview);
-		}
-		if (redraw || !preview_shown || !covers_view()) {
-			draw_preview();
-		}
-		place_preview();
-	} else if (preview_shown) {
-		// Frees the copy's memory.
-		preview.width = 0;
-		preview.height = 0;
-	}
-	preview_shown = use_preview;
-}
-
 function covers_view() {
 	const view = visible_part(0);
 	return view.x >= crop.x && view.y >= crop.y &&
@@ -102,48 +189,189 @@ function covers_view() {
 		view.y + view.height <= crop.y + crop.height;
 }
 
-function draw_preview() {
-	Object.assign(crop, visible_part(MARGIN));
-	const dots = magnification * window.devicePixelRatio;
-	const pixel_width = Math.round(crop.width * dots);
-	const pixel_height = Math.round(crop.height * dots);
-	if (preview.width !== pixel_width || preview.height !== pixel_height) {
-		// (Resizing clears the canvas and resets the context.)
-		preview.width = pixel_width;
-		preview.height = pixel_height;
-	} else {
-		preview_ctx.clearRect(0, 0, pixel_width, pixel_height);
+/**
+ * Redraws the preview pixels that show part of the picture.
+ * @param {Box | null} box picture px
+ * @param {boolean} with_previews whether to draw the tool previews too
+ */
+function draw_part(box, with_previews) {
+	if (!box) {
+		return;
 	}
+	const dots = drawn_dots;
+	const high = dots < HIGH_QUALITY_BELOW;
+	// How far (picture px) the scaling filter reaches: an averaged level
+	// holds blocks of 2^level picture pixels, and "high" filtering mixes in
+	// the next level and the neighbors; "low" (bilinear, from 50 %) reaches
+	// at most 2 px.
+	const step = high ? 2 ** (Math.ceil(Math.log2(1 / dots)) + 2) : 4;
+	// The preview pixels whose filter reaches into the box.
+	const dx1 = Math.max(0, Math.floor((box.x1 - step - crop.x) * dots));
+	const dy1 = Math.max(0, Math.floor((box.y1 - step - crop.y) * dots));
+	const dx2 = Math.min(preview.width, Math.ceil((box.x2 + step - crop.x) * dots));
+	const dy2 = Math.min(preview.height, Math.ceil((box.y2 + step - crop.y) * dots));
+	if (dx2 <= dx1 || dy2 <= dy1) {
+		return;
+	}
+	// The picture those pixels sample, with the filter's reach around.
+	// WHY on a grid of the filter's block size: a part's levels then average
+	// the same pixels as the whole picture's, so parts drawn at different
+	// times meet without seams.
+	const sx1 = (Math.floor((crop.x + dx1 / dots) / step) - 1) * step;
+	const sy1 = (Math.floor((crop.y + dy1 / dots) / step) - 1) * step;
+	const sx2 = (Math.ceil((crop.x + dx2 / dots) / step) + 1) * step;
+	const sy2 = (Math.ceil((crop.y + dy2 / dots) / step) + 1) * step;
+
+	preview_ctx.save();
+	preview_ctx.beginPath();
+	preview_ctx.rect(dx1, dy1, dx2 - dx1, dy2 - dy1);
+	preview_ctx.clip();
+	preview_ctx.clearRect(dx1, dy1, dx2 - dx1, dy2 - dy1);
 	preview_ctx.imageSmoothingEnabled = true;
-	preview_ctx.imageSmoothingQuality = "high";
-	preview_ctx.drawImage(main_canvas, crop.x, crop.y, crop.width, crop.height, 0, 0, pixel_width, pixel_height);
+	preview_ctx.imageSmoothingQuality = high ? "high" : "low";
+	const px1 = Math.max(0, sx1);
+	const py1 = Math.max(0, sy1);
+	const px2 = Math.min(main_canvas.width, sx2);
+	const py2 = Math.min(main_canvas.height, sy2);
+	if (px2 > px1 && py2 > py1) {
+		preview_ctx.drawImage(main_canvas, px1, py1, px2 - px1, py2 - py1,
+			(px1 - crop.x) * dots, (py1 - crop.y) * dots, (px2 - px1) * dots, (py2 - py1) * dots);
+	}
+	if (with_previews) {
+		const width = sx2 - sx1;
+		const height = sy2 - sy1;
+		if (scratch.width !== width || scratch.height !== height) {
+			// (Resizing clears the canvas.)
+			scratch.width = width;
+			scratch.height = height;
+		} else {
+			scratch_ctx.clearRect(0, 0, width, height);
+		}
+		draw_tool_previews(scratch_ctx, sx1, sy1);
+		preview_ctx.drawImage(scratch, (sx1 - crop.x) * dots, (sy1 - crop.y) * dots, width * dots, height * dots);
+	}
+	preview_ctx.restore();
+}
+
+/**
+ * Redraws the whole preview, for the visible part of the picture.
+ * @param {Box | null} extent where the cursor and shape previews are
+ */
+function draw_all(extent) {
+	drawn_dots = magnification * window.devicePixelRatio;
+	Object.assign(crop, visible_part(MARGIN));
+	const width = Math.ceil(crop.width * drawn_dots);
+	const height = Math.ceil(crop.height * drawn_dots);
+	if (preview.width !== width || preview.height !== height) {
+		// (Resizing clears the canvas and resets the context.)
+		preview.width = width;
+		preview.height = height;
+	}
+	draw_part({ x1: crop.x, y1: crop.y, x2: crop.x + crop.width, y2: crop.y + crop.height }, false);
+	draw_part(union(stroke, extent), true);
+	redraw_all = false;
 }
 
 /** Puts the preview over its part of the canvas, at the current zoom. */
 function place_preview() {
 	preview.style.left = `${main_canvas.offsetLeft + crop.x * magnification}px`;
 	preview.style.top = `${main_canvas.offsetTop + crop.y * magnification}px`;
-	preview.style.width = `${crop.width * magnification}px`;
-	preview.style.height = `${crop.height * magnification}px`;
+	// One canvas pixel per device pixel, as drawn (at the current zoom, or
+	// stretched until the next frame redraws it).
+	const scale = magnification / drawn_dots;
+	preview.style.width = `${preview.width * scale}px`;
+	preview.style.height = `${preview.height * scale}px`;
 }
 
-// WHY on history changes too: undo, redo and the Image menu change the
-// picture without a pointer event; update_helper_layer() redraws in the
-// next frame (once per frame however many changes).
-const on_history_change = () => { update_helper_layer(); };
+/**
+ * Picks the display for the current zoom, and keeps the preview over the
+ * canvas.
+ * @param {boolean} frame whether this is the frame after a change (the
+ * helper layer's); otherwise (a zoom step, a window resize) the preview is
+ * only placed, stretched to the new zoom if it still covers the view, and
+ * the frame redraws it
+ */
+function refresh_canvas_view(frame) {
+	const dots = magnification * window.devicePixelRatio;
+	const use_preview = active && dots < PREVIEW_BELOW;
+	$canvas_area[0].classList.toggle("just-view-preview", use_preview);
+	if (!use_preview) {
+		if (shown) {
+			// WHY removed, not just emptied: a canvas in the canvas area has
+			// the transparency checkerboard as its background (classic.css),
+			// so an empty one left behind showed as a checkered box (Q42).
+			preview.remove();
+			preview.width = 0;
+			preview.height = 0;
+			scratch.width = 0;
+			scratch.height = 0;
+		}
+		shown = false;
+		painted = null;
+		return;
+	}
+	if (!shown) {
+		shown = true;
+		main_canvas.after(preview);
+		redraw_all = true;
+	}
+	const extent = preview_extent();
+	const tools = selected_tools.map((tool) => tool.id).join();
+	if (tools !== drawn_tools) {
+		drawn_tools = tools;
+		redraw_all = true;
+	}
+	if (redraw_all || !covers_view() || (frame && dots !== drawn_dots)) {
+		draw_all(extent);
+	} else if (frame && animated()) {
+		draw_part(union(stroke, union(last_extent, extent)), true);
+	} else if (frame) {
+		draw_part(union(painted, union(last_extent, extent)), true);
+	}
+	if (frame) {
+		painted = null;
+		last_extent = extent;
+	}
+	place_preview();
+}
+
+/** @param {Tool} tool */
+function on_tool_painted(tool) {
+	const reach = FREEHAND_REACH[tool.id];
+	if (reach && shown && pointer && pointer_previous) {
+		const box = around([pointer_previous, pointer], reach());
+		painted = union(painted, box);
+		stroke = union(stroke, box);
+	}
+}
+
+// WHY on history changes: undo, redo, the Image menu and finished strokes
+// change the picture; a stroke ends with one (it is committed or canceled).
+// update_helper_layer() redraws in the next frame.
+const on_history_change = () => {
+	redraw_all = true;
+	stroke = null;
+	update_helper_layer();
+};
+
+/** @type {import("../functions.js").CanvasView} */
+const canvas_view = {
+	render: () => { refresh_canvas_view(true); },
+	shows_preview,
+	painted: on_tool_painted,
+};
 
 /** @param {boolean} on whether the Just UI is shown */
 function set_canvas_view_active(on) {
 	active = on;
-	set_canvas_render_hook(on ? () => { refresh_canvas_view(true); } : null);
+	set_canvas_view(on ? canvas_view : null);
 	$G.off("session-update", on_history_change);
 	if (on) {
 		$G.on("session-update", on_history_change);
 	}
+	stroke = null;
+	redraw_all = true;
 	refresh_canvas_view(false);
-	if (!on) {
-		preview.remove();
-	}
 }
 
 export { refresh_canvas_view, set_canvas_view_active };

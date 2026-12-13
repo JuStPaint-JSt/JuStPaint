@@ -936,3 +936,23 @@ gets an "Amendment" under it; numbers are never reused.
   picture pixel (zoom x `devicePixelRatio`), not the zoom alone: on a 2x
   screen 50 % still gives each picture pixel a whole device pixel, so it
   stays sharp; on a 1x screen the thresholds are the 100 % and 50 % above.
+- Amendment (2026-12-13, owner, after Q42): **what is being drawn is
+  scaled like what is drawn**, as in Windows 11 Paint (the owner checked
+  it there): below 100 % a stroke in progress, a shape being dragged and
+  the brush cursor were drawn on the helper layer with nearest neighbor
+  (dotted, broken lines) while the finished picture was smooth. Options:
+  smooth the helper layer's tool previews separately (the picture and the
+  stroke scaled apart), or draw them into the preview with the picture.
+  Decision: the preview covers every zoom below 1 device pixel per picture
+  pixel (was below 0.5; 0.5-1 used the browser's CSS scaling), drawn with
+  `imageSmoothingQuality` "low" (bilinear, like the CSS scaling) from 0.5
+  and "high" below; the tool previews of the pencil, brush, airbrush,
+  eraser, line, rectangle, ellipse, rounded rectangle, curve and polygon
+  are drawn into it (the selection tools keep the helper layer). Only the
+  part that changed in a frame is redrawn, on a grid of the filter's block
+  size so that parts meet without seams. Measured (pencil stroke, 3072x2048
+  picture at 39 %, Brave on an Intel UHD 620): 15 -> 6.7 ms a frame; in
+  software rendering 51 -> 7.6 ms; at 100 % (helper layer, both families)
+  14.8 -> 6 ms, because the mask tools no longer copy and color their
+  whole picture-sized mask in every frame (upstream "@TODO: perf").
+  Display only, as before.

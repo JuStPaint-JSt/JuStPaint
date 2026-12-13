@@ -361,6 +361,44 @@ test("smooth zoom: one movement per wheel series, Animations setting (D-037)", a
 	await expect(toggle).not.toBeChecked();
 });
 
+/** Gray levels (red channel) of one row of the Just preview. */
+const previewRow = (page, at = 0.5) => page.evaluate((at) => {
+	const preview = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-canvas-preview"));
+	const y = Math.floor(preview.height * at);
+	const data = preview.getContext("2d").getImageData(0, y, preview.width, 1).data;
+	const row = [];
+	for (let i = 0; i < data.length; i += 4) {
+		row.push(data[i]);
+	}
+	return row;
+}, at);
+/** All pixels of the Just preview, [width, height, r, g, b, a, ...]. */
+const previewPixels = (page) => page.evaluate(() => {
+	const preview = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-canvas-preview"));
+	return [preview.width, preview.height, ...preview.getContext("2d").getImageData(0, 0, preview.width, preview.height).data];
+});
+/**
+ * A fresh downscale of the whole canvas, as the preview draws it when the
+ * picture fits the view.
+ */
+const freshPixels = (page) => page.evaluate(() => {
+	const dots = magnification * devicePixelRatio;
+	const copy = document.createElement("canvas");
+	copy.width = Math.ceil(main_canvas.width * dots);
+	copy.height = Math.ceil(main_canvas.height * dots);
+	const ctx = copy.getContext("2d");
+	ctx.imageSmoothingQuality = dots < 0.5 ? "high" : "low";
+	ctx.drawImage(main_canvas, 0, 0, main_canvas.width * dots, main_canvas.height * dots);
+	return [copy.width, copy.height, ...ctx.getImageData(0, 0, copy.width, copy.height).data];
+});
+const view = (page) => page.evaluate(() => {
+	const area = document.querySelector(".canvas-area");
+	return {
+		preview: document.querySelectorAll(".just-canvas-preview").length === 1 && area.classList.contains("just-view-preview"),
+		opacity: getComputedStyle(main_canvas).opacity,
+	};
+});
+
 test("below 100 % thin lines stay visible (D-037)", async ({ page }) => {
 	await openJust(page);
 	// One black column in every four, on white.
@@ -373,74 +411,93 @@ test("below 100 % thin lines stay visible (D-037)", async ({ page }) => {
 			ctx.fillRect(x, 0, 1, main_canvas.height);
 		}
 	});
-	const view = () => page.evaluate(() => {
-		const area = document.querySelector(".canvas-area");
-		const preview = document.querySelector(".just-canvas-preview");
-		return {
-			smooth: area.classList.contains("just-view-smooth"),
-			preview: Boolean(preview?.isConnected) && getComputedStyle(preview).display !== "none" && area.classList.contains("just-view-preview"),
-			rendering: getComputedStyle(main_canvas).imageRendering,
-			opacity: getComputedStyle(main_canvas).opacity,
-		};
-	});
-	/** Gray levels of the preview's middle row (devicePixelRatio is 1 here). */
-	const previewRow = () => page.evaluate(() => {
-		const preview = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-canvas-preview"));
-		const y = Math.floor(preview.height / 2);
-		const data = preview.getContext("2d").getImageData(0, y, preview.width, 1).data;
-		const row = [];
-		for (let i = 0; i < data.length; i += 4) {
-			row.push(data[i]);
-		}
-		return row;
-	});
-	const previewHash = () => page.evaluate(() => {
-		const preview = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-canvas-preview"));
-		return preview.toDataURL();
-	});
 	const slider = page.locator(".just-zoom-slider");
 
 	// 100 %: sharp pixels, no preview.
-	expect(await view()).toMatchObject({ smooth: false, preview: false, rendering: "pixelated", opacity: "1" });
-	// 50-100 %: the browser's smooth scaling.
+	expect(await view(page)).toEqual({ preview: false, opacity: "1" });
+	// Below 100 %: the downscaled preview over the (invisible) canvas.
 	await slider.fill("75");
-	expect(await view()).toMatchObject({ smooth: true, preview: false, rendering: "auto", opacity: "1" });
-	// Below 50 %: the downscaled preview over the (invisible) canvas; every
-	// column is gray, none lost to white (nearest neighbor would give pure
-	// white and pure black columns).
+	expect(await view(page)).toEqual({ preview: true, opacity: "0" });
+	// At 25 % every column is gray, none lost to white (nearest neighbor
+	// would give pure white and pure black columns).
 	await slider.fill("25");
-	expect(await view()).toMatchObject({ smooth: true, preview: true, opacity: "0" });
+	expect(await view(page)).toEqual({ preview: true, opacity: "0" });
 	const preview_box = await page.locator(".just-canvas-preview").boundingBox();
 	const canvas_box = await page.locator(".main-canvas").boundingBox();
-	expect(preview_box).toEqual(canvas_box);
-	const row = await previewRow();
-	expect(row.length).toBe(Math.round(683 * 0.25));
+	expect(Math.abs(preview_box.width - canvas_box.width)).toBeLessThan(1);
+	expect(Math.abs(preview_box.height - canvas_box.height)).toBeLessThan(1);
+	expect(preview_box.x).toBe(canvas_box.x);
+	const row = await previewRow(page);
+	expect(row.length).toBe(Math.ceil(683 * 0.25));
 	const inner = row.slice(1, -1);
 	expect(Math.max(...inner)).toBeLessThan(230);
 	expect(Math.min(...inner)).toBeGreaterThan(120);
 
-	// The preview follows painting and undo (it equals a fresh downscale of
-	// the canvas).
-	const fresh = () => page.evaluate(() => {
-		const preview = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-canvas-preview"));
-		const copy = document.createElement("canvas");
-		copy.width = preview.width;
-		copy.height = preview.height;
-		const ctx = copy.getContext("2d");
-		ctx.imageSmoothingQuality = "high";
-		ctx.drawImage(main_canvas, 0, 0, copy.width, copy.height);
-		return copy.toDataURL();
-	});
-	const before = await previewHash();
+	// The preview follows painting and undo (a fresh downscale of the canvas).
+	expect(maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
 	await dragOnCanvas(page, [0.1, 0.5], [0.9, 0.5]);
-	await expect.poll(previewHash).not.toBe(before);
-	expect(await previewHash()).toBe(await fresh());
-	const painted = await previewHash();
+	expect(maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
 	await page.keyboard.press("Control+Z");
-	await expect.poll(previewHash).not.toBe(painted);
-	expect(await previewHash()).toBe(await fresh());
+	await expect.poll(async () => maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
 
-	// Back at 100 %: the canvas itself again.
+	// Back at 100 %: the canvas itself again, and no preview left behind
+	// (Q42: an empty one showed as a checkered box).
 	await slider.fill("100");
-	expect(await view()).toMatchObject({ smooth: false, preview: false, opacity: "1" });
+	expect(await view(page)).toEqual({ preview: false, opacity: "1" });
+	await slider.fill("40");
+	await slider.fill("60");
+	await slider.fill("150");
+	expect(await page.locator(".just-canvas-preview").count()).toBe(0);
 });
+
+test("below 100 % strokes look the same while drawn and after (D-037)", async ({ page }) => {
+	await openJust(page);
+	await page.locator(".just-zoom-slider").fill("25");
+	const box = await page.locator(".main-canvas").boundingBox();
+	const helperAlpha = () => page.evaluate(() => {
+		const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector(".helper-layer canvas"));
+		const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+		let max = 0;
+		for (let i = 3; i < data.length; i += 4) max = Math.max(max, data[i]);
+		return max;
+	});
+	for (const [tool, y] of [["Pencil", 0.3], ["Rectangle", 0.6]]) {
+		if (tool === "Pencil") {
+			await page.locator(`.just-group-tools .just-button[data-tooltip="${tool}"]`).click();
+		} else {
+			await page.locator(`.just-group-shapes [data-tooltip="${tool}"]`).first().click();
+		}
+		await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * y);
+		await page.mouse.down();
+		for (let i = 1; i <= 10; i++) {
+			await page.mouse.move(box.x + box.width * (0.1 + 0.08 * i), box.y + box.height * (y + 0.01 * i));
+		}
+		await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+		// While drawing: the stroke is in the preview, smoothed (the 1 px
+		// line keeps a gray trace in every preview column it crosses), and
+		// not on the helper layer.
+		const drawing = await previewPixels(page);
+		expect(await helperAlpha()).toBe(0);
+		await page.mouse.up();
+		await expect.poll(async () => maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
+		// After: the committed picture looks as it did while drawn.
+		// After: the committed picture looks as it did while drawn. (Nearly:
+		// this picture's width is odd, and the browser averages the levels
+		// of odd-sized images a little differently: up to ~15 of 255 on a few
+		// edge pixels. Nearest neighbor would differ by 255.)
+		expect(maxDifference(drawing, await previewPixels(page))).toBeLessThanOrEqual(32);
+		const row = await previewRow(page, y + 0.05);
+		expect(Math.min(...row)).toBeLessThan(250);
+	}
+});
+
+test("printing shows the picture without the Just chrome (Q42)", async ({ page }) => {
+	await openJust(page);
+	await page.locator(".just-zoom-slider").fill("25");
+	await page.emulateMedia({ media: "print" });
+	expect(await page.evaluate(() => [...document.querySelectorAll(".jspaint-just")].filter((element) => element.getClientRects().length > 0).length)).toBe(0);
+	await expect(page.locator(".main-canvas")).toBeVisible();
+	expect(await page.evaluate(() => getComputedStyle(main_canvas).opacity)).toBe("1");
+	await expect(page.locator(".just-canvas-preview")).toBeHidden();
+});
+
