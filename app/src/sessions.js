@@ -112,6 +112,8 @@ function handle_data_loss(has_image_data) {
 
 /** How long the picture stays unchanged, with no pointer down, before the autosave (ms). */
 const AUTOSAVE_QUIET_MS = 1000;
+/** The longest the autosave waits for a pointer to be released (ms). */
+const AUTOSAVE_MAX_WAIT_MS = 10000;
 
 // WHY one chain for all sessions: `toBlob` copies the canvas when it is
 // called, but encodes and stores later (D-034). Every write waits for the
@@ -220,11 +222,17 @@ class LocalSession {
 		// next stroke; now they wait until no pointer is down and nothing
 		// changed for a second. Hiding or closing the app saves at once.
 		let save_pending = false;
+		let waiting_since = 0;
 		const save_when_quiet = debounce(() => {
-			if (pointer_active) {
+			// (At most AUTOSAVE_MAX_WAIT_MS: a lost pointerup must not stop it.)
+			if (!waiting_since) {
+				waiting_since = Date.now();
+			}
+			if (pointer_active && Date.now() - waiting_since < AUTOSAVE_MAX_WAIT_MS) {
 				save_when_quiet();
 				return;
 			}
+			waiting_since = 0;
 			save_pending = false;
 			this.save_image_to_storage_immediately();
 		}, AUTOSAVE_QUIET_MS);
@@ -234,6 +242,7 @@ class LocalSession {
 		}, {
 			cancel: () => {
 				save_pending = false;
+				waiting_since = 0;
 				save_when_quiet.cancel();
 			},
 		});
