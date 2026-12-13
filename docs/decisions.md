@@ -450,6 +450,9 @@ gets an "Amendment" under it; numbers are never reused.
   Phone QA for v1 uses `adb reverse` to the dev server (localhost is a
   secure context), so no home server is needed.
 - Date: 2026-12-10.
+- Amendment (2026-12-13, D-037): publishing moves up to right after v2.0
+  stage D. New order: v2.0 stages A-D -> **publishing** -> v2.0 stages
+  E-F -> v2.1 -> v2.5 -> v3 -> home server deploy and migration (still last).
 
 ## D-030 Privacy and security audit findings A1-A4
 - Context: the Phase 5 audit (`AUDIT.md` 12.1) found four items that need
@@ -858,3 +861,69 @@ gets an "Amendment" under it; numbers are never reused.
   Win98 theme, `captures/v2/C-*.jsonl`): cold start 427/291 vs 546/361 ms,
   JS heap 3188-3203 vs 3378-3380 KiB, renderer PSS ~135 vs ~156 MB: the
   Just UI is lighter than the Win98 one (no Tool Box sprites, no 98.css).
+
+## D-037 v2.0 stage D: Q39 results, Windows 11 behavior, publishing earlier
+- Context: the owner passed Q39 (stage C) on 2026-12-13 with notes, then
+  checked open points in the Windows 11 Paint VM (a 100x100 picture, the
+  Size slider, a screen recording of menus, flyouts, Settings and zoom in
+  git-ignored `captures/reference/just/`).
+- Options: anti-aliased brushes and shapes in v2.0 or v2.1; the copyright
+  line in Settings > About ("All rights reversed." / "Some rights
+  reserved." / "No rights reserved."); publishing now, after stage D,
+  after v2.0 or after v3 (D-029).
+- Decision (owner):
+  - Accepted from stage C: Settings "Use system setting" = theme
+    `just-system`; "No outline" with "No fill" is impossible (the other
+    part turns solid).
+  - **Zoom (Just only; the Win98 family keeps 50-8000 % and its steps):**
+    10-1000 % everywhere (presets, field, buttons, Ctrl+wheel, pinch,
+    keys); the status bar zoom slider is linear over 10-1000 % (measured
+    from the screenshots); the Fit button uses the Fluent `resize_large`
+    icon; a picture is fitted to the window on start and on open only when
+    it does not fit at 100 % (VM: a 100x100 picture opens at 100 %);
+    Ctrl+0 fit, Ctrl+1 100 %, Ctrl+PgUp / Ctrl+PgDn zoom steps.
+  - **Smooth zoom:** zoom changes animate (decelerating, about 200 ms per
+    step, measured frame by frame from the recording); a series of
+    Ctrl+wheel steps retargets the running animation instead of queuing;
+    the point under the cursor stays put. Settings gets "Animation
+    effects" (on by default unless the system asks for reduced motion);
+    off = instant zoom.
+  - **Preview without losing pixels:** at 100 % and above, sharp pixels;
+    50-100 % the browser's smooth scaling (`image-rendering: auto`); below
+    50 % a downscaled preview drawn with `imageSmoothingQuality: "high"`
+    (Brave test: `pixelated` drops 1 px lines below 100 %, `auto` drops
+    them at 25 %, `drawImage` "high" keeps them at 10 and 25 %). Display
+    only: the picture's pixels never change.
+  - **Size slider 1-248 px** for pencil, brushes, airbrush and eraser,
+    **non-linear** like Windows 11 Paint (VM: the middle of the slider is
+    about 80 px, so size = 1 + 247 * t^2 for slider position t in 0-1).
+    Dragging it previews the brush size on the canvas, as in the
+    recording. Measure painting smoothness at 248 px.
+  - Rest of stage D: Windows 11 shortcuts with their letters in tooltips,
+    F11 full screen; Crop, Invert selection, the canvas context menu;
+    rulers, the grid at every zoom, "Always show / Automatically hide
+    toolbar"; Image properties and Resize and skew dialogs; a "What's new"
+    (megaphone) button next to the gear, removed from the Settings page.
+  - Stage E: Fluent UI animations of menus, flyouts, Settings and hover
+    (only `opacity` / `transform`), measured from the same recording; an
+    icon review (Fluent MIT icons nearest to Windows 11; no Microsoft
+    icons, SPEC v2.0).
+  - **Anti-aliased edges** for brushes and shapes: **v2.1**, not v2.0.
+  - **Copyright line** in Settings > About ends with **"All rights
+    reversed."** (copyleft wordplay; the License Terms link next to it
+    opens the GPL text, which is what binds).
+  - **Publishing comes right after stage D** (amends D-029), before stages
+    E-F. Until stage F the published app opens in the Win98 family; Just
+    stays behind its dev flag. The publishing plan (separate OK) covers:
+    About in Win98 with the owner's new texts, Donate, Feedback, GitHub,
+    Privacy Policy; Settings > About like Windows 11 (copyright line,
+    License Terms -> the GPL text, Privacy Policy, Send feedback);
+    `PRIVACY.txt`; the GitHub Pages banner; `docs/RELEASE.md`; the repeat
+    audit; the git identity (D-021).
+  - **Repository: `github.com/WszystkoiNic/JuStPaint`** (free on
+    2026-12-13; other small unrelated GitHub repos are named "justpaint").
+    If it is taken by the time of publishing: `WszystkoiNic/JSt`, then
+    `WszystkoiNic/JSt-JuStPaint`.
+  - **Donate:** platform and URL not chosen yet. Until then a placeholder
+    that links nowhere (no external request, no dead link), marked TODO.
+- Date: 2026-12-13.

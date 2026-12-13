@@ -148,8 +148,9 @@ layers, AI features of any kind, cloud sync, accounts.
 
 ## 12. Later versions (do NOT build unless the owner starts the milestone)
 
-Order (D-029): v1.5 -> Optimization pass -> v2.0 -> v2.1 -> v2.5 -> v3 ->
-Publishing -> home server deploy and migration (section 7).
+Order (D-029, amended by D-037): v1.5 -> Optimization pass -> v2.0
+stages A-D -> Publishing -> v2.0 stages E-F -> v2.1 -> v2.5 -> v3 -> home server
+deploy and migration (section 7).
 
 - **v1.5 - small improvements (D-032):** the four upstream themes keep
   Windows 98 Paint behavior 1:1 (D-031). Theme "System" (follows the
@@ -193,12 +194,14 @@ Publishing -> home server deploy and migration (section 7).
 - **v2.1 - Windows 11 Paint drawing features (D-036):** the engine
   features behind the v2.0 dummies: new brush types (oil, crayon, marker,
   natural pencil, watercolor...), the remaining shapes (arrows, stars,
-  callouts, heart...), shape outline/fill styles, opacity. Separate plan
-  and measurement. Layers stay v3.
+  callouts, heart...), shape outline/fill styles, opacity, anti-aliased
+  edges for brushes and shapes (D-037). Separate plan and measurement.
+  Layers stay v3.
 - **v2.5 - mobile:** a separate touch UI for phones.
 - **v3 - layers** (core change; upstream is single-canvas).
-- **Publishing:** repeat the name collision check (name final, D-017), `docs/RELEASE.md`,
-  GitHub WszystkoiNic, GitHub Pages, a repeat privacy/security audit.
+- **Publishing (right after v2.0 stage D, D-037):** repeat the name
+  collision check (name final, D-017), `docs/RELEASE.md`, GitHub
+  `WszystkoiNic/JuStPaint`, GitHub Pages, a repeat privacy/security audit.
 - **home server deploy and migration (last, D-029):** `scripts/deploy.sh`, server
   setup, moving the owner's autosaves off the old Lite.
 
