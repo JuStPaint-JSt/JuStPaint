@@ -1,19 +1,20 @@
 // @ts-check
 /* global MenuBar */
-/* global airbrush_size:writable, brush_size:writable, eraser_size:writable, pencil_size:writable */
-/* global $canvas_area, magnification, main_canvas, redos, selected_colors, selected_tool, undos */
+/* global airbrush_size:writable, brush_size:writable, eraser_size:writable, pencil_size:writable, stroke_size:writable */
+/* global $canvas_area, magnification, main_canvas, pointer, pointer_active, redos, selected_colors, selected_tool, selected_tools, selection, textbox, tool_go, undos */
 // The "Just" UI: Windows 11 Paint chrome for the Just Light / Just Dark themes
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
-import { file_save, redo, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect } from "../functions.js";
+import { file_save, file_save_as, get_tool_by_id, redo, select_tool, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { stamp_brush_canvas } from "../image-manipulation.js";
+import { follow_window_shortcuts } from "../menus.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_PENCIL } from "../tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_PENCIL, TOOL_TEXT } from "../tools.js";
 import { make_just_menus } from "./just-menus.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
-import { build_toolbar } from "./just-toolbar.js";
+import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
@@ -48,6 +49,14 @@ const SIZE_KEYS = {
 	Home: () => SIZE_MIN,
 	End: (size) => Math.max(size, SIZE_MAX),
 };
+/**
+ * Tool letters, as Windows 11 Paint's tooltips show them (D-037: "Pencil
+ * (P)", "Fill (B)", "Text (T)", "Eraser (E)"; the other tools show none).
+ * @type {Record<string, ToolID>}
+ */
+const TOOL_KEYS = { p: TOOL_PENCIL, b: TOOL_FILL, t: TOOL_TEXT, e: TOOL_ERASER };
+/** Where a tool letter is typed into something else (D-037). */
+const NOT_FOR_TOOL_KEYS = ".menus, .menu-popup, .window, .just-flyout";
 /** The smallest margin around the centered canvas (px). */
 const CANVAS_MARGIN = 16;
 
@@ -85,11 +94,13 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 
 	// #region Menu row
 	const status_bar = el("div", "jspaint-just just-status-bar");
-	const menu_bar = MenuBar(make_just_menus({
+	const just_menus = make_just_menus({
 		toggle: () => { status_bar.hidden = !status_bar.hidden; },
 		check: () => !status_bar.hidden,
-	}));
+	});
+	const menu_bar = MenuBar(just_menus);
 	menu_bar.setKeyboardScope(); // until set_active(true)
+	follow_window_shortcuts(menu_bar, just_menus);
 	// Dummy menu items (D-036) describe themselves as "Coming soon!".
 	$(menu_bar.element).on("info", (event) => {
 		// @ts-ignore
@@ -103,9 +114,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	});
 	$(menu_bar.element).on("default-info", hide_tooltip);
 
-	const save = button({ icon: "save", tooltip: "Save (Ctrl+S)", action: () => { file_save(); } });
-	const undo_button = button({ icon: "undo", tooltip: "Undo (Ctrl+Z)", action: () => { undo(); } });
-	const redo_button = button({ icon: "redo", tooltip: "Redo (Ctrl+Y)", action: () => { redo(); } });
+	const save = button({ icon: "save", tooltip: "Save", shortcut: "Ctrl+S", action: () => { file_save(); } });
+	const undo_button = button({ icon: "undo", tooltip: "Undo", shortcut: "Ctrl+Z", action: () => { undo(); } });
+	const redo_button = button({ icon: "redo", tooltip: "Redo", shortcut: "Ctrl+Y", action: () => { redo(); } });
 	// event.detail is 0 for a click made with Enter or Space: then focus moves along.
 	const settings_button = button({ icon: "settings", tooltip: "Settings", action: (event) => { show_settings(true, event.detail === 0); } });
 	const menu_row = el("div", "just-menu-row", [
@@ -500,6 +511,98 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		part.classList.add("ui-family-hidden");
 	}
 
+	// #region Keys (D-037: Windows 11 Paint's; the Win98 family keeps its own)
+	/**
+	 * Ctrl+"+" / Ctrl+"-": the tool's size, one pixel at a time (as the
+	 * slider's arrows), or the next shape thickness.
+	 * @param {1 | -1} direction
+	 */
+	const step_tool_size = (direction) => {
+		if (selection) {
+			// As upstream's "+" and "-": the selection doubles or halves.
+			selection.scale(2 ** direction);
+			return;
+		}
+		const size = size_of_tool();
+		if (size) {
+			const current = size.get();
+			// (As the slider's keys: never the wrong way from over 248 px.)
+			set_size(Math.max(SIZE_MIN, Math.min(current + direction, Math.max(SIZE_MAX, current))));
+		} else if (SHAPE_TOOLS.includes(selected_tool.id)) {
+			const next = direction > 0 ?
+				THICKNESSES.find((thickness) => thickness > stroke_size) :
+				[...THICKNESSES].reverse().find((thickness) => thickness < stroke_size);
+			if (next) {
+				stroke_size = next;
+				$G.trigger("option-changed");
+			}
+		}
+		// As upstream's "+" and "-": a stroke in progress and the tool's
+		// footprint at the pointer take the new size at once.
+		if (pointer_active && pointer) {
+			for (const tool of selected_tools) {
+				tool_go(tool);
+			}
+		}
+		update_helper_layer();
+	};
+	/**
+	 * @param {KeyboardEvent} event
+	 * @returns {boolean} whether the key was handled (the app then prevents
+	 * its default and skips its own keys)
+	 */
+	const handle_key = (event) => {
+		if (handle_zoom_key(event)) {
+			return true;
+		}
+		const ctrl = event.ctrlKey || event.metaKey;
+		const plain = !ctrl && !event.altKey && !event.shiftKey;
+		if (plain && event.key === "F11") {
+			// Leaving it: View Bitmap closes on any key and prevents its default.
+			if (!event.repeat) {
+				view_bitmap();
+			}
+			return true;
+		}
+		if (plain && event.key === "F12") {
+			// (Not again from a held key or a dialog, e.g. Save As itself.)
+			if (!event.repeat && !(/** @type {Element} */ (event.target)).closest?.(".window")) {
+				file_save_as();
+			}
+			return true;
+		}
+		if (ctrl && !event.altKey) {
+			// WHY handled for every tool: the browser would zoom the whole
+			// page, menus and toolbar included.
+			if (event.key === "+" || event.key === "=" || event.code === "NumpadAdd") {
+				step_tool_size(1);
+				return true;
+			}
+			// ("_": Ctrl+Shift+"-", which the browser takes as zoom out too.)
+			if (event.key === "-" || event.key === "_" || event.code === "NumpadSubtract") {
+				step_tool_size(-1);
+				return true;
+			}
+		}
+		// Upstream's Ctrl+I (Invert colors) and Ctrl+R (Flip/Rotate), also with
+		// Alt (D-032's tab fallback), mean something else in Windows 11 Paint
+		// (Ctrl+Shift+I, Rulers): they do nothing here. Ctrl+I is still italic
+		// for the Text tool.
+		// WHY the letter, not event.code: app.js picks these by the letter
+		// typed, which is another key on e.g. a Dvorak layout.
+		const letter = event.key.toUpperCase();
+		if (ctrl && !event.shiftKey && (letter === "R" || (letter === "I" && !textbox))) {
+			return true;
+		}
+		const tool_id = plain && !event.repeat ? TOOL_KEYS[event.key.toLowerCase()] : undefined;
+		if (tool_id && settings.hidden && !(/** @type {Element} */ (event.target)).closest?.(NOT_FOR_TOOL_KEYS)) {
+			select_tool(get_tool_by_id(tool_id));
+			return true;
+		}
+		return false;
+	};
+	// #endregion
+
 	const update = () => {
 		if (!is_active) {
 			return;
@@ -519,7 +622,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	let activated_before = false;
 
 	return {
-		handle_key: handle_zoom_key,
+		handle_key,
 		zoom_by_wheel,
 		zoom_limits: { min: ZOOM_MIN, max: ZOOM_MAX },
 		set_active(active) {

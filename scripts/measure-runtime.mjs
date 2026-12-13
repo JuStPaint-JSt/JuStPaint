@@ -133,7 +133,7 @@ async function warmStart(browser, origin) {
 async function drawingBench({ strokes, fills, undos }) {
 	const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector(".main-canvas"));
 	// The Win98 Tool Box button, or its Just toolbar counterpart.
-	const just_tool = { "Brush": ".just-group-brushes .just-split-main", "Fill With Color": ".just-group-tools [data-tooltip='Fill']" };
+	const just_tool = { "Brush": ".just-group-brushes .just-split-main", "Fill With Color": ".just-group-tools [aria-label='Fill']" };
 	const tool = (title) => /** @type {HTMLElement} */ (document.querySelector(`.tool[title="${title}"], ${just_tool[title]}`)).click();
 	const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 	const pointer = (type, target, x, y, button) => {

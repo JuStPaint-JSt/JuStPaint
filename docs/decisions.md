@@ -1001,3 +1001,29 @@ gets an "Amendment" under it; numbers are never reused.
   directions (it was fitted only to the width, so a tall picture was cut).
   Both UI families: MS Paint 98 printed no header either. The user can
   still pick other margins in the print dialog.
+- Amendment (2026-12-13, owner OK of the D5 plan): **Windows 11 keys in
+  Just** (the Win98 family keeps its keys):
+  - F11: Full screen = the picture only (upstream View Bitmap); any key or
+    click leaves it, F11 too. View > Full screen shows F11.
+  - F12: Save as (the full dialog, as File > Save as > Other format).
+  - Ctrl+"+" / Ctrl+"-": the tool's size. Pencil, brushes, airbrush,
+    eraser: +-1 px, with the size shown on the canvas as for the slider's
+    keys; shapes: the next / previous thickness of 1, 3, 5, 8 px. With a
+    selection, as upstream's "+" / "-": the selection doubles / halves.
+    Other tools: nothing. The browser's page zoom never runs in Just.
+  - Tool letters as Windows 11 Paint's tooltips: P Pencil, B Fill, T Text,
+    E Eraser (the tooltips say "Pencil (P)"...). The other tools have none
+    (not captured in the VM).
+  - Menu labels as in the VM: File > New Ctrl+N (Ctrl+Alt+N in a browser
+    tab, D-032), View > Zoom in / Zoom out Ctrl+PageUp / Ctrl+PageDown
+    (none in a tab, where the browser takes them), Full screen F11; Exit
+    and Save as show none. Labels follow a move between a tab and the app
+    window, as in the Win98 family.
+  - Upstream keys that mean something else in Windows 11 do nothing in
+    Just: Ctrl+I (Invert colors; Windows 11: Ctrl+Shift+I, stage D6) and
+    Ctrl+R (Flip/Rotate; Windows 11: Rulers, stage D7). The rest of
+    upstream's keys stay.
+  - Keys of features still to come arrive with them: Ctrl+Shift+X Crop,
+    Ctrl+Shift+I, Shift+F10 (D6); Ctrl+R, Ctrl+G (D7).
+  - Note: F12 (and in D6 Ctrl+Shift+I) no longer open DevTools in a
+    browser tab while Just is shown; the browser menu still does.

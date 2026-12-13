@@ -1,7 +1,7 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
 // and Settings wired to the engine; dummies only say "Coming soon!".
 // App globals, read inside page.evaluate():
-/* global airbrush_size, brush_shape:writable, brush_size:writable, eraser_size, get_tool_by_id, magnification, main_canvas, pencil_size, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, stroke_size, undos */
+/* global airbrush_size, brush_shape:writable, brush_size:writable, eraser_size, get_tool_by_id, magnification, main_canvas, pencil_size, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, dragOnCanvas, maxDifference } from "./helpers.js";
 
@@ -28,7 +28,7 @@ async function openJust(page, theme = "just-light.css", { animation = "off" } = 
 
 const toolId = (page) => page.evaluate(() => selected_tool.id);
 const toolbar = (page) => page.locator(".just-toolbar");
-const toolButton = (page, name) => page.locator(`.just-group-tools .just-button[data-tooltip="${name}"]`);
+const toolButton = (page, name) => page.locator(`.just-group-tools .just-button[aria-label="${name}"]`);
 const shapeOption = (page, name) => page.locator(`.just-group-shapes .just-dropdown[data-tooltip="${name}"]`);
 
 test("tool buttons select engine tools and follow the selection", async ({ page }) => {
@@ -197,7 +197,7 @@ test("a narrow window collapses toolbar groups into flyouts", async ({ page }) =
 	await expect(tools.locator(".just-group-collapsed")).toBeVisible();
 	await expect(tools.locator(".just-group-body")).toBeHidden();
 	await tools.locator(".just-group-collapsed").click();
-	await page.locator('.just-group-flyout [data-tooltip="Eraser"]').click();
+	await page.locator('.just-group-flyout [aria-label="Eraser"]').click();
 	expect(await toolId(page)).toBe("TOOL_ERASER");
 	await page.keyboard.press("Escape");
 	// The controls go back into their group.
@@ -466,7 +466,7 @@ test("below 100 % strokes look the same while drawn and after (D-037)", async ({
 	});
 	for (const [tool, y] of [["Pencil", 0.3], ["Rectangle", 0.6]]) {
 		if (tool === "Pencil") {
-			await page.locator(`.just-group-tools .just-button[data-tooltip="${tool}"]`).click();
+			await page.locator(`.just-group-tools .just-button[aria-label="${tool}"]`).click();
 		} else {
 			await page.locator(`.just-group-shapes [data-tooltip="${tool}"]`).first().click();
 		}
@@ -639,3 +639,79 @@ test("big brushes paint the same as upstream, stamped (D-037)", async ({ page })
 	expect(differences).toEqual([0, 0, 0, 0, 0, 0, 0]);
 });
 
+
+test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-037 D5)", async ({ page }) => {
+	await openJust(page);
+	// Whether the app kept the key from the browser (e.g. its page zoom).
+	await page.evaluate(() => {
+		window.addEventListener("keydown", (event) => { window.last_key_prevented = event.defaultPrevented; });
+	});
+	const prevented = () => page.evaluate(() => window.last_key_prevented);
+	await expect(toolButton(page, "Pencil")).toHaveAttribute("data-tooltip", "Pencil (P)");
+	await expect(toolButton(page, "Fill")).toHaveAttribute("data-tooltip", "Fill (B)");
+	await expect(toolButton(page, "Text")).toHaveAttribute("aria-keyshortcuts", "T");
+	for (const [key, id] of [["b", "TOOL_FILL"], ["e", "TOOL_ERASER"], ["t", "TOOL_TEXT"], ["p", "TOOL_PENCIL"]]) {
+		await page.keyboard.press(key);
+		expect(await toolId(page)).toBe(id);
+	}
+
+	// Ctrl+"+" / Ctrl+"-": brushes +-1 px, shapes through 1, 3, 5, 8 px.
+	await page.locator(".just-group-brushes .just-split-main").click();
+	await page.evaluate(() => { brush_size = 20; });
+	await page.keyboard.press("Control+Equal");
+	expect(await prevented()).toBe(true);
+	expect(await page.evaluate(() => brush_size)).toBe(21);
+	await expect(page.locator(".just-size-preview")).toBeVisible();
+	await page.keyboard.press("Control+Minus");
+	await page.keyboard.press("Control+Minus");
+	expect(await page.evaluate(() => brush_size)).toBe(19);
+	await page.keyboard.press("Control+Shift+Minus"); // "_": the browser's zoom out too
+	expect(await prevented()).toBe(true);
+	expect(await page.evaluate(() => brush_size)).toBe(18);
+	await page.locator('.just-group-shapes [data-tooltip="Rectangle"]').first().click();
+	await page.evaluate(() => { stroke_size = 1; });
+	const strokes = [];
+	for (let i = 0; i < 4; i++) {
+		await page.keyboard.press("Control+Equal");
+		strokes.push(await page.evaluate(() => stroke_size));
+	}
+	await page.keyboard.press("Control+Minus");
+	strokes.push(await page.evaluate(() => stroke_size));
+	expect(strokes).toEqual([3, 5, 8, 8, 5]);
+	// Other tools: nothing changes, but the browser does not zoom the page.
+	await page.keyboard.press("b");
+	await page.keyboard.press("Control+Minus");
+	expect(await prevented()).toBe(true);
+
+	// With a selection, as upstream: it halves (and doubles).
+	await page.keyboard.press("Control+a");
+	const width = () => page.evaluate(() => selection.width);
+	const full = await width();
+	await page.keyboard.press("Control+Minus");
+	expect(Math.abs(await width() - full / 2)).toBeLessThanOrEqual(1);
+	await page.keyboard.press("Escape");
+
+	// Ctrl+I and Ctrl+R (upstream: Invert colors, Flip/Rotate) do nothing.
+	const before = await canvasHash(page);
+	await page.keyboard.press("Control+i");
+	await page.keyboard.press("Control+r");
+	expect(await canvasHash(page)).toBe(before);
+	await expect(page.locator(".window:visible")).toHaveCount(0);
+
+	// F11: the picture only; any key (F11 too) leaves it.
+	await page.keyboard.press("F11");
+	await expect(page.locator(".bitmap-view")).toBeVisible();
+	await page.keyboard.press("F11");
+	await expect(page.locator(".bitmap-view")).toHaveCount(0);
+
+	// F12: Save as.
+	await page.keyboard.press("F12");
+	await expect(page.locator(".window:visible .window-title")).toHaveText("Save As");
+	await page.keyboard.press("Escape");
+
+	// Menu labels (a browser tab: Ctrl+N and Ctrl+PageUp are the browser's).
+	const label = (name) => page.locator(`.menu-item[aria-label="${name}"] .menu-item-shortcut`).first();
+	await expect(label("New")).toHaveText("Ctrl+Alt+N");
+	await expect(label("Zoom in")).toHaveText("");
+	await expect(label("Full screen")).toHaveText("F11");
+});

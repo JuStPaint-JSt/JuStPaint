@@ -137,11 +137,12 @@ window.addEventListener("blur", hide_tooltip);
  * @param {string} [options.icon]
  * @param {string} [options.label] visible text
  * @param {string} [options.tooltip] hover text; also the accessible name without a label
+ * @param {string} [options.shortcut] its key, shown in the tooltip: "Pencil (P)"
  * @param {string} [options.class_name]
  * @param {(event: MouseEvent) => void} [options.action]
  * @returns {HTMLButtonElement}
  */
-function button({ icon: icon_id, label, tooltip: tooltip_text, class_name = "", action }) {
+function button({ icon: icon_id, label, tooltip: tooltip_text, shortcut, class_name = "", action }) {
 	const b = el("button", `just-button ${class_name}`.trim());
 	b.type = "button";
 	if (icon_id) {
@@ -151,10 +152,13 @@ function button({ icon: icon_id, label, tooltip: tooltip_text, class_name = "", 
 		b.append(el("span", "just-button-label", [label]));
 	}
 	if (tooltip_text) {
-		b.dataset.tooltip = tooltip_text;
+		b.dataset.tooltip = shortcut ? `${tooltip_text} (${shortcut})` : tooltip_text;
 		if (!label) {
 			b.setAttribute("aria-label", tooltip_text);
 		}
+	}
+	if (shortcut) {
+		b.setAttribute("aria-keyshortcuts", shortcut.replace(/Ctrl/g, "Control"));
 	}
 	if (action) {
 		b.addEventListener("click", action);

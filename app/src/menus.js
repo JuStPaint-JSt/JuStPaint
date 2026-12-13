@@ -1,6 +1,6 @@
 // @ts-check
 /* global tool_transparent_mode:writable, palette:writable, show_font_box:writable */
-/* global $canvas_area, $colorbox, $status_area, $toolbox, available_languages, get_iso_language_name, get_language, get_language_emoji, get_language_endonym, localize, magnification, main_canvas, menu_bar, MENU_DIVIDER, redos, selection, set_language, show_grid, show_thumbnail, systemHooks, textbox, undos */
+/* global AccessKeys, $canvas_area, $colorbox, $status_area, $toolbox, available_languages, get_iso_language_name, get_language, get_language_emoji, get_language_endonym, localize, magnification, main_canvas, menu_bar, MENU_DIVIDER, redos, selection, set_language, show_grid, show_thumbnail, systemHooks, textbox, undos */
 // import { available_languages, get_iso_language_name, get_language, get_language_emoji, get_language_endonym, localize, set_language } from "./app-localization.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { show_edit_colors_window } from "./edit-colors.js";
@@ -34,6 +34,77 @@ function window_shortcut(app_label, tab_label) {
 		...shortcut(is_app_window() ? app_label : tab_label),
 		window_shortcuts: { app: app_label, tab: tab_label },
 	};
+}
+
+/**
+ * @param {OSGUIMenuFragment[]} menu_items
+ * @param {HTMLElement} menu_element
+ * @yields {[OSGUIMenuItem, HTMLElement]}
+ * @returns {Generator<[OSGUIMenuItem, HTMLElement], void, void>}
+ */
+function* traverse_menu(menu_items, menu_element) {
+	// Traverse menu data and elements in tandem, yielding pairs of menu item specifications and elements.
+	// This approach handles identically named menu items in separate menus,
+	// as is the case with "File > Manage Storage" and "Edit > History", both present in the Extras menu,
+	// but also in the other menus for discoverability.
+	// However, it doesn't handle identically named menu items in the same menu,
+	// as it still matches up items within the menu using aria-label.
+
+	// Menu structure:
+	// - Menu popups are not descendants of the menu bar or other menu popups; they are always direct children of the body.
+	// - Menu items that open submenus have "aria-controls" pointing to the ID of the submenu.
+	// - (Menu popups also have "data-semantic-parent" pointing to the ID of the menu item that opens them.)
+	// - `submenu` is an array, but the top level (menu bar) is represented as an object, which is a bit awkward.
+	//   However, this function doesn't deal with the top level.
+
+	const menu_item_elements = /** @type {HTMLElement[]} */([...menu_element.querySelectorAll(".menu-item")]);
+	for (const menu_item of menu_items) {
+		if (typeof menu_item !== "object" || !("label" in menu_item)) {
+			continue;
+		}
+		const aria_label = AccessKeys.toText(menu_item.label);
+		const menu_item_element = menu_item_elements.filter((el) =>
+			el.getAttribute("aria-label") === aria_label
+		)[0];
+		if (!menu_item_element) {
+			console.warn("Couldn't find menu item", menu_item, "with aria-label", aria_label);
+			continue;
+		}
+		yield [menu_item, menu_item_element];
+		if (menu_item.submenu) {
+			yield* traverse_menu(menu_item.submenu, menu_element.ownerDocument.getElementById(menu_item_element.getAttribute("aria-controls")));
+		}
+		// if (menu_item.radioItems) {
+		// 	yield* traverse_menu(menu_item.radioItems, menu_element);
+		// }
+	}
+}
+
+/**
+ * Keeps the labels of `window_shortcut` items right when Chromium moves the
+ * open page between a browser tab and the app window without reloading it
+ * ("Open in Brave" / "Open in JuStPaint"): Ctrl+W shown in a tab would close
+ * the tab (D-032).
+ * @param {MenuBar} menu_bar
+ * @param {OSGUITopLevelMenus} top_level_menus the menus the bar was made from
+ */
+function follow_window_shortcuts(menu_bar, top_level_menus) {
+	const menu_document = menu_bar.element.ownerDocument;
+	app_window_query.addEventListener("change", () => {
+		const menu_buttons = menu_bar.element.querySelectorAll(".menu-button");
+		Object.keys(top_level_menus).forEach((menu_key, index) => {
+			const menu_popup = menu_document.getElementById(menu_buttons[index].getAttribute("aria-controls"));
+			for (const [menu_item, menu_item_element] of traverse_menu(top_level_menus[menu_key], menu_popup)) {
+				if (!menu_item.window_shortcuts) {
+					continue;
+				}
+				const { app, tab } = menu_item.window_shortcuts;
+				const { shortcutLabel = "", ariaKeyShortcuts = "" } = shortcut(is_app_window() ? app : tab);
+				menu_item_element.querySelector(".menu-item-shortcut").textContent = shortcutLabel;
+				menu_item_element.setAttribute("aria-keyshortcuts", ariaKeyShortcuts);
+			}
+		});
+	});
 }
 
 /** @type {OSGUITopLevelMenus} */
@@ -593,7 +664,7 @@ const menus = {
 	],
 };
 
-export { app_window_query, is_app_window, menus, shortcut };
+export { app_window_query, follow_window_shortcuts, is_app_window, menus, shortcut, traverse_menu, window_shortcut };
 
 /**
  * Expands a shortcut label into an object with the label and a corresponding ARIA key shortcuts value.

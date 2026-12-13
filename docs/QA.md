@@ -637,3 +637,25 @@ open it again. -> (1) No pause between strokes (before: ~0.2 s after
 each); one short pause only when you stop drawing for a second (the
 autosave). (2) Every state comes back exactly, no faint noise. (3) and
 (4) The last stroke is there after reopening.
+
+**Q47 (D) Stage D5: Windows 11 keys (D-037).** Flag on, Just Light, in a
+browser tab and in the installed app window. (1) Hover over Pencil, Fill,
+Text, Eraser. (2) Click the picture area, press B, E, T, P. (3) Brush:
+Ctrl and + (or =) a few times, then Ctrl and -; then a Rectangle: Ctrl
+and + four times, Ctrl and - once. (4) The Fill tool: Ctrl and +; Ctrl+A, then Ctrl and -. (5)
+F11, then F11 again; F11, then a click. (6) F12. (7) Ctrl+I and Ctrl+R
+on a drawing. (8) Open File and View > Zoom; then move the page between
+the tab and the app window (Brave menu: Open in JuStPaint / Open in
+Brave) and open them again. (9) Classic theme: F11, Ctrl and +. -> (1)
+Tooltips "Pencil (P)", "Fill (B)", "Text (T)", "Eraser (E)". (2) The
+tool changes with each letter. (3) The brush grows and shrinks by 1 px,
+the Size tooltip and the size on the canvas show for a moment; the
+rectangle thickness goes 3, 5, 8, 8, then 5 (the Size dropdown agrees).
+(4) Fill: nothing changes, and the page itself never zooms; the
+selection shrinks to half, as in Classic. (5) Only the
+picture, on the whole screen; F11 or the click brings the app back. (6)
+The Save As window. (7) Nothing happens (no inverted colors, no Flip and
+Rotate, no reload). (8) Tab: New "Ctrl+Alt+N", Zoom in/out without keys;
+app window: New "Ctrl+N", Zoom in "Ctrl+PageUp", Zoom out
+"Ctrl+PageDown"; Full screen "F11" in both. (9) As before: F11 makes
+the browser full screen; Ctrl and + changes the tool size as upstream.

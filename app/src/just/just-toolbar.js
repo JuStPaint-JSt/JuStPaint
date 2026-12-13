@@ -173,9 +173,10 @@ function build_toolbar() {
 	 * @param {ToolID} tool_id
 	 * @param {string} icon_id
 	 * @param {string} name
+	 * @param {string} [key] its letter (just.js handles the key)
 	 */
-	const tool_button = (tool_id, icon_id, name) => {
-		const b = button({ icon: icon_id, tooltip: name, action: () => { select_tool(get_tool_by_id(tool_id)); } });
+	const tool_button = (tool_id, icon_id, name, key) => {
+		const b = button({ icon: icon_id, tooltip: name, shortcut: key, action: () => { select_tool(get_tool_by_id(tool_id)); } });
 		b.setAttribute("aria-pressed", "false");
 		on_update(() => {
 			b.setAttribute("aria-pressed", String(selected_tool.id === tool_id));
@@ -261,10 +262,10 @@ function build_toolbar() {
 	// #region Tools
 	const tools_group = make_group("Tools", "tools", [
 		el("div", "just-grid just-tools-grid", [
-			tool_button(TOOL_PENCIL, "pencil", "Pencil"),
-			tool_button(TOOL_FILL, "fill", "Fill"),
-			tool_button(TOOL_TEXT, "text", "Text"),
-			tool_button(TOOL_ERASER, "eraser", "Eraser"),
+			tool_button(TOOL_PENCIL, "pencil", "Pencil", "P"),
+			tool_button(TOOL_FILL, "fill", "Fill", "B"),
+			tool_button(TOOL_TEXT, "text", "Text", "T"),
+			tool_button(TOOL_ERASER, "eraser", "Eraser", "E"),
 			tool_button(TOOL_PICK_COLOR, "pick-color", "Color picker"),
 			tool_button(TOOL_MAGNIFIER, "magnifier", "Magnifier"),
 		]),
@@ -503,4 +504,4 @@ function build_toolbar() {
 	return { toolbar, update };
 }
 
-export { build_toolbar };
+export { SHAPE_TOOLS, THICKNESSES, build_toolbar };

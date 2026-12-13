@@ -1,6 +1,6 @@
 // @ts-check
 /* global MenuBar:writable */
-/* global AccessKeys, localize */
+/* global localize */
 // The Windows 98 Paint chrome (D-031): menu bar, Tool Box, Color Box and
 // status bar of the four upstream themes. Moved out of app.js unchanged
 // (D-036) so that it is built only when a Win98-family theme is in use; the
@@ -10,7 +10,7 @@ import { $ColorBox } from "./$ColorBox.js";
 import { $ToolBox } from "./$ToolBox.js";
 import { $this_version_news, show_news } from "./functions.js";
 import { $G, E } from "./helpers.js";
-import { app_window_query, is_app_window, menus, shortcut } from "./menus.js";
+import { follow_window_shortcuts, menus, traverse_menu } from "./menus.js";
 import { tools } from "./tools.js";
 
 /**
@@ -121,50 +121,6 @@ function build_win98_chrome({ $V, $status_position, $status_size, prevent_select
 	// - It makes the menu data cleaner.
 	// - It allows aligning the emoji nicely, even when some don't show as emoji, depending on the platform.
 
-	/**
-	 * @param {OSGUIMenuFragment[]} menu_items
-	 * @param {HTMLElement} menu_element
-	 * @yields {[OSGUIMenuItem, HTMLElement]}
-	 * @returns {Generator<[OSGUIMenuItem, HTMLElement], void, void>}
-	 */
-	function* traverse_menu(menu_items, menu_element) {
-		// Traverse menu data and elements in tandem, yielding pairs of menu item specifications and elements.
-		// This approach handles identically named menu items in separate menus,
-		// as is the case with "File > Manage Storage" and "Edit > History", both present in the Extras menu,
-		// but also in the other menus for discoverability.
-		// However, it doesn't handle identically named menu items in the same menu,
-		// as it still matches up items within the menu using aria-label.
-
-		// Menu structure:
-		// - Menu popups are not descendants of the menu bar or other menu popups; they are always direct children of the body.
-		// - Menu items that open submenus have "aria-controls" pointing to the ID of the submenu.
-		// - (Menu popups also have "data-semantic-parent" pointing to the ID of the menu item that opens them.)
-		// - `submenu` is an array, but the top level (menu bar) is represented as an object, which is a bit awkward.
-		//   However, this function doesn't deal with the top level.
-
-		const menu_item_elements = /** @type {HTMLElement[]} */([...menu_element.querySelectorAll(".menu-item")]);
-		for (const menu_item of menu_items) {
-			if (typeof menu_item !== "object" || !("label" in menu_item)) {
-				continue;
-			}
-			const aria_label = AccessKeys.toText(menu_item.label);
-			const menu_item_element = menu_item_elements.filter((el) =>
-				el.getAttribute("aria-label") === aria_label
-			)[0];
-			if (!menu_item_element) {
-				console.warn("Couldn't find menu item", menu_item, "with aria-label", aria_label);
-				continue;
-			}
-			yield [menu_item, menu_item_element];
-			if (menu_item.submenu) {
-				yield* traverse_menu(menu_item.submenu, menu_document.getElementById(menu_item_element.getAttribute("aria-controls")));
-			}
-			// if (menu_item.radioItems) {
-			// 	yield* traverse_menu(menu_item.radioItems, menu_element);
-			// }
-		}
-	}
-
 	const menu_document = menu_bar.element.ownerDocument;
 	// WHY: the menus key (and the button class) is the localized label, so it is
 	// not "E&xtras" once Extras is translated (D-024 Amendment). Buttons follow
@@ -192,24 +148,7 @@ function build_win98_chrome({ $V, $status_position, $status_size, prevent_select
 	}
 	$("<style>").text(emoji_css).appendTo(menu_document.head);
 
-	// WHY (D-032): Chromium can move an open page between a browser tab and the
-	// app window without reloading it ("Open in Brave" / "Open in JuStPaint"), so
-	// the shortcut labels follow; Ctrl+W shown in a tab would close the tab.
-	app_window_query.addEventListener("change", () => {
-		const menu_buttons = menu_bar.element.querySelectorAll(".menu-button");
-		Object.keys(menus).forEach((menu_key, index) => {
-			const menu_popup = menu_document.getElementById(menu_buttons[index].getAttribute("aria-controls"));
-			for (const [menu_item, menu_item_element] of traverse_menu(menus[menu_key], menu_popup)) {
-				if (!menu_item.window_shortcuts) {
-					continue;
-				}
-				const { app, tab } = menu_item.window_shortcuts;
-				const { shortcutLabel = "", ariaKeyShortcuts = "" } = shortcut(is_app_window() ? app : tab);
-				menu_item_element.querySelector(".menu-item-shortcut").textContent = shortcutLabel;
-				menu_item_element.setAttribute("aria-keyshortcuts", ariaKeyShortcuts);
-			}
-		});
-	});
+	follow_window_shortcuts(menu_bar, menus);
 
 	// #endregion
 
