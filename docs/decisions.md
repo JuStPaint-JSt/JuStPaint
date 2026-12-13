@@ -956,3 +956,24 @@ gets an "Amendment" under it; numbers are never reused.
   14.8 -> 6 ms, because the mask tools no longer copy and color their
   whole picture-sized mask in every frame (upstream "@TODO: perf").
   Display only, as before.
+- Amendment (2026-12-13, D4 details within the owner's plan above): the
+  Size slider has positions 0-1000, size = round(1 + 247 * t^2), so 80 px
+  sits at 57 %. Keys on the slider: arrows +-1 px (one position would be
+  less than a pixel at the small end), Page Up / Page Down +-10 px, Home
+  1 px, End 248 px. The size on the canvas (Microsoft's blog of
+  2024-03-13: "preview the selected size on the canvas as you drag the
+  slider") is the tool's footprint in its color - the brush's shape for
+  the pencil and brushes, a circle for the airbrush, a square in the
+  background color for the eraser - in the middle of the view, at the
+  zoom, with a thin dark and light edge so it shows on any picture color,
+  clipped to the view; shown while the slider is dragged and for 0.8 s
+  after a key. Painting at 248 px: the brushes stamp the brush at every
+  point of the line instead of drawing its outline pixel by pixel (upstream;
+  the same pixels, tested against upstream's way for 7 shapes and sizes),
+  and upstream's `get_circumference_points_for_brush` goes (no other user).
+  Measured (stroke frame, 1366x768 at 100 %, Brave on an Intel UHD 620):
+  248 px brush 17.2 -> 7.3 ms (painting 2.4 -> 0.2 ms; a fast 15 px move
+  ~20 -> 2 ms); eraser and airbrush at 248 px ~6 ms. Upstream's "+" and
+  "-" keys keep their caps (500 px, the pencil 50 px), but no key moves a
+  size the wrong way: "+" leaves a pencil over 50 px as it is, and the
+  slider's keys leave a size over 248 px (from "+") above 248.

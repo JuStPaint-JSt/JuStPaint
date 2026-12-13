@@ -6,7 +6,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
 import { $G, E, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor } from "./helpers.js";
-import { bresenham_dense_line, bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_selection_box, get_circumference_points_for_brush, replace_colors_with_swatch, stamp_brush_canvas, update_brush_for_drawing_lines } from "./image-manipulation.js";
+import { bresenham_dense_line, bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
 
 // This is for linting stuff at the bottom.
@@ -1400,16 +1400,17 @@ tools.forEach((tool) => {
 
 		tool.paint = () => {
 			const brush = tool.get_brush();
-			const circumference_points = get_circumference_points_for_brush(brush.shape, brush.size);
-			tool.mask_canvas.ctx.fillStyle = stroke_color;
+			const ctx = tool.mask_canvas.ctx;
+			// WHY a whole stamp at every point of the line (D-037): upstream
+			// drew the brush's outline there, one 1x1 fillRect per outline
+			// pixel, and stamped the ends: the same pixels, but a 248 px
+			// brush has ~780 outline pixels, so a 15 px mouse move made
+			// ~12000 rects (~20 ms; 2 ms stamped, Intel UHD 620). The
+			// stamps are opaque, so overlapping them changes nothing.
 			const iterate_line = brush.size > 1 ? bresenham_dense_line : bresenham_line;
 			iterate_line(pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, (x, y) => {
-				for (const point of circumference_points) {
-					tool.mask_canvas.ctx.fillRect(x + point.x, y + point.y, 1, 1);
-				}
+				stamp_brush_canvas(ctx, x, y, brush.shape, brush.size);
 			});
-			stamp_brush_canvas(tool.mask_canvas.ctx, pointer_previous.x, pointer_previous.y, brush.shape, brush.size);
-			stamp_brush_canvas(tool.mask_canvas.ctx, pointer.x, pointer.y, brush.shape, brush.size);
 		};
 
 		tool.cancel = () => {

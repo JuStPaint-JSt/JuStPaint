@@ -594,3 +594,26 @@ left corner at any zoom (Q42 bug). (5) The new interface appears at once,
 styled: no giant icons or half-styled frame in between (Q42 bug). (6) The
 preview shows only the picture: no sliders, status bar or zoom field
 (Q42 bug). (7) Drawing feels as smooth as before or smoother.
+
+**Q44 (D) Stage D4: Size slider 1-248 px (D-037).** Flag on, Just Light.
+(1) Choose the Brush and drag the Size slider slowly from the bottom to the
+top and back. (2) Click the slider and press the arrow keys, Page Up, Page
+Down, Home, End. (3) The same with the pencil, a calligraphy brush, the
+airbrush and the eraser (pick a yellow background color first). (4) Drag
+the slider at 25 % and at 800 %. (5) Paint fast with a 248 px brush, the
+airbrush and the eraser across a big picture (e.g. 3000x2000) at 100 % and
+at Fit; then Ctrl+Z. (6) Just Dark, a white picture, the eraser: drag the
+slider. (7) Pencil at 200 px, click the picture area outside the picture
+(focus off the slider), press + and -. -> (1) The size goes from 1 to 248 px, the tooltip shows it; the
+lower half of the slider holds the small sizes (80 px a little above the
+middle). While dragging, the tool's footprint in the current color shows
+in the middle of the view, as big as it will paint; it goes away when
+the mouse is released. (2) Arrows change the size by 1 px, Page keys by
+10 px, Home gives 1 px, End 248 px; the footprint shows for a moment.
+(3) Pencil and brushes: the brush's shape (calligraphy: a slanted line);
+airbrush: a circle; eraser: a yellow square. (4) The footprint follows
+the zoom and never covers the toolbar or the sliders. (5) The stroke
+follows the mouse without lag; the edges look as before; undo works.
+(6) The white square is visible (a thin dark edge). (7) + keeps 200 px
+(before: it dropped to 50 px), - gives 199 px.
+

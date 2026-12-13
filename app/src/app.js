@@ -673,7 +673,9 @@ $G.on("keydown", (e) => {
 			} else if (selected_tool.id === TOOL_AIRBRUSH) {
 				airbrush_size = Math.max(1, Math.min(airbrush_size + delta, 500));
 			} else if (selected_tool.id === TOOL_PENCIL) {
-				pencil_size = Math.max(1, Math.min(pencil_size + delta, 50));
+				// WHY the larger of 50 and the size: the Just UI's Size slider
+				// goes to 248 px (D-037); "+" must not cut that down to 50.
+				pencil_size = Math.max(1, Math.min(pencil_size + delta, Math.max(50, pencil_size)));
 			} else if (
 				selected_tool.id === TOOL_LINE ||
 				selected_tool.id === TOOL_CURVE ||

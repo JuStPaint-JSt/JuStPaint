@@ -642,6 +642,19 @@ body {
 	border-radius: 50%;
 	background: var(--just-accent);
 }
+/* The size on the canvas while the Size slider moves (D-037, just.js). */
+.just-size-preview {
+	position: fixed;
+	z-index: 5;
+	pointer-events: none;
+	image-rendering: auto;
+	/* WHY dark and light, not a theme color: it lies on the picture, so it
+	   must show on any color there, e.g. the white eraser on white. */
+	filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.7)) drop-shadow(0 0 1px rgb(255 255 255 / 0.7));
+}
+.just-size-preview-sharp {
+	image-rendering: pixelated;
+}
 /* #endregion */
 
 /* #region Canvas area */
@@ -981,6 +994,7 @@ body {
 	/* ...and none of the Just chrome (Q42: the sliders and the status bar
 	   were printed under the picture). */
 	.just-canvas-preview,
+	.just-size-preview,
 	.jspaint-just,
 	.just-flyout,
 	.just-tooltip {

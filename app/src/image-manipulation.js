@@ -209,57 +209,6 @@ const stamp_brush_canvas = (ctx, x, y, brush_shape, brush_size) => {
 	ctx.drawImage(brush_canvas, x + offset_x, y + offset_y);
 };
 
-/**
- * Returns the points on the circumference of a brush shape.
- *
- * USAGE NOTE: must be called outside of any other usage of op_canvas (because of render_brush)
- *
- * @param {BrushShape} brush_shape
- * @param {number} brush_size
- * @returns {{ x: number, y: number }[]}
- */
-const get_circumference_points_for_brush_implementation = (brush_shape, brush_size) => {
-
-	const brush_canvas = get_brush_canvas(brush_shape, brush_size);
-
-	const image_data = brush_canvas.ctx.getImageData(0, 0, brush_canvas.width, brush_canvas.height);
-
-	const at = (x, y) => (
-		// coordinate checking is important so it doesn't wrap (if the brush abuts the edge of the canvas)
-		x >= 0 && y >= 0 &&
-		x < image_data.width && y < image_data.height &&
-		image_data.data[(y * image_data.width + x) * 4 + 3] > 127
-	);
-
-	const offset_x = -Math.ceil(brush_canvas.width / 2);
-	const offset_y = -Math.ceil(brush_canvas.height / 2);
-
-	const points = [];
-
-	for (let x = 0; x < image_data.width; x += 1) {
-		for (let y = 0; y < image_data.height; y += 1) {
-			if (at(x, y) && (
-				!at(x, y - 1) ||
-				!at(x, y + 1) ||
-				!at(x - 1, y) ||
-				!at(x + 1, y)
-			)) {
-				points.push({
-					x: x + offset_x,
-					y: y + offset_y,
-				});
-			}
-		}
-	}
-
-	return points;
-};
-const get_circumference_points_for_brush = memoize_synchronous_function(get_circumference_points_for_brush_implementation);
-
-$G.on("invalidate-brush-canvases", () => {
-	get_circumference_points_for_brush.clear_memo_cache();
-});
-
 
 /** @type {PixelCanvas} */
 let line_brush_canvas;
@@ -1731,6 +1680,6 @@ export {
 	apply_image_transformation, bresenham_dense_line, bresenham_line, compute_bezier, draw_bezier_curve, draw_bezier_curve_without_pattern_support, draw_ellipse, draw_fill,
 	draw_fill_separately, draw_fill_without_pattern_support, draw_grid, draw_line, draw_line_without_pattern_support, draw_noncontiguous_fill,
 	draw_noncontiguous_fill_separately, draw_noncontiguous_fill_without_pattern_support, draw_quadratic_curve, draw_rounded_rectangle, find_color_globally, flip_horizontal,
-	flip_vertical, get_brush_canvas_size, get_circumference_points_for_brush, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, stamp_brush_canvas, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
+	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, stamp_brush_canvas, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
 };
 

@@ -1,13 +1,14 @@
 // @ts-check
 /* global MenuBar */
 /* global airbrush_size:writable, brush_size:writable, eraser_size:writable, pencil_size:writable */
-/* global $canvas_area, magnification, main_canvas, redos, selected_tool, undos */
+/* global $canvas_area, magnification, main_canvas, redos, selected_colors, selected_tool, undos */
 // The "Just" UI: Windows 11 Paint chrome for the Just Light / Just Dark themes
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
 import { file_save, redo, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect } from "../functions.js";
 import { $G } from "../helpers.js";
+import { stamp_brush_canvas } from "../image-manipulation.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_PENCIL } from "../tools.js";
 import { make_just_menus } from "./just-menus.js";
@@ -16,9 +17,37 @@ import { build_toolbar } from "./just-toolbar.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
-/** The size slider's range (px). */
+/** The size slider's range (px), as in Windows 11 Paint (D-037). */
 const SIZE_MIN = 1;
-const SIZE_MAX = 50;
+const SIZE_MAX = 248;
+/** The size slider's positions (the input's range). */
+const SIZE_STEPS = 1000;
+/**
+ * The size at a slider position. Windows 11 Paint's slider is not linear:
+ * 80 px sits a little above the middle (VM, D-037), which the square of the
+ * position gives; small sizes get most of the travel.
+ * @param {number} position 0 to SIZE_STEPS
+ */
+const size_at = (position) => Math.round(SIZE_MIN + (SIZE_MAX - SIZE_MIN) * (position / SIZE_STEPS) ** 2);
+/** @param {number} size px */
+const position_of = (size) => Math.round(SIZE_STEPS * Math.sqrt((size - SIZE_MIN) / (SIZE_MAX - SIZE_MIN)));
+/** @param {number} size */
+const clamp_size = (size) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(size)));
+/**
+ * Size slider keys: one pixel per arrow (a slider position would be less
+ * than a pixel at the small end), ten per page.
+ * @type {Record<string, (size: number) => number>}
+ */
+const SIZE_KEYS = {
+	ArrowUp: (size) => size + 1,
+	ArrowRight: (size) => size + 1,
+	ArrowDown: (size) => size - 1,
+	ArrowLeft: (size) => size - 1,
+	PageUp: (size) => size + 10,
+	PageDown: (size) => size - 10,
+	Home: () => SIZE_MIN,
+	End: (size) => Math.max(size, SIZE_MAX),
+};
 /** The smallest margin around the centered canvas (px). */
 const CANVAS_MARGIN = 16;
 
@@ -101,22 +130,111 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// #region Sliders
 	const size_slider = el("input", "just-slider");
 	size_slider.type = "range";
-	size_slider.min = String(SIZE_MIN);
-	size_slider.max = String(SIZE_MAX);
+	size_slider.min = "0";
+	size_slider.max = String(SIZE_STEPS);
 	size_slider.setAttribute("aria-label", "Size");
 	const update_fill = () => {
-		const fraction = (Number(size_slider.value) - SIZE_MIN) / (SIZE_MAX - SIZE_MIN);
-		size_slider.style.setProperty("--fill", `${fraction * 100}%`);
+		size_slider.style.setProperty("--fill", `${Number(size_slider.value) / SIZE_STEPS * 100}%`);
+	};
+	/** Shows a size on the slider, unless its position already gives it. */
+	const show_size = (size) => {
+		if (size_at(Number(size_slider.value)) !== size) {
+			size_slider.value = String(position_of(clamp_size(size)));
+		}
+		size_slider.setAttribute("aria-valuetext", `${size}px`);
+		update_fill();
+	};
+	/** @param {number} size */
+	const set_size = (size) => {
+		const tool_size = size_of_tool();
+		if (!tool_size) {
+			return;
+		}
+		tool_size.set(size);
+		show_size(size);
+		$G.trigger("option-changed");
+		size_slider.dataset.tooltip = `${size}px`;
+		show_tooltip(size_slider);
+		show_size_preview();
 	};
 	size_slider.addEventListener("input", () => {
-		update_fill();
+		set_size(size_at(Number(size_slider.value)));
+	});
+	size_slider.addEventListener("keydown", (event) => {
 		const size = size_of_tool();
-		if (size) {
-			size.set(Number(size_slider.value));
-			$G.trigger("option-changed");
-			size_slider.dataset.tooltip = `${size_slider.value}px`;
-			show_tooltip(size_slider);
+		const key = SIZE_KEYS[event.key];
+		if (size && key && !event.ctrlKey && !event.altKey && !event.metaKey) {
+			event.preventDefault();
+			// WHY not clamped to SIZE_MAX: "+" (app.js) takes brushes to
+			// 500 px; a key here must not move the size the wrong way.
+			set_size(Math.max(SIZE_MIN, Math.min(key(size.get()), Math.max(SIZE_MAX, size.get()))));
 		}
+	});
+
+	// Windows 11 Paint shows the size on the canvas while the slider moves
+	// (D-037; Microsoft: "preview the selected size on the canvas as you
+	// drag the slider"): the tool's footprint, in its color, in the middle
+	// of the view, at the current zoom.
+	const size_preview = el("canvas", "just-size-preview");
+	size_preview.hidden = true;
+	let dragging_size = false;
+	/** @type {number | undefined} */
+	let size_preview_timer;
+	const hide_size_preview = () => {
+		clearTimeout(size_preview_timer);
+		size_preview.hidden = true;
+	};
+	const show_size_preview = () => {
+		const size = size_of_tool()?.get();
+		if (!size) {
+			return;
+		}
+		const eraser = selected_tool.id === TOOL_ERASER;
+		const ctx = /** @type {CanvasRenderingContext2D} */ (size_preview.getContext("2d"));
+		// (Resizing clears the canvas and resets the context. A brush gets a
+		// pixel around: its stamp may be one wider than its size.)
+		size_preview.width = eraser ? size : size + 2;
+		size_preview.height = size_preview.width;
+		const center = Math.ceil(size / 2) + 1;
+		if (eraser) {
+			ctx.fillRect(0, 0, size, size);
+		} else {
+			// The pencil and brushes paint with their brush; the airbrush
+			// sprays within a circle.
+			const brush = selected_tool.get_brush?.() ?? { shape: "circle", size };
+			stamp_brush_canvas(ctx, center, center, brush.shape, brush.size);
+		}
+		ctx.globalCompositeOperation = "source-in";
+		ctx.fillStyle = eraser ? selected_colors.background : selected_colors.foreground;
+		ctx.fillRect(0, 0, size_preview.width, size_preview.height);
+		size_preview.classList.toggle("just-size-preview-sharp", magnification * window.devicePixelRatio >= 1);
+		const width = size_preview.width * magnification;
+		const height = size_preview.height * magnification;
+		const view = canvas_area.getBoundingClientRect();
+		size_preview.style.left = `${view.left + (view.width - width) / 2}px`;
+		size_preview.style.top = `${view.top + (view.height - height) / 2}px`;
+		size_preview.style.width = `${width}px`;
+		size_preview.style.height = `${height}px`;
+		// Within the view: a big brush at a high zoom would cover the toolbar.
+		size_preview.style.clipPath = `inset(${Math.max(0, (height - view.height) / 2)}px ${Math.max(0, (width - view.width) / 2)}px)`;
+		size_preview.hidden = false;
+		clearTimeout(size_preview_timer);
+		if (!dragging_size) {
+			// After a key: shown for a moment.
+			size_preview_timer = window.setTimeout(hide_size_preview, 800);
+		}
+	};
+	const end_size_drag = () => {
+		dragging_size = false;
+		hide_size_preview();
+		window.removeEventListener("pointerup", end_size_drag);
+		window.removeEventListener("pointercancel", end_size_drag);
+	};
+	size_slider.addEventListener("pointerdown", () => {
+		dragging_size = true;
+		show_size_preview();
+		window.addEventListener("pointerup", end_size_drag);
+		window.addEventListener("pointercancel", end_size_drag);
 	});
 	const opacity_slider = el("input", "just-slider");
 	opacity_slider.type = "range";
@@ -136,9 +254,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		const size = size_of_tool();
 		side.hidden = !size;
 		if (size) {
-			size_slider.value = String(Math.min(SIZE_MAX, Math.max(SIZE_MIN, size.get())));
+			show_size(size.get());
 			size_slider.dataset.tooltip = `Size: ${size.get()}px`;
-			update_fill();
 		}
 	};
 	// #endregion
@@ -375,7 +492,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	$V.prepend(top);
 	$V.append(status_bar);
 	horizontal.insertBefore(side, canvas_area);
-	app.append(settings);
+	app.append(settings, size_preview);
 	const parts = [top, side, status_bar];
 	// Built hidden: only set_active(true) shows them (the family may have
 	// changed back to Win98 while this module was loading).
@@ -429,6 +546,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				update();
 			} else {
 				show_settings(false);
+				end_size_drag();
 				menu_bar.closeMenus();
 				menu_bar.setKeyboardScope();
 				canvas_observer.disconnect();

@@ -1,7 +1,7 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
 // and Settings wired to the engine; dummies only say "Coming soon!".
 // App globals, read inside page.evaluate():
-/* global airbrush_size, brush_shape, brush_size, get_tool_by_id, magnification, main_canvas, selected_colors, selected_tool, stroke_size, undos */
+/* global airbrush_size, brush_shape:writable, brush_size:writable, eraser_size, get_tool_by_id, magnification, main_canvas, pencil_size, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, stroke_size, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, dragOnCanvas, maxDifference } from "./helpers.js";
 
@@ -49,6 +49,9 @@ test("tool buttons select engine tools and follow the selection", async ({ page 
 	expect(await toolId(page)).toBe("TOOL_FREE_FORM_SELECT");
 });
 
+/** The Size slider position (0-1000) for a size (D-037: size = 1 + 247 t^2). */
+const sizePosition = (size) => String(Math.round(1000 * Math.sqrt((size - 1) / 247)));
+
 test("brushes and the size slider set the engine's tool and size", async ({ page }) => {
 	await openJust(page);
 	await page.locator(".just-group-brushes .just-split-more").click();
@@ -56,12 +59,12 @@ test("brushes and the size slider set the engine's tool and size", async ({ page
 	expect(await page.evaluate(() => [selected_tool.id, brush_shape])).toEqual(["TOOL_BRUSH", "diagonal"]);
 	const slider = page.locator(".just-side .just-slider").first();
 	await expect(slider).toBeVisible();
-	await slider.fill("20");
+	await slider.fill(sizePosition(20));
 	expect(await page.evaluate(() => brush_size)).toBe(20);
 	await page.locator(".just-group-brushes .just-split-more").click();
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Airbrush" }).click();
 	expect(await toolId(page)).toBe("TOOL_AIRBRUSH");
-	await slider.fill("30");
+	await slider.fill(sizePosition(30));
 	expect(await page.evaluate(() => [airbrush_size, brush_size])).toEqual([30, 20]);
 	// No size for the fill tool: the sliders hide.
 	await toolButton(page, "Fill").click();
@@ -499,5 +502,140 @@ test("printing shows the picture without the Just chrome (Q42)", async ({ page }
 	await expect(page.locator(".main-canvas")).toBeVisible();
 	expect(await page.evaluate(() => getComputedStyle(main_canvas).opacity)).toBe("1");
 	await expect(page.locator(".just-canvas-preview")).toBeHidden();
+});
+
+test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)", async ({ page }) => {
+	await openJust(page);
+	await page.locator(".just-group-brushes .just-button").first().click();
+	expect(await toolId(page)).toBe("TOOL_BRUSH");
+	const slider = page.locator(".just-side .just-slider").first();
+	const preview = page.locator(".just-size-preview");
+	const size = () => page.evaluate(() => brush_size);
+	await slider.fill("0");
+	expect(await size()).toBe(1);
+	await slider.fill("1000");
+	expect(await size()).toBe(248);
+	// Windows 11 Paint: 80 px a little above the middle.
+	await slider.fill("566");
+	expect(await size()).toBe(80);
+	expect(await slider.getAttribute("aria-valuetext")).toBe("80px");
+	// The size shows on the canvas, at the zoom, then goes away.
+	await expect(preview).toBeVisible();
+	const box = await preview.boundingBox();
+	expect(box.width).toBeCloseTo(82, 0);
+	const area = await page.locator(".canvas-area").boundingBox();
+	expect(box.x + box.width / 2).toBeCloseTo(area.x + area.width / 2, 0);
+	await expect(preview).toBeHidden({ timeout: 2000 });
+	// Keys: a pixel per arrow, ten per page, the ends.
+	await slider.focus();
+	await page.keyboard.press("ArrowUp");
+	expect(await size()).toBe(81);
+	await page.keyboard.press("PageDown");
+	expect(await size()).toBe(71);
+	await page.keyboard.press("Home");
+	expect(await size()).toBe(1);
+	await page.keyboard.press("ArrowUp");
+	expect(await size()).toBe(2);
+	await page.keyboard.press("End");
+	expect(await size()).toBe(248);
+	expect(await slider.inputValue()).toBe("1000");
+	// Over the slider's end ("+" goes to 500 px): keys never go the wrong way.
+	await page.evaluate(() => {
+		brush_size = 300;
+	});
+	await page.keyboard.press("ArrowUp");
+	expect(await size()).toBe(300);
+	await page.keyboard.press("PageDown");
+	expect(await size()).toBe(290);
+	await page.keyboard.press("End");
+	expect(await size()).toBe(290);
+	// The pencil over upstream's 50 px cap for "+".
+	await toolButton(page, "Pencil").click();
+	await slider.fill("800");
+	const pencil = await page.evaluate(() => pencil_size);
+	expect(pencil).toBeGreaterThan(50);
+	await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).blur());
+	await page.keyboard.press("+");
+	expect(await page.evaluate(() => pencil_size)).toBe(pencil);
+	await page.keyboard.press("-");
+	expect(await page.evaluate(() => pencil_size)).toBe(pencil - 1);
+	// Dragging: shown while the pointer is down.
+	const track = await slider.boundingBox();
+	await page.mouse.move(track.x + track.width / 2, track.y + track.height * 0.9);
+	await page.mouse.down();
+	await page.mouse.move(track.x + track.width / 2, track.y + track.height * 0.5, { steps: 4 });
+	await page.waitForTimeout(1000);
+	await expect(preview).toBeVisible();
+	await page.mouse.up();
+	await expect(preview).toBeHidden();
+	// The eraser shows a square in the background color.
+	await toolButton(page, "Eraser").click();
+	await slider.fill(sizePosition(40));
+	expect(await page.evaluate(() => eraser_size)).toBe(40);
+	await expect(preview).toBeVisible();
+	const [width, pixel] = await page.evaluate(() => {
+		const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-size-preview"));
+		return [canvas.width, [...canvas.getContext("2d").getImageData(20, 20, 1, 1).data]];
+	});
+	expect(width).toBe(40);
+	// (Brave's fingerprinting protection changes read pixels by a little.)
+	for (const channel of pixel) expect(channel).toBeGreaterThan(250);
+});
+
+test("big brushes paint the same as upstream, stamped (D-037)", async ({ page }) => {
+	await openJust(page);
+	// The tool's mask after one segment, against upstream's way of painting
+	// it (the brush's outline at every point of the line, its stamp at the
+	// ends).
+	const differences = await page.evaluate(async () => {
+		const im = await import("/src/image-manipulation.js");
+		const brush_tool = get_tool_by_id("TOOL_BRUSH");
+		const saved = [pointer, pointer_previous];
+		const results = [];
+		for (const [shape, size] of [["circle", 248], ["circle", 7], ["square", 30], ["diagonal", 60], ["reverse_diagonal", 13], ["horizontal", 2], ["vertical", 100]]) {
+			brush_shape = shape;
+			brush_size = size;
+			pointer_previous = { x: 150, y: 120 };
+			pointer = { x: 410, y: 260 };
+			brush_tool.init_mask_canvas();
+			brush_tool.mask_canvas.ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
+			brush_tool.paint();
+			const expected = document.createElement("canvas");
+			expected.width = main_canvas.width;
+			expected.height = main_canvas.height;
+			const ctx = expected.getContext("2d");
+			// Upstream's outline points of the brush.
+			const brush = document.createElement("canvas");
+			brush.width = brush.height = im.get_brush_canvas_size(size, shape);
+			im.render_brush(brush.getContext("2d"), shape, size);
+			const pixels = brush.getContext("2d").getImageData(0, 0, brush.width, brush.height);
+			const at = (x, y) => x >= 0 && y >= 0 && x < brush.width && y < brush.height && pixels.data[(y * brush.width + x) * 4 + 3] > 127;
+			const offset = -Math.ceil(brush.width / 2);
+			const points = [];
+			for (let x = 0; x < brush.width; x++) {
+				for (let y = 0; y < brush.height; y++) {
+					if (at(x, y) && (!at(x, y - 1) || !at(x, y + 1) || !at(x - 1, y) || !at(x + 1, y))) {
+						points.push({ x: x + offset, y: y + offset });
+					}
+				}
+			}
+			const iterate = size > 1 ? im.bresenham_dense_line : im.bresenham_line;
+			iterate(150, 120, 410, 260, (x, y) => {
+				for (const point of points) ctx.fillRect(x + point.x, y + point.y, 1, 1);
+			});
+			im.stamp_brush_canvas(ctx, 150, 120, shape, size);
+			im.stamp_brush_canvas(ctx, 410, 260, shape, size);
+			const a = brush_tool.mask_canvas.ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
+			const b = ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
+			let different = 0;
+			for (let i = 3; i < a.length; i += 4) {
+				if (a[i] !== b[i]) different++;
+			}
+			results.push(different);
+		}
+		[pointer, pointer_previous] = saved;
+		return results;
+	});
+	expect(differences).toEqual([0, 0, 0, 0, 0, 0, 0]);
 });
 
