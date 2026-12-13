@@ -13,7 +13,7 @@ import { init_webgl_stuff, rotate } from "./image-manipulation.js";
 import { is_app_window } from "./menus.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
-import { get_ui_family, set_theme, use_win98_for_now } from "./theme.js";
+import { get_ui_family, set_theme, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
 import { build_win98_chrome } from "./win98-chrome.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "./tools.js";
 
@@ -378,6 +378,15 @@ const chromes = {};
 const active_chrome = () => chromes[get_ui_family()];
 /** @type {Promise<void>} */
 let just_chrome_loading;
+/** Imports and builds the Just chrome (hidden), once. */
+function load_just_chrome() {
+	just_chrome_loading ??= import("./just/just.js").then(({ build_just_chrome }) => {
+		chromes.just = build_just_chrome({ $V, $status_position, $status_size });
+	});
+	return just_chrome_loading;
+}
+// A theme change shows the Just UI only once it is built (theme.js).
+set_ui_family_preparer((family) => family === "just" ? load_just_chrome() : undefined);
 /**
  * Shows the chrome of a UI family (D-031), building it on first use; the
  * other family's chrome stays built, but hidden.
@@ -387,10 +396,7 @@ let just_chrome_loading;
  */
 function show_ui_family(family) {
 	if (family === "just" && !chromes.just) {
-		just_chrome_loading ??= import("./just/just.js").then(({ build_just_chrome }) => {
-			chromes.just = build_just_chrome({ $V, $status_position, $status_size });
-		});
-		just_chrome_loading.then(() => {
+		load_just_chrome().then(() => {
 			// The family may have changed again while the module was loading.
 			if (get_ui_family() === "just") {
 				show_ui_family("just");

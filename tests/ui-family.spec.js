@@ -105,3 +105,68 @@ test("Edit Colors without a palette swatch does not throw (D-036)", async ({ pag
 	await openJust(page);
 	await expect(page.locator(".window:visible", { hasText: "Edit Colors" })).toHaveCount(0);
 });
+
+test.describe("theme changes", () => {
+	// WHY no service worker: it would answer the stylesheet requests the test
+	// holds back.
+	test.use({ serviceWorkers: "block" });
+
+	test("a family change never shows a chrome without its stylesheet (Q42)", async ({ page }) => {
+		await page.addInitScript(JUST_FLAG);
+		await openApp(page);
+		// Counts the frames in which either chrome shows under the other's theme.
+		await page.evaluate(() => {
+			// @ts-ignore
+			window.mixed_frames = 0;
+			const shown = (selector) => {
+				const element = document.querySelector(selector);
+				return Boolean(element) && element.getClientRects().length > 0;
+			};
+			const check = () => {
+				const theme = getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded");
+				const just_theme = theme.includes("just");
+				if ((shown(".just-top") && !just_theme) || (shown(".vertical > .menus") && just_theme)) {
+					// @ts-ignore
+					window.mixed_frames++;
+				}
+				requestAnimationFrame(check);
+			};
+			requestAnimationFrame(check);
+		});
+		/** Holds back a stylesheet until the returned function is called. */
+		const hold = async (name) => {
+			let release;
+			const held = new Promise((resolve) => { release = resolve; });
+			await page.route(`**/styles/themes/${name}`, async (route) => {
+				await held;
+				await route.continue();
+			});
+			return release;
+		};
+		const set_theme = (name) => page.evaluate((name) => import("/src/theme.js").then((m) => m.set_theme(name)), name);
+
+		const release_just = await hold("just-light.css");
+		await set_theme("just-light.css");
+		// While the stylesheet loads, the Win98 UI stays as it was.
+		await page.waitForTimeout(400);
+		expect(await family(page)).toBe("win98");
+		await expect(page.locator(WIN98_MENUS)).toBeVisible();
+		await expect(page.locator(".just-top")).toBeHidden();
+		release_just();
+		await expect.poll(() => family(page)).toBe("just");
+		await expect(page.locator(".just-top")).toBeVisible();
+		await expect(page.locator(WIN98_MENUS)).toBeHidden();
+
+		const release_classic = await hold("classic.css");
+		await set_theme("classic.css");
+		await page.waitForTimeout(400);
+		expect(await family(page)).toBe("just");
+		await expect(page.locator(".just-top")).toBeVisible();
+		release_classic();
+		await expect.poll(() => family(page)).toBe("win98");
+		await expect(page.locator(WIN98_MENUS)).toBeVisible();
+		await page.waitForTimeout(100);
+		// @ts-ignore
+		expect(await page.evaluate(() => window.mixed_frames)).toBe(0);
+	});
+});

@@ -32,21 +32,6 @@ const stylesheet_for = (theme) => {
 	return theme;
 };
 
-let iid;
-function wait_for_theme_loaded(theme, callback) {
-	clearInterval(iid);
-	iid = setInterval(() => {
-		const theme_loaded =
-			getComputedStyle(document.documentElement)
-				.getPropertyValue("--theme-loaded")
-				.replace(/['"]+/g, "").trim();
-		if (theme_loaded === theme) {
-			clearInterval(iid);
-			callback();
-		}
-	}, 15);
-}
-
 let current_theme;
 try {
 	current_theme = localStorage[theme_storage_key];
@@ -69,8 +54,13 @@ let current_stylesheet = stylesheet_for(current_theme);
  * @returns {"win98" | "just"}
  */
 const ui_family_for = (stylesheet) => JUST_THEMES.includes(stylesheet) ? "just" : "win98";
+/**
+ * The UI family on screen: the stylesheet's, once that has loaded (see
+ * apply_stylesheet).
+ */
+let shown_family = ui_family_for(current_stylesheet);
 /** The UI family in use. */
-const get_ui_family = () => ui_family_for(current_stylesheet);
+const get_ui_family = () => shown_family;
 // For CSS ([data-ui-family="just"]) and tests.
 document.documentElement.dataset.uiFamily = get_ui_family();
 
@@ -83,7 +73,7 @@ if (get_ui_family() === "just") {
 	document.head.appendChild(preload);
 }
 
-const theme_link = document.createElement("link");
+let theme_link = document.createElement("link");
 theme_link.rel = "stylesheet";
 theme_link.type = "text/css";
 theme_link.href = href_for(current_stylesheet);
@@ -98,28 +88,69 @@ const get_theme = () => current_stylesheet;
 const get_theme_choice = () => current_theme;
 
 /**
+ * Gets a UI family ready to be shown (app.js: imports the Just UI).
+ * @type {(family: "win98" | "just") => Promise<unknown> | undefined}
+ */
+let prepare_ui_family = () => undefined;
+/** @param {(family: "win98" | "just") => Promise<unknown> | undefined} prepare */
+const set_ui_family_preparer = (prepare) => {
+	prepare_ui_family = prepare;
+};
+
+/** Counts the theme changes, so that only the last one is applied. */
+let stylesheet_changes = 0;
+
+/**
  * @param {string} stylesheet
  * @param {boolean} [from_system] the system light/dark setting changed, not the user's choice
  */
 function apply_stylesheet(stylesheet, from_system = false) {
-	const old_family = get_ui_family();
 	current_stylesheet = stylesheet;
-	const family = get_ui_family();
-	document.documentElement.dataset.uiFamily = family;
-	if (family !== old_family) {
-		// app.js swaps the chrome (menu bar, tool and color boxes, status bar).
-		$(window).triggerHandler("ui-family-change", [family]);
-	}
+	const change = ++stylesheet_changes;
+	const family = ui_family_for(stylesheet);
 
 	const signal_theme_load = () => {
 		$(window).triggerHandler("theme-load", [{ from_system }]);
 		$(window).trigger("resize"); // not exactly, but get dynamic cursor to update its offset
 	};
 
-	wait_for_theme_loaded(stylesheet, signal_theme_load);
-	theme_link.href = href_for(stylesheet);
-
-	update_not_for_modern_theme();
+	// WHY a second link, applied only once loaded (Q42): the new family's
+	// chrome has no styles until its stylesheet has loaded (the Just icons
+	// filled the window for a few frames), and the old chrome looks broken
+	// under the new stylesheet. A stylesheet whose media matches nothing is
+	// still fetched, but not applied; once it (and the family's code) is
+	// ready, stylesheet and chrome swap within one task, so no frame shows
+	// a mix.
+	const next_link = document.createElement("link");
+	next_link.rel = "stylesheet";
+	next_link.type = "text/css";
+	next_link.media = "not all";
+	next_link.href = href_for(stylesheet);
+	const loaded = new Promise((resolve) => {
+		// (A stylesheet that fails to load is applied anyway, as before.)
+		next_link.onload = next_link.onerror = resolve;
+	});
+	theme_link.after(next_link);
+	// (A family that fails to load reports it itself when shown: app.js.)
+	const prepared = family === shown_family ? undefined : prepare_ui_family(family)?.catch(() => {});
+	Promise.all([loaded, prepared]).then(() => {
+		if (change !== stylesheet_changes) {
+			next_link.remove(); // a later theme change took over
+			return;
+		}
+		next_link.removeAttribute("media");
+		next_link.id = "theme-link";
+		theme_link.remove();
+		theme_link = next_link;
+		if (family !== shown_family) {
+			shown_family = family;
+			document.documentElement.dataset.uiFamily = family;
+			// app.js swaps the chrome (menu bar, tool and color boxes, status bar).
+			$(window).triggerHandler("ui-family-change", [family]);
+		}
+		update_not_for_modern_theme();
+		signal_theme_load();
+	});
 
 	signal_theme_load();
 }
@@ -162,5 +193,5 @@ function update_not_for_modern_theme() {
 /** @param {string} theme */
 const is_theme_available = (theme) => available_themes.includes(theme);
 
-export { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, is_theme_available, set_theme, use_win98_for_now };
+export { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, is_theme_available, set_theme, set_ui_family_preparer, use_win98_for_now };
 
