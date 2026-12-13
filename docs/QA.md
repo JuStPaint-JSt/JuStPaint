@@ -617,3 +617,12 @@ follows the mouse without lag; the edges look as before; undo works.
 (6) The white square is visible (a thin dark edge). (7) + keeps 200 px
 (before: it dropped to 50 px), - gives 199 px.
 
+
+**Q45 (D) Printing only the picture (D-037, after Q43).** Both families.
+(1) Just Light, a wide picture (e.g. 2500x1400) at 25 %: File > Print.
+(2) A tall picture (e.g. 1000x3000). (3) Classic theme, a small picture
+(e.g. 300x200). In the print dialog open More settings. -> (1) The
+preview shows only the picture, from the top left with a margin of about
+2 cm: no date, title, address or page number, and More settings has no
+"Headers and footers" option. (2) The whole picture fits on one page,
+nothing cut off at the bottom. (3) The same, the picture at its own size.

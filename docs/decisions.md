@@ -977,3 +977,12 @@ gets an "Amendment" under it; numbers are never reused.
   "-" keys keep their caps (500 px, the pencil 50 px), but no key moves a
   size the wrong way: "+" leaves a pencil over 50 px as it is, and the
   slider's keys leave a size over 248 px (from "+") above 248.
+- Amendment (2026-12-13, owner, after Q43): **printing gives only the
+  picture**, as Windows 11 Paint does: Chromium printed its own header and
+  footer (date, title, the app's address, page number). They go with
+  `@page { margin: 0 }` (Chrome prints them only in the page margin:
+  developer.chrome.com/blog/print-margins); the picture keeps a 0.75 in
+  margin of its own (Paint's default) and is fitted within it in both
+  directions (it was fitted only to the width, so a tall picture was cut).
+  Both UI families: MS Paint 98 printed no header either. The user can
+  still pick other margins in the print dialog.

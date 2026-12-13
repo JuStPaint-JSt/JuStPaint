@@ -8,12 +8,22 @@ html, body, .jspaint {
 	overflow: hidden;
 }
 
+/* WHY no page margin: Chromium prints its header and footer (date, title,
+   address, page number) in the page margin, and leaves them out when there
+   is none. Paint prints only the picture (D-037, Q43). The picture keeps a
+   margin of its own instead: 0.75 in, Paint's default. */
+@page {
+	margin: 0;
+}
+
 .canvas-area,
 .main-canvas {
 	position: fixed;
-	left: 0;
-	top: 0;
-	max-width: 100%;
+	left: 0.75in;
+	top: 0.75in;
+	max-width: calc(100% - 1.5in);
+	/* (A tall picture is cut off at the page's bottom without this.) */
+	max-height: calc(100% - 1.5in);
 	width: auto !important;
 	height: auto !important;
 	border: 0 !important;
