@@ -650,7 +650,8 @@ Brave) and open them again. (9) Classic theme: F11, Ctrl and +. -> (1)
 Tooltips "Pencil (P)", "Fill (B)", "Text (T)", "Eraser (E)". (2) The
 tool changes with each letter. (3) The brush grows and shrinks by 1 px,
 the Size tooltip and the size on the canvas show for a moment; the
-rectangle thickness goes 3, 5, 8, 8, then 5 (the Size dropdown agrees).
+rectangle thickness goes 3, 5, 8, 9, then 8 (the Size dropdown agrees;
+past 8 px see Q52).
 (4) Fill: nothing changes, and the page itself never zooms; the
 selection shrinks to half, as in Classic. (5) Only the
 picture, on the whole screen; F11 or the click brings the app back. (6)
@@ -665,3 +666,73 @@ families. Open a big photo (e.g. 3072x2048). (1) Just: F11. (2) Classic:
 View > View Bitmap. -> (1) and (2) The picture fills the screen at once
 (before: up to ~5 s of an empty screen); same picture and place as
 before; any key or click brings the app back.
+
+**Q49 (D) Big pictures: no freeze around a stroke (Q46).** Flag on, Just
+Light. Open a big photo (e.g. 3000x2000), zoom to fit. (1) Draw 10 quick
+brush strokes in a row. (2) Draw one stroke, wait about 1 s, then start
+the next one at once (the autosave runs 1 s after a change). (3) The same
+with the Eraser and the Airbrush. (4) Reload. -> (1)-(3) Every stroke
+follows the pointer from its first move; no stroke freezes or jumps at
+its start or its end. (4) The picture comes back with every stroke.
+
+**Q50 (D) A stroke shows its result while drawing (D-037 c).** Both
+families, at 100 % and at a zoom below 100 %. Ctrl+E (Image > Attributes
+in Classic): Transparent; draw a thick black line with the brush; then
+drag the Eraser across it and hold the button before releasing. -> While
+held, the erased part shows the same checkerboard as after the release;
+no rainbow colors anywhere; nothing changes at the release.
+
+**Q51 (D) All 8 canvas handles in Just (D-037 f).** Flag on, Just Light,
+a small picture (e.g. 400x300) with a drawing near the top-left. (1) Drag
+the left handle 50 px to the left. (2) Drag the top handle 50 px down.
+(3) Drag the top-left corner handle outwards. (4) Ctrl+Z three times.
+(5) Classic theme: the left, top and top-left handles. -> (1) A strip of
+color 2 appears on the left, the drawing moves right with the picture
+(a picture that fits stays centered; a bigger one keeps its right edge
+in place); the status bar shows the new size while dragging.
+(2) The top 50 px are cut off. (3) Both sides
+grow. (4) Each Ctrl+Z undoes one drag. (5) As before: those handles do
+nothing (the cursor does not change over them).
+
+**Q52 (D) Shape thickness past 8 px (D-037 g).** Flag on, Just Light,
+Rectangle tool, thickness 3. (1) Ctrl and + six times, drawing a
+rectangle after each. (2) Open the Size dropdown. (3) Hold Ctrl and +
+until it stops. (4) Ctrl and - until 8 px, then once more; open the Size
+dropdown. -> (1) 5, 8, 9, 10, 11, 12 px. (2) 1, 3, 5, 8 px and "12px",
+checked, in order. (3) It stops at 50 px. (4) 8, then 5 px; the
+dropdown shows only 1, 3, 5, 8 px with 5 checked.
+
+**Q53 (D) Crop (D-037 D6).** Flag on, Just Light, a drawing. (1) With
+no selection, look at the Crop button (Image group). (2) Select a
+rectangle, click Crop. (3) Ctrl+Z; select again, Ctrl+Shift+X. (4)
+Ctrl+Z; Free-form select a triangle, Crop. -> (1) Disabled. (2) and (3)
+The picture is just the selected part; the size in the status bar
+agrees; Ctrl+Z brings the whole picture back in one step. (4) The picture
+is the triangle's box; outside the triangle: color 2. Compare with
+Windows 11 Paint (`captures/reference/just/crop-freeform.png`) and say if
+it differs.
+
+**Q54 (D) Invert selection (D-037 D6).** Flag on, Just Light, a drawing.
+(1) Select a rectangle in the middle; Selection dropdown > Invert
+selection. (2) Delete. (3) Ctrl+Z. (4) Without a selection, open
+the Selection dropdown. -> (1) The dashed frame goes around the whole
+picture. (2) Everything except the rectangle turns color 2. (3) The
+deleted part comes back. (4) Invert selection is
+disabled.
+
+**Q55 (D) Canvas context menu, Ctrl+Shift+I (D-037 D6).** Flag on, Just
+Light, a drawing. (1) Pencil: drag with the right button. (2) Rectangle
+select: right-click the picture. (3) Escape; select a part, right-click
+inside it; open Rotate and Flip; choose Rotate right 90°. (4) Right-click
+near the bottom of the screen; choose Resize. (5) Shift+F10; arrows,
+Enter; then the Menu key; Escape, then press P. (6) Ctrl+Shift+I; then
+Ctrl+I. (7) Classic theme: right-click with the select tool. -> (1) It
+draws with color 2, no menu. (2) A Windows 11 menu at the pointer: Cut,
+Copy, Paste | Copy visible layers, Crop, Select all, Invert selection,
+Delete | Rotate >, Flip >, Resize, Invert color; Cut, Copy, Crop, Invert
+selection, Delete disabled; no browser menu. (3) The selection stays
+while the menu is open; the submenus open; the selection rotates. (4) The
+menu opens upwards; Resize opens Stretch and Skew. (5) The menu opens at
+the selection (or the middle of the picture) with Cut highlighted;
+arrows and Enter work; Escape closes it and P picks the Pencil at once.
+(6) Colors invert; Ctrl+I does nothing. (7) As before (upstream).
