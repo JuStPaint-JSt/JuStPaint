@@ -1027,3 +1027,35 @@ gets an "Amendment" under it; numbers are never reused.
     Ctrl+Shift+I, Shift+F10 (D6); Ctrl+R, Ctrl+G (D7).
   - Note: F12 (and in D6 Ctrl+Shift+I) no longer open DevTools in a
     browser tab while Just is shown; the browser menu still does.
+- Amendment (2026-12-14, owner OK of the plan after Q45-Q47; PROGRESS v2.0
+  4, "Po Q45-Q47"): **a, b, c, e, f, g, h approved; d rejected.**
+  - a. The autosave reads the picture in a Worker (`createImageBitmap`
+    snapshot, blank check and PNG encoding off the main thread); without a
+    Worker, the old way.
+  - b. The mask tools keep their stroke mask between strokes and commit only
+    the part drawn on; the memory goes after ~10 s idle and on New/Open.
+  - c. The stroke preview equals the result in both UI families
+    (translucent colors, the eraser on a transparent picture, the airbrush):
+    no rainbow.
+  - d. **Rejected (owner):** strokes past the picture's edge, as in Canva.
+    No speed gain, it looks makeshift, and Windows 11 Paint clips strokes to
+    the picture.
+  - e. Later, own plan: history as patches of the stroke's rectangle.
+  - f. All 8 canvas handles in Just (left/top grow or crop on that side,
+    the content stays at the opposite edge; outline and size while
+    dragging; one undo step). Win98 family unchanged.
+  - g. Shape thickness: Ctrl+"+" above 8 px goes up 1 px at a time, to
+    50 px (VM). In the VM the Size list keeps showing 8 px whatever the
+    real thickness. Display: see the owner's answer in the next amendment
+    (asked: the list showing the real value vs. the Size slider for shapes).
+  - h. D6: Crop (button, context menu, Ctrl+Shift+X; with a selection
+    only), Invert selection (the whole picture minus the old selection; new
+    engine piece), the canvas context menu as in the VM screenshot
+    (`captures/reference/just/context-menu.png`): Cut, Copy, Paste | Copy
+    visible layers (dummy), Crop, Select all, Invert selection, Delete |
+    Rotate >, Flip >, Resize Ctrl+W (until D8: upstream Stretch/Skew),
+    Invert colour Ctrl+Shift+I; without Remove background and Generative
+    erase. Shown on a right click with a selection tool, and by Shift+F10
+    and the Menu key; a right click with a drawing tool draws with color 2
+    (owner, VM). Crop of a free-form selection: the VM screenshot
+    (`crop-freeform.png`) shows no result; upstream's behavior is kept.
