@@ -1,5 +1,5 @@
 // @ts-check
-/* global $canvas_area, airbrush_size, brush_size, eraser_size, magnification, main_canvas, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, selected_colors, selected_tools, stroke_size, transparency */
+/* global $canvas_area, airbrush_size, brush_size, eraser_size, magnification, main_canvas, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, selected_tools, stroke_size */
 // How the Just UI shows the picture below 100 % (D-037): smoothly scaled,
 // without dropping thin lines, and with what is being drawn (a stroke, a
 // shape being dragged, the brush cursor) scaled the same way as what is
@@ -16,7 +16,7 @@
 // straight from the canvas, whose downscaled levels the browser keeps while
 // it does not change.
 import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../functions.js";
-import { $G, get_rgba_from_color } from "../helpers.js";
+import { $G } from "../helpers.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "../tools.js";
 
 /**
@@ -149,15 +149,6 @@ function preview_extent() {
 	return extent;
 }
 
-/** @param {string | CanvasPattern} color */
-const translucent = (color) => typeof color === "string" && get_rgba_from_color(color)[3] < 253;
-/**
- * Whether the freehand previews are animated: upstream shows a translucent
- * stroke (or the eraser on a transparent picture) as a moving rainbow.
- */
-const animated = () => selected_tools.some((tool) => tool.id in FREEHAND_REACH) &&
-	(transparency || translucent(selected_colors.foreground) || translucent(selected_colors.background));
-
 /**
  * The visible part of the picture, in picture pixels, snapped outwards to
  * device pixels.
@@ -281,6 +272,9 @@ function place_preview() {
 	const scale = magnification / drawn_dots;
 	preview.style.width = `${preview.width * scale}px`;
 	preview.style.height = `${preview.height * scale}px`;
+	// The checkerboard behind transparent pixels lines up with the canvas's
+	// (and with the stroke previews', which draw it too: tools.js).
+	preview.style.backgroundPosition = `${-crop.x * magnification}px ${-crop.y * magnification}px`;
 }
 
 /**
@@ -323,8 +317,6 @@ function refresh_canvas_view(frame) {
 	}
 	if (redraw_all || !covers_view() || (frame && dots !== drawn_dots)) {
 		draw_all(extent);
-	} else if (frame && animated()) {
-		draw_part(union(stroke, union(last_extent, extent)), true);
 	} else if (frame) {
 		draw_part(union(painted, union(last_extent, extent)), true);
 	}

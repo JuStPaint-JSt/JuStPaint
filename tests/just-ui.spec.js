@@ -1,7 +1,7 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
 // and Settings wired to the engine; dummies only say "Coming soon!".
 // App globals, read inside page.evaluate():
-/* global airbrush_size, brush_shape:writable, brush_size:writable, eraser_size, get_tool_by_id, magnification, main_canvas, pencil_size, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
+/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, dragOnCanvas, maxDifference } from "./helpers.js";
 
@@ -721,3 +721,83 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 	await expect(label("Zoom in")).toHaveText("");
 	await expect(label("Full screen")).toHaveText("F11");
 });
+
+// D-037 plan c (Q46): a stroke's preview looks like its result, in both UI
+// families and below 100 % (the Just preview): a translucent color and the
+// eraser on a transparent picture replace pixels, which upstream previewed
+// as a moving rainbow. The screen during the stroke (pointer held) against
+// the screen after it, around the middle of the stroke.
+for (const [family, zoom, tool] of [
+	["win98", "100 %", "brush"], ["just", "100 %", "brush"], ["just", "below 100 %", "brush"],
+	["just", "100 %", "eraser"], ["win98", "100 %", "airbrush"], ["just", "below 100 %", "eraser"],
+]) {
+	test(`a stroke's preview is its result: ${tool}, ${family}, ${zoom} (D-037 c)`, async ({ page }) => {
+		if (zoom !== "100 %") {
+			await page.addInitScript(() => {
+				localStorage.setItem("width", "3000");
+				localStorage.setItem("height", "2000");
+			});
+		}
+		if (family === "just") {
+			await openJust(page);
+		} else {
+			await page.goto("/");
+			await page.waitForFunction(() => document.readyState === "complete" && typeof selected_tool !== "undefined");
+		}
+		expect(await page.evaluate(() => magnification) < 1).toBe(zoom !== "100 %");
+		await page.evaluate(async ([tool]) => {
+			const { select_tool } = await import("/src/functions.js");
+			/* eslint-disable no-undef */
+			// Black on the left half, transparent on the right (with the eraser:
+			// a transparent picture, which it erases to transparency).
+			if (tool === "eraser") {
+				transparency = true;
+			}
+			main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
+			main_ctx.fillStyle = "black";
+			main_ctx.fillRect(0, 0, main_canvas.width / 2, main_canvas.height);
+			selected_colors.foreground = "rgba(255, 0, 0, 0.5)";
+			brush_size = eraser_size = airbrush_size = 40;
+			select_tool(get_tool_by_id({ brush: "TOOL_BRUSH", eraser: "TOOL_ERASER", airbrush: "TOOL_AIRBRUSH" }[tool]));
+			$(window).triggerHandler("session-update");
+			/* eslint-enable no-undef */
+		}, [tool]);
+		const box = await page.locator(".main-canvas").boundingBox();
+		// Across the black and the transparent half, vertically.
+		const from = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.2 };
+		const to = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.8 };
+		const clip = { x: from.x - 40, y: box.y + box.height * 0.5 - 30, width: 80, height: 40 };
+		const frames = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		// (The airbrush sprays while held: hold it still at the end.)
+		await page.mouse.move(to.x, to.y, { steps: tool === "airbrush" ? 40 : 10 });
+		await frames();
+		const during = await page.screenshot({ clip });
+		await page.mouse.up();
+		await frames();
+		const after = await page.screenshot({ clip });
+		// Compared in the page (no PNG decoder here).
+		const differences = await page.evaluate(async ([a, b]) => {
+			const read = async (base64) => {
+				const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+				const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+				const ctx = canvas.getContext("2d");
+				ctx.drawImage(bitmap, 0, 0);
+				return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+			};
+			const [da, db] = [await read(a), await read(b)];
+			const result = [];
+			for (let i = 0; i < da.length; i += 4) {
+				result.push(Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2])));
+			}
+			return result.sort((x, y) => x - y);
+		}, [during.toString("base64"), after.toString("base64")]);
+		const at = (q) => differences[Math.floor((differences.length - 1) * q)];
+		// (Below 100 % the checkerboard's cell edges are smoothed a little
+		// differently: some pixels differ slightly. Measured: p95 4-8, the
+		// rainbow 63-238.)
+		expect(at(0.5)).toBeLessThanOrEqual(1);
+		expect(at(0.95)).toBeLessThanOrEqual(zoom === "100 %" ? 2 : 16);
+	});
+}

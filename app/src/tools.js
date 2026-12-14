@@ -385,13 +385,6 @@ const tools = [{
 
 		if (this.mask_canvas) {
 			this.render_from_mask(ctx, true);
-			if (transparency) {
-				// animate for gradient
-				// TODO: is rAF needed? update_helper_layer uses rAF
-				requestAnimationFrame(() => {
-					update_helper_layer();
-				});
-			}
 		}
 
 		ctx.fillStyle = selected_colors.background;
@@ -421,30 +414,12 @@ const tools = [{
 	render_from_mask(ctx, previewing) {
 		eraser_mask?.erase_drawn(ctx);
 
-		if (previewing || !transparency) {
-			/** @type {string | CanvasPattern | CanvasGradient} */
-			let color = selected_colors.background;
-			if (transparency) {
-				const t = performance.now() / 2000;
-				// @TODO: DRY
-				// animated rainbow effect representing transparency,
-				// in lieu of any good way to draw temporary transparency in the current setup
-				// 5 distinct colors, 5 distinct gradients, 7 color stops, 6 gradients
-				const n = 6;
-				const h = ctx.canvas.height;
-				const y = (t % 1) * -h * (n - 1);
-				const gradient = ctx.createLinearGradient(0, y, 0, y + h * n);
-				gradient.addColorStop(0 / n, "red");
-				gradient.addColorStop(1 / n, "gold");
-				gradient.addColorStop(2 / n, "#00d90b");
-				gradient.addColorStop(3 / n, "#2e64d9");
-				gradient.addColorStop(4 / n, "#8f2ed9");
-				// last two same as the first two so it can seamlessly wrap
-				gradient.addColorStop(5 / n, "red");
-				gradient.addColorStop(6 / n, "gold");
-				color = gradient;
-			}
-			draw_mask_filled(ctx, this.mask_canvas, color, undefined, previewing || !eraser_mask ? null : eraser_mask.committed_part());
+		// The result: the background color, or nothing on a transparent picture.
+		const color = transparency ? null : selected_colors.background;
+		if (previewing) {
+			draw_mask_result(ctx, this.mask_canvas, color);
+		} else if (color) {
+			draw_mask_filled(ctx, this.mask_canvas, color, undefined, eraser_mask ? eraser_mask.committed_part() : null);
 		}
 	},
 	pointerup() {
@@ -1252,10 +1227,15 @@ class StrokeMask {
 		this.canvas = null;
 		this.box = null;
 		stroke_masks.delete(this);
-		if (stroke_masks.size === 0 && mask_fill_canvas) {
-			mask_fill_canvas.width = 1;
-			mask_fill_canvas.height = 1;
+		if (stroke_masks.size === 0) {
+			for (const canvas of [mask_fill_canvas, mask_result_canvas]) {
+				if (canvas) {
+					canvas.width = 1;
+					canvas.height = 1;
+				}
+			}
 			mask_fill_canvas = null;
+			mask_result_canvas = null;
 		}
 	}
 }
@@ -1337,6 +1317,132 @@ function draw_mask_filled(ctx, mask, color, stamp, limit) {
 	// (The offset keeps patterns and gradients aligned to the picture.)
 	replace_colors_with_swatch(fill_ctx, color, x1, y1, width, height);
 	ctx.drawImage(mask_fill_canvas, 0, 0, width, height, x1, y1, width, height);
+}
+
+/**
+ * draw_mask_result()'s canvas (the size of the canvas it draws on), kept
+ * between frames like draw_mask_filled()'s.
+ * @type {PixelCanvas | null}
+ */
+let mask_result_canvas = null;
+/** The backdrop of transparent picture pixels, as shown (see backdrop_pattern()). */
+const backdrop = {
+	key: "",
+	/** @type {HTMLImageElement | null} */
+	image: null,
+	/** @type {CanvasPattern | null} */
+	pattern: null,
+	/** picture px per pattern px, at the zoom the pattern was made for */
+	scale: 1,
+};
+/**
+ * What a transparent pixel of the picture shows: the canvas's background
+ * (the theme's checkerboard) over the canvas area's color, as a pattern in
+ * picture pixels aligned to the picture's corner, like the CSS background.
+ * @param {CanvasRenderingContext2D} ctx
+ * @returns {CanvasPattern | null} null until the image is decoded (then the
+ * helper layer is redrawn)
+ */
+function backdrop_pattern(ctx) {
+	const canvas_style = getComputedStyle(main_canvas);
+	const area_color = getComputedStyle($canvas_area[0]).backgroundColor;
+	const url = canvas_style.backgroundImage.match(/^url\("?(.*?)"?\)$/)?.[1] ?? "";
+	const key = `${url} ${canvas_style.backgroundColor} ${area_color} ${canvas_style.backgroundSize}`;
+	if (backdrop.key !== key) {
+		backdrop.key = key;
+		backdrop.pattern = null;
+		backdrop.image = null;
+		const make = (/** @type {HTMLImageElement | null} */ image) => {
+			if (backdrop.key !== key) {
+				return;
+			}
+			const tile = make_canvas(image?.naturalWidth || 1, image?.naturalHeight || 1);
+			for (const color of [area_color, canvas_style.backgroundColor]) {
+				tile.ctx.fillStyle = color;
+				tile.ctx.fillRect(0, 0, tile.width, tile.height);
+			}
+			if (image) {
+				tile.ctx.drawImage(image, 0, 0);
+			}
+			// CSS px per tile px ("8px auto": 8 CSS px for the tile's width).
+			const css_width = parseFloat(canvas_style.backgroundSize) || tile.width;
+			backdrop.scale = css_width / tile.width;
+			backdrop.pattern = ctx.createPattern(tile, "repeat");
+			backdrop.image = image;
+		};
+		if (url) {
+			const image = new Image();
+			image.onload = () => {
+				make(image);
+				update_helper_layer();
+			};
+			image.src = url;
+		} else {
+			make(null);
+		}
+	}
+	backdrop.pattern?.setTransform(new DOMMatrix().scale(backdrop.scale / magnification));
+	return backdrop.pattern;
+}
+
+/**
+ * Previews a mask tool's stroke as its result will look (D-037 plan c, both
+ * UI families): the mask filled with `color`, or - when that replaces the
+ * picture's pixels with translucent ones (a translucent color, the eraser on
+ * a transparent picture) - with the backdrop those pixels will show and the
+ * color over it. Upstream showed those as a moving rainbow, because the
+ * preview lies over the picture and cannot make it see-through.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {HTMLCanvasElement | null} mask
+ * @param {string | CanvasGradient | CanvasPattern | null} color null: transparent
+ * @param {(fill_ctx: CanvasRenderingContext2D) => void} [stamp]
+ */
+function draw_mask_result(ctx, mask, color, stamp) {
+	const opaque = color && (typeof color !== "string" || get_rgba_from_color(color)[3] >= 253);
+	if (opaque) {
+		draw_mask_filled(ctx, mask, color, stamp);
+		return;
+	}
+	// Composed apart, then drawn over `ctx`: "source-atop" on `ctx` itself
+	// would also paint over what is already there (the thumbnail's picture).
+	const { width, height } = ctx.canvas;
+	if (!mask_result_canvas || mask_result_canvas.width < width || mask_result_canvas.height < height) {
+		const old = mask_result_canvas;
+		mask_result_canvas = make_canvas(Math.max(width, old?.width ?? 0), Math.max(height, old?.height ?? 0));
+		if (old) {
+			old.width = 1;
+			old.height = 1;
+		}
+	}
+	const result_ctx = mask_result_canvas.ctx;
+	result_ctx.save();
+	result_ctx.globalCompositeOperation = "source-over";
+	result_ctx.clearRect(0, 0, width, height);
+	result_ctx.beginPath();
+	result_ctx.rect(0, 0, width, height);
+	result_ctx.clip();
+	result_ctx.setTransform(ctx.getTransform());
+	result_ctx.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
+	result_ctx.imageSmoothingQuality = ctx.imageSmoothingQuality;
+	// The footprint first, then the backdrop and the color only where it is.
+	draw_mask_filled(result_ctx, mask, "#000", stamp);
+	result_ctx.globalCompositeOperation = "source-atop";
+	result_ctx.imageSmoothingEnabled = false;
+	const pattern = backdrop_pattern(result_ctx);
+	if (pattern) {
+		result_ctx.fillStyle = pattern;
+		result_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+	}
+	if (color) {
+		result_ctx.fillStyle = color;
+		result_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+	}
+	result_ctx.restore();
+	ctx.save();
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.globalCompositeOperation = "source-over";
+	ctx.drawImage(mask_result_canvas, 0, 0, width, height, 0, 0, width, height);
+	ctx.restore();
 }
 
 tools.forEach((tool) => {
@@ -1468,36 +1574,11 @@ tools.forEach((tool) => {
 		};
 		tool.render_from_mask = (ctx, previewing) => { // could be private
 			mask.erase_drawn(ctx);
-
-			/** @type {string | CanvasGradient | CanvasPattern} */
-			let color = stroke_color;
-			// I've seen firefox give [ 254, 254, 254, 254 ] for get_rgba_from_color("#fff")
-			// or other values
-			// even with privacy.resistFingerprinting set to false
-			// the canvas API is just genuinely not reliable for exact color values
-			const translucent = get_rgba_from_color(color)[3] < 253;
-			if (translucent && previewing) {
-				const t = performance.now() / 2000;
-				// @TODO: DRY
-				// animated rainbow effect representing transparency,
-				// in lieu of any good way to draw temporary transparency in the current setup
-				// 5 distinct colors, 5 distinct gradients, 7 color stops, 6 gradients
-				const n = 6;
-				const h = ctx.canvas.height;
-				const y = (t % 1) * -h * (n - 1);
-				const gradient = ctx.createLinearGradient(0, y, 0, y + h * n);
-				gradient.addColorStop(0 / n, "red");
-				gradient.addColorStop(1 / n, "gold");
-				gradient.addColorStop(2 / n, "#00d90b");
-				gradient.addColorStop(3 / n, "#2e64d9");
-				gradient.addColorStop(4 / n, "#8f2ed9");
-				// last two same as the first two so it can seamlessly wrap
-				gradient.addColorStop(5 / n, "red");
-				gradient.addColorStop(6 / n, "gold");
-				color = gradient;
+			if (previewing) {
+				draw_mask_result(ctx, tool.mask_canvas, stroke_color);
+			} else {
+				draw_mask_filled(ctx, tool.mask_canvas, stroke_color, undefined, mask.committed_part());
 			}
-			draw_mask_filled(ctx, tool.mask_canvas, color, undefined, previewing ? null : mask.committed_part());
-			return translucent;
 		};
 		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
 			if (!pointer_active && !pointer_over_canvas) { return; }
@@ -1506,14 +1587,7 @@ tools.forEach((tool) => {
 			ctx.translate(translate_x, translate_y);
 
 			if (tool.mask_canvas) {
-				const should_animate = tool.render_from_mask(ctx, true);
-				if (should_animate) {
-					// animate for gradient
-					// TODO: is rAF needed? update_helper_layer uses rAF
-					requestAnimationFrame(() => {
-						update_helper_layer();
-					});
-				}
+				tool.render_from_mask(ctx, true);
 			}
 		};
 	}
@@ -1564,42 +1638,17 @@ tools.forEach((tool) => {
 		};
 		tool.render_from_mask = (ctx, previewing) => { // could be private
 			mask.erase_drawn(ctx);
-
-			/** @type {string | CanvasGradient | CanvasPattern} */
-			let color = stroke_color;
-			// I've seen firefox give [ 254, 254, 254, 254 ] for get_rgba_from_color("#fff")
-			// or other values
-			// even with privacy.resistFingerprinting set to false
-			// the canvas API is just genuinely not reliable for exact color values
-			const translucent = get_rgba_from_color(color)[3] < 253;
-			if (translucent && previewing) {
-				const t = performance.now() / 2000;
-				// @TODO: DRY
-				// animated rainbow effect representing transparency,
-				// in lieu of any good way to draw temporary transparency in the current setup
-				// 5 distinct colors, 5 distinct gradients, 7 color stops, 6 gradients
-				const n = 6;
-				const h = ctx.canvas.height;
-				const y = (t % 1) * -h * (n - 1);
-				const gradient = ctx.createLinearGradient(0, y, 0, y + h * n);
-				gradient.addColorStop(0 / n, "red");
-				gradient.addColorStop(1 / n, "gold");
-				gradient.addColorStop(2 / n, "#00d90b");
-				gradient.addColorStop(3 / n, "#2e64d9");
-				gradient.addColorStop(4 / n, "#8f2ed9");
-				// last two same as the first two so it can seamlessly wrap
-				gradient.addColorStop(5 / n, "red");
-				gradient.addColorStop(6 / n, "gold");
-				color = gradient;
+			if (previewing) {
+				// dynamic cursor preview:
+				// stamp just onto the temporary canvas so it's temporary
+				const stamp_cursor = tool.dynamic_preview_cursor ? (fill_ctx) => {
+					const brush = tool.get_brush();
+					stamp_brush_canvas(fill_ctx, pointer.x, pointer.y, brush.shape, brush.size);
+				} : undefined;
+				draw_mask_result(ctx, tool.mask_canvas, stroke_color, stamp_cursor);
+			} else {
+				draw_mask_filled(ctx, tool.mask_canvas, stroke_color, undefined, mask.committed_part());
 			}
-			// dynamic cursor preview:
-			// stamp just onto the temporary canvas so it's temporary
-			const stamp_cursor = previewing && tool.dynamic_preview_cursor ? (fill_ctx) => {
-				const brush = tool.get_brush();
-				stamp_brush_canvas(fill_ctx, pointer.x, pointer.y, brush.shape, brush.size);
-			} : undefined;
-			draw_mask_filled(ctx, tool.mask_canvas, color, stamp_cursor, previewing ? null : mask.committed_part());
-			return translucent;
 		};
 		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
 			if (!pointer_active && !pointer_over_canvas) { return; }
@@ -1608,15 +1657,7 @@ tools.forEach((tool) => {
 			ctx.translate(translate_x, translate_y);
 
 			// (No mask before a stroke: the preview is the brush cursor alone.)
-			const should_animate = tool.render_from_mask(ctx, true);
-
-			if (should_animate) {
-				// animate for gradient
-				// TODO: is rAF needed? update_helper_layer uses rAF
-				requestAnimationFrame(() => {
-					update_helper_layer();
-				});
-			}
+			tool.render_from_mask(ctx, true);
 		};
 	}
 });
