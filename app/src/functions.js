@@ -2404,7 +2404,8 @@ function image_invert_colors() {
 		} else {
 			invert_rgb(original_ctx, new_ctx);
 		}
-	});
+		// (The shape stays: a free-form selection keeps its outline.)
+	}, (outline) => outline);
 }
 
 function clear() {

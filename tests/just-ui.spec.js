@@ -1044,6 +1044,9 @@ test("a free-form selection shows its outline (Q53 note)", async ({ page }) => {
 		im.rotate(Math.PI / 2);
 	});
 	expect(await points()).toEqual({ viewBox: "0 0 100 100", first: "100,100" });
+	// Invert color keeps the shape, and so the outline (review).
+	await page.keyboard.press("Control+Shift+I");
+	expect(await points()).toEqual({ viewBox: "0 0 100 100", first: "100,100" });
 	// (Undo skips these soft steps: the History window goes to them.)
 	const back_to_selecting = () => page.evaluate(async () => {
 		const { go_to_history_node } = await import("/src/functions.js");
