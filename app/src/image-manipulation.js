@@ -186,7 +186,112 @@ const get_brush_canvas = memoize_synchronous_function(get_brush_canvas_implement
 
 $G.on("invalidate-brush-canvases", () => {
 	get_brush_canvas.clear_memo_cache();
+	get_brush_rows.clear_memo_cache();
 });
+
+/**
+ * The brush's pixels as one run per row, read once from its canvas.
+ * `rows` is null when a row has a gap or a pixel is partly transparent: then
+ * the brush can only be stamped.
+ * @param {BrushShape} brush_shape
+ * @param {number} brush_size
+ * @returns {{ rows: { y: number, left: number, right: number }[] | null }}
+ */
+const get_brush_rows = memoize_synchronous_function((brush_shape, brush_size) => {
+	const brush_canvas = get_brush_canvas(brush_shape, brush_size);
+	const { width, height } = brush_canvas;
+	const data = brush_canvas.ctx.getImageData(0, 0, width, height).data;
+	const rows = [];
+	for (let y = 0; y < height; y++) {
+		let left = -1;
+		let right = -1;
+		for (let x = 0; x < width; x++) {
+			const alpha = data[(y * width + x) * 4 + 3];
+			// (Brave "farbles" reads by a step or two: issue 184 upstream.)
+			if (alpha > 2 && alpha < 253) {
+				return { rows: null };
+			}
+			if (alpha >= 253) {
+				if (right !== -1 && right !== x - 1) {
+					return { rows: null };
+				}
+				if (left === -1) {
+					left = x;
+				}
+				right = x;
+			}
+		}
+		if (left !== -1) {
+			rows.push({ y, left, right });
+		}
+	}
+	return { rows };
+}, 20);
+
+/**
+ * Draws a brush along a line: the same pixels as `stamp_brush_canvas` at
+ * every point of `bresenham_dense_line`, as one rect per row of the result.
+ * WHY (Q49): a stamp is the brush's whole canvas (2.1x the size for a
+ * circle), drawn twice per step of the line; a fast 100 px move with a
+ * 248 px pencil drew ~400 of them (~12 ms; 150 px: ~6 ms, headless GPU), so
+ * the stroke fell behind the pointer. Why one run per row is exact: the
+ * dense line moves one pixel at a time, along x or along y, and the rows
+ * of every brush shape are single runs that change by at most their own
+ * width from one row to the next, so the runs that one row of the result
+ * gets from consecutive points touch or overlap; their union is one run.
+ * (Checked against stamping in tests/just-ui.spec.js for every shape.)
+ * @param {CanvasRenderingContext2D} ctx - fillStyle set by the caller
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ * @param {BrushShape} brush_shape
+ * @param {number} brush_size
+ */
+const stamp_brush_line = (ctx, x1, y1, x2, y2, brush_shape, brush_size) => {
+	const { rows } = get_brush_rows(brush_shape, brush_size);
+	if (!rows) {
+		bresenham_dense_line(x1, y1, x2, y2, (x, y) => {
+			stamp_brush_canvas(ctx, x, y, brush_shape, brush_size);
+		});
+		return;
+	}
+	if (rows.length === 0) {
+		return;
+	}
+	const brush_canvas = get_brush_canvas(brush_shape, brush_size);
+	const offset_x = -Math.ceil(brush_canvas.width / 2);
+	const offset_y = -Math.ceil(brush_canvas.height / 2);
+	const top = Math.min(~~y1, ~~y2) + offset_y + rows[0].y;
+	const count = Math.abs(~~y2 - ~~y1) + rows[rows.length - 1].y - rows[0].y + 1;
+	const lefts = new Int32Array(count).fill(0x7fffffff);
+	const rights = new Int32Array(count).fill(-0x7fffffff);
+	bresenham_dense_line(x1, y1, x2, y2, (x, y) => {
+		const base = y + offset_y - top;
+		const shift = x + offset_x;
+		for (const row of rows) {
+			const i = base + row.y;
+			const left = shift + row.left;
+			const right = shift + row.right;
+			if (left < lefts[i]) {
+				lefts[i] = left;
+			}
+			if (right > rights[i]) {
+				rights[i] = right;
+			}
+		}
+	});
+	// One rect for each band of equal rows (e.g. a square brush moved sideways).
+	let band_start = 0;
+	for (let i = 1; i <= count; i++) {
+		if (i === count || lefts[i] !== lefts[band_start] || rights[i] !== rights[band_start]) {
+			if (rights[band_start] >= lefts[band_start]) {
+				ctx.fillRect(lefts[band_start], top + band_start, rights[band_start] - lefts[band_start] + 1, i - band_start);
+			}
+			band_start = i;
+		}
+	}
+};
 
 
 /**
@@ -1684,6 +1789,6 @@ export {
 	apply_image_transformation, bresenham_dense_line, bresenham_line, compute_bezier, draw_bezier_curve, draw_bezier_curve_without_pattern_support, draw_ellipse, draw_fill,
 	draw_fill_separately, draw_fill_without_pattern_support, draw_grid, draw_line, draw_line_without_pattern_support, draw_noncontiguous_fill,
 	draw_noncontiguous_fill_separately, draw_noncontiguous_fill_without_pattern_support, draw_quadratic_curve, draw_rounded_rectangle, find_color_globally, flip_horizontal,
-	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, stamp_brush_canvas, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
+	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
 };
 

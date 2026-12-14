@@ -6,7 +6,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
 import { $G, debounce, E, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor } from "./helpers.js";
-import { bresenham_dense_line, bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, update_brush_for_drawing_lines } from "./image-manipulation.js";
+import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
 
 // This is for linting stuff at the bottom.
@@ -1636,17 +1636,22 @@ tools.forEach((tool) => {
 			}
 			const brush = tool.get_brush();
 			const ctx = tool.mask_canvas.ctx;
-			// WHY a whole stamp at every point of the line (D-037): upstream
-			// drew the brush's outline there, one 1x1 fillRect per outline
-			// pixel, and stamped the ends: the same pixels, but a 248 px
-			// brush has ~780 outline pixels, so a 15 px mouse move made
-			// ~12000 rects (~20 ms; 2 ms stamped, Intel UHD 620). The
-			// stamps are opaque, so overlapping them changes nothing.
-			const iterate_line = brush.size > 1 ? bresenham_dense_line : bresenham_line;
+			// WHY not upstream's way (D-037): upstream drew the brush's
+			// outline at every point of the line, one 1x1 fillRect per
+			// outline pixel, and stamped the ends: a 248 px brush has ~780
+			// outline pixels, so a 15 px mouse move made ~12000 rects
+			// (~20 ms, Intel UHD 620). Stamping the whole brush at every
+			// point gave the same pixels in ~2 ms, but ~12 ms for a fast
+			// 100 px move (Q49); now one rect per row of the result. The
+			// mask is opaque or clear, so overlaps change nothing.
 			mask.mark([pointer_previous, pointer], brush.size);
-			iterate_line(pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, (x, y) => {
-				stamp_brush_canvas(ctx, x, y, brush.shape, brush.size);
-			});
+			if (brush.size > 1) {
+				stamp_brush_line(ctx, pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, brush.shape, brush.size);
+			} else {
+				bresenham_line(pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, (x, y) => {
+					stamp_brush_canvas(ctx, x, y, brush.shape, brush.size);
+				});
+			}
 		};
 
 		tool.cancel = () => {

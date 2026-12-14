@@ -582,61 +582,65 @@ test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)"
 	for (const channel of pixel) expect(channel).toBeGreaterThan(250);
 });
 
-test("big brushes paint the same as upstream, stamped (D-037)", async ({ page }) => {
+test("big brushes paint the same as upstream, by rows (D-037, Q49)", async ({ page }) => {
 	await openJust(page);
 	// The tool's mask after one segment, against upstream's way of painting
 	// it (the brush's outline at every point of the line, its stamp at the
-	// ends).
+	// ends): every shape, odd and even sizes, every direction and slope.
 	const differences = await page.evaluate(async () => {
 		const im = await import("/src/image-manipulation.js");
 		const brush_tool = get_tool_by_id("TOOL_BRUSH");
 		const saved = [pointer, pointer_previous];
 		const results = [];
-		for (const [shape, size] of [["circle", 248], ["circle", 7], ["square", 30], ["diagonal", 60], ["reverse_diagonal", 13], ["horizontal", 2], ["vertical", 100]]) {
-			brush_shape = shape;
-			brush_size = size;
-			pointer_previous = { x: 150, y: 120 };
-			pointer = { x: 410, y: 260 };
-			brush_tool.pointerdown();
-			brush_tool.paint();
-			const expected = document.createElement("canvas");
-			expected.width = main_canvas.width;
-			expected.height = main_canvas.height;
-			const ctx = expected.getContext("2d");
+		const segments = [[150, 120, 410, 260], [410, 260, 150, 120], [200, 100, 215, 300], [215, 300, 200, 100], [400, 200, 100, 210], [250, 60, 250, 280], [120, 300, 380, 40], [300, 150, 303, 151], [200, 200, 200, 200]];
+		for (const [shape, size] of [["circle", 248], ["circle", 151], ["circle", 7], ["circle", 2], ["circle", 3], ["circle", 4], ["square", 30], ["square", 5], ["diagonal", 60], ["diagonal", 5], ["reverse_diagonal", 13], ["reverse_diagonal", 2], ["horizontal", 2], ["horizontal", 17], ["vertical", 100], ["vertical", 4]]) {
+			for (const [x1, y1, x2, y2] of segments) {
+				brush_shape = shape;
+				brush_size = size;
+				pointer_previous = { x: x1, y: y1 };
+				pointer = { x: x2, y: y2 };
+				brush_tool.pointerdown();
+				brush_tool.paint();
+				const expected = document.createElement("canvas");
+				expected.width = main_canvas.width;
+				expected.height = main_canvas.height;
+				const ctx = expected.getContext("2d");
 			// Upstream's outline points of the brush.
-			const brush = document.createElement("canvas");
-			brush.width = brush.height = im.get_brush_canvas_size(size, shape);
-			im.render_brush(brush.getContext("2d"), shape, size);
-			const pixels = brush.getContext("2d").getImageData(0, 0, brush.width, brush.height);
-			const at = (x, y) => x >= 0 && y >= 0 && x < brush.width && y < brush.height && pixels.data[(y * brush.width + x) * 4 + 3] > 127;
-			const offset = -Math.ceil(brush.width / 2);
-			const points = [];
-			for (let x = 0; x < brush.width; x++) {
-				for (let y = 0; y < brush.height; y++) {
-					if (at(x, y) && (!at(x, y - 1) || !at(x, y + 1) || !at(x - 1, y) || !at(x + 1, y))) {
-						points.push({ x: x + offset, y: y + offset });
+				const brush = document.createElement("canvas");
+				brush.width = brush.height = im.get_brush_canvas_size(size, shape);
+				im.render_brush(brush.getContext("2d"), shape, size);
+				const pixels = brush.getContext("2d").getImageData(0, 0, brush.width, brush.height);
+				const at = (x, y) => x >= 0 && y >= 0 && x < brush.width && y < brush.height && pixels.data[(y * brush.width + x) * 4 + 3] > 127;
+				const offset = -Math.ceil(brush.width / 2);
+				const points = [];
+				for (let x = 0; x < brush.width; x++) {
+					for (let y = 0; y < brush.height; y++) {
+						if (at(x, y) && (!at(x, y - 1) || !at(x, y + 1) || !at(x - 1, y) || !at(x + 1, y))) {
+							points.push({ x: x + offset, y: y + offset });
+						}
 					}
 				}
+				const iterate = size > 1 ? im.bresenham_dense_line : im.bresenham_line;
+				iterate(x1, y1, x2, y2, (x, y) => {
+					for (const point of points) ctx.fillRect(x + point.x, y + point.y, 1, 1);
+				});
+				im.stamp_brush_canvas(ctx, x1, y1, shape, size);
+				im.stamp_brush_canvas(ctx, x2, y2, shape, size);
+				const a = brush_tool.mask_canvas.ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
+				const b = ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
+				brush_tool.cancel();
+				let different = 0;
+			// (Brave "farbles" reads by a step or two.)
+				for (let i = 3; i < a.length; i += 4) {
+					if ((a[i] > 127) !== (b[i] > 127)) different++;
+				}
+				if (different) results.push(`${shape} ${size} ${[x1, y1, x2, y2]}: ${different}`);
 			}
-			const iterate = size > 1 ? im.bresenham_dense_line : im.bresenham_line;
-			iterate(150, 120, 410, 260, (x, y) => {
-				for (const point of points) ctx.fillRect(x + point.x, y + point.y, 1, 1);
-			});
-			im.stamp_brush_canvas(ctx, 150, 120, shape, size);
-			im.stamp_brush_canvas(ctx, 410, 260, shape, size);
-			const a = brush_tool.mask_canvas.ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
-			const b = ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
-			brush_tool.cancel();
-			let different = 0;
-			for (let i = 3; i < a.length; i += 4) {
-				if (a[i] !== b[i]) different++;
-			}
-			results.push(different);
 		}
 		[pointer, pointer_previous] = saved;
 		return results;
 	});
-	expect(differences).toEqual([0, 0, 0, 0, 0, 0, 0]);
+	expect(differences).toEqual([]);
 });
 
 
