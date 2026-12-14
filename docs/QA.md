@@ -694,13 +694,13 @@ in place); the status bar shows the new size while dragging.
 grow. (4) Each Ctrl+Z undoes one drag. (5) As before: those handles do
 nothing (the cursor does not change over them).
 
-**Q52 (D) Shape thickness past 8 px (D-037 g).** Flag on, Just Light,
-Rectangle tool, thickness 3. (1) Ctrl and + six times, drawing a
-rectangle after each. (2) Open the Size dropdown. (3) Hold Ctrl and +
-until it stops. (4) Ctrl and - until 8 px, then once more; open the Size
-dropdown. -> (1) 5, 8, 9, 10, 11, 12 px. (2) 1, 3, 5, 8 px and "12px",
-checked, in order. (3) It stops at 50 px. (4) 8, then 5 px; the
-dropdown shows only 1, 3, 5, 8 px with 5 checked.
+**Q52 (D) Shape thickness past 8 px (D-037 g, amended after Q52).** Flag
+on, Just Light, Rectangle tool, thickness 3. (1) Ctrl and + six times,
+drawing a rectangle after each. (2) Open the Size dropdown. (3) Hold Ctrl
+and + until it stops; then + alone. (4) Ctrl and - until 8 px, then once
+more; open the Size dropdown. -> (1) 5, 8, 9, 10, 11, 12 px; the Size
+slider on the left follows. (2) 1, 3, 5, 8 px, none checked. (3) It stops
+at 248 px; + alone too. (4) 8, then 5 px; 5 px checked.
 
 **Q53 (D) Crop (D-037 D6).** Flag on, Just Light, a drawing. (1) With
 no selection, look at the Crop button (Image group). (2) Select a
@@ -708,9 +708,8 @@ rectangle, click Crop. (3) Ctrl+Z; select again, Ctrl+Shift+X. (4)
 Ctrl+Z; Free-form select a triangle, Crop. -> (1) Disabled. (2) and (3)
 The picture is just the selected part; the size in the status bar
 agrees; Ctrl+Z brings the whole picture back in one step. (4) The picture
-is the triangle's box; outside the triangle: color 2. Compare with
-Windows 11 Paint (`captures/reference/just/crop-freeform.png`) and say if
-it differs.
+is the triangle's box; outside the triangle: white, also when color 2 is
+another color (as Windows 11 Paint).
 
 **Q54 (D) Invert selection (D-037 D6).** Flag on, Just Light, a drawing.
 (1) Select a rectangle in the middle; Selection dropdown > Invert
@@ -736,3 +735,45 @@ menu opens upwards; Resize opens Stretch and Skew. (5) The menu opens at
 the selection (or the middle of the picture) with Cut highlighted;
 arrows and Enter work; Escape closes it and P picks the Pencil at once.
 (6) Colors invert; Ctrl+I does nothing. (7) As before (upstream).
+
+**Q56 (D) A reload keeps what is selected (bug after Q53).** Flag on,
+Just Light, a drawing (a photo is best). (1) Free-form select a part; wait
+2 s; reload (F5). (2) The same with a rectangle selection, after moving it
+aside a bit. -> (1) The picture is whole, nothing cut out (the selection
+itself is gone). (2) The part sits where it was moved; where it came
+from: color 2, as after a normal move.
+
+**Q57 (D) Big pencil and brush follow the pointer (Q49).** Flag on, Just
+Light, a big photo (e.g. 3000x2000), zoom to fit. Pencil at 150 px, then
+248 px: fast strokes, zigzags; the same with the Brush (circle) at 248 px.
+-> The stroke stays with the pointer, no trail chasing it; the stroke looks
+as before (same shape and edges).
+
+**Q58 (D) Size slider for shapes (D-037 amendment after Q52).** Flag on,
+Just Light. (1) Pick Line, then Rectangle, Oval, Polygon. (2) Rectangle:
+drag the Size slider to about the middle, then press arrow keys on it.
+(3) Draw a rectangle. (4) Pick a size from the Size list (e.g. 3 px), then
+drag the slider again. -> (1) The Size and Opacity sliders show for every
+shape (as for the pencil). (2) A circle of the size shows in the middle of
+the view while dragging and for a moment after a key; the tooltip says
+e.g. "80px". (3) Its outline has that thickness. (4) The list sets 3 px
+(the slider moves); the slider works again from there; a size off the list
+checks nothing in the list.
+
+**Q59 (D) Free-form selection outline (D-037 amendment after Q53).** Flag
+on, Just Light, then Just Dark, a photo. (1) Free-form select a wavy
+shape. (2) Zoom to 25 %, 100 %, 400 %. (3) Move it; drag a corner handle.
+(4) Rotate right 90°, Flip horizontal (Image group). (5) Rotate > Custom
+rotation 30°. (6) Classic theme: free-form select. -> (1) A
+dashed line (black dashes on white) along the drawn path inside the dashed
+box, clearly visible on dark and light parts. (2) One screen pixel wide at
+every zoom. (3) It moves and stretches with the selection. (4) It turns
+and mirrors with the content. (5) Only the box is left. (6) The box only,
+as before.
+
+**Q60 (D) Context menu icons (Q55 note).** Flag on, Just Light, then Just
+Dark. Rectangle select a part, right-click it; open Rotate and Flip.
+Compare with `captures/reference/just/context-menu.png`. -> Every item has
+an icon on the left (Rotate 180° and Custom rotation none), centered in
+its row, gray on disabled items; the labels line up as before. Say which
+icons look off.
