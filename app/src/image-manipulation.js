@@ -812,8 +812,9 @@ function draw_noncontiguous_fill_separately(source_ctx, dest_ctx, x, y) {
  *
  * @param {{name: string, icon: HTMLImageElement | HTMLCanvasElement}} meta - object containing the name and icon for undo history.
  * @param {(original_canvas: PixelCanvas, original_ctx: PixelContext, new_canvas: PixelCanvas, new_ctx: PixelContext) => void} fn - The image transformation function to apply.
+ * @param {(outline: SelectionOutline) => SelectionOutline} [transform_outline] - the same for a free-form selection's outline; without it the outline goes (free rotation, skew: D-037 amendment after Q53)
  */
-function apply_image_transformation(meta, fn) {
+function apply_image_transformation(meta, fn, transform_outline) {
 	const original_canvas = selection ? selection.source_canvas : main_canvas;
 
 	const new_canvas = make_canvas(original_canvas.width, original_canvas.height);
@@ -829,7 +830,9 @@ function apply_image_transformation(meta, fn) {
 			icon: meta.icon,
 			soft: true,
 		}, () => {
+			const { outline } = selection;
 			selection.replace_source_canvas(new_canvas);
+			selection.set_outline(outline && transform_outline?.(outline));
 		});
 	} else {
 		deselect();
@@ -857,7 +860,7 @@ function flip_horizontal() {
 		new_ctx.translate(new_canvas.width, 0);
 		new_ctx.scale(-1, 1);
 		new_ctx.drawImage(original_canvas, 0, 0);
-	});
+	}, (outline) => ({ ...outline, points: outline.points.map(({ x, y }) => ({ x: outline.width - x, y })) }));
 }
 
 function flip_vertical() {
@@ -868,7 +871,7 @@ function flip_vertical() {
 		new_ctx.translate(0, new_canvas.height);
 		new_ctx.scale(1, -1);
 		new_ctx.drawImage(original_canvas, 0, 0);
-	});
+	}, (outline) => ({ ...outline, points: outline.points.map(({ x, y }) => ({ x, y: outline.height - y })) }));
 }
 
 /**
@@ -948,6 +951,39 @@ function rotate(angle) {
 		}
 		new_ctx.drawImage(original_canvas, 0, 0);
 		new_ctx.restore();
+	}, quarter_turn_outline(angle));
+}
+
+/**
+ * How a quarter turn moves a free-form selection's outline (as `rotate`
+ * draws the picture); undefined for other angles.
+ * @param {number} angle radians
+ * @returns {((outline: SelectionOutline) => SelectionOutline) | undefined}
+ */
+function quarter_turn_outline(angle) {
+	/** @type {(x: number, y: number, width: number, height: number) => { x: number, y: number }} */
+	let move;
+	switch (angle) {
+		case TAU / 4:
+		case TAU * -3 / 4:
+			move = (x, y, _width, height) => ({ x: height - y, y: x });
+			break;
+		case TAU / 2:
+		case TAU / -2:
+			move = (x, y, width, height) => ({ x: width - x, y: height - y });
+			break;
+		case TAU * 3 / 4:
+		case TAU / -4:
+			move = (x, y, width) => ({ x: y, y: width - x });
+			break;
+		default:
+			return undefined;
+	}
+	const half = Math.abs(angle) === TAU / 2;
+	return (outline) => ({
+		points: outline.points.map(({ x, y }) => move(x, y, outline.width, outline.height)),
+		width: half ? outline.width : outline.height,
+		height: half ? outline.height : outline.width,
 	});
 }
 

@@ -744,6 +744,7 @@ function reset_canvas_and_history() {
  * @param {boolean=} options.soft - indicates that undo should skip this state; it can still be accessed with the History window
  * @param {HTMLCanvasElement | ImageBitmap | null=} options.image_data - the picture (a canvas copy, D-035)
  * @param {ImageData | null=} options.selection_image_data - the image data for the selection, if any
+ * @param {SelectionOutline | null=} options.selection_outline - a free-form selection's outline, if any
  * @param {number=} options.selection_x - the x position of the selection, if any
  * @param {number=} options.selection_y - the y position of the selection, if any
  * @param {string=} options.textbox_text - the text in the textbox, if any
@@ -767,6 +768,7 @@ function make_history_node({
 	soft = false, // indicates that undo should skip this state; it can still be accessed with the History window
 	image_data = null, // the image data for the canvas (TODO: region updates)
 	selection_image_data = null, // the image data for the selection, if any
+	selection_outline = null, // a free-form selection's outline, if any
 	selection_x, // the x position of the selection, if any
 	selection_y, // the y position of the selection, if any
 	textbox_text, // the text in the textbox, if any
@@ -789,6 +791,7 @@ function make_history_node({
 		soft,
 		image_data,
 		selection_image_data,
+		selection_outline,
 		source_png: null,
 		selection_x,
 		selection_y,
@@ -1681,6 +1684,7 @@ function go_to_history_node(target_history_node, canceling) {
 			target_history_node.selection_image_data.height,
 			target_history_node.selection_image_data,
 		);
+		selection.set_outline(target_history_node.selection_outline);
 	}
 	if (target_history_node.textbox_text != null) {
 		if (textbox) {
@@ -1771,6 +1775,7 @@ function undoable({ name, icon, soft, assume_saved }, callback) {
 	const new_history_node = make_history_node({
 		image_data,
 		selection_image_data: selection && selection.canvas.ctx.getImageData(0, 0, selection.canvas.width, selection.canvas.height),
+		selection_outline: selection && selection.outline,
 		selection_x: selection && selection.x,
 		selection_y: selection && selection.y,
 		textbox_text: textbox && textbox.$editor.val(),
@@ -1805,6 +1810,7 @@ function make_or_update_undoable(undoable_meta, undoable_action) {
 		current_history_node.image_data = snapshot_main_canvas();
 		current_history_node.source_png = null; // the canvas no longer matches the file (D-035)
 		current_history_node.selection_image_data = selection && selection.canvas.ctx.getImageData(0, 0, selection.canvas.width, selection.canvas.height);
+		current_history_node.selection_outline = selection && selection.outline;
 		current_history_node.selection_x = selection && selection.x;
 		current_history_node.selection_y = selection && selection.y;
 		if (undoable_meta.update_name) {

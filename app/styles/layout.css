@@ -132,6 +132,11 @@ html, body, .jspaint {
 	left: 0;
 	top: 0;
 }
+/* A free-form selection's outline (OnCanvasSelection.set_outline): only
+the Just theme shows it (MS Paint 98 shows the box alone). */
+.selection-outline {
+	display: none;
+}
 .selection > img,
 .selection > canvas,
 .helper-layer > canvas {

@@ -17,6 +17,8 @@ class OnCanvasSelection extends OnCanvasObject {
 	 */
 	constructor(x, y, width, height, image_source) {
 		super(x, y, width, height, true);
+		/** A free-form selection's outline (see set_outline). @type {SelectionOutline | null} */
+		this.outline = null;
 
 		this.$el.addClass("selection");
 		let last_tool_transparent_mode = tool_transparent_mode;
@@ -295,6 +297,35 @@ class OnCanvasSelection extends OnCanvasObject {
 		const new_source_canvas = make_canvas(new_width, new_height);
 		new_source_canvas.ctx.drawImage(this.source_canvas, 0, 0, new_source_canvas.width, new_source_canvas.height);
 		this.replace_source_canvas(new_source_canvas);
+	}
+	/**
+	 * Shows a free-form selection's outline: the path it was drawn along, as
+	 * a dashed line inside the dashed box (Windows 11 Paint; D-037 amendment
+	 * after Q53: the box alone left the shape barely visible). Shown by the
+	 * Just theme only (MS Paint 98 shows the box alone). An SVG in the
+	 * selection's element: it moves and scales with it, and its line stays
+	 * one screen pixel wide at any zoom (non-scaling-stroke).
+	 * @param {SelectionOutline | null | undefined} outline
+	 */
+	set_outline(outline) {
+		this.outline = outline ?? null;
+		this.$el.find(".selection-outline").remove();
+		if (!outline || outline.points.length < 2) {
+			return;
+		}
+		const svg_ns = "http://www.w3.org/2000/svg";
+		const svg = document.createElementNS(svg_ns, "svg");
+		svg.setAttribute("class", "selection-outline");
+		svg.setAttribute("viewBox", `0 0 ${outline.width} ${outline.height}`);
+		svg.setAttribute("preserveAspectRatio", "none");
+		const points = outline.points.map(({ x, y }) => `${x},${y}`).join(" ");
+		for (const part of ["light", "dark"]) {
+			const polygon = document.createElementNS(svg_ns, "polygon");
+			polygon.setAttribute("class", `selection-outline-${part}`);
+			polygon.setAttribute("points", points);
+			svg.append(polygon);
+		}
+		this.$el.append(svg);
 	}
 	draw() {
 		try {

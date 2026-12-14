@@ -1005,6 +1005,65 @@ test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
 	expect([near(now.inside, [0, 0, 255, 255]), near(now.outside, [255, 255, 255, 255])], `${now.inside} ${now.outside}`).toEqual([true, true]);
 });
 
+// D-037 amendment after Q53: a free-form selection shows its path inside its
+// box (the box alone left it barely visible), through undo, flips and
+// quarter turns; free rotation leaves the box alone; Win98 shows the box.
+test("a free-form selection shows its outline (Q53 note)", async ({ page }) => {
+	await openJust(page);
+	await page.locator(".just-group-selection .just-split-more").click();
+	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Free-form" }).click();
+	const box = await page.locator(".main-canvas").boundingBox();
+	const zoom = await page.evaluate(() => magnification);
+	const at = (x, y) => [box.x + (x + 0.5) * zoom, box.y + (y + 0.5) * zoom];
+	await page.mouse.move(...at(20, 20));
+	await page.mouse.down();
+	for (const [x, y] of [[120, 20], [20, 120], [20, 20]]) {
+		await page.mouse.move(...at(x, y), { steps: 10 });
+	}
+	await page.mouse.up();
+	const outline = page.locator(".selection .selection-outline");
+	const points = () => page.evaluate(() => {
+		const polygon = document.querySelector(".selection .selection-outline-dark");
+		return polygon && { viewBox: polygon.parentElement.getAttribute("viewBox"), first: polygon.getAttribute("points").split(" ")[0] };
+	});
+	await expect(outline).toBeVisible();
+	expect(await page.evaluate(() => getComputedStyle(document.querySelector(".selection-outline-dark")).strokeDasharray)).not.toBe("none");
+	const drawn = await points();
+	expect(drawn.viewBox).toBe("0 0 100 100");
+	expect(drawn.first).toBe("0,0");
+	// Flip horizontal: mirrored; a quarter turn: turned; both undone.
+	await page.evaluate(async () => {
+		const im = await import("/src/image-manipulation.js");
+		im.flip_horizontal();
+	});
+	expect((await points()).first).toBe("100,0");
+	await page.evaluate(async () => {
+		const im = await import("/src/image-manipulation.js");
+		im.rotate(Math.PI / 2);
+	});
+	expect(await points()).toEqual({ viewBox: "0 0 100 100", first: "100,100" });
+	// (Undo skips these soft steps: the History window goes to them.)
+	const back_to_selecting = () => page.evaluate(async () => {
+		const { go_to_history_node } = await import("/src/functions.js");
+		go_to_history_node(undos.findLast((node) => node.name === "Free-Form Select"));
+	});
+	await back_to_selecting();
+	expect(await points()).toEqual(drawn);
+	// Free rotation: only the box.
+	await page.evaluate(async () => {
+		const im = await import("/src/image-manipulation.js");
+		im.rotate(Math.PI / 6);
+	});
+	await expect(outline).toHaveCount(0);
+	await back_to_selecting();
+	expect(await points()).toEqual(drawn);
+	// The Win98 family: the box alone.
+	await page.evaluate(() => import("/src/theme.js").then((m) => m.set_theme("classic.css")));
+	await expect(page.locator(".just-toolbar")).toBeHidden();
+	await expect(outline).toHaveCount(1);
+	await expect(outline).toBeHidden();
+});
+
 // D-037 D6: Invert selection selects the whole picture but the old
 // selection: Delete then clears everything except it.
 test("Invert selection (D-037 D6)", async ({ page }) => {

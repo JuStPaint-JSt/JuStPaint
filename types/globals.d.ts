@@ -518,6 +518,8 @@ declare class OnCanvasSelection extends OnCanvasObject {
 	resize(): void;
 	scale(factor: number): void;
 	draw(): void;
+	set_outline(outline: SelectionOutline | null | undefined): void;
+	outline: SelectionOutline | null;
 	canvas: PixelCanvas;
 	source_canvas: PixelCanvas;
 	dragging: boolean;
@@ -737,6 +739,12 @@ interface Tool {
 	$button?: JQuery<HTMLElement>,
 }
 
+/** The path a free-form selection was drawn along, in its own pixels at `width` x `height` (it scales with the selection). */
+interface SelectionOutline {
+	points: { x: number, y: number }[];
+	width: number;
+	height: number;
+}
 interface HistoryNode {
 	/** the state before this state (its basis), or null if this is the first state */
 	parent: HistoryNode | null;
@@ -752,6 +760,8 @@ interface HistoryNode {
 	selection_image_data: ImageData | null;
 	/** the PNG file this state was opened from; the autosave stores it as is (D-035) */
 	source_png: Blob | null;
+	/** a free-form selection's outline, if any (D-037 amendment after Q53) */
+	selection_outline?: SelectionOutline | null;
 	/** the x position of the selection, if any */
 	selection_x: number;
 	/** the y position of the selection, if any */
