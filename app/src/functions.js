@@ -2189,6 +2189,38 @@ function crop_to_selection() {
 	});
 }
 
+/**
+ * Inverts the selection (Windows 11 Paint, D-037 D6): the new selection is the
+ * whole picture except where the old one was (a hole in its shape: its
+ * rectangle, or a free-form selection's outline). The old selection is first
+ * put down where it is. Like Select all, the new one holds the whole picture;
+ * as for a free-form selection, only its box (the picture's edge) is outlined.
+ */
+function invert_selection() {
+	if (!selection) {
+		return;
+	}
+	// The old selection's shape: its pixels' alpha (a rectangle selection's is
+	// opaque; a free-form one's is its outline). On a transparent picture,
+	// transparent pixels inside it count as outside, which shows no difference.
+	const { x, y, width, height } = selection;
+	const shape = make_canvas(selection.source_canvas);
+	deselect();
+	undoable({
+		name: "Invert Selection",
+		icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+		soft: true,
+	}, () => {
+		const cutout = make_canvas(main_canvas);
+		cutout.ctx.globalCompositeOperation = "destination-out";
+		cutout.ctx.drawImage(shape, x, y, width, height);
+		shape.width = 1;
+		shape.height = 1;
+		selection = new OnCanvasSelection(0, 0, main_canvas.width, main_canvas.height, cutout);
+		selection.cut_out_background();
+	});
+}
+
 const ctrlOrCmd = /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform) ? "⌘" : "Ctrl";
 const recommendationForClipboardAccess = `Please use the keyboard: ${ctrlOrCmd}+C to copy, ${ctrlOrCmd}+X to cut, ${ctrlOrCmd}+V to paste. If keyboard is not an option, try using Chrome version 76 or higher.`;
 /**
@@ -3967,7 +3999,7 @@ export {
 	$this_version_news,
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
-	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
+	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
 	toggle_thumbnail, tool_painted, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file

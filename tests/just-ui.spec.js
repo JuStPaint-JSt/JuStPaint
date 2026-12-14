@@ -980,3 +980,43 @@ test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
 	expect(Math.abs(now.size[0] - 101) <= 2 && Math.abs(now.size[1] - 101) <= 2, `${now.size}`).toBe(true);
 	expect([near(now.inside, [0, 0, 255, 255]), near(now.outside, [255, 255, 255, 255])], `${now.inside} ${now.outside}`).toEqual([true, true]);
 });
+
+// D-037 D6: Invert selection selects the whole picture but the old
+// selection: Delete then clears everything except it.
+test("Invert selection (D-037 D6)", async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("width", "300");
+		localStorage.setItem("height", "200");
+	});
+	await openJust(page);
+	await page.evaluate(() => {
+		/* eslint-disable no-undef */
+		main_ctx.fillStyle = "rgb(0, 0, 255)";
+		main_ctx.fillRect(100, 50, 60, 40);
+		main_ctx.fillStyle = "rgb(255, 0, 0)";
+		main_ctx.fillRect(200, 150, 20, 20);
+		/* eslint-enable no-undef */
+	});
+	await page.locator(".just-group-selection .just-split-main").click();
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	const box = await page.locator(".main-canvas").boundingBox();
+	const zoom = await page.evaluate(() => magnification);
+	const invert = async () => {
+		await page.locator(".just-group-selection .just-split-more").click();
+		await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Invert selection" }).click();
+	};
+	await page.locator(".just-group-selection .just-split-more").click();
+	await expect(page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Invert selection" })).toBeDisabled();
+	await page.keyboard.press("Escape");
+	await page.mouse.move(box.x + 100.5 * zoom, box.y + 50.5 * zoom);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 159.5 * zoom, box.y + 89.5 * zoom, { steps: 5 });
+	await page.mouse.up();
+	await invert();
+	expect(await page.evaluate(() => [selection.x, selection.y, selection.width, selection.height])).toEqual([0, 0, 300, 200]);
+	await page.keyboard.press("Delete");
+	// eslint-disable-next-line no-undef
+	const pixels = await page.evaluate(() => [[130, 70], [10, 10], [205, 155]].map(([x, y]) => [...main_ctx.getImageData(x, y, 1, 1).data]));
+	const near = (got, want) => got.every((v, i) => Math.abs(v - want[i]) <= 2);
+	expect([near(pixels[0], [0, 0, 255, 255]), near(pixels[1], [255, 255, 255, 255]), near(pixels[2], [255, 255, 255, 255])], `${pixels.join(" | ")}`).toEqual([true, true, true]);
+});

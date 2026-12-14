@@ -3,9 +3,8 @@
 /* global selected_colors, selected_tool, selection */
 // The Just toolbar (D-036, docs/JUST-INVENTORY.md section 3): the groups of
 // Windows 11 Paint, wired to the engine. Features the engine lacks are
-// dummies ("Coming soon!"); Invert selection and Edit colors are
-// disabled until stages D and E.
-import { crop_to_selection, delete_selection, get_tool_by_id, image_flip_and_rotate, image_stretch_and_skew, select_all, select_tool } from "../functions.js";
+// dummies ("Coming soon!"); Edit colors is disabled until stage E.
+import { crop_to_selection, delete_selection, get_tool_by_id, image_flip_and_rotate, image_stretch_and_skew, invert_selection, select_all, select_tool } from "../functions.js";
 import { $G, TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
@@ -200,9 +199,7 @@ function build_toolbar() {
 		},
 	});
 	const delete_item = flyout_item({ label: "Delete", icon: "delete", shortcut: "Delete", action: () => { delete_selection(); } });
-	// Invert selection: the engine has no inverted selections yet (stage D).
-	const invert_item = flyout_item({ label: "Invert selection", icon: "invert-selection" });
-	invert_item.disabled = true;
+	const invert_item = flyout_item({ label: "Invert selection", icon: "invert-selection", action: () => { invert_selection(); } });
 	selection_flyout.append(
 		flyout_item({ label: "Rectangle", icon: "select", action: () => { select_tool(get_tool_by_id(TOOL_SELECT)); } }),
 		flyout_item({ label: "Free-form", icon: "free-form", action: () => { select_tool(get_tool_by_id(TOOL_FREE_FORM_SELECT)); } }),
@@ -230,6 +227,7 @@ function build_toolbar() {
 		transparent_item.setAttribute("aria-checked", String(tool_transparent_mode));
 		transparent_item.setAttribute("role", "menuitemcheckbox");
 		delete_item.disabled = !selection;
+		invert_item.disabled = !selection;
 	});
 	const selection_group = make_group("Selection", "select", [selection_split.split]);
 	// #endregion
