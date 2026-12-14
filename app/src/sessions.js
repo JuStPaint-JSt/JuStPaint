@@ -28,6 +28,107 @@ const match_threshold = 1; // 1 is just enough for a workaround for Brave browse
 const canvas_has_any_apparent_image_data = (canvas = main_canvas) =>
 	canvas.ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v > match_threshold);
 
+/** @type {Worker | undefined} */
+let autosave_worker;
+let worker_unavailable = false;
+let worker_job_id = 0;
+/** @type {Map<number, {resolve: (blob: Blob | null | Promise<Blob | null>) => void, reject: (error: Error) => void, canvas: PixelCanvas}>} */
+const worker_jobs = new Map();
+/** How long the autosave Worker lives with nothing to do (ms). */
+const WORKER_IDLE_MS = 5000;
+// WHY it ends when idle: a living Worker costs ~8 MB of renderer memory
+// (measured, PSS), and autosaves come at most once a second of quiet.
+const end_idle_worker = debounce(() => {
+	if (autosave_worker && worker_jobs.size === 0) {
+		autosave_worker.terminate();
+		autosave_worker = undefined;
+	}
+}, WORKER_IDLE_MS);
+/**
+ * Encodes the picture as PNG, or gives null when it is blank.
+ * The picture is copied now (synchronously), so the canvas may change at once.
+ * WHY a Worker (D-035 amendment, Q46): the blank check and the encoding read
+ * the whole picture back, which froze the main thread for ~190 ms on a
+ * 3000x2000 picture, a second after the last stroke - long enough to freeze
+ * the next stroke. `createImageBitmap` copies the canvas on the GPU (the
+ * copy is taken during the call, per the HTML spec), and the Worker does
+ * the readbacks. Without Worker/OffscreenCanvas: the old way, on this thread.
+ * @param {PixelCanvas} canvas
+ * @returns {Promise<Blob | null>}
+ */
+function encode_unless_blank(canvas) {
+	if (!autosave_worker && !worker_unavailable) {
+		worker_unavailable = true;
+		if (typeof OffscreenCanvas === "function" && typeof createImageBitmap === "function") {
+			try {
+				autosave_worker = new Worker("src/autosave-worker.js");
+				autosave_worker.onmessage = ({ data }) => {
+					const job = worker_jobs.get(data.id);
+					worker_jobs.delete(data.id);
+					if (data.error) {
+						job?.reject(new Error(data.error));
+					} else {
+						job?.resolve(data.blob);
+					}
+					end_idle_worker();
+				};
+				// The script failed to load or run: the main thread does the work
+				// from now on, also for the saves that were waiting (their canvas is
+				// this session's picture or a copy of it, see the callers).
+				autosave_worker.onerror = (event) => {
+					event.preventDefault();
+					log("Autosave worker failed:", event.message || "could not load");
+					autosave_worker?.terminate();
+					autosave_worker = undefined;
+					worker_unavailable = true;
+					for (const job of worker_jobs.values()) {
+						job.resolve(encode_on_main_thread(job.canvas));
+					}
+					worker_jobs.clear();
+				};
+				worker_unavailable = false;
+			} catch (error) {
+				log("Autosave worker unavailable:", error);
+			}
+		}
+	}
+	if (!autosave_worker) {
+		return encode_on_main_thread(canvas);
+	}
+	const worker = autosave_worker;
+	const id = ++worker_job_id;
+	const result = new Promise((resolve, reject) => {
+		worker_jobs.set(id, { resolve, reject, canvas });
+	});
+	createImageBitmap(canvas).then((bitmap) => {
+		worker.postMessage({ id, bitmap, threshold: match_threshold }, [bitmap]);
+	}, (error) => {
+		worker_jobs.get(id)?.reject(error);
+		worker_jobs.delete(id);
+		end_idle_worker();
+	});
+	return /** @type {Promise<Blob | null>} */ (result);
+}
+
+/**
+ * @param {PixelCanvas} canvas
+ * @returns {Promise<Blob | null>} null when the canvas is blank
+ */
+function encode_on_main_thread(canvas) {
+	if (!canvas_has_any_apparent_image_data(canvas)) {
+		return Promise.resolve(null);
+	}
+	return new Promise((resolve, reject) => {
+		canvas.toBlob((blob) => {
+			if (blob) {
+				resolve(blob);
+			} else {
+				reject(new Error("toBlob gave no image"));
+			}
+		}, "image/png");
+	});
+}
+
 let $recovery_window;
 function show_recovery_window(no_longer_blank) {
 	$recovery_window?.close();
@@ -115,8 +216,8 @@ const AUTOSAVE_QUIET_MS = 1000;
 /** The longest the autosave waits for a pointer to be released (ms). */
 const AUTOSAVE_MAX_WAIT_MS = 10000;
 
-// WHY one chain for all sessions: `toBlob` copies the canvas when it is
-// called, but encodes and stores later (D-034). Every write waits for the
+// WHY one chain for all sessions: `encode_unless_blank` copies the canvas
+// when it is called, but encodes and stores later (D-034). Every write waits for the
 // previous one, so an older image never overwrites a newer one; and a session
 // reads its autosave only after the writes before it, so going back to a
 // session right after leaving it loads its last image, not an older one.
@@ -130,50 +231,15 @@ class LocalSession {
 		log(`Local storage key: ${ls_key}`);
 
 		/**
-		 * @param {PixelCanvas} [canvas]
-		 * @returns {Promise<Blob>}
+		 * @param {Promise<Blob | null>} blob_promise - null: nothing to store
 		 */
-		const encode_canvas = (canvas = main_canvas) => new Promise((resolve, reject) => {
-			canvas.toBlob((blob) => {
-				if (blob) {
-					resolve(blob);
-				} else {
-					reject(new Error("toBlob gave no image"));
-				}
-			}, "image/png");
-		});
-		/**
-		 * @param {Blob | null} source_png - the PNG the canvas was opened from, unchanged since
-		 * @param {boolean} [last] - the session is ending; the canvas is about to get another document
-		 */
-		const write_snapshot = (source_png, last = false) => {
-			// WHY a copy of the bytes: IndexedDB reads a File from disk only when
-			// it stores it, and fails if the file changed since it was opened.
-			// Reading it now either gives the bytes that were opened or fails;
-			// then the canvas is encoded, after the blank check that was skipped
-			// for the file (a blank canvas must not overwrite a good autosave).
-			// WHY a copy on the last save: the file is read asynchronously, and
-			// when the session ends, File > New or Open replaces the canvas before
-			// the read can fail; the fallback must encode this session's picture,
-			// not the next one. drawImage is cheap (no pixel readback), so only the
-			// fallback pays for the blank check and the encoding. Within a session
-			// a later picture under the same key is fine: it is the newer state.
-			const fallback_canvas = source_png && last ? make_canvas(main_canvas) : main_canvas;
-			const encode_unless_blank = () => {
-				if (!canvas_has_any_apparent_image_data(fallback_canvas)) {
-					throw new Error("the canvas is blank; autosave skipped");
-				}
-				return encode_canvas(fallback_canvas);
-			};
-			const blob_promise = source_png ?
-				source_png.arrayBuffer().then((bytes) => new Blob([bytes], { type: "image/png" }), encode_unless_blank) :
-				encode_canvas();
+		const write_snapshot = (blob_promise) => {
 			// Handled in the chain below, which may attach only after the previous
 			// write; without this, an early failure is an "unhandled rejection".
 			blob_promise.catch(() => { });
 			last_write = last_write
 				.then(() => blob_promise)
-				.then((blob) => autosave_store.set(ls_key, blob))
+				.then((blob) => blob ? autosave_store.set(ls_key, blob) : undefined)
 				.catch((error) => {
 					if (error?.name === "QuotaExceededError") {
 						storage_quota_exceeded();
@@ -185,6 +251,29 @@ class LocalSession {
 					}
 				});
 			return last_write;
+		};
+		/**
+		 * @param {Blob} source_png - the PNG the canvas was opened from, unchanged since
+		 * @param {boolean} last - the session is ending; the canvas is about to get another document
+		 * @returns {Promise<Blob | null>}
+		 */
+		const copy_source_png = (source_png, last) => {
+			// WHY a copy of the bytes: IndexedDB reads a File from disk only when
+			// it stores it, and fails if the file changed since it was opened.
+			// Reading it now either gives the bytes that were opened or fails;
+			// then the canvas is encoded, after the blank check that was skipped
+			// for the file (a blank canvas must not overwrite a good autosave).
+			// WHY a copy on the last save: the file is read asynchronously, and
+			// when the session ends, File > New or Open replaces the canvas before
+			// the read can fail; the fallback must encode this session's picture,
+			// not the next one. drawImage is cheap (no pixel readback), so only the
+			// fallback pays for the blank check and the encoding. Within a session
+			// a later picture under the same key is fine: it is the newer state.
+			const fallback_canvas = last ? make_canvas(main_canvas) : main_canvas;
+			return source_png.arrayBuffer().then(
+				(bytes) => new Blob([bytes], { type: "image/png" }),
+				() => encode_unless_blank(fallback_canvas),
+			);
 		};
 
 		// WHY coalescing: encoding a big image takes longer than the debounce,
@@ -198,8 +287,7 @@ class LocalSession {
 			// the canvas holds exactly that file: it is stored as is, with no
 			// full-canvas readback for the blank check and no PNG encoding.
 			const source_png = current_history_node.source_png;
-			const save_paused = handle_data_loss(source_png ? true : canvas_has_any_apparent_image_data());
-			if (save_paused) {
+			if (source_png && handle_data_loss(true)) {
 				return;
 			}
 			if (saving && !ended) {
@@ -208,7 +296,21 @@ class LocalSession {
 			}
 			log(`Saving image to storage: ${ls_key}`);
 			saving = true;
-			write_snapshot(source_png, ended).then(() => {
+			const last = ended;
+			const blob_promise = source_png ?
+				copy_source_png(source_png, last) :
+				// (The last save encodes a copy: if the Worker fails, the main
+				// thread encodes the same canvas later, when it shows the next one.)
+				encode_unless_blank(last ? make_canvas(main_canvas) : main_canvas).then((blob) => {
+					// The blank check now ends after the picture was copied, so the
+					// recovery window opens a moment later than upstream's. Not for
+					// the last save: by then another session owns the canvas.
+					if (last) {
+						return blob;
+					}
+					return handle_data_loss(!!blob) ? null : blob;
+				});
+			write_snapshot(blob_promise).then(() => {
 				saving = false;
 				if (save_again && !ended) {
 					save_again = false;
@@ -221,6 +323,8 @@ class LocalSession {
 		// more in Brave). 100 ms after a stroke, as upstream, they froze the
 		// next stroke; now they wait until no pointer is down and nothing
 		// changed for a second. Hiding or closing the app saves at once.
+		// (They run in a Worker now; the wait still keeps the copy and the
+		// encoding off the GPU and CPU while drawing.)
 		let save_pending = false;
 		let waiting_since = 0;
 		const save_when_quiet = debounce(() => {

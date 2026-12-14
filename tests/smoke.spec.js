@@ -575,6 +575,50 @@ test("the autosave waits while drawing and saves at once when hidden", async ({ 
 	await waitForAutosave(page);
 });
 
+// D-035 amendment (Q46): the blank check and the PNG encoding read the whole
+// picture back (~190 ms on 3000x2000); they run in a Worker, and without
+// Worker/OffscreenCanvas the old way still saves.
+for (const worker of ["yes", "none", "fails to load"]) {
+	test(`the autosave reads no pixels on the main thread (Worker: ${worker})`, async ({ page }) => {
+		if (worker === "none") {
+			await page.addInitScript(() => { delete window.Worker; });
+		} else if (worker === "fails to load") {
+			// (A missing script: a route would not see it behind the Service Worker.)
+			await page.addInitScript(() => {
+				const RealWorker = Worker;
+				window.Worker = class extends RealWorker {
+					constructor(url, options) { super(`${url}-missing`, options); }
+				};
+			});
+		}
+		// (Counts only the reads of sessions.js: waitForAutosave reads the canvas too.)
+		await page.addInitScript(() => {
+			window.__main_reads = 0;
+			const from_sessions = () => /sessions\.js/.test(new Error().stack);
+			const getImageData = CanvasRenderingContext2D.prototype.getImageData;
+			CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+				if (args[2] === this.canvas.width && from_sessions()) window.__main_reads++;
+				return getImageData.apply(this, args);
+			};
+			const toBlob = HTMLCanvasElement.prototype.toBlob;
+			HTMLCanvasElement.prototype.toBlob = function (...args) {
+				if (from_sessions()) window.__main_reads++;
+				return toBlob.apply(this, args);
+			};
+		});
+		await openApp(page);
+		await selectTool(page, "Rectangle");
+		await dragOnCanvas(page);
+		await waitForAutosave(page);
+		const reads = await page.evaluate(() => window.__main_reads);
+		if (worker === "yes") {
+			expect(reads).toBe(0);
+		} else {
+			expect(reads).toBeGreaterThan(0);
+		}
+	});
+}
+
 // Extra autosave coverage before R01/R02 touch sessions.js (AUDIT 10.3).
 test("Manage Storage lists the autosave and removes it", async ({ page }) => {
 	await openApp(page);
