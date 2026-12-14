@@ -32,7 +32,7 @@ const canvas_has_any_apparent_image_data = (canvas = main_canvas) =>
 let autosave_worker;
 let worker_unavailable = false;
 let worker_job_id = 0;
-/** @type {Map<number, {resolve: (blob: Blob | null | Promise<Blob | null>) => void, reject: (error: Error) => void, canvas: PixelCanvas}>} */
+/** @type {Map<number, {resolve: (blob: Blob | null | Promise<Blob | null>) => void, canvas: PixelCanvas, still_wanted: () => boolean}>} */
 const worker_jobs = new Map();
 /** How long the autosave Worker lives with nothing to do (ms). */
 const WORKER_IDLE_MS = 5000;
@@ -54,37 +54,33 @@ const end_idle_worker = debounce(() => {
  * copy is taken during the call, per the HTML spec), and the Worker does
  * the readbacks. Without Worker/OffscreenCanvas: the old way, on this thread.
  * @param {PixelCanvas} canvas
+ * @param {() => boolean} [still_wanted] - false when `canvas` may since show
+ *   another document (it is the live canvas, and its session ended): then the
+ *   main-thread fallback gives null instead of encoding the wrong picture
  * @returns {Promise<Blob | null>}
  */
-function encode_unless_blank(canvas) {
+function encode_unless_blank(canvas, still_wanted = () => true) {
 	if (!autosave_worker && !worker_unavailable) {
 		worker_unavailable = true;
 		if (typeof OffscreenCanvas === "function" && typeof createImageBitmap === "function") {
 			try {
 				autosave_worker = new Worker("src/autosave-worker.js");
 				autosave_worker.onmessage = ({ data }) => {
+					if (data.error) {
+						// e.g. no OffscreenCanvas 2D or no memory for it in a Worker:
+						// it would fail every time.
+						give_up_worker(`Autosave worker failed: ${data.error}`);
+						return;
+					}
 					const job = worker_jobs.get(data.id);
 					worker_jobs.delete(data.id);
-					if (data.error) {
-						job?.reject(new Error(data.error));
-					} else {
-						job?.resolve(data.blob);
-					}
+					job?.resolve(data.blob);
 					end_idle_worker();
 				};
-				// The script failed to load or run: the main thread does the work
-				// from now on, also for the saves that were waiting (their canvas is
-				// this session's picture or a copy of it, see the callers).
+				// The script failed to load or run.
 				autosave_worker.onerror = (event) => {
 					event.preventDefault();
-					log("Autosave worker failed:", event.message || "could not load");
-					autosave_worker?.terminate();
-					autosave_worker = undefined;
-					worker_unavailable = true;
-					for (const job of worker_jobs.values()) {
-						job.resolve(encode_on_main_thread(job.canvas));
-					}
-					worker_jobs.clear();
+					give_up_worker(`Autosave worker failed: ${event.message || "could not load"}`);
 				};
 				worker_unavailable = false;
 			} catch (error) {
@@ -97,17 +93,35 @@ function encode_unless_blank(canvas) {
 	}
 	const worker = autosave_worker;
 	const id = ++worker_job_id;
-	const result = new Promise((resolve, reject) => {
-		worker_jobs.set(id, { resolve, reject, canvas });
+	const result = new Promise((resolve) => {
+		worker_jobs.set(id, { resolve, canvas, still_wanted });
 	});
 	createImageBitmap(canvas).then((bitmap) => {
 		worker.postMessage({ id, bitmap, threshold: match_threshold }, [bitmap]);
 	}, (error) => {
-		worker_jobs.get(id)?.reject(error);
+		// (e.g. no memory for the copy): this one on the main thread.
+		log("Autosave copy failed:", error);
+		const job = worker_jobs.get(id);
 		worker_jobs.delete(id);
+		job?.resolve(job.still_wanted() ? encode_on_main_thread(job.canvas) : null);
 		end_idle_worker();
 	});
 	return /** @type {Promise<Blob | null>} */ (result);
+}
+/**
+ * The main thread does the work from now on, also for the saves that were
+ * waiting (unless their canvas may show another document by now).
+ * @param {string} reason
+ */
+function give_up_worker(reason) {
+	log(reason);
+	autosave_worker?.terminate();
+	autosave_worker = undefined;
+	worker_unavailable = true;
+	for (const job of worker_jobs.values()) {
+		job.resolve(job.still_wanted() ? encode_on_main_thread(job.canvas) : null);
+	}
+	worker_jobs.clear();
 }
 
 /**
@@ -272,7 +286,8 @@ class LocalSession {
 			const fallback_canvas = last ? make_canvas(main_canvas) : main_canvas;
 			return source_png.arrayBuffer().then(
 				(bytes) => new Blob([bytes], { type: "image/png" }),
-				() => encode_unless_blank(fallback_canvas),
+				// (Ended since, for a save before the last: the last one stores it.)
+				() => last || !ended ? encode_unless_blank(fallback_canvas, () => last || !ended) : null,
 			);
 		};
 
@@ -290,6 +305,11 @@ class LocalSession {
 			if (source_png && handle_data_loss(true)) {
 				return;
 			}
+			// The last save has no blank check (below), but it keeps the pause
+			// of the recovery window: the backup it protects stays as it is.
+			if (ended && $recovery_window && !$recovery_window.closed) {
+				return;
+			}
 			if (saving && !ended) {
 				save_again = true;
 				return;
@@ -301,11 +321,11 @@ class LocalSession {
 				copy_source_png(source_png, last) :
 				// (The last save encodes a copy: if the Worker fails, the main
 				// thread encodes the same canvas later, when it shows the next one.)
-				encode_unless_blank(last ? make_canvas(main_canvas) : main_canvas).then((blob) => {
+				encode_unless_blank(last ? make_canvas(main_canvas) : main_canvas, () => last || !ended).then((blob) => {
 					// The blank check now ends after the picture was copied, so the
-					// recovery window opens a moment later than upstream's. Not for
-					// the last save: by then another session owns the canvas.
-					if (last) {
+					// recovery window opens a moment later than upstream's. Not once
+					// the session ended: then another session owns the canvas.
+					if (ended) {
 						return blob;
 					}
 					return handle_data_loss(!!blob) ? null : blob;

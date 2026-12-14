@@ -578,7 +578,7 @@ test("the autosave waits while drawing and saves at once when hidden", async ({ 
 // D-035 amendment (Q46): the blank check and the PNG encoding read the whole
 // picture back (~190 ms on 3000x2000); they run in a Worker, and without
 // Worker/OffscreenCanvas the old way still saves.
-for (const worker of ["yes", "none", "fails to load"]) {
+for (const worker of ["yes", "none", "fails to load", "fails on a job"]) {
 	test(`the autosave reads no pixels on the main thread (Worker: ${worker})`, async ({ page }) => {
 		if (worker === "none") {
 			await page.addInitScript(() => { delete window.Worker; });
@@ -588,6 +588,16 @@ for (const worker of ["yes", "none", "fails to load"]) {
 				const RealWorker = Worker;
 				window.Worker = class extends RealWorker {
 					constructor(url, options) { super(`${url}-missing`, options); }
+				};
+			});
+		} else if (worker === "fails on a job") {
+			// (As a Worker without OffscreenCanvas 2D: every job reports an error.)
+			await page.addInitScript(() => {
+				const RealWorker = Worker;
+				window.Worker = class extends RealWorker {
+					postMessage(message) {
+						setTimeout(() => { this.onmessage({ data: { id: message.id, error: "test" } }); });
+					}
 				};
 			});
 		}
