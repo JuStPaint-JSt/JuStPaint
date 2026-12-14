@@ -539,6 +539,45 @@ test("reload restores the autosave", async ({ page }) => {
 	expect(await windowTitles(page)).toEqual([]);
 });
 
+// Q53 note: a selection cuts its pixels out of the canvas when it is made,
+// and the autosave stored the canvas with that hole: a reload lost the
+// selected part, with no undo step. The picture is stored as it is shown.
+test("a reload keeps what is selected", async ({ page }) => {
+	await openApp(page);
+	await selectTool(page, "Rectangle");
+	await dragOnCanvas(page);
+	await selectTool(page, "Fill With Color");
+	await clickOnCanvas(page, [0.35, 0.35]);
+	const drawn = await canvasSample(page);
+	await waitForAutosave(page);
+	for (const tool of ["Free-Form Select", "Select"]) {
+		// WHY count the writes: the stored picture is the same before and
+		// after the selection when all is well.
+		await page.evaluate(() => {
+			const put = IDBObjectStore.prototype.put;
+			window.autosave_writes = 0;
+			IDBObjectStore.prototype.put = function (...args) {
+				const request = put.apply(this, args);
+				request.addEventListener("success", () => { window.autosave_writes += 1; });
+				return request;
+			};
+		});
+		await selectTool(page, tool);
+		const box = await page.locator(".main-canvas").boundingBox();
+		await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.25);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.3, { steps: 5 });
+		await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.45, { steps: 5 });
+		await page.mouse.up();
+		// The selection's hole is in the canvas (color 2), not in the picture.
+		expect(maxDifference(await canvasSample(page), drawn)).toBeGreaterThan(200);
+		await expect.poll(() => page.evaluate(() => window.autosave_writes), { timeout: 5000 }).toBeGreaterThan(0);
+		await page.reload();
+		await openApp(page, new URL(page.url()).hash);
+		await expect.poll(async () => maxDifference(await canvasSample(page), drawn)).toBeLessThanOrEqual(2);
+	}
+});
+
 // D-035 amendment: the autosave reads the whole canvas back, which froze the
 // next stroke on big pictures; it waits until no pointer is down and nothing
 // changed for a second, and saves at once when the app is hidden.

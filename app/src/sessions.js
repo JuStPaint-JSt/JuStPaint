@@ -1,5 +1,5 @@
 // @ts-check
-/* global current_history_node, localize, main_canvas, pointer_active, redos, undos */
+/* global current_history_node, localize, main_canvas, pointer_active, redos, selection, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { change_url_param, open_from_image_info, read_image_file, redo, show_error_message, undo } from "./functions.js";
@@ -143,6 +143,25 @@ function encode_on_main_thread(canvas) {
 	});
 }
 
+/**
+ * The picture as it is shown: the canvas with the selection on it.
+ * WHY: a selection cuts its pixels out of the canvas as soon as it is made
+ * (upstream `OnCanvasSelection.cut_out_background`), so the canvas alone has
+ * a hole filled with color 2 there. Stored like that, a reload lost the
+ * selected part, with no undo step to bring it back (Q53 note). Drawn the
+ * way deselecting draws it (`OnCanvasSelection.draw`).
+ * @param {boolean} copy - a copy even without a selection
+ * @returns {PixelCanvas}
+ */
+function picture_as_shown(copy) {
+	if (!selection?.canvas) {
+		return copy ? make_canvas(main_canvas) : main_canvas;
+	}
+	const picture = make_canvas(main_canvas);
+	picture.ctx.drawImage(selection.canvas, selection.x, selection.y);
+	return picture;
+}
+
 let $recovery_window;
 function show_recovery_window(no_longer_blank) {
 	$recovery_window?.close();
@@ -283,7 +302,7 @@ class LocalSession {
 			// not the next one. drawImage is cheap (no pixel readback), so only the
 			// fallback pays for the blank check and the encoding. Within a session
 			// a later picture under the same key is fine: it is the newer state.
-			const fallback_canvas = last ? make_canvas(main_canvas) : main_canvas;
+			const fallback_canvas = picture_as_shown(last);
 			return source_png.arrayBuffer().then(
 				(bytes) => new Blob([bytes], { type: "image/png" }),
 				// (Ended since, for a save before the last: the last one stores it.)
@@ -301,7 +320,8 @@ class LocalSession {
 			// WHY (D-035): while the current state is a PNG just opened (or restored),
 			// the canvas holds exactly that file: it is stored as is, with no
 			// full-canvas readback for the blank check and no PNG encoding.
-			const source_png = current_history_node.source_png;
+			// (A selection is not in the canvas: see picture_as_shown.)
+			const source_png = selection ? undefined : current_history_node.source_png;
 			if (source_png && handle_data_loss(true)) {
 				return;
 			}
@@ -321,7 +341,7 @@ class LocalSession {
 				copy_source_png(source_png, last) :
 				// (The last save encodes a copy: if the Worker fails, the main
 				// thread encodes the same canvas later, when it shows the next one.)
-				encode_unless_blank(last ? make_canvas(main_canvas) : main_canvas, () => last || !ended).then((blob) => {
+				encode_unless_blank(picture_as_shown(last), () => last || !ended).then((blob) => {
 					// The blank check now ends after the picture was copied, so the
 					// recovery window opens a moment later than upstream's. Not once
 					// the session ended: then another session owns the canvas.
