@@ -2174,12 +2174,17 @@ function crop_to_selection() {
 		name: "Crop",
 		icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
 	}, () => {
-		const { canvas: content, width, height } = selection;
+		// The selection's own pixels: with "transparent selection" on, its
+		// canvas leaves out color 2, which would turn white here.
+		const { source_canvas: content, width, height } = selection;
 		main_canvas.width = Math.max(1, Math.round(width));
 		main_canvas.height = Math.max(1, Math.round(height));
 		main_ctx.disable_image_smoothing();
+		// Outside a free-form shape: white whatever color 2 is, as Windows 11
+		// Paint (owner, VM; D-037 amendment after Q53); a transparent picture
+		// stays transparent there.
 		if (!transparency) {
-			main_ctx.fillStyle = selected_colors.background;
+			main_ctx.fillStyle = "white";
 			main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
 		}
 		main_ctx.drawImage(content, 0, 0, main_canvas.width, main_canvas.height);

@@ -924,7 +924,7 @@ test("canvas handles on all sides (D-037 f)", async ({ page }) => {
 });
 
 // D-037 D6: Crop to the selection (button, Ctrl+Shift+X), one undo step;
-// outside a free-form selection's shape: the background color.
+// outside a free-form selection's shape: white, whatever color 2 is (VM).
 test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
 	await page.addInitScript(() => {
 		localStorage.setItem("width", "300");
@@ -974,9 +974,11 @@ test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
 	expect([now.width, now.height, now.selection]).toEqual([300, 200, false]);
 	expect(await page.evaluate(() => undos.length)).toBeGreaterThan(undos);
 
-	// Free-form, a triangle over a blue picture: its box, white outside it.
+	// Free-form, a triangle over a blue picture: its box, white outside it
+	// (color 2 red).
 	await page.evaluate(() => {
 		/* eslint-disable no-undef */
+		selected_colors.background = "rgb(255, 0, 0)";
 		main_ctx.fillStyle = "rgb(0, 0, 255)";
 		main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
 		/* eslint-enable no-undef */
