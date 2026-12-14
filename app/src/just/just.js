@@ -12,7 +12,7 @@ import { stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_PENCIL, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
-import { make_canvas_menu, make_just_menus } from "./just-menus.js";
+import { CANVAS_MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
@@ -144,6 +144,17 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// focused before): either would keep the keys from the canvas.
 	const context_button = /** @type {HTMLElement} */ (context_anchor.querySelector(".menu-button"));
 	const context_popup = /** @type {HTMLElement} */ (document.getElementById(context_button.getAttribute("aria-controls") ?? ""));
+	// Icons, as Windows 11 Paint's (os-gui menus have none: they go in the
+	// empty checkbox column), in the menu and its Rotate and Flip submenus.
+	for (const popup of [context_popup, ...[...context_popup.querySelectorAll(".menu-item[aria-controls]")].map((item) => document.getElementById(item.getAttribute("aria-controls") ?? ""))]) {
+		popup?.classList.add("just-context-menu");
+		for (const item of popup?.querySelectorAll(".menu-item") ?? []) {
+			const id = CANVAS_MENU_ICONS[item.getAttribute("aria-label") ?? ""];
+			if (id) {
+				item.querySelector(".menu-item-checkbox-area")?.append(icon(id));
+			}
+		}
+	}
 	context_button.addEventListener("focus", () => {
 		if (context_button.getAttribute("aria-expanded") !== "true") {
 			context_button.blur();

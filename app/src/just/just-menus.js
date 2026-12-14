@@ -276,4 +276,29 @@ const make_canvas_menu = () => [
 	},
 ];
 
-export { make_canvas_menu, make_just_menus };
+/**
+ * The canvas context menu's icons by item label, as Windows 11 Paint's
+ * (owner, after Q55; Fluent icons as in the toolbar's flyouts). Rotate 180°
+ * and Custom rotation have none there either.
+ * @type {Record<string, string>}
+ */
+const CANVAS_MENU_ICONS = {
+	"Cut": "cut",
+	"Copy": "copy",
+	"Paste": "paste",
+	"Copy visible layers": "copy-layers",
+	"Crop": "crop",
+	"Select all": "select-all",
+	"Invert selection": "invert-selection",
+	"Delete": "delete",
+	"Rotate": "rotate",
+	"Rotate right 90°": "rotate",
+	"Rotate left 90°": "rotate-left",
+	"Flip": "flip",
+	"Flip vertical": "flip",
+	"Flip horizontal": "flip-horizontal",
+	"Resize": "resize",
+	"Invert color": "invert-colors",
+};
+
+export { CANVAS_MENU_ICONS, make_canvas_menu, make_just_menus };

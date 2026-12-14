@@ -1012,6 +1012,8 @@ test("a free-form selection shows its outline (Q53 note)", async ({ page }) => {
 	await openJust(page);
 	await page.locator(".just-group-selection .just-split-more").click();
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Free-form" }).click();
+	// (The canvas moves when the Size slider goes away: measured after.)
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 	const box = await page.locator(".main-canvas").boundingBox();
 	const zoom = await page.evaluate(() => magnification);
 	const at = (x, y) => [box.x + (x + 0.5) * zoom, box.y + (y + 0.5) * zoom];
@@ -1129,6 +1131,15 @@ test("canvas context menu and Ctrl+Shift+I (D-037 D6)", async ({ page }) => {
 	box = await page.locator(".main-canvas").boundingBox();
 	await page.mouse.click(box.x + 100, box.y + 100, { button: "right" });
 	await expect(popup.locator(".menu-item .menu-item-label")).toHaveText(labels);
+	// Each item has its icon, as in Windows 11 Paint (Q55 note), vertically
+	// centered in its row.
+	await expect(popup.locator(".menu-item .menu-item-checkbox-area .just-icon")).toHaveCount(labels.length);
+	const centered = await popup.locator(".menu-item").first().evaluate((item) => {
+		const row = item.getBoundingClientRect();
+		const icon = item.querySelector(".just-icon").getBoundingClientRect();
+		return Math.abs((icon.top + icon.bottom) / 2 - (row.top + row.bottom) / 2);
+	});
+	expect(centered).toBeLessThanOrEqual(1);
 	// No selection: Cut, Copy, Crop, Invert selection, Delete are disabled.
 	await expect(popup.locator(".menu-item[aria-disabled=true] .menu-item-label")).toHaveText(["Cut", "Copy", "Crop", "Invert selection", "Delete"]);
 	await page.keyboard.press("Escape");
