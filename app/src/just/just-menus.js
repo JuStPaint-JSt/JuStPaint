@@ -6,7 +6,9 @@
 // Gridlines at any zoom and the toolbar options come in stage D; the keys
 // are in just.js (D-037). UI strings are English only until the Just UI is
 // localized.
-import { are_you_sure, choose_file_to_paste, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, show_document_history, toggle_thumbnail, view_bitmap } from "../functions.js";
+import { are_you_sure, choose_file_to_paste, crop_to_selection, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, invert_selection, select_all, show_document_history, toggle_thumbnail, view_bitmap } from "../functions.js";
+import { TAU } from "../helpers.js";
+import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
 import { manage_storage } from "../manage-storage.js";
 import { shortcut, window_shortcut } from "../menus.js";
 import { COMING_SOON } from "./just-ui.js";
@@ -192,4 +194,86 @@ const make_just_menus = (status_bar) => ({
 	],
 });
 
-export { make_just_menus };
+/**
+ * The canvas's context menu (D-037 D6), as in Windows 11 Paint
+ * (`captures/reference/just/context-menu.png`) without its AI items (Remove
+ * background, Generative erase). Rotate and Flip as the toolbar's.
+ * @returns {OSGUIMenuFragment[]}
+ */
+const make_canvas_menu = () => [
+	{
+		label: "Cut",
+		...shortcut("Ctrl+X"),
+		enabled: () => !!selection,
+		action: () => { edit_cut(true); },
+	},
+	{
+		label: "Copy",
+		...shortcut("Ctrl+C"),
+		enabled: () => !!selection,
+		action: () => { edit_copy(true); },
+	},
+	{
+		label: "Paste",
+		...shortcut("Ctrl+V"),
+		action: () => { edit_paste(true); },
+	},
+	MENU_DIVIDER,
+	{
+		label: "Copy visible layers",
+		description: COMING_SOON, // as in the Edit menu
+		action: () => { },
+	},
+	{
+		label: "Crop",
+		...shortcut("Ctrl+Shift+X"),
+		enabled: () => !!selection,
+		action: () => { crop_to_selection(); },
+	},
+	{
+		label: "Select all",
+		...shortcut("Ctrl+A"),
+		action: () => { select_all(); },
+	},
+	{
+		label: "Invert selection",
+		enabled: () => !!selection,
+		action: () => { invert_selection(); },
+	},
+	{
+		label: "Delete",
+		...shortcut("Delete"),
+		enabled: () => !!selection,
+		action: () => { delete_selection(); },
+	},
+	MENU_DIVIDER,
+	{
+		label: "Rotate",
+		submenu: [
+			{ label: "Rotate right 90°", action: () => { rotate(TAU / 4); } },
+			{ label: "Rotate left 90°", action: () => { rotate(-TAU / 4); } },
+			{ label: "Rotate 180°", action: () => { rotate(TAU / 2); } },
+			{ label: "Custom rotation", action: () => { image_flip_and_rotate(); } },
+		],
+	},
+	{
+		label: "Flip",
+		submenu: [
+			{ label: "Flip vertical", action: () => { flip_vertical(); } },
+			{ label: "Flip horizontal", action: () => { flip_horizontal(); } },
+		],
+	},
+	{
+		// Ctrl+W and Windows 11's own dialog come with stage D8; until then
+		// upstream's Stretch/Skew, as the toolbar's Resize button.
+		label: "Resize",
+		action: () => { image_stretch_and_skew(); },
+	},
+	{
+		label: "Invert color",
+		...shortcut("Ctrl+Shift+I"),
+		action: () => { image_invert_colors(); },
+	},
+];
+
+export { make_canvas_menu, make_just_menus };

@@ -1020,3 +1020,70 @@ test("Invert selection (D-037 D6)", async ({ page }) => {
 	const near = (got, want) => got.every((v, i) => Math.abs(v - want[i]) <= 2);
 	expect([near(pixels[0], [0, 0, 255, 255]), near(pixels[1], [255, 255, 255, 255]), near(pixels[2], [255, 255, 255, 255])], `${pixels.join(" | ")}`).toEqual([true, true, true]);
 });
+
+// D-037 D6: the canvas's context menu - a right click with a selection tool
+// (with other tools it draws with color 2), Shift+F10, the Menu key - and
+// Ctrl+Shift+I (Invert color).
+test("canvas context menu and Ctrl+Shift+I (D-037 D6)", async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("width", "300");
+		localStorage.setItem("height", "200");
+	});
+	await openJust(page);
+	const popup = page.locator(".menu-popup:visible");
+	const labels = ["Cut", "Copy", "Paste", "Copy visible layers", "Crop", "Select all", "Invert selection", "Delete", "Rotate", "Flip", "Resize", "Invert color"];
+	// The pencil draws with color 2 on a right click.
+	let box = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.move(box.x + 20, box.y + 20);
+	await page.mouse.down({ button: "right" });
+	await page.mouse.move(box.x + 60, box.y + 20, { steps: 4 });
+	await page.mouse.up({ button: "right" });
+	await expect(popup).toHaveCount(0);
+	expect(await page.evaluate(() => undos.length)).toBe(1);
+
+	await page.locator(".just-group-selection .just-split-main").click();
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	box = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.click(box.x + 100, box.y + 100, { button: "right" });
+	await expect(popup.locator(".menu-item .menu-item-label")).toHaveText(labels);
+	// No selection: Cut, Copy, Crop, Invert selection, Delete are disabled.
+	await expect(popup.locator(".menu-item[aria-disabled=true] .menu-item-label")).toHaveText(["Cut", "Copy", "Crop", "Invert selection", "Delete"]);
+	await page.keyboard.press("Escape");
+	await expect(popup).toHaveCount(0);
+
+	// With a selection: the right click keeps it; Crop from the menu.
+	await page.mouse.move(box.x + 50.5, box.y + 40.5);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 149.5, box.y + 99.5, { steps: 5 });
+	await page.mouse.up();
+	await page.mouse.click(box.x + 80, box.y + 60, { button: "right" });
+	await expect(popup.locator(".menu-item[aria-disabled=true]")).toHaveCount(0);
+	await popup.locator(".menu-item", { hasText: "Crop" }).click();
+	expect(await page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([100, 60]);
+
+	// Shift+F10 opens it with the first item highlighted; Escape closes it.
+	// (The pointer away from where the menu opens: hovering moves the highlight.)
+	await page.mouse.move(5, 5);
+	await page.keyboard.press("Shift+F10");
+	await expect(popup.locator(".menu-item.highlight .menu-item-label")).toHaveText("Cut");
+	await page.keyboard.press("Escape");
+	await expect(popup).toHaveCount(0);
+	await page.keyboard.press("ContextMenu");
+	await expect(popup.locator(".menu-item.highlight .menu-item-label")).toHaveText("Cut");
+	await page.keyboard.press("Escape");
+	await expect(popup).toHaveCount(0);
+	// The browser's own menu stays shut on a right click.
+	const prevented = page.evaluate(() => new Promise((resolve) => {
+		addEventListener("contextmenu", (event) => { setTimeout(() => { resolve(event.defaultPrevented); }); }, { once: true });
+	}));
+	box = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.click(box.x + 30, box.y + 30, { button: "right" });
+	expect(await prevented).toBe(true);
+	await page.keyboard.press("Escape");
+
+	// Ctrl+Shift+I: Invert color (white -> black).
+	const corner = () => page.evaluate(() => [...main_ctx.getImageData(99, 59, 1, 1).data]); // eslint-disable-line no-undef
+	expect((await corner())[0]).toBeGreaterThan(250);
+	await page.keyboard.press("Control+Shift+I");
+	expect((await corner())[0]).toBeLessThan(5);
+});

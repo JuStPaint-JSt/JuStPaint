@@ -6,13 +6,13 @@
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
-import { crop_to_selection, file_save, file_save_as, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
+import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_PENCIL, TOOL_TEXT } from "../tools.js";
-import { make_just_menus } from "./just-menus.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_PENCIL, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
+import { make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { SHAPE_TOOLS, THICKNESSES, THICKNESS_MAX, build_toolbar } from "./just-toolbar.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
@@ -113,6 +113,106 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		}
 	});
 	$(menu_bar.element).on("default-info", hide_tooltip);
+
+	// #region Canvas context menu (D-037 D6)
+	// WHY a menu bar of its own: os-gui has no context menus, but its menu
+	// bar's popups bring submenus (Rotate, Flip) and keyboard use. Its only
+	// button is an invisible point (CSS) placed where the menu should open.
+	const context_menu_bar = MenuBar({ Canvas: make_canvas_menu() });
+	context_menu_bar.setKeyboardScope(); // no Alt keys of its own
+	const context_anchor = context_menu_bar.element;
+	context_anchor.classList.add("jspaint-just", "just-context-anchor");
+	context_anchor.setAttribute("aria-hidden", "true");
+	document.body.append(context_anchor);
+	$(context_anchor).on("info", (event) => {
+		// @ts-ignore
+		const description = event.detail?.description;
+		const item = /** @type {HTMLElement | null} */ (document.querySelector(".menu-popup .menu-item.highlight"));
+		if (description && item) {
+			show_tooltip(item, description);
+		} else {
+			hide_tooltip();
+		}
+	});
+	$(context_anchor).on("default-info", hide_tooltip);
+	// When the menu closes, os-gui gives the focus back to the menu button
+	// (Escape) or leaves it in the hidden popup (an item chosen with nothing
+	// focused before): either would keep the keys from the canvas.
+	const context_button = /** @type {HTMLElement} */ (context_anchor.querySelector(".menu-button"));
+	const context_popup = /** @type {HTMLElement} */ (document.getElementById(context_button.getAttribute("aria-controls") ?? ""));
+	context_button.addEventListener("focus", () => {
+		if (context_button.getAttribute("aria-expanded") !== "true") {
+			context_button.blur();
+		}
+	});
+	context_button.addEventListener("release", () => {
+		if (document.activeElement instanceof HTMLElement && context_popup.contains(document.activeElement)) {
+			document.activeElement.blur();
+		}
+	});
+	/**
+	 * @param {number} x client px
+	 * @param {number} y
+	 * @param {boolean} from_keyboard highlight the first item
+	 */
+	const open_context_menu = (x, y, from_keyboard) => {
+		menu_bar.closeMenus();
+		close_flyout();
+		context_anchor.style.left = `${x}px`;
+		context_anchor.style.top = `${y}px`;
+		context_button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+		// (os-gui keeps it within the window's width only.) Too low: it opens
+		// upwards from the point, as a native menu; failing that, it moves up.
+		const rect = context_popup.getBoundingClientRect();
+		if (rect.bottom > innerHeight) {
+			const top = y - rect.height >= 0 ? y - rect.height : Math.max(0, innerHeight - rect.height);
+			context_popup.style.top = `${top + window.scrollY}px`;
+		}
+		if (from_keyboard) {
+			context_popup.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true }));
+		}
+	};
+	const is_selection_tool = () => selected_tools.length === 1 &&
+		(selected_tool.id === TOOL_SELECT || selected_tool.id === TOOL_FREE_FORM_SELECT);
+	// A right click with a selection tool opens the menu (owner, the VM: with
+	// other tools it draws with color 2). The engine never sees the press:
+	// the Select tools would start a new selection and drop the current one.
+	canvas_area.addEventListener("pointerdown", (event) => {
+		if (!is_active || event.button !== 2 || event.pointerType === "touch" || !is_selection_tool()) {
+			return;
+		}
+		event.stopPropagation();
+		event.preventDefault();
+		// Opened on release, as in Windows: the release would otherwise land on
+		// the menu (and the menu bar closes on a release outside it).
+		window.addEventListener("pointerup", (up) => {
+			if (up.button === 2) {
+				setTimeout(() => { open_context_menu(up.clientX, up.clientY, false); });
+			}
+		}, { once: true });
+	}, true);
+	// The Menu key (and Shift+F10) also make the browser fire "contextmenu"
+	// at the focused element, which could be outside the app (no menu of
+	// upstream's prevents it there): the browser's own menu would show too.
+	let keyboard_menu_at = 0;
+	window.addEventListener("contextmenu", (event) => {
+		if (performance.now() - keyboard_menu_at < 1000) {
+			keyboard_menu_at = 0;
+			event.preventDefault();
+		}
+	}, true);
+	/** Shift+F10, the Menu key: at the selection, or the middle of the picture in view. */
+	const open_context_menu_from_keyboard = () => {
+		keyboard_menu_at = performance.now();
+		const target = (selection?.$el[0] ?? main_canvas).getBoundingClientRect();
+		const area = canvas_area.getBoundingClientRect();
+		const left = Math.max(target.left, area.left);
+		const right = Math.min(target.right, area.right);
+		const top = Math.max(target.top, area.top);
+		const bottom = Math.min(target.bottom, area.bottom);
+		open_context_menu((left + right) / 2, (top + bottom) / 2, true);
+	};
+	// #endregion
 
 	const save = button({ icon: "save", tooltip: "Save", shortcut: "Ctrl+S", action: () => { file_save(); } });
 	const undo_button = button({ icon: "undo", tooltip: "Undo", shortcut: "Ctrl+Z", action: () => { undo(); } });
@@ -595,6 +695,21 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		// typed, which is another key on e.g. a Dvorak layout.
 		const letter = event.key.toUpperCase();
 		if (ctrl && !event.shiftKey && (letter === "R" || (letter === "I" && !textbox))) {
+			return true;
+		}
+		// Shift+F10, the Menu key: the canvas's context menu (D-037 D6).
+		if ((event.key === "ContextMenu" && !ctrl && !event.altKey) || (event.shiftKey && !ctrl && !event.altKey && event.key === "F10")) {
+			if (!(/** @type {Element} */ (event.target)).closest?.(`${NOT_FOR_TOOL_KEYS}, input, textarea, .just-settings`)) {
+				open_context_menu_from_keyboard();
+				return true;
+			}
+			return false;
+		}
+		// Ctrl+Shift+I: Invert color (Windows 11; upstream's Ctrl+I, D-037 D5).
+		if (ctrl && event.shiftKey && !event.altKey && letter === "I") {
+			if (!event.repeat) {
+				image_invert_colors();
+			}
 			return true;
 		}
 		// Ctrl+Shift+X: Crop (D-037 D6). (The letter, as for Ctrl+I above.)
