@@ -2159,6 +2159,36 @@ function select_all() {
 	});
 }
 
+/**
+ * Crops the picture to the selection (Windows 11 Paint's Crop, D-037 D6):
+ * the picture becomes the selection's rectangle, with what the selection
+ * shows. Where a free-form selection has no pixels: the background color, or
+ * transparency on a transparent picture (as new room from a resize).
+ * The new size is not stored as the default for new pictures.
+ */
+function crop_to_selection() {
+	if (!selection) {
+		return;
+	}
+	undoable({
+		name: "Crop",
+		icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+	}, () => {
+		const { canvas: content, width, height } = selection;
+		main_canvas.width = Math.max(1, Math.round(width));
+		main_canvas.height = Math.max(1, Math.round(height));
+		main_ctx.disable_image_smoothing();
+		if (!transparency) {
+			main_ctx.fillStyle = selected_colors.background;
+			main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+		}
+		main_ctx.drawImage(content, 0, 0, main_canvas.width, main_canvas.height);
+		selection.destroy();
+		selection = null;
+		$canvas_area.trigger("resize");
+	});
+}
+
 const ctrlOrCmd = /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform) ? "⌘" : "Ctrl";
 const recommendationForClipboardAccess = `Please use the keyboard: ${ctrlOrCmd}+C to copy, ${ctrlOrCmd}+X to cut, ${ctrlOrCmd}+V to paste. If keyboard is not an option, try using Chrome version 76 or higher.`;
 /**
@@ -3935,7 +3965,7 @@ function sanity_check_blob(blob, okay_callback, magic_number_bytes, magic_wanted
 
 export {
 	$this_version_news,
-	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome, draw_tool_previews,
+	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,

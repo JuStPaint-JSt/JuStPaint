@@ -1058,4 +1058,9 @@ gets an "Amendment" under it; numbers are never reused.
     erase. Shown on a right click with a selection tool, and by Shift+F10
     and the Menu key; a right click with a drawing tool draws with color 2
     (owner, VM). Crop of a free-form selection: the VM screenshot
-    (`crop-freeform.png`) shows no result; upstream's behavior is kept.
+    (`crop-freeform.png`) shows the selection's box and its mini-bar, not a
+    result, and upstream has no Crop. Assumed (as classic MS Paint): the
+    picture becomes the selection's box, and outside the shape it gets the
+    background color (transparency on a transparent picture); the owner
+    checks it in the VM during QA. The new size is not the default for new
+    pictures (unlike the handles).

@@ -6,7 +6,7 @@
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
-import { file_save, file_save_as, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
+import { crop_to_selection, file_save, file_save_as, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
@@ -595,6 +595,13 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		// typed, which is another key on e.g. a Dvorak layout.
 		const letter = event.key.toUpperCase();
 		if (ctrl && !event.shiftKey && (letter === "R" || (letter === "I" && !textbox))) {
+			return true;
+		}
+		// Ctrl+Shift+X: Crop (D-037 D6). (The letter, as for Ctrl+I above.)
+		if (ctrl && event.shiftKey && !event.altKey && letter === "X") {
+			if (!event.repeat) {
+				crop_to_selection();
+			}
 			return true;
 		}
 		const tool_id = plain && !event.repeat ? TOOL_KEYS[event.key.toLowerCase()] : undefined;

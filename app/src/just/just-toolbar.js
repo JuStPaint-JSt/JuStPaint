@@ -3,9 +3,9 @@
 /* global selected_colors, selected_tool, selection */
 // The Just toolbar (D-036, docs/JUST-INVENTORY.md section 3): the groups of
 // Windows 11 Paint, wired to the engine. Features the engine lacks are
-// dummies ("Coming soon!"); Crop, Invert selection and Edit colors are
+// dummies ("Coming soon!"); Invert selection and Edit colors are
 // disabled until stages D and E.
-import { delete_selection, get_tool_by_id, image_flip_and_rotate, image_stretch_and_skew, select_all, select_tool } from "../functions.js";
+import { crop_to_selection, delete_selection, get_tool_by_id, image_flip_and_rotate, image_stretch_and_skew, select_all, select_tool } from "../functions.js";
 import { $G, TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
@@ -235,8 +235,8 @@ function build_toolbar() {
 	// #endregion
 
 	// #region Image
-	const crop = button({ icon: "crop", tooltip: "Crop" });
-	crop.disabled = true; // stage D
+	const crop = button({ icon: "crop", tooltip: "Crop", action: () => { crop_to_selection(); } });
+	on_update(() => { crop.disabled = !selection; });
 	const rotate_flyout = make_flyout();
 	rotate_flyout.append(
 		flyout_item({ label: "Rotate right 90°", icon: "rotate", action: () => { rotate(TAU / 4); } }),

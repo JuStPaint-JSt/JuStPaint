@@ -900,3 +900,83 @@ test("canvas handles on all sides (D-037 f)", async ({ page }) => {
 	await (await drag("w", -50, 0))();
 	expect(await state()).toMatchObject({ width: 3060, height: 300 });
 });
+
+// D-037 D6: Crop to the selection (button, Ctrl+Shift+X), one undo step;
+// outside a free-form selection's shape: the background color.
+test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("width", "300");
+		localStorage.setItem("height", "200");
+	});
+	await openJust(page);
+	const crop = page.locator('.just-group-image [data-tooltip="Crop"]');
+	await expect(crop).toBeDisabled();
+	await page.evaluate(() => {
+		/* eslint-disable no-undef */
+		main_ctx.fillStyle = "rgb(0, 0, 255)";
+		main_ctx.fillRect(100, 50, 40, 30);
+		/* eslint-enable no-undef */
+	});
+	// A rectangle selection from (100, 50), 60x40. (The canvas moves when
+	// the Size slider goes away with the selection tool: measured after.)
+	await page.locator(".just-group-selection .just-split-main").click();
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	const box = await page.locator(".main-canvas").boundingBox();
+	const zoom = await page.evaluate(() => magnification);
+	await page.mouse.move(box.x + 100.5 * zoom, box.y + 50.5 * zoom);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 159.5 * zoom, box.y + 89.5 * zoom, { steps: 5 });
+	await page.mouse.up();
+	await expect(crop).toBeEnabled();
+	const undos = await page.evaluate(() => undos.length);
+	await crop.click();
+	const picture = () => page.evaluate(() => {
+		/* eslint-disable no-undef */
+		const at = (x, y) => [...main_ctx.getImageData(x, y, 1, 1).data];
+		return { width: main_canvas.width, height: main_canvas.height, inside: at(5, 5), outside: at(50, 35), selection: !!selection };
+		/* eslint-enable no-undef */
+	});
+	const near = (got, want) => got.every((v, i) => Math.abs(v - want[i]) <= 2);
+	let now = await picture();
+	expect([now.width, now.height, now.selection]).toEqual([60, 40, false]);
+	expect([near(now.inside, [0, 0, 255, 255]), near(now.outside, [255, 255, 255, 255])], `${now.inside} ${now.outside}`).toEqual([true, true]);
+	expect(await page.evaluate(() => undos.length)).toBe(undos + 1);
+	await expect(crop).toBeDisabled();
+	await page.keyboard.press("Control+z");
+	expect(await page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([300, 200]);
+
+	// Ctrl+Shift+X, with Select all: the same picture.
+	await page.keyboard.press("Control+a");
+	await page.keyboard.press("Control+Shift+X");
+	now = await picture();
+	expect([now.width, now.height, now.selection]).toEqual([300, 200, false]);
+	expect(await page.evaluate(() => undos.length)).toBeGreaterThan(undos);
+
+	// Free-form, a triangle over a blue picture: its box, white outside it.
+	await page.evaluate(() => {
+		/* eslint-disable no-undef */
+		main_ctx.fillStyle = "rgb(0, 0, 255)";
+		main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+		/* eslint-enable no-undef */
+	});
+	await page.locator(".just-group-selection .just-split-more").click();
+	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Free-form" }).click();
+	const free = await page.locator(".main-canvas").boundingBox();
+	const at = (x, y) => [free.x + (x + 0.5) * zoom, free.y + (y + 0.5) * zoom];
+	await page.mouse.move(...at(20, 20));
+	await page.mouse.down();
+	for (const [x, y] of [[120, 20], [20, 120], [20, 20]]) {
+		await page.mouse.move(...at(x, y), { steps: 10 });
+	}
+	await page.mouse.up();
+	await page.keyboard.press("Control+Shift+X");
+	now = await page.evaluate(() => ({
+		/* eslint-disable no-undef */
+		size: [main_canvas.width, main_canvas.height],
+		inside: [...main_ctx.getImageData(10, 10, 1, 1).data],
+		outside: [...main_ctx.getImageData(main_canvas.width - 5, main_canvas.height - 5, 1, 1).data],
+		/* eslint-enable no-undef */
+	}));
+	expect(Math.abs(now.size[0] - 101) <= 2 && Math.abs(now.size[1] - 101) <= 2, `${now.size}`).toBe(true);
+	expect([near(now.inside, [0, 0, 255, 255]), near(now.outside, [255, 255, 255, 255])], `${now.inside} ${now.outside}`).toEqual([true, true]);
+});
