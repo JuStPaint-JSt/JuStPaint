@@ -701,6 +701,12 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 	// F11: the picture only; any key (F11 too) leaves it.
 	await page.keyboard.press("F11");
 	await expect(page.locator(".bitmap-view")).toBeVisible();
+	// It shows a copy of the picture at once (no PNG round trip, Q47).
+	expect(await page.evaluate(() => {
+		const copy = document.querySelector(".bitmap-view canvas");
+		const pixels = (c) => c.getContext("2d").getImageData(0, 0, c.width, c.height).data.join();
+		return copy.width === main_canvas.width && copy.height === main_canvas.height && pixels(copy) === pixels(main_canvas);
+	})).toBe(true);
 	await page.keyboard.press("F11");
 	await expect(page.locator(".bitmap-view")).toHaveCount(0);
 

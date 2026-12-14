@@ -2378,7 +2378,6 @@ function view_bitmap() {
 		bitmap_view_div.webkitRequestFullscreen();
 	}
 
-	let blob_url;
 	let got_fullscreen = false;
 	let iid = setInterval(() => {
 		// In Chrome, if the page is already fullscreen, and you requestFullscreen,
@@ -2401,7 +2400,6 @@ function view_bitmap() {
 		setTimeout(() => {
 			document.removeEventListener("contextmenu", onContextMenu);
 		}, 100);
-		URL.revokeObjectURL(blob_url);
 		clearInterval(iid);
 		if (document.fullscreenElement === bitmap_view_div || document.webkitFullscreenElement === bitmap_view_div) {
 			if (document.exitFullscreen) {
@@ -2469,12 +2467,10 @@ function view_bitmap() {
 	// considering that if you right click on the image in View Bitmap mode,
 	// it shows the silly "Thumbnail" context menu item.
 	// (It also shows the selection, in a meaningless place, similar to the Thumbnail's bugs)
-	main_canvas.toBlob((blob) => {
-		blob_url = URL.createObjectURL(blob);
-		const img = document.createElement("img");
-		img.src = blob_url;
-		bitmap_view_div.appendChild(img);
-	}, "image/png");
+	// WHY a canvas copy (Q47): upstream encoded the picture to PNG and decoded
+	// it into an <img>, which took seconds for a 3072x2048 photo; drawImage
+	// copies it on the GPU in a few ms, with the same pixels and layout.
+	bitmap_view_div.appendChild(make_canvas(main_canvas));
 }
 /**
  * @param {ToolID} id

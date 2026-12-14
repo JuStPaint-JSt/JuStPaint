@@ -659,3 +659,9 @@ Rotate, no reload). (8) Tab: New "Ctrl+Alt+N", Zoom in/out without keys;
 app window: New "Ctrl+N", Zoom in "Ctrl+PageUp", Zoom out
 "Ctrl+PageDown"; Full screen "F11" in both. (9) As before: F11 makes
 the browser full screen; Ctrl and + changes the tool size as upstream.
+
+**Q48 (D) Full screen at once on big pictures (Q47 note).** Both
+families. Open a big photo (e.g. 3072x2048). (1) Just: F11. (2) Classic:
+View > View Bitmap. -> (1) and (2) The picture fills the screen at once
+(before: up to ~5 s of an empty screen); same picture and place as
+before; any key or click brings the app back.
