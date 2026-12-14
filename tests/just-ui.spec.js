@@ -801,3 +801,86 @@ for (const [family, zoom, tool] of [
 		expect(at(0.95)).toBeLessThanOrEqual(zoom === "100 %" ? 2 : 16);
 	});
 }
+
+// D-037 f: all 8 canvas handles resize in Just; the left and top ones add
+// room or crop on their side, the picture stays at the opposite edge, one
+// undo step. Win98 keeps upstream's (right, bottom, corner).
+test("canvas handles on all sides (D-037 f)", async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("width", "400");
+		localStorage.setItem("height", "300");
+	});
+	await openJust(page);
+	await page.evaluate(() => {
+		/* eslint-disable no-undef */
+		main_ctx.fillStyle = "rgb(255, 0, 0)";
+		main_ctx.fillRect(0, 40, 10, 10);
+		/* eslint-enable no-undef */
+	});
+	// Order of upstream's handles: NE, N, NW, W, SW, S, SE, E.
+	await expect(page.locator(".canvas-area .handle").nth(3)).not.toHaveClass(/useless-handle/);
+	// From just outside the canvas's west edge (middle) or north-west corner
+	// (the canvas itself is over the handles' grab regions) to dx, dy from it.
+	const drag = async (corner, dx, dy) => {
+		const box = await page.locator(".main-canvas").boundingBox();
+		const x = box.x;
+		const y = corner === "nw" ? box.y : box.y + box.height / 2;
+		await page.mouse.move(x - 2, corner === "nw" ? y - 2 : y);
+		await page.mouse.down();
+		await page.mouse.move(x + dx, y + dy, { steps: 4 });
+		return async () => { await page.mouse.up(); };
+	};
+	const state = () => page.evaluate(() => ({
+		/* eslint-disable no-undef */
+		width: main_canvas.width,
+		height: main_canvas.height,
+		// The red square's top-left corner.
+		red: (() => {
+			const data = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
+			for (let i = 0; i < data.length; i += 4) {
+				if (data[i] > 200 && data[i + 1] < 50) return [(i / 4) % main_canvas.width, Math.floor(i / 4 / main_canvas.width)];
+			}
+			return null;
+		})(),
+		undos: undos.length,
+		/* eslint-enable no-undef */
+	}));
+	const zoom = await page.evaluate(() => magnification);
+	expect(zoom).toBe(1);
+	const before = await state();
+	// West handle, 50 px out: 50 px more on the left, the picture moves right.
+	const release = await drag("w", -50, 0);
+	await expect(page.locator(".just-status-bar")).toContainText("450x300");
+	await release();
+	let now = await state();
+	expect(now).toMatchObject({ width: 450, height: 300, red: [50, 40], undos: before.undos + 1 });
+	// North-west handle, 20 px in: cropped on the left and the top.
+	await (await drag("nw", 20, 20))();
+	now = await state();
+	expect(now).toMatchObject({ width: 430, height: 280, red: [30, 20], undos: before.undos + 2 });
+	await page.keyboard.press("Control+z");
+	expect(await state()).toMatchObject({ width: 450, height: 300, red: [50, 40] });
+
+	// A picture bigger than the view: the right edge stays where it was.
+	await page.evaluate(async () => {
+		const { resize_canvas_and_save_dimensions, set_magnification } = await import("/src/functions.js");
+		resize_canvas_and_save_dimensions(3000, 300);
+		set_magnification(1);
+		document.querySelector(".canvas-area").scrollLeft = 0;
+	});
+	const right = () => page.evaluate(() => document.querySelector(".main-canvas").getBoundingClientRect().right);
+	const right_before = await right();
+	await (await drag("w", -60, 0))();
+	expect(await state()).toMatchObject({ width: 3060 });
+	expect(Math.abs(await right() - right_before)).toBeLessThanOrEqual(1);
+
+	// Win98: the left/top handles do nothing.
+	await page.evaluate(() => { localStorage["jspaint theme"] = "classic.css"; });
+	await page.evaluate(async () => {
+		const { set_theme } = await import("/src/theme.js");
+		set_theme("classic.css");
+	});
+	await expect(page.locator(".canvas-area .handle").nth(3)).toHaveClass(/useless-handle/);
+	await (await drag("w", -50, 0))();
+	expect(await state()).toMatchObject({ width: 3060, height: 300 });
+});

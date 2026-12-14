@@ -12,11 +12,14 @@ import { $G, E, make_css_cursor, to_canvas_coords } from "./helpers.js";
  * @param {() => number} [options.get_handles_offset_top=() => 0]
  * @param {() => number} [options.get_ghost_offset_left=() => 0]
  * @param {() => number} [options.get_ghost_offset_top=() => 0]
- * @param {boolean} [options.size_only=false]
+ * @param {boolean | (() => boolean)} [options.size_only=false] only the right/bottom handles resize
+ * (a function: asked again at every update; the Just UI resizes the canvas on all sides, D-037)
  * @param {() => { x: number, y: number, width: number, height: number }} options.get_rect
  * @param {(rect: { x: number, y: number, width: number, height: number }) => void} options.set_rect
  * @param {(rect: { x: number, y: number, width: number, height: number }, x_axis: -1 | 0 | 1, y_axis: -1 | 0 | 1) => { x: number, y: number, width: number, height: number }} [options.constrain_rect]
  * @param {boolean} [options.thick]
+ * @param {(rect: { x: number, y: number, width: number, height: number } | null) => void} [options.on_drag]
+ * the rect while a handle is dragged; null when it is released
  * @constructor
  * @property {HTMLElement[]} handles
  * @property {() => void} hide
@@ -30,7 +33,7 @@ function Handles(options) {
 	const get_handles_offset_top = options.get_handles_offset_top || (() => 0);
 	const get_ghost_offset_left = options.get_ghost_offset_left || (() => 0);
 	const get_ghost_offset_top = options.get_ghost_offset_top || (() => 0);
-	const size_only = options.size_only || false;
+	const size_only = typeof options.size_only === "function" ? options.size_only : () => !!options.size_only;
 
 	/** @type {-1 | 0 | 1} */
 	const HANDLE_MIDDLE = 0;
@@ -72,10 +75,10 @@ function Handles(options) {
 		let dragged = false;
 		const resizes_height = y_axis !== HANDLE_MIDDLE;
 		const resizes_width = x_axis !== HANDLE_MIDDLE;
-		if (size_only && (y_axis === HANDLE_TOP || x_axis === HANDLE_LEFT)) {
-			$h.addClass("useless-handle");
-			$grab_region.remove();
-		} else {
+		const is_start = y_axis === HANDLE_TOP || x_axis === HANDLE_LEFT;
+		// (Whether it is useless can change: see options.size_only.)
+		const useless = () => size_only() && is_start;
+		{ // (the handle's dragging; a useless handle ignores it)
 
 			let cursor_fname;
 			if ((x_axis === HANDLE_LEFT && y_axis === HANDLE_TOP) || (x_axis === HANDLE_RIGHT && y_axis === HANDLE_BOTTOM)) {
@@ -96,7 +99,8 @@ function Handles(options) {
 
 			fallback_cursor += "-resize";
 			const cursor = make_css_cursor(cursor_fname, [16, 16], fallback_cursor);
-			$h.add($grab_region).css({ cursor });
+			$grab_region.css({ cursor });
+			$h.data("cursor", cursor);
 
 			const drag = (event) => {
 				$resize_ghost.appendTo($object_container);
@@ -143,6 +147,7 @@ function Handles(options) {
 					new_rect.y = Math.min(new_rect.y, rect.y + rect.height);
 				}
 
+				options.on_drag?.(new_rect);
 				$resize_ghost.css({
 					position: "absolute",
 					left: magnification * new_rect.x + get_ghost_offset_left(),
@@ -153,6 +158,9 @@ function Handles(options) {
 				rect = new_rect;
 			};
 			$h.add($grab_region).on("pointerdown", (event) => {
+				if (useless()) {
+					return;
+				}
 				dragged = false;
 				if (event.button === 0) {
 					$G.on("pointermove", drag);
@@ -163,6 +171,7 @@ function Handles(options) {
 					$("body").css({ cursor: "" }).removeClass("cursor-bully");
 
 					$resize_ghost.remove();
+					options.on_drag?.(null);
 					if (dragged) {
 						options.set_rect(rect);
 					}
@@ -175,6 +184,10 @@ function Handles(options) {
 		}
 
 		const update_handle = () => {
+			const is_useless = useless();
+			$h.toggleClass("useless-handle", is_useless);
+			$h.css({ cursor: is_useless ? "" : $h.data("cursor") });
+			$grab_region.css({ display: is_useless ? "none" : "" });
 			const rect = options.get_rect();
 			const hs = $h.width();
 			// const x = rect.x + get_handles_offset_left();
@@ -206,7 +219,7 @@ function Handles(options) {
 				);
 				const end_start = rect[len_key] * magnification - start_end;
 				const end_end = rect[len_key] * magnification - start_start;
-				if (size_only) {
+				if (size_only()) {
 					// For main canvas handles, where only the right/bottom handles are interactive,
 					// extend the middle regions left/up into the unused space of the useless handles.
 					// (This must be after middle_start is used above.)

@@ -142,6 +142,10 @@ interface UIChrome {
 	zoom_by_wheel?(event: WheelEvent): void;
 	/** Touch pinch zoom range, instead of the Win98 one. */
 	zoom_limits?: { min: number, max: number };
+	/** Canvas handles on all sides (rect in picture px, see resize_canvas_from_sides); without it, Win98's right/bottom. */
+	resize_canvas?(rect: { x: number, y: number, width: number, height: number }): void;
+	/** The size while a canvas handle is dragged; null when released. */
+	show_canvas_resize?(rect: { x: number, y: number, width: number, height: number } | null): void;
 }
 
 interface LocalStore {

@@ -6,7 +6,7 @@
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
-import { file_save, file_save_as, get_tool_by_id, redo, select_tool, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
+import { file_save, file_save_as, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
@@ -621,10 +621,42 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	});
 	let activated_before = false;
 
+	// #region Canvas handles (D-037 f)
+	/**
+	 * All 8 handles resize, as in Windows 11 Paint. The edge opposite the
+	 * dragged handle stays where it is on screen; a picture that fits the
+	 * view is centered, as after any size change.
+	 * @param {{ x: number, y: number, width: number, height: number }} rect
+	 */
+	const resize_canvas = (rect) => {
+		const before = main_canvas.getBoundingClientRect();
+		resize_canvas_from_sides(rect);
+		if (layout_canvas()) {
+			update_canvas_rect();
+		}
+		const after = main_canvas.getBoundingClientRect();
+		// (The browser clamps the scroll; a picture that fits has none.)
+		if (rect.x !== 0) {
+			canvas_area.scrollLeft += after.right - before.right;
+		}
+		if (rect.y !== 0) {
+			canvas_area.scrollTop += after.bottom - before.bottom;
+		}
+		update_canvas_rect();
+		$G.triggerHandler("resize");
+	};
+	/** @param {{ width: number, height: number } | null} rect */
+	const show_canvas_resize = (rect) => {
+		$status_size.text(rect ? `${rect.width}x${rect.height}` : "");
+	};
+	// #endregion
+
 	return {
 		handle_key,
 		zoom_by_wheel,
 		zoom_limits: { min: ZOOM_MIN, max: ZOOM_MAX },
+		resize_canvas,
+		show_canvas_resize,
 		set_active(active) {
 			is_active = active;
 			for (const part of parts) {

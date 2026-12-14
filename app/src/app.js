@@ -340,13 +340,28 @@ const canvas_handles = new Handles({
 	$handles_container: $canvas_area,
 	$object_container: $canvas_area,
 	get_rect: () => ({ x: 0, y: 0, width: main_canvas.width, height: main_canvas.height }),
-	set_rect: ({ width, height }) => resize_canvas_and_save_dimensions(width, height),
+	// The Just UI resizes on all sides (D-037 f); Win98: right and bottom.
+	set_rect: (rect) => {
+		const chrome = active_chrome();
+		if (chrome?.resize_canvas) {
+			chrome.resize_canvas(rect);
+		} else {
+			resize_canvas_and_save_dimensions(rect.width, rect.height);
+		}
+	},
+	size_only: () => !active_chrome()?.resize_canvas,
+	// The left/top handles keep the right/bottom edge.
+	constrain_rect: (rect, x_axis, y_axis) => ({
+		...rect,
+		x: x_axis === -1 ? main_canvas.width - rect.width : 0,
+		y: y_axis === -1 ? main_canvas.height - rect.height : 0,
+	}),
+	on_drag: (rect) => active_chrome()?.show_canvas_resize?.(rect),
 	outset: 4,
 	get_handles_offset_left: () => parseFloat($canvas_area.css("padding-left")) + 1,
 	get_handles_offset_top: () => parseFloat($canvas_area.css("padding-top")) + 1,
 	get_ghost_offset_left: () => parseFloat($canvas_area.css("padding-left")) + 1,
 	get_ghost_offset_top: () => parseFloat($canvas_area.css("padding-top")) + 1,
-	size_only: true,
 });
 window.canvas_handles = canvas_handles;
 
@@ -419,6 +434,8 @@ function show_ui_family(family) {
 	for (const [name, chrome] of Object.entries(chromes)) {
 		chrome.set_active(name === family);
 	}
+	// The canvas handles: which of them resize depends on the family.
+	$canvas_area.trigger("update");
 }
 show_ui_family(get_ui_family());
 $G.on("ui-family-change", (_event, family) => {

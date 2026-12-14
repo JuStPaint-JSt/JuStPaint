@@ -2749,6 +2749,51 @@ function resize_canvas_and_save_dimensions(unclamped_width, unclamped_height, un
 	});
 }
 
+/**
+ * Resizes the canvas on any side, as one undo step (the Just UI's handles,
+ * D-037 f): the picture's pixel (x, y) becomes the new top-left corner, so a
+ * negative x or y adds room on the left or top and a positive one crops
+ * there; new room gets the background color (or stays transparent). The size
+ * becomes the default for new pictures, as with upstream's handles.
+ * WHY a canvas copy and not upstream's getImageData: no pixel readback
+ * (~200 ms for a 3000x2000 picture in Brave, and farbling noise, D-035).
+ * @param {{ x: number, y: number, width: number, height: number }} rect picture px
+ */
+function resize_canvas_from_sides({ x, y, width, height }) {
+	const new_width = Math.max(1, Math.round(width));
+	const new_height = Math.max(1, Math.round(height));
+	x = Math.round(x);
+	y = Math.round(y);
+	if (x === 0 && y === 0 && main_canvas.width === new_width && main_canvas.height === new_height) {
+		return;
+	}
+	// (A selection would stay where it is while the picture moves under it.)
+	deselect();
+	undoable({
+		name: "Resize Canvas",
+		icon: get_help_folder_icon("p_stretch_both.png"),
+	}, () => {
+		const old_picture = make_canvas(main_canvas);
+		main_canvas.width = new_width;
+		main_canvas.height = new_height;
+		main_ctx.disable_image_smoothing();
+		if (!transparency) {
+			main_ctx.fillStyle = selected_colors.background;
+			main_ctx.fillRect(0, 0, new_width, new_height);
+		}
+		main_ctx.drawImage(old_picture, -x, -y);
+		old_picture.width = 1;
+		old_picture.height = 1;
+		$canvas_area.trigger("resize");
+	});
+	localStore.set({
+		width: main_canvas.width.toString(),
+		height: main_canvas.height.toString(),
+	}, (_error) => {
+		// oh well
+	});
+}
+
 function image_attributes() {
 	if (image_attributes.$window) {
 		image_attributes.$window.close();
@@ -3893,7 +3938,7 @@ export {
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
 	toggle_thumbnail, tool_painted, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };
