@@ -14,7 +14,7 @@ import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "..
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_PENCIL, TOOL_TEXT } from "../tools.js";
 import { make_just_menus } from "./just-menus.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
-import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
+import { SHAPE_TOOLS, THICKNESSES, THICKNESS_MAX, build_toolbar } from "./just-toolbar.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
@@ -529,9 +529,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			// (As the slider's keys: never the wrong way from over 248 px.)
 			set_size(Math.max(SIZE_MIN, Math.min(current + direction, Math.max(SIZE_MAX, current))));
 		} else if (SHAPE_TOOLS.includes(selected_tool.id)) {
+			// Through the list, then (as Windows 11 Paint) 1 px at a time from
+			// its end up to THICKNESS_MAX. (Never the wrong way from over it.)
+			const last = THICKNESSES[THICKNESSES.length - 1];
 			const next = direction > 0 ?
-				THICKNESSES.find((thickness) => thickness > stroke_size) :
-				[...THICKNESSES].reverse().find((thickness) => thickness < stroke_size);
+				(stroke_size >= last ? Math.min(stroke_size + 1, Math.max(THICKNESS_MAX, stroke_size)) : THICKNESSES.find((thickness) => thickness > stroke_size)) :
+				(stroke_size > last ? stroke_size - 1 : [...THICKNESSES].reverse().find((thickness) => thickness < stroke_size));
 			if (next) {
 				stroke_size = next;
 				$G.trigger("option-changed");

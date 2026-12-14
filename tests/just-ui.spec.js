@@ -677,7 +677,23 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 	}
 	await page.keyboard.press("Control+Minus");
 	strokes.push(await page.evaluate(() => stroke_size));
-	expect(strokes).toEqual([3, 5, 8, 8, 5]);
+	// (D-037 g) past 8 px, 1 px at a time up to 50; the Size list shows it.
+	expect(strokes).toEqual([3, 5, 8, 9, 8]);
+	await page.evaluate(() => { stroke_size = 48; });
+	for (let i = 0; i < 3; i++) {
+		await page.keyboard.press("Control+Equal");
+	}
+	expect(await page.evaluate(() => stroke_size)).toBe(50);
+	await page.locator('.just-group-shapes [data-tooltip="Size"]').click();
+	await expect(page.locator(".just-flyout:visible [role=menuitemradio][aria-checked=true]")).toHaveText("50px");
+	await expect(page.locator(".just-flyout:visible [role=menuitemradio]")).toHaveText(["1px", "3px", "5px", "8px", "50px"]);
+	await page.keyboard.press("Escape");
+	for (let i = 0; i < 42; i++) {
+		await page.keyboard.press("Control+Minus");
+	}
+	expect(await page.evaluate(() => stroke_size)).toBe(8);
+	await page.keyboard.press("Control+Minus");
+	expect(await page.evaluate(() => stroke_size)).toBe(5);
 	// Other tools: nothing changes, but the browser does not zoom the page.
 	await page.keyboard.press("b");
 	await page.keyboard.press("Control+Minus");
