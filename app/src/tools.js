@@ -448,6 +448,11 @@ const tools = [{
 		});
 	},
 	eraser_paint_iteration(ctx, x, y) {
+		// (No stroke of its own: the tool was picked during another tool's
+		// stroke, and a size key repaints the selected tools.)
+		if (!this.mask_canvas) {
+			return;
+		}
 		const { rect_x, rect_y, rect_w, rect_h } = this.get_rect(x, y);
 		eraser_mask?.mark([{ x, y }], eraser_size);
 
@@ -1154,6 +1159,9 @@ class StrokeMask {
 	begin() {
 		this.release.cancel();
 		stroke_masks.add(this);
+		// A stroke that never ended (its tool was switched to another during
+		// the stroke) must not come back with this one.
+		this.clear_drawn();
 		if (!this.canvas) {
 			this.canvas = make_canvas(main_canvas.width, main_canvas.height);
 			this.box = null;
@@ -1172,21 +1180,23 @@ class StrokeMask {
 	 * @param {number} size
 	 */
 	mark(points, size) {
+		// WHY clamped only at the end: a line from a point off the picture
+		// crosses it, though that point alone marks nothing on it.
 		const reach = Math.ceil(size / 2) + 2;
-		for (const { x, y } of points) {
-			const x1 = Math.max(0, Math.floor(x) - reach);
-			const y1 = Math.max(0, Math.floor(y) - reach);
-			const x2 = Math.min(main_canvas.width, Math.ceil(x) + reach + 1);
-			const y2 = Math.min(main_canvas.height, Math.ceil(y) + reach + 1);
-			if (x2 > x1 && y2 > y1) {
-				const box = this.box;
-				this.box = box ? {
-					x1: Math.min(box.x1, x1),
-					y1: Math.min(box.y1, y1),
-					x2: Math.max(box.x2, x2),
-					y2: Math.max(box.y2, y2),
-				} : { x1, y1, x2, y2 };
-			}
+		const xs = points.map(({ x }) => x);
+		const ys = points.map(({ y }) => y);
+		const x1 = Math.max(0, Math.floor(Math.min(...xs)) - reach);
+		const y1 = Math.max(0, Math.floor(Math.min(...ys)) - reach);
+		const x2 = Math.min(main_canvas.width, Math.ceil(Math.max(...xs)) + reach + 1);
+		const y2 = Math.min(main_canvas.height, Math.ceil(Math.max(...ys)) + reach + 1);
+		if (x2 > x1 && y2 > y1) {
+			const box = this.box;
+			this.box = box ? {
+				x1: Math.min(box.x1, x1),
+				y1: Math.min(box.y1, y1),
+				x2: Math.max(box.x2, x2),
+				y2: Math.max(box.y2, y2),
+			} : { x1, y1, x2, y2 };
 		}
 	}
 	/** @returns {MaskBox} the part of the picture a commit changes (none before the stroke drew) */
@@ -1211,12 +1221,15 @@ class StrokeMask {
 	}
 	/** Clears the drawn part: the stroke was committed or canceled. */
 	end() {
+		this.clear_drawn();
+		this.release();
+	}
+	clear_drawn() {
 		const { canvas, box } = this;
 		if (canvas && box) {
 			canvas.ctx.clearRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1);
 		}
 		this.box = null;
-		this.release();
 	}
 	free() {
 		this.release.cancel();
@@ -1563,6 +1576,9 @@ tools.forEach((tool) => {
 			});
 		};
 		tool.paint = (_ctx, x, y) => {
+			if (!tool.mask_canvas) {
+				return; // (no stroke of its own, as the eraser's)
+			}
 			mask.mark([{ x, y }], tool.mask_reach());
 			tool.paint_mask(tool.mask_canvas.ctx, x, y);
 		};
@@ -1615,6 +1631,9 @@ tools.forEach((tool) => {
 		};
 
 		tool.paint = () => {
+			if (!tool.mask_canvas) {
+				return; // (no stroke of its own, as the eraser's)
+			}
 			const brush = tool.get_brush();
 			const ctx = tool.mask_canvas.ctx;
 			// WHY a whole stamp at every point of the line (D-037): upstream

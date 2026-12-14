@@ -683,6 +683,50 @@ test("mask tools reuse their mask and commit only the stroke", async ({ page }) 
 	await near([0.7, 0.5], [0, 0, 0, 255]);
 });
 
+// Review of the Q46 masks: a fast move from off the picture commits the
+// whole line; a stroke cut short by a tool switch stays gone; a size key
+// with a tool picked during a stroke throws nothing.
+test("mask tools: lines from off the picture, strokes cut by a tool switch", async ({ page }) => {
+	const errors = [];
+	page.on("pageerror", (error) => { errors.push(String(error)); });
+	await openApp(page);
+	const pixel = (x, y) => page.evaluate(([px, py]) => [...main_ctx.getImageData(px, py, 1, 1).data], [x, y]); // eslint-disable-line no-undef
+	const dark = async (x, y) => (await pixel(x, y))[0] < 128;
+	await selectTool(page, "Brush");
+	const box = await page.locator(".main-canvas").boundingBox();
+	const scale = box.width / await page.evaluate(() => main_canvas.width); // eslint-disable-line no-undef
+	const at = (x, y) => [box.x + x * scale, box.y + y * scale];
+	// Off the top, round the corner, then one move back in, diagonally: the
+	// line crosses the corner, far from where the stroke went before.
+	await page.mouse.move(...at(100, 10));
+	await page.mouse.down();
+	await page.mouse.move(...at(100, -50), { steps: 3 });
+	await page.mouse.move(...at(-50, -50), { steps: 3 });
+	await page.mouse.move(...at(60, 60));
+	await page.mouse.up();
+	expect([await dark(10, 10), await dark(30, 30), await dark(60, 60)]).toEqual([true, true, true]);
+
+	// Eraser across the first line; the Brush picked before the release.
+	await selectTool(page, "Eraser/Color Eraser");
+	await page.mouse.move(...at(90, 2));
+	await page.mouse.down();
+	await page.mouse.move(...at(110, 2), { steps: 4 });
+	await page.evaluate(async () => {
+		const { get_tool_by_id, select_tool } = await import("/src/functions.js");
+		select_tool(get_tool_by_id("TOOL_BRUSH"));
+	});
+	await page.keyboard.press("+"); // repaints the selected tools during the stroke
+	await page.mouse.up();
+	// The Eraser again, elsewhere: the first erase does not come back.
+	await selectTool(page, "Eraser/Color Eraser");
+	await page.mouse.move(...at(140, 80));
+	await page.mouse.down();
+	await page.mouse.move(...at(140, 100), { steps: 2 });
+	await page.mouse.up();
+	expect(await dark(100, 5)).toBe(true);
+	expect(errors).toEqual([]);
+});
+
 // Extra autosave coverage before R01/R02 touch sessions.js (AUDIT 10.3).
 test("Manage Storage lists the autosave and removes it", async ({ page }) => {
 	await openApp(page);
