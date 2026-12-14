@@ -1018,13 +1018,17 @@ function threshold_black_and_white(ctx, threshold) {
  * @param {string | CanvasPattern | CanvasGradient} swatch - The color swatch to replace the colors with.
  * @param {number} [x_offset_from_global_canvas=0] - The x-coordinate of the mask's top-left corner relative to the global canvas.
  * @param {number} [y_offset_from_global_canvas=0] - The y-coordinate of the mask's top-left corner relative to the global canvas.
+ * @param {number} [width] - Only this part of the canvas, from its top-left corner (the rest is left as is).
+ * @param {number} [height]
  */
-function replace_colors_with_swatch(ctx, swatch, x_offset_from_global_canvas = 0, y_offset_from_global_canvas = 0) {
+function replace_colors_with_swatch(ctx, swatch, x_offset_from_global_canvas = 0, y_offset_from_global_canvas = 0, width = ctx.canvas.width, height = ctx.canvas.height) {
 	ctx.globalCompositeOperation = "source-in";
 	ctx.fillStyle = swatch;
 	ctx.beginPath();
-	ctx.rect(0, 0, ctx.canvas.width, ctx.canvas.height);
+	ctx.rect(0, 0, width, height);
 	ctx.save();
+	// (Without the clip, "source-in" would clear the rest of the canvas too.)
+	ctx.clip();
 	ctx.translate(-x_offset_from_global_canvas, -y_offset_from_global_canvas);
 	ctx.fill();
 	ctx.restore();

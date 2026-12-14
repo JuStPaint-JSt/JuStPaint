@@ -619,6 +619,60 @@ for (const worker of ["yes", "none", "fails to load"]) {
 	});
 }
 
+// Q46 (D-037 plan b): the mask tools keep their stroke mask between strokes
+// (upstream resized a picture-sized mask twice per stroke) and commit only the
+// part drawn on. Each later stroke sizes one picture-sized canvas: the history
+// copy. The pixels: a stroke never repaints an earlier one.
+test("mask tools reuse their mask and commit only the stroke", async ({ page }) => {
+	await openApp(page);
+	await page.evaluate(() => {
+		window.__picture_sized = 0;
+		const width = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width");
+		Object.defineProperty(HTMLCanvasElement.prototype, "width", {
+			...width,
+			set(value) {
+				// eslint-disable-next-line no-undef
+				if (value === main_canvas.width && !this.classList.contains("main-canvas")) window.__picture_sized++;
+				width.set.call(this, value);
+			},
+		});
+	});
+	const pixel = (at) => page.evaluate(([fx, fy]) => {
+		/* eslint-disable no-undef */
+		const x = Math.round(main_canvas.width * fx);
+		const y = Math.round(main_canvas.height * fy);
+		return [...main_ctx.getImageData(x, y, 1, 1).data];
+		/* eslint-enable no-undef */
+	}, at);
+	for (const tool of ["Pencil", "Brush", "Eraser/Color Eraser", "Airbrush"]) {
+		await selectTool(page, tool);
+		await dragOnCanvas(page, [0.1, 0.1], [0.12, 0.9]);
+		const sized = await page.evaluate(() => window.__picture_sized);
+		await dragOnCanvas(page, [0.3, 0.1], [0.32, 0.9]);
+		await dragOnCanvas(page, [0.5, 0.1], [0.52, 0.9]);
+		expect(await page.evaluate(() => window.__picture_sized) - sized, tool).toBeLessThanOrEqual(2);
+	}
+	// Black stroke, then a red one elsewhere: the black one stays black.
+	// (Within 2 per channel: Brave's farbling.)
+	const near = async (at, rgba) => {
+		const got = await pixel(at);
+		expect(Math.max(...got.map((v, i) => Math.abs(v - rgba[i]))), `${got} vs ${rgba}`).toBeLessThanOrEqual(2);
+	};
+	await selectTool(page, "Brush");
+	await dragOnCanvas(page, [0.7, 0.2], [0.7, 0.8]);
+	await page.evaluate(() => {
+		// eslint-disable-next-line no-undef
+		selected_colors.foreground = "rgb(255, 0, 0)";
+	});
+	await dragOnCanvas(page, [0.9, 0.2], [0.9, 0.8]);
+	await near([0.7, 0.5], [0, 0, 0, 255]);
+	await near([0.9, 0.5], [255, 0, 0, 255]);
+	// Undo takes back only the red stroke.
+	await page.keyboard.press("Control+z");
+	await near([0.9, 0.5], [255, 255, 255, 255]);
+	await near([0.7, 0.5], [0, 0, 0, 255]);
+});
+
 // Extra autosave coverage before R01/R02 touch sessions.js (AUDIT 10.3).
 test("Manage Storage lists the autosave and removes it", async ({ page }) => {
 	await openApp(page);

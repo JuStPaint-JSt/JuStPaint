@@ -678,14 +678,14 @@ interface Tool {
 	drawPreviewUnderGrid?(ctx: CanvasRenderingContext2D, x: number, y: number, grid_visible: boolean, scale: number, translate_x: number, translate_y: number);
 	/** Called when rendering... */
 	drawPreviewAboveGrid?(ctx: CanvasRenderingContext2D, x: number, y: number, grid_visible: boolean, scale: number, translate_x: number, translate_y: number);
-	/** Called when... */
-	init_mask_canvas?(): void,
 	/** Called when... Can return true to indicate it should be animated (re-rendered next frame) */
 	render_from_mask?(ctx: CanvasRenderingContext2D, previewing?: boolean): void | boolean,
 	/** Defines the tool as one that draws a shape between the mouse down location and mouse up location. */
 	shape?(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void,
 	/** Defines the tool as one that paints a region with the current color... */
 	paint_mask?(ctx: CanvasRenderingContext2D, x: number, y: number): void,
+	/** With paint_mask: how far around the point it paints, as a size (D-037, Q46). */
+	mask_reach?(): number,
 	/** Called when... */
 	selectBox?(x: number, y: number, w: number, h: number): void,
 	/** Defines the tool as one that paints continuously as the cursor moves. */

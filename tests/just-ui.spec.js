@@ -597,8 +597,7 @@ test("big brushes paint the same as upstream, stamped (D-037)", async ({ page })
 			brush_size = size;
 			pointer_previous = { x: 150, y: 120 };
 			pointer = { x: 410, y: 260 };
-			brush_tool.init_mask_canvas();
-			brush_tool.mask_canvas.ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
+			brush_tool.pointerdown();
 			brush_tool.paint();
 			const expected = document.createElement("canvas");
 			expected.width = main_canvas.width;
@@ -627,6 +626,7 @@ test("big brushes paint the same as upstream, stamped (D-037)", async ({ page })
 			im.stamp_brush_canvas(ctx, 410, 260, shape, size);
 			const a = brush_tool.mask_canvas.ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
 			const b = ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
+			brush_tool.cancel();
 			let different = 0;
 			for (let i = 3; i < a.length; i += 4) {
 				if (a[i] !== b[i]) different++;
