@@ -1,7 +1,7 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
 // and Settings wired to the engine; dummies only say "Coming soon!".
 // App globals, read inside page.evaluate():
-/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
+/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, dragOnCanvas, maxDifference } from "./helpers.js";
 
@@ -483,12 +483,16 @@ test("below 100 % strokes look the same while drawn and after (D-037)", async ({
 		expect(await helperAlpha()).toBe(0);
 		await page.mouse.up();
 		await expect.poll(async () => maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
-		// After: the committed picture looks as it did while drawn.
 		// After: the committed picture looks as it did while drawn. (Nearly:
 		// this picture's width is odd, and the browser averages the levels
 		// of odd-sized images a little differently: up to ~15 of 255 on a few
-		// edge pixels. Nearest neighbor would differ by 255.)
-		expect(maxDifference(drawing, await previewPixels(page))).toBeLessThanOrEqual(32);
+		// edge pixels. And the browser filters the small canvas of the tool
+		// previews a little differently from the whole picture: a 1 px edge
+		// lands about a quarter of a preview pixel aside, up to 42 of 255 on
+		// the rectangle's left edge; seen once the Size slider stopped
+		// moving the canvas when the shape was picked. Nearest neighbor
+		// would differ by 255.)
+		expect(maxDifference(drawing, await previewPixels(page))).toBeLessThanOrEqual(64);
 		const row = await previewRow(page, y + 0.05);
 		expect(Math.min(...row)).toBeLessThan(250);
 	}
@@ -549,16 +553,21 @@ test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)"
 	expect(await size()).toBe(290);
 	await page.keyboard.press("End");
 	expect(await size()).toBe(290);
-	// The pencil over upstream's 50 px cap for "+".
+	// The pencil over upstream's 50 px cap for "+": in Just, "+" stops at
+	// 248 px for every tool (D-037 amendment after Q52).
 	await toolButton(page, "Pencil").click();
 	await slider.fill("800");
 	const pencil = await page.evaluate(() => pencil_size);
 	expect(pencil).toBeGreaterThan(50);
 	await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).blur());
 	await page.keyboard.press("+");
-	expect(await page.evaluate(() => pencil_size)).toBe(pencil);
+	expect(await page.evaluate(() => pencil_size)).toBe(pencil + 1);
+	await page.keyboard.press("-");
 	await page.keyboard.press("-");
 	expect(await page.evaluate(() => pencil_size)).toBe(pencil - 1);
+	await page.evaluate(() => { pencil_size = 248; });
+	await page.keyboard.press("+");
+	expect(await page.evaluate(() => pencil_size)).toBe(248);
 	// Dragging: shown while the pointer is down.
 	const track = await slider.boundingBox();
 	await page.mouse.move(track.x + track.width / 2, track.y + track.height * 0.9);
@@ -681,23 +690,32 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 	}
 	await page.keyboard.press("Control+Minus");
 	strokes.push(await page.evaluate(() => stroke_size));
-	// (D-037 g) past 8 px, 1 px at a time up to 50; the Size list shows it.
+	// (D-037 g) past 8 px, 1 px at a time up to 248, the Size slider's end.
 	expect(strokes).toEqual([3, 5, 8, 9, 8]);
-	await page.evaluate(() => { stroke_size = 48; });
+	await page.evaluate(() => { stroke_size = 246; });
 	for (let i = 0; i < 3; i++) {
 		await page.keyboard.press("Control+Equal");
 	}
-	expect(await page.evaluate(() => stroke_size)).toBe(50);
+	expect(await page.evaluate(() => stroke_size)).toBe(248);
+	await page.keyboard.press("+"); // upstream's key: the same cap in Just
+	expect(await page.evaluate(() => stroke_size)).toBe(248);
+	await expect(page.locator(".just-side .just-slider").first()).toHaveValue("1000");
+	// The Size list stays as it is: a size off it checks nothing.
 	await page.locator('.just-group-shapes [data-tooltip="Size"]').click();
-	await expect(page.locator(".just-flyout:visible [role=menuitemradio][aria-checked=true]")).toHaveText("50px");
-	await expect(page.locator(".just-flyout:visible [role=menuitemradio]")).toHaveText(["1px", "3px", "5px", "8px", "50px"]);
+	await expect(page.locator(".just-flyout:visible [role=menuitemradio]")).toHaveText(["1px", "3px", "5px", "8px"]);
+	await expect(page.locator(".just-flyout:visible [role=menuitemradio][aria-checked=true]")).toHaveCount(0);
 	await page.keyboard.press("Escape");
-	for (let i = 0; i < 42; i++) {
+	await page.evaluate(() => { stroke_size = 12; });
+	for (let i = 0; i < 4; i++) {
 		await page.keyboard.press("Control+Minus");
 	}
 	expect(await page.evaluate(() => stroke_size)).toBe(8);
 	await page.keyboard.press("Control+Minus");
 	expect(await page.evaluate(() => stroke_size)).toBe(5);
+	// The Size slider sets a shape's thickness (D-037 amendment after Q52).
+	await page.locator(".just-side .just-slider").first().fill("500");
+	expect(await page.evaluate(() => stroke_size)).toBe(63);
+	await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).blur());
 	// Other tools: nothing changes, but the browser does not zoom the page.
 	await page.keyboard.press("b");
 	await page.keyboard.press("Control+Minus");

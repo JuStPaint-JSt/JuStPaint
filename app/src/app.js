@@ -680,19 +680,23 @@ $G.on("keydown", (e) => {
 		const minus = e.code === "NumpadSubtract" || e.key === "-";
 		const delta = Number(plus) - Number(minus); // const delta = +plus++ -minus--; // Δ = ±±±±
 
+		// WHY (D-037 amendment after Q52): in the Just family every size stops
+		// at its Size slider's 248 px; the Win98 family keeps upstream's caps.
+		// Never the wrong way from over a cap (a size from the other family).
+		const just = get_ui_family() === "just";
+		/** @param {number} size @param {number} max */
+		const step = (size, max) => Math.max(1, Math.min(size + delta, Math.max(just ? 248 : max, size)));
 		if (selection) {
 			selection.scale(2 ** delta);
 		} else {
 			if (selected_tool.id === TOOL_BRUSH) {
-				brush_size = Math.max(1, Math.min(brush_size + delta, 500));
+				brush_size = step(brush_size, 500);
 			} else if (selected_tool.id === TOOL_ERASER) {
-				eraser_size = Math.max(1, Math.min(eraser_size + delta, 500));
+				eraser_size = step(eraser_size, 500);
 			} else if (selected_tool.id === TOOL_AIRBRUSH) {
-				airbrush_size = Math.max(1, Math.min(airbrush_size + delta, 500));
+				airbrush_size = step(airbrush_size, 500);
 			} else if (selected_tool.id === TOOL_PENCIL) {
-				// WHY the larger of 50 and the size: the Just UI's Size slider
-				// goes to 248 px (D-037); "+" must not cut that down to 50.
-				pencil_size = Math.max(1, Math.min(pencil_size + delta, Math.max(50, pencil_size)));
+				pencil_size = step(pencil_size, 50);
 			} else if (
 				selected_tool.id === TOOL_LINE ||
 				selected_tool.id === TOOL_CURVE ||
@@ -701,7 +705,7 @@ $G.on("keydown", (e) => {
 				selected_tool.id === TOOL_ELLIPSE ||
 				selected_tool.id === TOOL_POLYGON
 			) {
-				stroke_size = Math.max(1, Math.min(stroke_size + delta, 500));
+				stroke_size = step(stroke_size, 500);
 			}
 
 			$G.trigger("option-changed");

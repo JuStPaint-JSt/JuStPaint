@@ -1064,3 +1064,34 @@ gets an "Amendment" under it; numbers are never reused.
     background color (transparency on a transparent picture); the owner
     checks it in the VM during QA. The new size is not the default for new
     pictures (unlike the handles).
+- Amendment (2026-12-14, owner, QA Q49-Q55): Q50, Q51, Q53, Q54, Q55
+  passed; notes:
+  - **Shape thickness gets the Size slider** (owner; replaces the item with
+    the real value that g added to the Size list: it was buggy and a
+    50 px cap matched nothing else). Line, curve, rectangle, polygon,
+    ellipse and rounded rectangle show the Size slider, 1-248 px, as the
+    pencil and brushes (same scale, keys and size preview; the preview is
+    a circle). The Size list stays 1, 3, 5, 8 px, a size off the list
+    checks no item. Ctrl+"+" past 8 px goes on 1 px at a time to 248.
+    For one cap everywhere in Just, upstream's "+" / "-" keys stop at
+    248 px for every tool there (were 500, the pencil 50); the Win98
+    family keeps upstream's caps. Better than Windows 11 Paint's UX
+    (owner), where the list keeps showing 8 px.
+  - **Crop of a free-form selection:** outside the shape the picture is
+    **white**, whatever color 2 is (owner, VM). On a transparent picture
+    (no such thing in Windows 11): transparent (assumed, as the eraser).
+  - **The free-form selection shows its shape:** a dashed outline along
+    the drawn path inside the dashed box, as in the VM
+    (`crop-freeform.png`); ours showed only the box, so the selection
+    was barely visible at any zoom (`freeform-selection.png`). It follows
+    moves, resizing, flips and quarter turns; free rotation and skew
+    leave only the box. Invert selection keeps only the frame around the
+    picture (owner: as the VM, Q54).
+  - **The canvas context menu gets icons**, as Windows 11 Paint's
+    (owner): Fluent MIT icons nearest to the VM's, from the same set as
+    the toolbar.
+  - Bug (owner): a selection, then a reload, lost the selected part with
+    no undo step (the autosave stored the canvas with the selection cut
+    out). Fixed: the autosave stores the picture as shown.
+  - Q49: a pencil from ~150 px still lagged on fast moves. Fixed: one rect
+    per row instead of a stamp per point (same pixels).

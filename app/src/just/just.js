@@ -14,7 +14,7 @@ import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "..
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_PENCIL, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
-import { SHAPE_TOOLS, THICKNESSES, THICKNESS_MAX, build_toolbar } from "./just-toolbar.js";
+import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
@@ -62,10 +62,14 @@ const CANVAS_MARGIN = 16;
 
 /**
  * The size of the current tool, for the size slider; null hides the sliders
- * (Windows 11 Paint shows them for the pencil, brushes and eraser).
+ * (Windows 11 Paint shows them for the pencil, brushes and eraser; the
+ * shapes get it too, for their thickness: D-037 amendment after Q52).
  * @returns {{ get: () => number, set: (size: number) => void } | null}
  */
 function size_of_tool() {
+	if (SHAPE_TOOLS.includes(selected_tool.id)) {
+		return { get: () => stroke_size, set: (size) => { stroke_size = size; } };
+	}
 	switch (selected_tool.id) {
 		case TOOL_PENCIL: return { get: () => pencil_size, set: (size) => { pencil_size = size; } };
 		case TOOL_BRUSH: return { get: () => brush_size, set: (size) => { brush_size = size; } };
@@ -276,8 +280,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		const key = SIZE_KEYS[event.key];
 		if (size && key && !event.ctrlKey && !event.altKey && !event.metaKey) {
 			event.preventDefault();
-			// WHY not clamped to SIZE_MAX: "+" (app.js) takes brushes to
-			// 500 px; a key here must not move the size the wrong way.
+			// WHY not clamped to SIZE_MAX: in the Win98 family "+" (app.js)
+			// takes sizes to 500 px; a key here must not move one the wrong way.
 			set_size(Math.max(SIZE_MIN, Math.min(key(size.get()), Math.max(SIZE_MAX, size.get()))));
 		}
 	});
@@ -626,18 +630,16 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		const size = size_of_tool();
 		if (size) {
 			const current = size.get();
-			// (As the slider's keys: never the wrong way from over 248 px.)
-			set_size(Math.max(SIZE_MIN, Math.min(current + direction, Math.max(SIZE_MAX, current))));
-		} else if (SHAPE_TOOLS.includes(selected_tool.id)) {
-			// Through the list, then (as Windows 11 Paint) 1 px at a time from
-			// its end up to THICKNESS_MAX. (Never the wrong way from over it.)
+			// Shapes step through the Size list up to its end, then on 1 px
+			// at a time, as in Windows 11 Paint (D-037 g).
 			const last = THICKNESSES[THICKNESSES.length - 1];
-			const next = direction > 0 ?
-				(stroke_size >= last ? Math.min(stroke_size + 1, Math.max(THICKNESS_MAX, stroke_size)) : THICKNESSES.find((thickness) => thickness > stroke_size)) :
-				(stroke_size > last ? stroke_size - 1 : [...THICKNESSES].reverse().find((thickness) => thickness < stroke_size));
+			const in_list = SHAPE_TOOLS.includes(selected_tool.id) && (direction > 0 ? current < last : current <= last);
+			const next = !in_list ? current + direction : direction > 0 ?
+				THICKNESSES.find((thickness) => thickness > current) :
+				[...THICKNESSES].reverse().find((thickness) => thickness < current);
 			if (next) {
-				stroke_size = next;
-				$G.trigger("option-changed");
+				// (As the slider's keys: never the wrong way from over 248 px.)
+				set_size(Math.max(SIZE_MIN, Math.min(next, Math.max(SIZE_MAX, current))));
 			}
 		}
 		// As upstream's "+" and "-": a stroke in progress and the tool's

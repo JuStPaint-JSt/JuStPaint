@@ -87,11 +87,8 @@ const SHAPE_TOOLS = [TOOL_LINE, TOOL_CURVE, ...STYLED_SHAPE_TOOLS];
 
 /** Texture names of the outline and fill dropdowns: dummies until v2.1. */
 const TEXTURES = ["Crayon", "Marker", "Oil brush", "Natural pencil", "Watercolor brush"];
+/** The Size list of the shapes; other sizes come from the Size slider (D-037). */
 const THICKNESSES = [1, 3, 5, 8];
-/** Ctrl+"+" takes a shape's thickness past the list, 1 px at a time, up to this (Windows 11 Paint). */
-const THICKNESS_MAX = 50;
-/** The tallest line a thickness item draws (px): 50 px would make a huge list. */
-const THICKNESS_PREVIEW_MAX = 12;
 
 /** A wavy stroke for the brush list; the look of each brush is a sketch. */
 const STROKE = "M3 10C13 1 23 15 35 7s15-3 18-1";
@@ -408,25 +405,6 @@ function build_toolbar() {
 		on_update(() => { item.setAttribute("aria-checked", String(stroke_size === size)); });
 		thickness_flyout.append(item);
 	}
-	// A thickness off the list (from Ctrl+"+", or from the Win98 family): an
-	// item of its own, checked, in its place in the list. (Windows 11 Paint
-	// keeps 8 px checked whatever the thickness; D-037 g.)
-	const other_line = el("span", "just-thickness-line");
-	const other_label = el("span");
-	const other_item = flyout_item({ label: "", preview: other_line });
-	other_item.querySelector(".just-flyout-label")?.append(other_label);
-	other_item.setAttribute("role", "menuitemradio");
-	other_item.setAttribute("aria-checked", "true");
-	on_update(() => {
-		const other = !THICKNESSES.includes(stroke_size);
-		other_item.hidden = !other;
-		if (other) {
-			other_label.textContent = `${stroke_size}px`;
-			other_line.style.height = `${Math.min(stroke_size, THICKNESS_PREVIEW_MAX)}px`;
-			const after = [...thickness_flyout.children].find((item) => item !== other_item && parseInt(item.textContent ?? "", 10) > stroke_size);
-			thickness_flyout.insertBefore(other_item, after ?? null);
-		}
-	});
 	const thickness_button = button({ icon: "thickness", tooltip: "Size", class_name: "just-dropdown just-big" });
 	thickness_button.append(icon("chevron-down"));
 	attach_flyout(thickness_button, thickness_flyout);
@@ -525,4 +503,4 @@ function build_toolbar() {
 	return { toolbar, update };
 }
 
-export { SHAPE_TOOLS, THICKNESSES, THICKNESS_MAX, build_toolbar };
+export { SHAPE_TOOLS, THICKNESSES, build_toolbar };
