@@ -8,7 +8,7 @@ import { crop_to_selection, delete_selection, get_tool_by_id, image_flip_and_rot
 import { $G, TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
-import { attach_flyout, button, close_flyout, el, flyout_item, icon, make_dummy, make_flyout, toggle_flyout } from "./just-ui.js";
+import { attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, toggle_flyout } from "./just-ui.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -161,9 +161,10 @@ function split_button({ icon: icon_id, tooltip, flyout, action }) {
 
 /**
  * Builds the toolbar.
- * @returns {{ toolbar: HTMLElement, update: () => void }}
+ * @param {() => void} switch_mode the chevron: Always show toolbar <-> Automatically hide toolbar
+ * @returns {{ toolbar: HTMLElement, update: () => void, show_mode: (auto: boolean) => void }}
  */
-function build_toolbar() {
+function build_toolbar(switch_mode) {
 	/** Updates run on engine events; each control adds its own. */
 	const updates = [];
 	/** @param {() => void} fn */
@@ -473,7 +474,9 @@ function build_toolbar() {
 	const layers_group = make_group("Layers", "layers", [layers]);
 	// #endregion
 
-	const collapse = button({ icon: "chevron-up", tooltip: "Hide toolbar", class_name: "just-toolbar-toggle" });
+	// The chevron at the toolbar's right switches the View menu's toolbar
+	// mode (D-037 D7), as in Windows 11 Paint.
+	const collapse = button({ icon: "chevron-up", tooltip: "Automatically hide toolbar", class_name: "just-toolbar-toggle", action: switch_mode });
 	const toolbar = el("div", "just-toolbar", [
 		selection_group.group,
 		image_group.group,
@@ -486,13 +489,12 @@ function build_toolbar() {
 	]);
 	toolbar.setAttribute("role", "toolbar");
 	toolbar.setAttribute("aria-label", "Tools");
-	collapse.addEventListener("click", () => {
-		close_flyout();
-		const hidden = toolbar.classList.toggle("just-toolbar-hidden");
-		collapse.dataset.tooltip = hidden ? "Show toolbar" : "Hide toolbar";
+	/** @param {boolean} auto */
+	const show_mode = (auto) => {
+		collapse.dataset.tooltip = auto ? "Always show toolbar" : "Automatically hide toolbar";
 		collapse.setAttribute("aria-label", collapse.dataset.tooltip);
-		collapse.querySelector("use")?.setAttribute("href", `images/just/icons.svg#${hidden ? "chevron-down" : "chevron-up"}`);
-	});
+		collapse.querySelector("use")?.setAttribute("href", `images/just/icons.svg#${auto ? "chevron-down" : "chevron-up"}`);
+	};
 
 	const update = () => {
 		for (const fn of updates) {
@@ -500,7 +502,7 @@ function build_toolbar() {
 		}
 	};
 	update();
-	return { toolbar, update };
+	return { toolbar, update, show_mode };
 }
 
 export { SHAPE_TOOLS, THICKNESSES, build_toolbar };

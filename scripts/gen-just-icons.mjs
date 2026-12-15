@@ -58,6 +58,7 @@ const ICONS = {
 	"zoom-out": "zoom_out",
 	"fit": "resize_large",
 	"pointer": "cursor",
+	"eye": "eye",
 	"canvas-size": "resize",
 	"checkmark": "checkmark",
 	"animation": "slide_transition",

@@ -788,12 +788,16 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 	expect(Math.abs(await width() - full / 2)).toBeLessThanOrEqual(1);
 	await page.keyboard.press("Escape");
 
-	// Ctrl+I and Ctrl+R (upstream: Invert colors, Flip/Rotate) do nothing.
+	// Ctrl+I (upstream: Invert colors) does nothing; Ctrl+R (upstream:
+	// Flip/Rotate) shows the rulers (D7).
 	const before = await canvasHash(page);
 	await page.keyboard.press("Control+i");
 	await page.keyboard.press("Control+r");
 	expect(await canvasHash(page)).toBe(before);
 	await expect(page.locator(".window:visible")).toHaveCount(0);
+	await expect(page.locator(".just-ruler-top")).toBeVisible();
+	await page.keyboard.press("Control+r");
+	await expect(page.locator(".just-ruler-top")).toBeHidden();
 
 	// F11: the picture only; any key (F11 too) leaves it.
 	await page.keyboard.press("F11");
@@ -1243,4 +1247,156 @@ test("canvas context menu and Ctrl+Shift+I (D-037 D6)", async ({ page }) => {
 	expect((await corner())[0]).toBeGreaterThan(250);
 	await page.keyboard.press("Control+Shift+I");
 	expect((await corner())[0]).toBeLessThan(5);
+});
+
+// D-037 D7: the rulers' labels and the grid's cells follow the zoom as in
+// Windows 11 Paint (measured in the VM screenshots).
+test("rulers and gridlines: steps by zoom (D-037 D7)", async ({ page }) => {
+	await openJust(page);
+	const steps = await page.evaluate(async () => {
+		const { grid_cell, label_step } = await import("/src/just/just-guides.js");
+		return [0.1, 0.215, 0.5, 0.825, 1, 2, 3, 4, 8, 10].map((zoom) => [zoom, label_step(zoom), grid_cell(zoom)]);
+	});
+	expect(steps).toEqual([
+		[0.1, 1000, 100], [0.215, 500, 100], [0.5, 200, 20], [0.825, 100, 20], [1, 100, 10],
+		[2, 50, 5], [3, 50, 5], [4, 20, 1], [8, 10, 1], [10, 10, 1],
+	]);
+});
+
+test("rulers and gridlines: View menu, keys, drawn over the picture, remembered (D-037 D7)", async ({ page }) => {
+	await openJust(page);
+	await page.evaluate(async () => {
+		const { resize_canvas_without_saving_dimensions, set_magnification } = await import("/src/functions.js");
+		resize_canvas_without_saving_dimensions(200, 100);
+		set_magnification(1);
+	});
+	const area = page.locator(".canvas-area");
+	const area_before = await area.boundingBox();
+	// View > Rulers: a frame of 18 px at the top and left of the canvas area.
+	await page.keyboard.press("Alt+V");
+	await page.locator(".menu-popup:visible .menu-item[aria-label='Rulers']").click();
+	await expect(page.locator(".just-ruler-top")).toBeVisible();
+	await expect(page.locator(".just-ruler-left")).toBeVisible();
+	const area_after = await area.boundingBox();
+	expect(area_after.y - area_before.y).toBeCloseTo(18, 0);
+	expect(area_after.x - area_before.x).toBeCloseTo(18, 0);
+	// The rulers' 0 is at the picture's edge: a full-height line there.
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	const zero_line = await page.evaluate(() => {
+		const ruler = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-ruler-top"));
+		const x = Math.round((document.querySelector(".main-canvas").getBoundingClientRect().left - ruler.getBoundingClientRect().left) * devicePixelRatio);
+		const data = ruler.getContext("2d").getImageData(x, 0, 1, 3).data;
+		return data[3];
+	});
+	expect(zero_line).toBeGreaterThan(100);
+	// Ctrl+G: gridlines, 10 px cells at 100 % over the 200x100 picture only.
+	await page.keyboard.press("Control+g");
+	await expect(page.locator(".just-gridlines")).toBeVisible();
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	const lines = await page.evaluate(() => {
+		const grid = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-gridlines"));
+		const picture = document.querySelector(".main-canvas").getBoundingClientRect();
+		const box = grid.getBoundingClientRect();
+		const ratio = devicePixelRatio;
+		const ctx = grid.getContext("2d");
+		// A row through the picture's middle (between grid rows), and one
+		// past its right edge.
+		const row = (y, x1, x2) => {
+			const data = ctx.getImageData(Math.round(x1 * ratio), Math.round(y * ratio), Math.round((x2 - x1) * ratio), 1).data;
+			let count = 0;
+			for (let i = 3; i < data.length; i += 4) {
+				if (data[i] > 0 && (i === 3 || data[i - 4] === 0)) count++;
+			}
+			return count;
+		};
+		const y = picture.top - box.top + 45;
+		return {
+			inside: row(y, picture.left - box.left, picture.right - box.left),
+			outside: row(y, picture.right - box.left + 2, Math.min(box.width, picture.right - box.left + 60)),
+		};
+	});
+	expect(lines).toEqual({ inside: 20, outside: 0 });
+	// Display only: the picture is unchanged; no upstream grid on the helper
+	// layer at 400 % (Win98's grid).
+	const hash = await canvasHash(page);
+	await page.evaluate(async () => {
+		const { set_magnification, toggle_grid } = await import("/src/functions.js");
+		toggle_grid();
+		set_magnification(4);
+	});
+	expect(await canvasHash(page)).toBe(hash);
+	const helper = await page.evaluate(() => {
+		const layer = /** @type {HTMLCanvasElement | null} */ (document.querySelector("canvas.helper-layer, .helper-layer canvas"));
+		if (!layer) return -1;
+		const data = layer.getContext("2d").getImageData(0, 0, layer.width, layer.height).data;
+		let max = 0;
+		for (let i = 3; i < data.length; i += 4) max = Math.max(max, data[i]);
+		return max;
+	});
+	expect(helper).toBe(0);
+	// Menu checks; remembered after a reload.
+	await page.keyboard.press("Alt+V");
+	await expect(page.locator(".menu-popup:visible .menu-item[aria-label='Rulers']")).toHaveAttribute("aria-checked", "true");
+	await expect(page.locator(".menu-popup:visible .menu-item[aria-label='Gridlines']")).toHaveAttribute("aria-checked", "true");
+	await page.keyboard.press("Escape");
+	await page.reload();
+	await expect(page.locator(".just-ruler-top")).toBeVisible();
+	await expect(page.locator(".just-gridlines")).toBeVisible();
+	// Win98: none of it.
+	await page.evaluate(async () => {
+		const { set_theme } = await import("/src/theme.js");
+		set_theme("classic.css");
+	});
+	await expect(page.locator(".just-ruler-top")).toBeHidden();
+	await expect(page.locator(".just-gridlines")).toBeHidden();
+	expect(await page.locator(".canvas-area").evaluate((element) => getComputedStyle(element).marginTop)).toBe("0px");
+});
+
+test("Automatically hide toolbar (D-037 D7)", async ({ page }) => {
+	await openJust(page);
+	const picture = () => page.locator(".main-canvas").boundingBox();
+	const toolbar_box = toolbar(page);
+	const show = page.locator(".just-show-toolbar");
+	await expect(show).toBeHidden();
+	const always = await picture();
+	// View > Automatically hide toolbar: the toolbar goes, the canvas area
+	// grows and the picture stays centered in it.
+	await page.keyboard.press("Alt+V");
+	await page.locator(".menu-popup:visible .menu-item[aria-label='Automatically hide toolbar']").click();
+	await expect(toolbar_box).toBeHidden();
+	await expect(show).toBeVisible();
+	await expect.poll(async () => (await picture()).y).toBeLessThan(always.y - 20);
+	const auto = await picture();
+	// Show toolbar: over the canvas, nothing moves.
+	await show.click();
+	await expect(toolbar_box).toBeVisible();
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	expect(await picture()).toEqual(auto);
+	// Clicks inside it and its popups keep it.
+	await toolButton(page, "Eraser").click();
+	await page.locator(".just-group-brushes .just-split-more").click();
+	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Airbrush" }).click();
+	await expect(toolbar_box).toBeVisible();
+	expect(await toolId(page)).toBe("TOOL_AIRBRUSH");
+	// A click on the picture closes it and does nothing else.
+	await toolButton(page, "Pencil").click();
+	const hash = await canvasHash(page);
+	const box = await picture();
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
+	await expect(toolbar_box).toBeHidden();
+	expect(await canvasHash(page)).toBe(hash);
+	// The next click draws.
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
+	expect(await canvasHash(page)).not.toBe(hash);
+	// Remembered; the chevron goes back to Always show.
+	await page.reload();
+	await expect(show).toBeVisible();
+	await expect(toolbar_box).toBeHidden();
+	await show.click();
+	await page.locator(".just-toolbar-toggle").click();
+	await expect(show).toBeHidden();
+	await expect(toolbar_box).toBeVisible();
+	await expect.poll(async () => (await picture()).y).toBeCloseTo(always.y, 0);
+	await page.keyboard.press("Alt+V");
+	await expect(page.locator(".menu-popup:visible .menu-item[aria-label='Always show toolbar']")).toHaveAttribute("aria-checked", "true");
 });

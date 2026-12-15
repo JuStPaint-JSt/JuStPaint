@@ -14,6 +14,7 @@ import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "..
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_PENCIL, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { CANVAS_MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
+import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
@@ -83,6 +84,38 @@ function size_of_tool() {
 const percent = (scale) => `${Math.round(scale * 1000) / 10}%`;
 
 /**
+ * View options remembered per browser, as Windows 11 Paint remembers them
+ * (owner, VM; D-037 D7).
+ */
+const VIEW_KEYS = {
+	rulers: "jspaint just rulers",
+	gridlines: "jspaint just gridlines",
+	toolbar: "jspaint just toolbar",
+};
+/**
+ * @param {string} key
+ * @returns {string | undefined}
+ */
+const read_option = (key) => {
+	try {
+		return localStorage[key];
+	} catch {
+		return undefined; // storage blocked: the defaults
+	}
+};
+/**
+ * @param {string} key
+ * @param {string} value
+ */
+const write_option = (key, value) => {
+	try {
+		localStorage[key] = value;
+	} catch {
+		// Storage blocked: kept for this visit only.
+	}
+};
+
+/**
  * Builds the Just chrome into the app layout.
  * @param {object} parts
  * @param {JQuery<HTMLDivElement>} parts.$V the app's vertical layout box
@@ -96,11 +129,62 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const horizontal = /** @type {HTMLElement} */ (canvas_area.parentElement);
 	let is_active = false;
 
+	// #region View options (D-037 D7)
+	const guides = build_guides(app, canvas_area);
+	let rulers_on = read_option(VIEW_KEYS.rulers) === "on";
+	let gridlines_on = read_option(VIEW_KEYS.gridlines) === "on";
+	let toolbar_auto = read_option(VIEW_KEYS.toolbar) === "auto";
+	/** In the Automatically hide mode: the toolbar is shown, over the canvas. */
+	let toolbar_over = false;
+	const show_guides = () => {
+		// The rulers take room beside the canvas area (CSS), like a frame.
+		app.classList.toggle("just-rulers-on", is_active && rulers_on);
+		guides.set(is_active && rulers_on, is_active && gridlines_on);
+	};
+	const toggle_rulers = () => {
+		rulers_on = !rulers_on;
+		write_option(VIEW_KEYS.rulers, rulers_on ? "on" : "off");
+		show_guides();
+	};
+	const toggle_gridlines = () => {
+		gridlines_on = !gridlines_on;
+		write_option(VIEW_KEYS.gridlines, gridlines_on ? "on" : "off");
+		show_guides();
+	};
+	// (Defined with the menu row and the toolbar, below.)
+	/** @type {() => void} */
+	let show_toolbar_mode = () => { };
+	/** @param {boolean} auto */
+	const set_toolbar_auto = (auto) => {
+		toolbar_auto = auto;
+		toolbar_over = false;
+		write_option(VIEW_KEYS.toolbar, auto ? "auto" : "always");
+		close_flyout();
+		show_toolbar_mode();
+	};
+	/** @param {boolean} over */
+	const show_toolbar_over = (over) => {
+		if (toolbar_over !== over) {
+			toolbar_over = over;
+			close_flyout();
+			show_toolbar_mode();
+		}
+	};
+	// #endregion
+
 	// #region Menu row
 	const status_bar = el("div", "jspaint-just just-status-bar");
 	const just_menus = make_just_menus({
-		toggle: () => { status_bar.hidden = !status_bar.hidden; },
-		check: () => !status_bar.hidden,
+		status_bar: {
+			toggle: () => { status_bar.hidden = !status_bar.hidden; },
+			check: () => !status_bar.hidden,
+		},
+		rulers: { toggle: toggle_rulers, check: () => rulers_on },
+		gridlines: { toggle: toggle_gridlines, check: () => gridlines_on },
+		toolbar: {
+			get: () => (toolbar_auto ? "auto" : "always"),
+			set: (mode) => { set_toolbar_auto(mode === "auto"); },
+		},
 	});
 	const menu_bar = MenuBar(just_menus);
 	menu_bar.setKeyboardScope(); // until set_active(true)
@@ -232,6 +316,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const save = button({ icon: "save", tooltip: "Save", shortcut: "Ctrl+S", action: () => { file_save(); } });
 	const undo_button = button({ icon: "undo", tooltip: "Undo", shortcut: "Ctrl+Z", action: () => { undo(); } });
 	const redo_button = button({ icon: "redo", tooltip: "Redo", shortcut: "Ctrl+Y", action: () => { redo(); } });
+	// Automatically hide toolbar: this button shows it, over the canvas
+	// (VM: `toolbar-hidden.png`, after Undo and Redo).
+	const show_toolbar_button = button({ icon: "eye", label: "Show toolbar", class_name: "just-standard just-show-toolbar", action: () => { show_toolbar_over(!toolbar_over); } });
 	// event.detail is 0 for a click made with Enter or Space: then focus moves along.
 	const settings_button = button({ icon: "settings", tooltip: "Settings", action: (event) => { show_settings(true, event.detail === 0); } });
 	const menu_row = el("div", "just-menu-row", [
@@ -241,6 +328,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		el("span", "just-divider"),
 		undo_button,
 		redo_button,
+		show_toolbar_button,
 		el("span", "just-spacer"),
 		settings_button,
 	]);
@@ -250,8 +338,31 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	// #endregion
 
-	const { toolbar, update: update_toolbar } = build_toolbar();
+	const { toolbar, update: update_toolbar, show_mode } = build_toolbar(() => { set_toolbar_auto(!toolbar_auto); });
 	const top = el("div", "jspaint-just just-top", [menu_row, toolbar]);
+	show_toolbar_mode = () => {
+		top.classList.toggle("just-toolbar-auto", toolbar_auto);
+		top.classList.toggle("just-toolbar-over", toolbar_auto && toolbar_over);
+		show_toolbar_button.hidden = !toolbar_auto;
+		show_toolbar_button.setAttribute("aria-pressed", String(toolbar_auto && toolbar_over));
+		show_mode(toolbar_auto);
+	};
+	show_toolbar_mode();
+	// The shown toolbar goes away at a click outside it and its popups (VM).
+	// WHY the click on the picture does nothing else: it would draw a dot or
+	// drop the selection where the user only meant to close the toolbar.
+	document.addEventListener("pointerdown", (event) => {
+		const target = /** @type {Element} */ (event.target);
+		if (!is_active || !toolbar_over || toolbar.contains(target) || show_toolbar_button.contains(target) ||
+			target.closest?.(".just-flyout")) {
+			return;
+		}
+		show_toolbar_over(false);
+		if (canvas_area.contains(target)) {
+			event.stopPropagation();
+			event.preventDefault();
+		}
+	}, true);
 
 	// #region Sliders
 	const size_slider = el("input", "just-slider");
@@ -469,6 +580,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const layout_canvas = () => {
 		const moved = place_canvas();
 		refresh_canvas_view(false);
+		guides.update();
 		return moved;
 	};
 	// For a window or picture size change (zoom places the canvas itself,
@@ -482,6 +594,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			update_canvas_rect();
 			$G.triggerHandler("resize");
 		}
+		guides.update(); // (a new picture size moves no padding when it is scrolled)
 		update_status();
 	};
 	// WHY a frame later: changing the padding inside the observer callback
@@ -618,8 +731,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	$V.prepend(top);
 	$V.append(status_bar);
 	horizontal.insertBefore(side, canvas_area);
+	horizontal.append(...guides.elements);
 	app.append(settings, size_preview);
-	const parts = [top, side, status_bar];
+	const parts = [top, side, status_bar, ...guides.elements];
 	// Built hidden: only set_active(true) shows them (the family may have
 	// changed back to Win98 while this module was loading).
 	for (const part of parts) {
@@ -700,14 +814,25 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				return true;
 			}
 		}
-		// Upstream's Ctrl+I (Invert colors) and Ctrl+R (Flip/Rotate), also with
-		// Alt (D-032's tab fallback), mean something else in Windows 11 Paint
-		// (Ctrl+Shift+I, Rulers): they do nothing here. Ctrl+I is still italic
-		// for the Text tool.
+		// Upstream's Ctrl+I (Invert colors), also with Alt (D-032's tab
+		// fallback), means something else in Windows 11 Paint (Ctrl+Shift+I):
+		// it does nothing here. Ctrl+I is still italic for the Text tool.
 		// WHY the letter, not event.code: app.js picks these by the letter
 		// typed, which is another key on e.g. a Dvorak layout.
 		const letter = event.key.toUpperCase();
-		if (ctrl && !event.shiftKey && (letter === "R" || (letter === "I" && !textbox))) {
+		if (ctrl && !event.shiftKey && letter === "I" && !textbox) {
+			return true;
+		}
+		// Ctrl+R, Ctrl+G: Rulers, Gridlines (D-037 D7; upstream's Flip/Rotate
+		// and its grid at 400 % and up).
+		if (ctrl && !event.shiftKey && (letter === "R" || letter === "G")) {
+			if (!event.repeat) {
+				if (letter === "R") {
+					toggle_rulers();
+				} else {
+					toggle_gridlines();
+				}
+			}
 			return true;
 		}
 		// Shift+F10, the Menu key: the canvas's context menu (D-037 D6).
@@ -752,6 +877,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	$G.on("selected-tools-changed option-changed history-update session-update", update);
 	$G.on("magnification-changed", update_status);
+	$G.on("resize", guides.update);
+	$(window).on("theme-load", guides.update);
 	$G.on("view-reset", () => {
 		if (is_active) {
 			reset_zoom();
@@ -816,6 +943,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					reset_zoom();
 				}
 				activated_before = true;
+				show_guides();
 				update();
 			} else {
 				show_settings(false);
@@ -826,6 +954,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				stop_zoom_animation();
 				set_canvas_layout_hook(null);
 				set_canvas_view_active(false);
+				show_guides();
 				// The Win98 UI keeps the canvas at its own padding.
 				canvas_area.style.padding = "";
 				update_canvas_rect();

@@ -14,6 +14,7 @@ import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_ico
 import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
+import { get_ui_family } from "./theme.js";
 import { TOOL_CURVE, TOOL_FREE_FORM_SELECT, TOOL_POLYGON, TOOL_SELECT, TOOL_TEXT, tools } from "./tools.js";
 // `sessions.js` must be loaded after `app.js`
 // This would cause it to be loaded earlier, and error trying to access `undos`
@@ -368,7 +369,8 @@ function draw_tool_previews(ctx, x, y) {
 function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_layer) {
 	update_fill_and_stroke_colors_and_lineWidth(selected_tool);
 
-	const grid_visible = show_grid && magnification >= 4 && (window.devicePixelRatio * magnification) >= 4 && is_helper_layer;
+	// (The Just family has gridlines of its own, at every zoom: D-037 D7.)
+	const grid_visible = show_grid && magnification >= 4 && (window.devicePixelRatio * magnification) >= 4 && is_helper_layer && get_ui_family() !== "just";
 
 	const hctx = hcanvas.ctx;
 

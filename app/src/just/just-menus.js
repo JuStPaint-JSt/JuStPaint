@@ -2,9 +2,7 @@
 /* global MENU_DIVIDER, selection, show_thumbnail */
 // The Just menu bar (D-036): File, Edit, View of Windows 11 Paint
 // (docs/JUST-INVENTORY.md section 2), on the os-gui MenuBar and the same
-// actions as the Win98 menus. Stage C: what the engine has today; Rulers,
-// Gridlines at any zoom and the toolbar options come in stage D; the keys
-// are in just.js (D-037). UI strings are English only until the Just UI is
+// actions as the Win98 menus; the keys are in just.js (D-037). UI strings are English only until the Just UI is
 // localized.
 import { are_you_sure, choose_file_to_paste, crop_to_selection, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, invert_selection, select_all, show_document_history, toggle_thumbnail, view_bitmap } from "../functions.js";
 import { TAU } from "../helpers.js";
@@ -25,12 +23,17 @@ const save_as_format = (label, format_id) => ({
 });
 
 /**
- * @param {object} status_bar the Just status bar's View menu item
- * @param {() => void} status_bar.toggle
- * @param {() => boolean} status_bar.check
+ * @typedef {{ toggle: () => void, check: () => boolean }} ViewCheckbox
+ */
+/**
+ * @param {object} view the Just chrome's View options
+ * @param {ViewCheckbox} view.status_bar
+ * @param {ViewCheckbox} view.rulers
+ * @param {ViewCheckbox} view.gridlines
+ * @param {{ get: () => string, set: (mode: string) => void }} view.toolbar "always" or "auto"
  * @returns {OSGUITopLevelMenus}
  */
-const make_just_menus = (status_bar) => ({
+const make_just_menus = (view) => ({
 	"&File": [
 		{
 			label: "&New",
@@ -176,9 +179,30 @@ const make_just_menus = (status_bar) => ({
 		},
 		MENU_DIVIDER,
 		{
-			label: "&Status bar",
-			checkbox: status_bar,
+			label: "&Rulers",
+			...shortcut("Ctrl+R"),
+			checkbox: view.rulers,
 		},
+		{
+			label: "&Gridlines",
+			...shortcut("Ctrl+G"),
+			checkbox: view.gridlines,
+		},
+		{
+			label: "&Status bar",
+			checkbox: view.status_bar,
+		},
+		MENU_DIVIDER,
+		{
+			radioItems: [
+				{ label: "&Always show toolbar", value: "always" },
+				{ label: "Automatically &hide toolbar", value: "auto" },
+			],
+			getValue: () => view.toolbar.get(),
+			setValue: (value) => { view.toolbar.set(value); },
+			ariaLabel: "Toolbar",
+		},
+		MENU_DIVIDER,
 		{
 			label: "&Full screen",
 			...shortcut("F11"),

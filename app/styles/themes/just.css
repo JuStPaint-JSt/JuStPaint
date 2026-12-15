@@ -239,10 +239,27 @@ body {
 	border-bottom: 1px solid var(--just-divider);
 	overflow: hidden;
 }
-.just-toolbar.just-toolbar-hidden {
-	height: 8px;
+/* View > Automatically hide toolbar (D-037 D7): the toolbar goes away and
+   the canvas area takes its place; "Show toolbar" shows it over the canvas,
+   so that nothing moves. */
+.just-top {
+	position: relative;
 }
-.just-toolbar.just-toolbar-hidden > .just-group {
+.just-toolbar-auto:not(.just-toolbar-over) > .just-toolbar {
+	display: none;
+}
+.just-toolbar-over > .just-toolbar {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	right: 0;
+	z-index: 7; /* over the sliders (6) */
+	box-shadow: var(--just-shadow);
+}
+.just-show-toolbar {
+	margin-left: 8px;
+}
+.just-show-toolbar[hidden] {
 	display: none;
 }
 .just-toolbar-toggle {
@@ -256,10 +273,6 @@ body {
 .just-toolbar-toggle .just-icon {
 	width: 16px;
 	height: 16px;
-}
-.just-toolbar-hidden .just-toolbar-toggle {
-	bottom: auto;
-	top: -14px;
 }
 .just-group {
 	position: relative;
@@ -687,6 +700,43 @@ body {
 /* #endregion */
 
 /* #region Canvas area */
+/* Rulers (D-037 D7): a frame at the top and left of the canvas area. */
+.just-rulers-on .canvas-area {
+	margin: 18px 0 0 18px; /* RULER_SIZE, just-guides.js */
+}
+.just-rulers-on .just-side {
+	left: 30px;
+	top: 18px;
+}
+.just-ruler,
+.just-ruler-corner {
+	position: absolute;
+	top: 0;
+	left: 0;
+	background: var(--just-window);
+}
+.just-ruler-top {
+	left: 18px;
+}
+.just-ruler-left {
+	top: 18px;
+}
+.just-ruler-corner {
+	width: 18px;
+	height: 18px;
+}
+.just-ruler[hidden],
+.just-ruler-corner[hidden],
+.just-gridlines[hidden] {
+	display: none;
+}
+/* Gridlines: over the picture, selections and the helper layer (z-index 3,
+   later in the page), under the text box's field and the sliders. */
+.just-gridlines {
+	position: absolute;
+	z-index: 3;
+	pointer-events: none;
+}
 .jspaint .canvas-area {
 	background: var(--just-window);
 	border: 1px solid var(--just-window);

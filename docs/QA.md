@@ -778,3 +778,51 @@ Compare with `captures/reference/just/context-menu.png`. -> Every item has
 an icon on the left (Rotate 180° and Custom rotation none), centered in
 its row, gray on disabled items; the labels line up as before. Say which
 icons look off.
+
+**Q61 (D) Sliders over the canvas area (Q56-Q60 note).** Flag on, Just
+Light, a big photo (e.g. 3000x2000) at 100 %, scrolled to the middle.
+(1) Pencil, then Fill, then Pencil again. (2) Scroll to the picture's left
+edge; draw strokes into the gap between the two cards and above them.
+(3) Drag the Size slider. -> (1) The sliders show and hide; the picture
+and the scroll bars do not move. Compare with
+`captures/reference/just/size-slider-win11.png`. (2) The picture shows
+around and between the cards (no strip of their own); the strokes draw
+there; a press on a card moves its slider only. (3) As before; the size
+preview stays under the cards.
+
+**Q62 (D) Rulers (D-037 D7).** Flag on, Just Light, then Just Dark, a
+3000x2000 picture. (1) View > Rulers. (2) Zoom 21.5 % (type it), 50 %,
+100 %, 200 %, 400 %, 800 %; scroll at each. (3) Ctrl+R twice. (4) Reload.
+(5) Classic theme: Ctrl+R. -> (1) Rulers at the top and left; Rulers is
+checked. (2) 0 at the picture's top-left corner, negative before it; a
+label every 500, 200, 100, 50, 20, 10 px with 10 small marks between;
+the left labels read bottom to top; they follow scrolling and zooming at
+once. Compare with `grid-zoom50.png` ... `grid-zoom400.png`. (3) Off, on.
+(4) Still on. (5) No rulers; Ctrl+R is upstream's Flip and Rotate.
+
+**Q63 (D) Gridlines (D-037 D7).** Flag on, Just Light, a white
+3000x2000 picture, then a photo. (1) View > Gridlines, then Ctrl+G twice.
+(2) Zoom 21.5 %, 50 %, 82.5 %, 100 %, 200 %, 400 %, 800 %; scroll. (3) Draw,
+select a part and move it, type some text. (4) Save as PNG and open it.
+(5) Reload. (6) Classic theme, 400 %: View > Zoom > Show Grid; back to
+Just. -> (1) Dashed gray lines over the picture only, not the area around
+it; Ctrl+G turns them off and on. (2) Cells of 100 px at 21.5 %, 20 px at
+50 % and 82.5 %, 10 px at 100 %, 5 px at 200 %, one per pixel from 400 %
+(compare with the VM screenshots); the dashes move with the picture
+when scrolling. (3) All works as usual; the grid lies over the
+selection. (4) No grid in the file. (5) Still on. (6) Upstream's grid as
+before; in Just only Just's grid shows.
+
+**Q64 (D) Automatically hide toolbar (D-037 D7).** Flag on, Just Light.
+(1) View > Automatically hide toolbar. (2) Show toolbar; pick the Eraser;
+open the Brushes list and pick Airbrush. (3) Pencil, then click the
+picture. (4) Click it again. (5) Show toolbar, then click the status bar.
+(6) Reload. (7) Show toolbar; click the chevron at the toolbar's
+bottom-right; open View. -> (1) The toolbar goes, the picture moves up to
+the middle of the larger area; "Show toolbar" (an eye) appears after
+Undo and Redo. Compare with `toolbar-hidden.png`. (2) The toolbar shows
+over the canvas with a shadow; nothing moves; it stays while used. (3) It
+goes away; nothing is drawn. (4) A dot is drawn. (5) It goes away. (6)
+Still in this mode. (7) Always show toolbar again (checked in View); the
+picture moves back down. Say whether in the VM the click that closes
+the toolbar also draws, and which way the chevron points in each mode.
