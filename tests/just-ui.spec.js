@@ -1388,6 +1388,17 @@ test("Automatically hide toolbar (D-037 D7)", async ({ page }) => {
 	// The next click draws.
 	await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
 	expect(await canvasHash(page)).not.toBe(hash);
+	// A handle works at once (review): the first drag closes the toolbar
+	// and resizes the picture.
+	await show.click();
+	const width = await page.evaluate(() => main_canvas.width);
+	const after = await picture();
+	await page.mouse.move(after.x + after.width + 2, after.y + after.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(after.x + after.width + 32, after.y + after.height / 2, { steps: 4 });
+	await page.mouse.up();
+	await expect(toolbar_box).toBeHidden();
+	expect(await page.evaluate(() => main_canvas.width)).toBeGreaterThan(width + 25);
 	// Remembered; the chevron goes back to Always show.
 	await page.reload();
 	await expect(show).toBeVisible();

@@ -358,7 +358,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			return;
 		}
 		show_toolbar_over(false);
-		if (canvas_area.contains(target)) {
+		// (Scroll bars, handles and the text box's field work at once.)
+		const on_scroll_bar = target === canvas_area && event instanceof PointerEvent &&
+			(event.offsetX >= canvas_area.clientWidth || event.offsetY >= canvas_area.clientHeight);
+		if (canvas_area.contains(target) && !on_scroll_bar && !target.closest?.(".handle, .grab-region, .textbox")) {
 			event.stopPropagation();
 			event.preventDefault();
 		}
