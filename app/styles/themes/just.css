@@ -593,11 +593,25 @@ body {
 /* #endregion */
 
 /* #region Sliders */
+/* WHY over the canvas area, not beside it: as in Windows 11 Paint, showing or
+   hiding the sliders (with the tool) must not move the picture or its
+   scroll, and the picture shows behind them. Only the cards take clicks. */
+.horizontal {
+	position: relative;
+}
 .just-side {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 12px;
+	z-index: 6; /* over the canvas, selections, handles (up to 4) and the size preview (5) */
 	display: flex;
 	gap: 10px;
-	align-self: center;
-	padding: 0 4px 0 12px;
+	align-items: center;
+	pointer-events: none;
+}
+.just-side > * {
+	pointer-events: auto;
 }
 .just-side[hidden] {
 	display: none;
@@ -609,6 +623,7 @@ body {
 	gap: 6px;
 	width: 40px;
 	height: 356px;
+	max-height: calc(100% - 24px);
 	padding: 12px 0;
 	box-sizing: border-box;
 	background: var(--just-layer-alt);

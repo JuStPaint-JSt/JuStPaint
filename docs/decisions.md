@@ -1095,3 +1095,39 @@ gets an "Amendment" under it; numbers are never reused.
     out). Fixed: the autosave stores the picture as shown.
   - Q49: a pencil from ~150 px still lagged on fast moves. Fixed: one rect
     per row instead of a stamp per point (same pixels).
+- Amendment (2026-12-15, owner, QA Q56-Q60 and the OK of the D7 plan):
+  Q53, Q56-Q60 passed; notes:
+  - **The sliders lie over the canvas area** (owner bug: showing them
+    with the tool moved the whole picture aside, and their strip had a
+    background of its own). As Windows 11 Paint
+    (`size-slider-win11.png`): the cards float over the picture, take no
+    room, and showing or hiding them moves neither the picture nor its
+    scroll; only the cards take clicks, drawing goes on around them.
+  - **Upstream's "+" / "-" keep upstream's 500 px cap** in Just too
+    (replaces "248 for every tool" of the amendment after Q49-Q55; the
+    pencil goes to 500 as well in Just, as its slider reaches past
+    upstream's 50). The Size slider stays 1-248 px, Ctrl+"+" stops at
+    248 px (its end). Win98 family: upstream's caps (the pencil 50).
+  - **D7 (plan OK):** View > Rulers (Ctrl+R), View > Gridlines (Ctrl+G),
+    View > Always show toolbar / Automatically hide toolbar; all three
+    remembered per browser (localStorage), as Windows 11 Paint remembers
+    them (owner, VM). Measured in the VM screenshots
+    (`captures/reference/just/grid*.png`, `toolbar-hidden.png`):
+    - Rulers: top and left, ~18 px, picture pixels, 0 at the picture's
+      edge, negative before it; a label every 1, 2 or 5 x 10^n pixels,
+      the smallest step at least 80 screen px apart (21.5 %: 500, 50 %:
+      200, 100 %: 100, 200 %: 50, 400 %: 20, 800 %: 10); 10 divisions
+      per label; left labels read bottom to top. The rulers take room
+      next to the canvas area (they are a frame, not an overlay).
+    - Gridlines at every zoom, 1 px, dashed 2 px gray #808080 / 2 px
+      half as strong; cell in picture px by zoom: 1 px from 400 % (the
+      pixel grid), otherwise the smallest of 5, 10, 20, 100 (then x10)
+      that is at least 10 screen px (21.5 %: 100, 50 %: 20, 100 %: 10,
+      200 %: 5). Drawn over the picture only; display only. Upstream's
+      grid (Win98 family, >= 400 %) never shows in Just.
+    - Automatically hide toolbar: the toolbar goes away (the canvas area
+      grows into its place) and a "Show toolbar" button appears in the
+      menu row after Undo/Redo; it shows the toolbar over the canvas
+      (nothing moves) until a click outside the toolbar or its popups.
+      The chevron at the toolbar's right switches the mode (replaces the
+      stage C collapse to a thin strip). No animation until stage E.

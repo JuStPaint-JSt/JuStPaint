@@ -614,8 +614,8 @@ the mouse is released. (2) Arrows change the size by 1 px, Page keys by
 airbrush: a circle; eraser: a yellow square. (4) The footprint follows
 the zoom and never covers the toolbar or the sliders. (5) The stroke
 follows the mouse without lag; the edges look as before; undo works.
-(6) The white square is visible (a thin dark edge). (7) + keeps 200 px
-(before: it dropped to 50 px), - gives 199 px.
+(6) The white square is visible (a thin dark edge). (7) + gives 201 px
+(upstream's "+" goes on to 500 px), - gives 200 px.
 
 
 **Q45 (D) Printing only the picture (D-037, after Q43).** Both families.
@@ -700,7 +700,8 @@ drawing a rectangle after each. (2) Open the Size dropdown. (3) Hold Ctrl
 and + until it stops; then + alone. (4) Ctrl and - until 8 px, then once
 more; open the Size dropdown. -> (1) 5, 8, 9, 10, 11, 12 px; the Size
 slider on the left follows. (2) 1, 3, 5, 8 px, none checked. (3) It stops
-at 248 px; + alone too. (4) 8, then 5 px; 5 px checked.
+at 248 px; + alone goes on (up to 500 px, as upstream). (4) 8, then 5
+px; 5 px checked.
 
 **Q53 (D) Crop (D-037 D6).** Flag on, Just Light, a drawing. (1) With
 no selection, look at the Crop button (Image group). (2) Select a

@@ -489,9 +489,7 @@ test("below 100 % strokes look the same while drawn and after (D-037)", async ({
 		// edge pixels. And the browser filters the small canvas of the tool
 		// previews a little differently from the whole picture: a 1 px edge
 		// lands about a quarter of a preview pixel aside, up to 42 of 255 on
-		// the rectangle's left edge; seen once the Size slider stopped
-		// moving the canvas when the shape was picked. Nearest neighbor
-		// would differ by 255.)
+		// the rectangle's left edge. Nearest neighbor would differ by 255.)
 		expect(maxDifference(drawing, await previewPixels(page))).toBeLessThanOrEqual(64);
 		const row = await previewRow(page, y + 0.05);
 		expect(Math.min(...row)).toBeLessThan(250);
@@ -506,6 +504,59 @@ test("printing shows the picture without the Just chrome (Q42)", async ({ page }
 	await expect(page.locator(".main-canvas")).toBeVisible();
 	expect(await page.evaluate(() => getComputedStyle(main_canvas).opacity)).toBe("1");
 	await expect(page.locator(".just-canvas-preview")).toBeHidden();
+});
+
+// Q56-Q60 note: as in Windows 11 Paint, the sliders lie over the canvas area:
+// showing or hiding them (with the tool) moves neither the picture nor its
+// scroll, the picture shows behind them, and only the cards take clicks.
+test("the sliders lie over the canvas area (Q56-Q60 note)", async ({ page }) => {
+	await page.setViewportSize({ width: 1000, height: 700 });
+	await openJust(page);
+	await page.evaluate(async () => {
+		const { resize_canvas_without_saving_dimensions, set_magnification } = await import("/src/functions.js");
+		resize_canvas_without_saving_dimensions(3000, 2000);
+		set_magnification(1);
+	});
+	const area = page.locator(".canvas-area");
+	await area.evaluate((element) => { element.scrollLeft = 300; element.scrollTop = 300; });
+	const where = () => page.evaluate(() => {
+		const area = document.querySelector(".canvas-area");
+		const box = document.querySelector(".main-canvas").getBoundingClientRect();
+		return { x: box.x, y: box.y, left: area.scrollLeft, top: area.scrollTop, width: area.clientWidth };
+	});
+	const frames = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	const side = page.locator(".just-side");
+	await expect(side).toBeVisible();
+	await frames();
+	const shown = await where();
+	await toolButton(page, "Fill").click();
+	await expect(side).toBeHidden();
+	await frames();
+	expect(await where()).toEqual(shown);
+	await toolButton(page, "Pencil").click();
+	await expect(side).toBeVisible();
+	await frames();
+	expect(await where()).toEqual(shown);
+	// The picture reaches the left edge of the area, under the cards.
+	const area_box = await area.boundingBox();
+	const card = await side.locator(".just-slider-card").first().boundingBox();
+	expect(shown.x).toBeLessThan(area_box.x);
+	expect(card.x).toBeGreaterThan(area_box.x);
+	// Between and around the cards, the pencil draws.
+	const gap_x = card.x + card.width + 5;
+	const above_y = card.y - 6;
+	for (const [x, y] of [[gap_x, card.y + 100], [card.x + 10, above_y]]) {
+		const before = await canvasHash(page);
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x + 3, y + 3, { steps: 3 });
+		await page.mouse.up();
+		expect(await canvasHash(page)).not.toBe(before);
+	}
+	// On a card, the slider takes the click; nothing is drawn.
+	const before = await canvasHash(page);
+	await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);
+	expect(await canvasHash(page)).toBe(before);
 });
 
 test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)", async ({ page }) => {
@@ -553,8 +604,8 @@ test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)"
 	expect(await size()).toBe(290);
 	await page.keyboard.press("End");
 	expect(await size()).toBe(290);
-	// The pencil over upstream's 50 px cap for "+": in Just, "+" stops at
-	// 248 px for every tool (D-037 amendment after Q52).
+	// The pencil over upstream's 50 px cap for "+": in Just, "+" goes on to
+	// upstream's 500 px for every tool (owner after Q56-Q60).
 	await toolButton(page, "Pencil").click();
 	await slider.fill("800");
 	const pencil = await page.evaluate(() => pencil_size);
@@ -567,7 +618,10 @@ test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)"
 	expect(await page.evaluate(() => pencil_size)).toBe(pencil - 1);
 	await page.evaluate(() => { pencil_size = 248; });
 	await page.keyboard.press("+");
-	expect(await page.evaluate(() => pencil_size)).toBe(248);
+	expect(await page.evaluate(() => pencil_size)).toBe(249);
+	await page.evaluate(() => { pencil_size = 500; });
+	await page.keyboard.press("+");
+	expect(await page.evaluate(() => pencil_size)).toBe(500);
 	// Dragging: shown while the pointer is down.
 	const track = await slider.boundingBox();
 	await page.mouse.move(track.x + track.width / 2, track.y + track.height * 0.9);
@@ -697,9 +751,14 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 		await page.keyboard.press("Control+Equal");
 	}
 	expect(await page.evaluate(() => stroke_size)).toBe(248);
-	await page.keyboard.press("+"); // upstream's key: the same cap in Just
-	expect(await page.evaluate(() => stroke_size)).toBe(248);
 	await expect(page.locator(".just-side .just-slider").first()).toHaveValue("1000");
+	await page.keyboard.press("+"); // upstream's key: on to upstream's 500 px
+	expect(await page.evaluate(() => stroke_size)).toBe(249);
+	await page.keyboard.press("Control+Equal"); // never the wrong way
+	expect(await page.evaluate(() => stroke_size)).toBe(249);
+	await page.keyboard.press("Control+Minus");
+	await page.keyboard.press("Control+Minus");
+	expect(await page.evaluate(() => stroke_size)).toBe(247);
 	// The Size list stays as it is: a size off it checks nothing.
 	await page.locator('.just-group-shapes [data-tooltip="Size"]').click();
 	await expect(page.locator(".just-flyout:visible [role=menuitemradio]")).toHaveText(["1px", "3px", "5px", "8px"]);
@@ -900,6 +959,9 @@ test("canvas handles on all sides (D-037 f)", async ({ page }) => {
 	expect(await state()).toMatchObject({ width: 450, height: 300, red: [50, 40] });
 
 	// A picture bigger than the view: the right edge stays where it was.
+	// (Fill: no sliders, which lie over the left of the area, west handle
+	// included, when the picture is scrolled to its left edge.)
+	await toolButton(page, "Fill").click();
 	await page.evaluate(async () => {
 		const { resize_canvas_and_save_dimensions, set_magnification } = await import("/src/functions.js");
 		resize_canvas_and_save_dimensions(3000, 300);
@@ -939,8 +1001,7 @@ test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
 		main_ctx.fillRect(100, 50, 40, 30);
 		/* eslint-enable no-undef */
 	});
-	// A rectangle selection from (100, 50), 60x40. (The canvas moves when
-	// the Size slider goes away with the selection tool: measured after.)
+	// A rectangle selection from (100, 50), 60x40.
 	await page.locator(".just-group-selection .just-split-main").click();
 	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 	const box = await page.locator(".main-canvas").boundingBox();
@@ -1012,7 +1073,6 @@ test("a free-form selection shows its outline (Q53 note)", async ({ page }) => {
 	await openJust(page);
 	await page.locator(".just-group-selection .just-split-more").click();
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Free-form" }).click();
-	// (The canvas moves when the Size slider goes away: measured after.)
 	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 	const box = await page.locator(".main-canvas").boundingBox();
 	const zoom = await page.evaluate(() => magnification);

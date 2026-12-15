@@ -680,12 +680,13 @@ $G.on("keydown", (e) => {
 		const minus = e.code === "NumpadSubtract" || e.key === "-";
 		const delta = Number(plus) - Number(minus); // const delta = +plus++ -minus--; // Δ = ±±±±
 
-		// WHY (D-037 amendment after Q52): in the Just family every size stops
-		// at its Size slider's 248 px; the Win98 family keeps upstream's caps.
-		// Never the wrong way from over a cap (a size from the other family).
+		// WHY (D-037, owner after Q56-Q60): upstream's caps (500 px, the
+		// pencil 50), past the Size slider's 248 px; in the Just family the
+		// pencil goes to 500 too, as its slider reaches past 50. Never the
+		// wrong way from over a cap (a size from the other family).
 		const just = get_ui_family() === "just";
 		/** @param {number} size @param {number} max */
-		const step = (size, max) => Math.max(1, Math.min(size + delta, Math.max(just ? 248 : max, size)));
+		const step = (size, max) => Math.max(1, Math.min(size + delta, Math.max(just ? 500 : max, size)));
 		if (selection) {
 			selection.scale(2 ** delta);
 		} else {
