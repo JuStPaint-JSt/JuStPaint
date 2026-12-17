@@ -1131,3 +1131,34 @@ gets an "Amendment" under it; numbers are never reused.
       (nothing moves) until a click outside the toolbar or its popups.
       The chevron at the toolbar's right switches the mode (replaces the
       stage C collapse to a thin strip). No animation until stage E.
+- Amendment (2026-12-17, owner, QA Q61-Q64): Q61-Q64 passed; notes:
+  - **The click that hides the shown toolbar also acts** (owner, VM): in
+    Automatically hide toolbar mode the first click on the picture after
+    picking a tool draws (or selects) and hides the toolbar at once
+    (replaces "the click does nothing else" of D7). The hide animation
+    comes with the other UI animations in stage E.
+  - **Show toolbar / Hide toolbar button**, as Windows 11 Paint
+    (`captures/reference/hide-toolbar.png`): with the toolbar hidden an eye
+    and "Show toolbar", with it shown over the canvas a crossed-out eye
+    (Fluent `eye_off`) and "Hide toolbar". **No chevron** at the
+    toolbar's right (owner): the mode is switched in the View menu only.
+  - **View menu (Just):** Always show toolbar / Automatically hide toolbar
+    show a check mark at the active one, as the other items there (no
+    radio dot). **Zoom goes from the View menu** (owner: the current
+    Windows 11 Paint has none; older screenshot `4-view-menu.png` still
+    shows it); the zoom keys (Ctrl+0, Ctrl+1, Ctrl+PageUp/PageDown, Ctrl+
+    wheel) and the status bar's zoom controls stay. Win98 family unchanged.
+  - **The installed app's title bar follows the Just theme**: the page's
+    `theme-color` is the theme's window color (Just Light #f3f3f3, Just
+    Dark #202020, following "Use system setting"), so the title bar
+    blends with the menu row as in Windows 11. The Win98 family keeps
+    upstream's #000080.
+  - **What's new (D9, now):** a megaphone button (Fluent `megaphone`,
+    tooltip "What's new") left of the gear in the menu row
+    (`2-mainwindow-L.png`); the button goes from Settings > About.
+    Windows 11's account button between them has no counterpart (no
+    accounts).
+  - Pending a plan (owner's requests, not decided yet): the Fill tool's
+    Tolerance slider 0-100 %, default 0 % (`fill-slider.png`); Windows 11
+    style cursors for the tools in Just (photos `cursor-*.jpg`). Reference
+    for stage E's Edit colours: `captures/reference/just/color-picker.png`.

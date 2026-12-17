@@ -10,7 +10,6 @@ import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js
 import { manage_storage } from "../manage-storage.js";
 import { shortcut, window_shortcut } from "../menus.js";
 import { COMING_SOON } from "./just-ui.js";
-import { zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /**
  * @param {string} label
@@ -152,33 +151,6 @@ const make_just_menus = (view) => ({
 	],
 	"&View": [
 		{
-			label: "&Zoom",
-			submenu: [
-				{
-					label: "Zoom &in",
-					// In a browser tab these switch tabs: no label there (D-032).
-					...window_shortcut("Ctrl+PageUp", ""),
-					action: () => { zoom_step(1); },
-				},
-				{
-					label: "Zoom &out",
-					...window_shortcut("Ctrl+PageDown", ""),
-					action: () => { zoom_step(-1); },
-				},
-				{
-					label: "&100%",
-					...shortcut("Ctrl+0"),
-					action: () => { zoom_to(1); },
-				},
-				{
-					label: "&Fit to window",
-					...shortcut("Ctrl+1"),
-					action: () => { zoom_to_fit(); },
-				},
-			],
-		},
-		MENU_DIVIDER,
-		{
 			label: "&Rulers",
 			...shortcut("Ctrl+R"),
 			checkbox: view.rulers,
@@ -193,14 +165,21 @@ const make_just_menus = (view) => ({
 			checkbox: view.status_bar,
 		},
 		MENU_DIVIDER,
+		// A check mark at the active mode, not a radio dot, as Windows 11
+		// Paint (D-037 amendment 2026-12-17).
 		{
-			radioItems: [
-				{ label: "&Always show toolbar", value: "always" },
-				{ label: "Automatically &hide toolbar", value: "auto" },
-			],
-			getValue: () => view.toolbar.get(),
-			setValue: (value) => { view.toolbar.set(value); },
-			ariaLabel: "Toolbar",
+			label: "&Always show toolbar",
+			checkbox: {
+				toggle: () => { view.toolbar.set("always"); },
+				check: () => view.toolbar.get() === "always",
+			},
+		},
+		{
+			label: "Automatically &hide toolbar",
+			checkbox: {
+				toggle: () => { view.toolbar.set("auto"); },
+				check: () => view.toolbar.get() === "auto",
+			},
 		},
 		MENU_DIVIDER,
 		{

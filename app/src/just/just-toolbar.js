@@ -161,10 +161,9 @@ function split_button({ icon: icon_id, tooltip, flyout, action }) {
 
 /**
  * Builds the toolbar.
- * @param {() => void} switch_mode the chevron: Always show toolbar <-> Automatically hide toolbar
- * @returns {{ toolbar: HTMLElement, update: () => void, show_mode: (auto: boolean) => void }}
+ * @returns {{ toolbar: HTMLElement, update: () => void }}
  */
-function build_toolbar(switch_mode) {
+function build_toolbar() {
 	/** Updates run on engine events; each control adds its own. */
 	const updates = [];
 	/** @param {() => void} fn */
@@ -474,9 +473,6 @@ function build_toolbar(switch_mode) {
 	const layers_group = make_group("Layers", "layers", [layers]);
 	// #endregion
 
-	// The chevron at the toolbar's right switches the View menu's toolbar
-	// mode (D-037 D7), as in Windows 11 Paint.
-	const collapse = button({ icon: "chevron-up", tooltip: "Automatically hide toolbar", class_name: "just-toolbar-toggle", action: switch_mode });
 	const toolbar = el("div", "just-toolbar", [
 		selection_group.group,
 		image_group.group,
@@ -485,16 +481,9 @@ function build_toolbar(switch_mode) {
 		shapes_group.group,
 		colors_group.group,
 		layers_group.group,
-		collapse,
 	]);
 	toolbar.setAttribute("role", "toolbar");
 	toolbar.setAttribute("aria-label", "Tools");
-	/** @param {boolean} auto */
-	const show_mode = (auto) => {
-		collapse.dataset.tooltip = auto ? "Always show toolbar" : "Automatically hide toolbar";
-		collapse.setAttribute("aria-label", collapse.dataset.tooltip);
-		collapse.querySelector("use")?.setAttribute("href", `images/just/icons.svg#${auto ? "chevron-down" : "chevron-up"}`);
-	};
 
 	const update = () => {
 		for (const fn of updates) {
@@ -502,7 +491,7 @@ function build_toolbar(switch_mode) {
 		}
 	};
 	update();
-	return { toolbar, update, show_mode };
+	return { toolbar, update };
 }
 
 export { SHAPE_TOOLS, THICKNESSES, build_toolbar };

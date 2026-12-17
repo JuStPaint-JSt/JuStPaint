@@ -316,9 +316,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const save = button({ icon: "save", tooltip: "Save", shortcut: "Ctrl+S", action: () => { file_save(); } });
 	const undo_button = button({ icon: "undo", tooltip: "Undo", shortcut: "Ctrl+Z", action: () => { undo(); } });
 	const redo_button = button({ icon: "redo", tooltip: "Redo", shortcut: "Ctrl+Y", action: () => { redo(); } });
-	// Automatically hide toolbar: this button shows it, over the canvas
-	// (VM: `toolbar-hidden.png`, after Undo and Redo).
+	// Automatically hide toolbar: this button shows the toolbar over the
+	// canvas and hides it again (VM: `toolbar-hidden.png`, `hide-toolbar.png`,
+	// after Undo and Redo).
 	const show_toolbar_button = button({ icon: "eye", label: "Show toolbar", class_name: "just-standard just-show-toolbar", action: () => { show_toolbar_over(!toolbar_over); } });
+	// Windows 11 Paint: a megaphone left of the gear (D-037 D9).
+	const news_button = button({ icon: "megaphone", tooltip: "What's new", action: () => { show_news(); } });
 	// event.detail is 0 for a click made with Enter or Space: then focus moves along.
 	const settings_button = button({ icon: "settings", tooltip: "Settings", action: (event) => { show_settings(true, event.detail === 0); } });
 	const menu_row = el("div", "just-menu-row", [
@@ -330,6 +333,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		redo_button,
 		show_toolbar_button,
 		el("span", "just-spacer"),
+		news_button,
 		settings_button,
 	]);
 	const update_history_buttons = () => {
@@ -338,19 +342,19 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	// #endregion
 
-	const { toolbar, update: update_toolbar, show_mode } = build_toolbar(() => { set_toolbar_auto(!toolbar_auto); });
+	const { toolbar, update: update_toolbar } = build_toolbar();
 	const top = el("div", "jspaint-just just-top", [menu_row, toolbar]);
 	show_toolbar_mode = () => {
 		top.classList.toggle("just-toolbar-auto", toolbar_auto);
 		top.classList.toggle("just-toolbar-over", toolbar_auto && toolbar_over);
 		show_toolbar_button.hidden = !toolbar_auto;
-		show_toolbar_button.setAttribute("aria-pressed", String(toolbar_auto && toolbar_over));
-		show_mode(toolbar_auto);
+		show_toolbar_button.querySelector("use")?.setAttribute("href", `images/just/icons.svg#${toolbar_over ? "eye-off" : "eye"}`);
+		show_toolbar_button.querySelector(".just-button-label").textContent = toolbar_over ? "Hide toolbar" : "Show toolbar";
 	};
 	show_toolbar_mode();
-	// The shown toolbar goes away at a click outside it and its popups (VM).
-	// WHY the click on the picture does nothing else: it would draw a dot or
-	// drop the selection where the user only meant to close the toolbar.
+	// The shown toolbar goes away at a click outside it and its popups. The
+	// click itself acts as well (draws, selects): Windows 11 Paint lets the
+	// user draw right after picking a tool (owner, VM; D-037 2026-12-17).
 	document.addEventListener("pointerdown", (event) => {
 		const target = /** @type {Element} */ (event.target);
 		if (!is_active || !toolbar_over || toolbar.contains(target) || show_toolbar_button.contains(target) ||
@@ -358,13 +362,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			return;
 		}
 		show_toolbar_over(false);
-		// (Scroll bars, handles and the text box's field work at once.)
-		const on_scroll_bar = target === canvas_area && event instanceof PointerEvent &&
-			(event.offsetX >= canvas_area.clientWidth || event.offsetY >= canvas_area.clientHeight);
-		if (canvas_area.contains(target) && !on_scroll_bar && !target.closest?.(".handle, .grab-region, .textbox")) {
-			event.stopPropagation();
-			event.preventDefault();
-		}
 	}, true);
 
 	// #region Sliders
@@ -689,7 +686,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				el("p", "", [version]),
 				el("div", "just-settings-buttons", [
 					button({ label: "About JuStPaint", class_name: "just-standard", action: () => { show_about_paint(); } }),
-					button({ label: "What's new", class_name: "just-standard", action: () => { show_news(); } }),
 				]),
 			]),
 		]),
@@ -882,6 +878,21 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	$G.on("magnification-changed", update_status);
 	$G.on("resize", guides.update);
 	$(window).on("theme-load", guides.update);
+
+	// #region Title bar (D-037 2026-12-17)
+	// The installed app's title bar takes the page's theme-color (Chromium
+	// prefers it to the manifest's): in Just the theme's window color, so
+	// the title bar blends with the menu row as in Windows 11; in the Win98
+	// family upstream's navy.
+	const theme_color_meta = document.querySelector("meta[name='theme-color']");
+	const upstream_theme_color = theme_color_meta?.getAttribute("content") ?? "";
+	const update_title_bar = () => {
+		// (Empty while the Just stylesheet is still loading: theme-load follows.)
+		const color = is_active ? getComputedStyle(document.documentElement).getPropertyValue("--just-window").trim() : "";
+		theme_color_meta?.setAttribute("content", color || upstream_theme_color);
+	};
+	$(window).on("theme-load", update_title_bar);
+	// #endregion
 	$G.on("view-reset", () => {
 		if (is_active) {
 			reset_zoom();
@@ -948,6 +959,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				activated_before = true;
 				show_guides();
 				update();
+				update_title_bar();
 			} else {
 				show_settings(false);
 				end_size_drag();
@@ -958,6 +970,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_canvas_layout_hook(null);
 				set_canvas_view_active(false);
 				show_guides();
+				update_title_bar();
 				// The Win98 UI keeps the canvas at its own padding.
 				canvas_area.style.padding = "";
 				update_canvas_rect();

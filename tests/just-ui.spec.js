@@ -174,11 +174,17 @@ test("dummies only say Coming soon! (D-036)", async ({ page }) => {
 
 test("Settings switches the theme and the UI family", async ({ page }) => {
 	await openJust(page);
+	// The installed app's title bar follows the theme (D-037 2026-12-17).
+	const title_bar = () => page.evaluate(() => document.querySelector("meta[name='theme-color']").getAttribute("content"));
+	await expect.poll(title_bar).toBe("#f3f3f3");
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
 	await expect(page.locator(".just-settings")).toBeVisible();
 	await expect(page.locator(".just-settings input[value='just-light.css']")).toBeChecked();
+	// What's new moved to the menu row (D9).
+	await expect(page.locator(".just-settings button", { hasText: "What's new" })).toHaveCount(0);
 	await page.locator(".just-settings label", { hasText: "Dark" }).first().click();
 	await expect.poll(() => page.evaluate(() => localStorage["jspaint theme"])).toBe("just-dark.css");
+	await expect.poll(title_bar).toBe("#202020");
 	await page.locator(".just-settings label", { hasText: "Use system setting" }).click();
 	await expect.poll(() => page.evaluate(() => localStorage["jspaint theme"])).toBe("just-system");
 	await page.locator(".just-settings label", { hasText: "Classic Light" }).click();
@@ -186,8 +192,18 @@ test("Settings switches the theme and the UI family", async ({ page }) => {
 	await expect(page.locator(".just-settings")).toBeHidden();
 	await expect(page.locator(".just-top")).toBeHidden();
 	await expect(page.locator(".vertical > .menus")).toBeVisible();
+	await expect.poll(title_bar).toBe("#000080");
 	// The canvas goes back to the Win98 padding.
 	expect(await page.locator(".canvas-area").evaluate((el) => el.style.padding)).toBe("");
+});
+
+test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) => {
+	await openJust(page);
+	const news = page.locator('.just-menu-row [data-tooltip="What\'s new"]');
+	const settings = page.locator('.just-menu-row [data-tooltip="Settings"]');
+	expect((await news.boundingBox()).x).toBeLessThan((await settings.boundingBox()).x);
+	await news.click();
+	await expect(page.locator(".window:visible .window-title", { hasText: "Project News" })).toBeVisible();
 });
 
 test("a narrow window collapses toolbar groups into flyouts", async ({ page }) => {
@@ -819,8 +835,10 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 	// Menu labels (a browser tab: Ctrl+N and Ctrl+PageUp are the browser's).
 	const label = (name) => page.locator(`.menu-item[aria-label="${name}"] .menu-item-shortcut`).first();
 	await expect(label("New")).toHaveText("Ctrl+Alt+N");
-	await expect(label("Zoom in")).toHaveText("");
 	await expect(label("Full screen")).toHaveText("F11");
+	// No Zoom in the View menu (owner, 2026-12-17); its keys stay (above).
+	await expect(page.locator('.menu-item[aria-label="Zoom in"]')).toHaveCount(0);
+	await expect(page.locator('.menu-item[aria-label="Zoom"]')).toHaveCount(0);
 });
 
 // D-037 plan c (Q46): a stroke's preview looks like its result, in both UI
@@ -1365,9 +1383,18 @@ test("Automatically hide toolbar (D-037 D7)", async ({ page }) => {
 	await page.locator(".menu-popup:visible .menu-item[aria-label='Automatically hide toolbar']").click();
 	await expect(toolbar_box).toBeHidden();
 	await expect(show).toBeVisible();
+	await expect(show).toHaveText("Show toolbar");
+	await expect(show.locator("use")).toHaveAttribute("href", /#eye$/);
 	await expect.poll(async () => (await picture()).y).toBeLessThan(always.y - 20);
 	const auto = await picture();
-	// Show toolbar: over the canvas, nothing moves.
+	// Show toolbar: over the canvas, nothing moves; the button hides it.
+	await show.click();
+	await expect(toolbar_box).toBeVisible();
+	await expect(show).toHaveText("Hide toolbar");
+	await expect(show.locator("use")).toHaveAttribute("href", /#eye-off$/);
+	await show.click();
+	await expect(toolbar_box).toBeHidden();
+	await expect(show).toHaveText("Show toolbar");
 	await show.click();
 	await expect(toolbar_box).toBeVisible();
 	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -1378,15 +1405,13 @@ test("Automatically hide toolbar (D-037 D7)", async ({ page }) => {
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Airbrush" }).click();
 	await expect(toolbar_box).toBeVisible();
 	expect(await toolId(page)).toBe("TOOL_AIRBRUSH");
-	// A click on the picture closes it and does nothing else.
+	// A click on the picture closes it and draws at once, as Windows 11
+	// Paint (owner, 2026-12-17).
 	await toolButton(page, "Pencil").click();
 	const hash = await canvasHash(page);
 	const box = await picture();
 	await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
 	await expect(toolbar_box).toBeHidden();
-	expect(await canvasHash(page)).toBe(hash);
-	// The next click draws.
-	await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
 	expect(await canvasHash(page)).not.toBe(hash);
 	// A handle works at once (review): the first drag closes the toolbar
 	// and resizes the picture.
@@ -1399,15 +1424,24 @@ test("Automatically hide toolbar (D-037 D7)", async ({ page }) => {
 	await page.mouse.up();
 	await expect(toolbar_box).toBeHidden();
 	expect(await page.evaluate(() => main_canvas.width)).toBeGreaterThan(width + 25);
-	// Remembered; the chevron goes back to Always show.
+	// Remembered; the View menu (check marks, no chevron) goes back to
+	// Always show.
 	await page.reload();
 	await expect(show).toBeVisible();
 	await expect(toolbar_box).toBeHidden();
-	await show.click();
-	await page.locator(".just-toolbar-toggle").click();
+	await expect(page.locator(".just-toolbar-toggle")).toHaveCount(0);
+	const mode = (name) => page.locator(`.menu-popup:visible .menu-item[aria-label='${name}']`);
+	await page.keyboard.press("Alt+V");
+	await expect(mode("Automatically hide toolbar")).toHaveAttribute("aria-checked", "true");
+	await expect(mode("Automatically hide toolbar")).toHaveAttribute("role", "menuitemcheckbox");
+	await expect(mode("Always show toolbar")).toHaveAttribute("aria-checked", "false");
+	await mode("Always show toolbar").click();
 	await expect(show).toBeHidden();
 	await expect(toolbar_box).toBeVisible();
 	await expect.poll(async () => (await picture()).y).toBeCloseTo(always.y, 0);
 	await page.keyboard.press("Alt+V");
-	await expect(page.locator(".menu-popup:visible .menu-item[aria-label='Always show toolbar']")).toHaveAttribute("aria-checked", "true");
+	await expect(mode("Always show toolbar")).toHaveAttribute("aria-checked", "true");
+	// Picking the checked mode again keeps it.
+	await mode("Always show toolbar").click();
+	await expect(show).toBeHidden();
 });

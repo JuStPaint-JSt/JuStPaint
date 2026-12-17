@@ -826,3 +826,20 @@ goes away; nothing is drawn. (4) A dot is drawn. (5) It goes away. (6)
 Still in this mode. (7) Always show toolbar again (checked in View); the
 picture moves back down. Say whether in the VM the click that closes
 the toolbar also draws, and which way the chevron points in each mode.
+
+**Q65 (D) Toolbar button, View menu, title bar, What's new (D-037
+amendment 2026-12-17).** Flag on, Just Light; then the installed app.
+(1) View > Automatically hide toolbar. (2) Show toolbar; Hide toolbar;
+Show toolbar again, pick the Pencil, click the picture. (3) Open View.
+(4) Click Always show toolbar, open View again. (5) Installed app window:
+Just Light, Just Dark, Use system setting (switch the KDE color scheme),
+Classic Light. (6) Click the megaphone left of the gear; open Settings.
+-> (1) No chevron anywhere on the toolbar; "Show toolbar" with an eye.
+Compare with `captures/reference/hide-toolbar.png`. (2) While shown the
+button reads "Hide toolbar" with a crossed-out eye and hides it; the
+click on the picture hides the toolbar and draws a dot at once. (3) No
+Zoom item; a check mark (no dot) at Automatically hide toolbar; Ctrl+0,
+Ctrl+1, Ctrl+wheel still zoom. (4) The toolbar is back; the check mark
+moved. (5) The title bar is light gray (#f3f3f3) / near black (#202020),
+blending with the menu row, follows the system scheme; navy in Classic.
+(6) Project News opens; Settings > About has only "About JuStPaint".

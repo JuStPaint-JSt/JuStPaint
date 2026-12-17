@@ -234,7 +234,7 @@ body {
 	display: flex;
 	align-items: stretch;
 	height: 104px;
-	padding: 0 36px 0 2px;
+	padding: 0 2px;
 	background: var(--just-layer);
 	border-bottom: 1px solid var(--just-divider);
 	overflow: hidden;
@@ -261,18 +261,6 @@ body {
 }
 .just-show-toolbar[hidden] {
 	display: none;
-}
-.just-toolbar-toggle {
-	position: absolute;
-	right: 4px;
-	bottom: 4px;
-	min-width: 28px;
-	height: 28px;
-	padding: 0;
-}
-.just-toolbar-toggle .just-icon {
-	width: 16px;
-	height: 16px;
 }
 .just-group {
 	position: relative;
