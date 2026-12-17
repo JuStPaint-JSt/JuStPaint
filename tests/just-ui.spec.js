@@ -1,7 +1,7 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
 // and Settings wired to the engine; dummies only say "Coming soon!".
 // App globals, read inside page.evaluate():
-/* global airbrush_size:writable, brush_shape:writable, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
+/* global airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, dragOnCanvas, maxDifference } from "./helpers.js";
 
@@ -697,8 +697,14 @@ test("Image Properties and Resize and Skew, Windows 11 style (D-037 D8)", async 
 	await dialog.getByRole("button", { name: "Default" }).focus();
 	await page.keyboard.press("e");
 	expect(await toolId(page)).toBe("TOOL_PENCIL");
-	// Inches at 96 DPI; 2 x 1 inches = 192 x 96 px.
+	// Inches at 96 DPI. OK with nothing typed keeps the size, though the
+	// fields show it rounded (review).
 	await dialog.getByLabel("Inches").check();
+	await dialog.getByRole("button", { name: "OK" }).click();
+	expect(await size()).toEqual([width, height]);
+	// 2 x 1 inches = 192 x 96 px.
+	await page.keyboard.press("Control+e");
+	await expect(dialog.getByLabel("Inches")).toBeChecked();
 	await expect(dialog.getByLabel("Width:")).toHaveValue(String(Math.round(width / 96 * 100) / 100));
 	await dialog.getByLabel("Width:").fill("2");
 	await dialog.getByLabel("Height:").fill("1");
@@ -712,6 +718,12 @@ test("Image Properties and Resize and Skew, Windows 11 style (D-037 D8)", async 
 	await dialog.getByLabel("Width:").fill("0");
 	await page.keyboard.press("Enter");
 	await expect(dialog).toHaveCount(1);
+	// Default sets a good value: OK works again (review).
+	await dialog.getByRole("button", { name: "Default" }).click();
+	await dialog.getByRole("button", { name: "OK" }).click();
+	await expect(dialog).toHaveCount(0);
+	expect(await size()).toEqual(await page.evaluate(() => [default_canvas_width, default_canvas_height]));
+	await page.keyboard.press("Control+e");
 	await page.keyboard.press("Escape");
 	await expect(dialog).toHaveCount(0);
 	expect(await size()).toEqual([width, height]);
@@ -742,8 +754,13 @@ test("Image Properties and Resize and Skew, Windows 11 style (D-037 D8)", async 
 	await page.locator('.just-button[aria-label="Resize and skew"]').click();
 	await expect(dialog.locator(".just-dialog-title")).toHaveText("Resize and Skew");
 	await expect(dialog.getByRole("button", { name: "Maintain aspect ratio" })).toHaveAttribute("aria-pressed", "true");
-	await dialog.getByLabel("Horizontal").first().fill("50");
-	await expect(dialog.getByLabel("Vertical").first()).toHaveValue("50");
+	// A refused value, then the lock sets it from the other field: OK
+	// works (review).
+	await dialog.getByLabel("Horizontal").first().fill("x");
+	await dialog.getByRole("button", { name: "OK" }).click();
+	await expect(dialog).toHaveCount(1);
+	await dialog.getByLabel("Vertical").first().fill("50");
+	await expect(dialog.getByLabel("Horizontal").first()).toHaveValue("50");
 	// Pixels: the same size in pixels.
 	await dialog.getByLabel("Pixels").check();
 	await expect(dialog.getByLabel("Horizontal").first()).toHaveValue(String(Math.round(w / 2 * 100) / 100));

@@ -55,7 +55,14 @@ function make_dialog(title, class_name, sections, on_ok) {
 	);
 	const dialog = el("dialog", `jspaint-just just-dialog ${class_name}`, [form]);
 	dialog.setAttribute("aria-labelledby", heading.id);
+	// WHY: our own checks (on_ok) decide; a field refused before and then
+	// set by the code (Default, units, the lock), not typed in, would keep
+	// its custom validity and the browser would block OK for good.
+	form.noValidate = true;
 	form.addEventListener("submit", (event) => {
+		for (const input of form.querySelectorAll("input")) {
+			input.setCustomValidity("");
+		}
 		if (!on_ok()) {
 			event.preventDefault();
 		}
@@ -193,9 +200,11 @@ function show_image_properties() {
 		section("Image size", [el("div", "just-dialog-fields", [width_label, height_label, default_button])]),
 		section("Transparency", [transparency_radios]),
 	], () => {
-		// As upstream's Attributes: whole pixels, at least 1.
-		const new_width = Math.floor(Number(width.value) * UNITS[current_unit]);
-		const new_height = Math.floor(Number(height.value) * UNITS[current_unit]);
+		// Whole pixels, at least 1. WHY the tracked size, not the fields: in
+		// inches or cm they show it rounded (512 px = 5.33 in), and reading
+		// that back would lose a pixel on an OK with nothing typed.
+		const new_width = Math.round(width_px);
+		const new_height = Math.round(height_px);
 		if (!(new_width >= 1 && new_height >= 1)) {
 			refuse(new_width >= 1 ? height : width, "Please enter a positive integer.");
 			return false;
