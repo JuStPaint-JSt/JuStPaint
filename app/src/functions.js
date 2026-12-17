@@ -143,6 +143,33 @@ function set_canvas_layout_hook(hook) {
 }
 
 /**
+ * A UI family's own windows for Image > Attributes and Stretch/Skew (D-037
+ * D8: the Just UI's Image Properties and Resize and Skew). Every way in
+ * (menus, keys, toolbar) goes through image_attributes() and
+ * image_stretch_and_skew(), so they all open the active family's window.
+ * @typedef {{ image_properties: () => void, resize_and_skew: () => void }} DialogHooks
+ * @type {DialogHooks | null}
+ */
+let dialog_hooks = null;
+/** @param {DialogHooks | null} hooks */
+function set_dialog_hooks(hooks) {
+	dialog_hooks = hooks;
+}
+
+/**
+ * What the Just UI's Image Properties shows of the file (D-037 D8): when it
+ * was last saved (for an opened file: its modification time) and its size,
+ * once known; null for a new picture or one restored from the autosave.
+ * @type {{ last_saved: Date | null, size: number | null }}
+ */
+const file_info = { last_saved: null, size: null };
+/** @param {Blob | null} blob the file as saved or opened */
+function set_file_info(blob) {
+	file_info.last_saved = blob ? new Date(blob instanceof File ? blob.lastModified : Date.now()) : null;
+	file_info.size = blob ? blob.size : null;
+}
+
+/**
  * A UI family's own view of the picture, over the canvas (D-037: the Just UI
  * below 100 %).
  * @typedef {object} CanvasView
@@ -701,6 +728,7 @@ function reset_selected_colors() {
 }
 
 function reset_file() {
+	set_file_info(null);
 	system_file_handle = null;
 	file_name = localize("untitled");
 	file_format = "image/png";
@@ -930,6 +958,7 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 		$G.triggerHandler("history-update"); // update history view
 
 		if (info.source_blob instanceof File) {
+			set_file_info(info.source_blob);
 			file_name = info.source_blob.name;
 			// A plain File has no handle to save back to (upstream read Electron's file.path here).
 			system_file_handle = null;
@@ -1115,6 +1144,7 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 		// However, we can still apply format-specific color reduction to the canvas,
 		// and call the "maybe saved" callback, which, as the name implies, is intended to handle the uncertainty.
 		if (success !== false) {
+			set_file_info(blob);
 			if (update_from_saved) {
 				update_from_saved_file(blob);
 			}
@@ -1148,6 +1178,7 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 			system_file_handle = newFileHandle;
 			file_name = newFileName;
 			file_format = newFileFormatID;
+			set_file_info(newBlob);
 			update_title();
 			maybe_saved_callback();
 			if (update_from_saved) {
@@ -2871,6 +2902,10 @@ function resize_canvas_from_sides({ x, y, width, height }) {
 }
 
 function image_attributes() {
+	if (dialog_hooks) {
+		dialog_hooks.image_properties();
+		return;
+	}
 	if (image_attributes.$window) {
 		image_attributes.$window.close();
 	}
@@ -3251,6 +3286,10 @@ function image_flip_and_rotate() {
 }
 
 function image_stretch_and_skew() {
+	if (dialog_hooks) {
+		dialog_hooks.resize_and_skew();
+		return;
+	}
 	const $w = $DialogWindow(localize("Stretch and Skew"));
 	$w.addClass("stretch-and-skew");
 
@@ -4013,8 +4052,8 @@ export {
 	$this_version_news,
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
-	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
+	file_info, file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
 	toggle_thumbnail, tool_painted, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

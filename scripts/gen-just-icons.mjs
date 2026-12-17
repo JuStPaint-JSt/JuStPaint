@@ -63,6 +63,7 @@ const ICONS = {
 	"canvas-size": "resize",
 	"checkmark": "checkmark",
 	"animation": "slide_transition",
+	"link": "link", // Resize and Skew: keep the aspect ratio (D8)
 };
 
 const symbols = Object.entries(ICONS).map(([id, name]) => {

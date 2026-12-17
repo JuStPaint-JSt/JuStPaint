@@ -1,7 +1,7 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
 // and Settings wired to the engine; dummies only say "Coming soon!".
 // App globals, read inside page.evaluate():
-/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
+/* global airbrush_size:writable, brush_shape:writable, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, dragOnCanvas, maxDifference } from "./helpers.js";
 
@@ -678,6 +678,99 @@ test("canvas cursors in the style of Windows 11 (D-037)", async ({ page }) => {
 	await page.evaluate(() => import("/src/theme.js").then((m) => m.set_theme("classic.css")));
 	await expect(page.locator(".just-toolbar")).toBeHidden();
 	expect(await cursor()).toMatch(/images\/cursors\/precise\.png/);
+});
+
+test("Image Properties and Resize and Skew, Windows 11 style (D-037 D8)", async ({ page }) => {
+	await openJust(page);
+	const dialog = page.locator("dialog.just-dialog[open]");
+	const size = () => page.evaluate(() => [main_canvas.width, main_canvas.height]);
+	const [width, height] = await size();
+	// Ctrl+E: Image Properties, not upstream's Attributes; a new picture.
+	await page.keyboard.press("Control+e");
+	await expect(dialog).toHaveCount(1);
+	await expect(dialog.locator(".just-dialog-title")).toHaveText("Image Properties");
+	await expect(page.locator(".window:visible", { hasText: "Attributes" })).toHaveCount(0);
+	await expect(dialog.locator(".just-dialog-row")).toHaveText(["Last Saved:Not Available", "Size on disk:Not Available", "Resolution:96 DPI"]);
+	await expect(dialog.getByText("Black and white")).toHaveCount(0);
+	await expect(dialog.getByLabel("Width:")).toHaveValue(String(width));
+	// The app's keys stay out of the window ("e" is the Eraser).
+	await dialog.getByRole("button", { name: "Default" }).focus();
+	await page.keyboard.press("e");
+	expect(await toolId(page)).toBe("TOOL_PENCIL");
+	// Inches at 96 DPI; 2 x 1 inches = 192 x 96 px.
+	await dialog.getByLabel("Inches").check();
+	await expect(dialog.getByLabel("Width:")).toHaveValue(String(Math.round(width / 96 * 100) / 100));
+	await dialog.getByLabel("Width:").fill("2");
+	await dialog.getByLabel("Height:").fill("1");
+	await dialog.getByRole("button", { name: "OK" }).click();
+	await expect(dialog).toHaveCount(0);
+	expect(await size()).toEqual([192, 96]);
+	await page.keyboard.press("Control+z");
+	expect(await size()).toEqual([width, height]);
+	// A wrong size: the window stays; Escape closes it, nothing changes.
+	await page.keyboard.press("Control+e");
+	await dialog.getByLabel("Width:").fill("0");
+	await page.keyboard.press("Enter");
+	await expect(dialog).toHaveCount(1);
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+	expect(await size()).toEqual([width, height]);
+	// Transparent, upstream's addition kept (owner).
+	await page.keyboard.press("Control+e");
+	await dialog.getByLabel("Pixels").check();
+	await dialog.getByLabel("Transparent").check();
+	await dialog.getByRole("button", { name: "OK" }).click();
+	expect(await page.evaluate(() => transparency)).toBe(true);
+	// An opened file: its time and size.
+	const bytes = await page.evaluate(async () => {
+		const { open_from_file } = await import("/src/functions.js");
+		const blob = await new Promise((resolve) => main_canvas.toBlob(resolve));
+		const file = new File([blob], "test.png", { type: "image/png", lastModified: new Date(2026, 11, 12, 18, 21).getTime() });
+		// eslint-disable-next-line no-undef
+		saved = true; // (no "Save changes?" first)
+		open_from_file(file);
+		return file.size;
+	});
+	await expect(page).toHaveTitle(/test\.png/);
+	await page.keyboard.press("Control+e");
+	await expect(dialog.locator(".just-dialog-row").first()).toContainText("2026");
+	await expect(dialog.locator(".just-dialog-row").nth(1)).toHaveText(`Size on disk:${bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 102.4) / 10}KB`}`);
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+
+	// Resize and Skew from the toolbar: 50 %, the lock keeps the ratio.
+	const [w, h] = await size();
+	await page.locator('.just-button[aria-label="Resize and skew"]').click();
+	await expect(dialog.locator(".just-dialog-title")).toHaveText("Resize and Skew");
+	await expect(dialog.getByRole("button", { name: "Maintain aspect ratio" })).toHaveAttribute("aria-pressed", "true");
+	await dialog.getByLabel("Horizontal").first().fill("50");
+	await expect(dialog.getByLabel("Vertical").first()).toHaveValue("50");
+	// Pixels: the same size in pixels.
+	await dialog.getByLabel("Pixels").check();
+	await expect(dialog.getByLabel("Horizontal").first()).toHaveValue(String(Math.round(w / 2 * 100) / 100));
+	await dialog.getByRole("button", { name: "OK" }).click();
+	// (Upstream's engine rounds 341.5 either way.)
+	const [half_w, half_h] = await size();
+	expect(Math.abs(half_w - w / 2)).toBeLessThanOrEqual(0.5);
+	expect(Math.abs(half_h - h / 2)).toBeLessThanOrEqual(0.5);
+	await page.keyboard.press("Control+z");
+	// Unlocked, a horizontal skew widens the picture.
+	await page.locator('.just-button[aria-label="Resize and skew"]').click();
+	await dialog.getByRole("button", { name: "Maintain aspect ratio" }).click();
+	await dialog.getByLabel("Horizontal").first().fill("200");
+	await expect(dialog.getByLabel("Vertical").first()).toHaveValue("100");
+	await dialog.getByLabel("Horizontal").nth(1).fill("10");
+	await dialog.getByRole("button", { name: "OK" }).click();
+	const [skewed_w, skewed_h] = await size();
+	expect(skewed_w).toBeGreaterThan(2 * w);
+	expect(skewed_h).toBe(h);
+	await page.keyboard.press("Control+z");
+
+	// The Win98 family keeps upstream's windows.
+	await page.evaluate(() => import("/src/theme.js").then((m) => m.set_theme("classic.css")));
+	await expect(page.locator(".just-toolbar")).toBeHidden();
+	await page.keyboard.press("Control+e");
+	await expect(page.locator(".window:visible .window-title")).toHaveText("Attributes");
+	await expect(dialog).toHaveCount(0);
 });
 
 test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)", async ({ page }) => {

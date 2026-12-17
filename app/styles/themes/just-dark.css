@@ -34,6 +34,8 @@
 	--just-focus: #ffffff;
 	--just-slider-track: #9f9f9f;
 	--just-swatch-stroke: rgba(255, 255, 255, 0.3);
+	--just-dialog: #2b2b2b;
+	--just-input-fill: rgba(255, 255, 255, 0.0605);
 
 	--Hilight: #4cc2ff;
 	color-scheme: dark;

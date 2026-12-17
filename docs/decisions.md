@@ -1194,7 +1194,22 @@ gets an "Amendment" under it; numbers are never reused.
     Transparent choice stays as an addition, since without it Just cannot
     make a transparent canvas (owner OK). For a never-saved picture "Last
     saved" and "Size on disk" read "Not Available"; Resolution "96 DPI"
-    (`image-properties-unsaved.png`).
+    (`image-properties-unsaved.png`). Built (plan P3), as the VM's
+    windows, on upstream's engine, in both Just themes:
+    - Image Properties (Ctrl+E, File > Image properties): File Attributes,
+      Units (Inches, Centimeters - US spelling as the rest of our UI -,
+      Pixels; 96 px per inch, as its "96 DPI"; upstream used 72), Image
+      size (Width, Height, Default), then our Transparency (Transparent /
+      Opaque). Last Saved / Size on disk: an opened file's modification
+      time and size, or the time and size of our last save in this
+      session; otherwise (new, restored from the autosave) Not Available.
+    - Resize and Skew (toolbar, canvas menu Resize): Percentage / Pixels,
+      Horizontal and Vertical with a lock keeping the proportions (on at
+      start), Skew in degrees; on the selection if any, as upstream.
+    - Native modal `<dialog>` windows; a wrong value is refused with the
+      browser's bubble (an app message box cannot show above a modal
+      dialog). No Ctrl+W (the browser closes the tab or window). The
+      Win98 family keeps upstream's Attributes and Stretch/Skew.
   - **Settings > About: the "About JuStPaint" button becomes "Send
     feedback"**, as in Windows 11, opening the GitHub issues page. Done in
     the publishing session (the repository's URL is not known yet).

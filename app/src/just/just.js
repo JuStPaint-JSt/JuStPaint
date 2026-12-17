@@ -6,13 +6,14 @@
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
-import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
+import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { CANVAS_MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
+import { close_just_dialog, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
@@ -1005,6 +1006,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				canvas_observer.observe(canvas_area);
 				canvas_observer.observe(main_canvas);
 				set_canvas_layout_hook(layout_canvas);
+				set_dialog_hooks({ image_properties: show_image_properties, resize_and_skew: show_resize_and_skew });
 				set_canvas_view_active(true);
 				// The first time (at start) as for an opened picture; later
 				// (back from Win98) the zoom stays, within Just's range.
@@ -1026,6 +1028,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				canvas_observer.disconnect();
 				stop_zoom_animation();
 				set_canvas_layout_hook(null);
+				set_dialog_hooks(null);
+				close_just_dialog();
 				set_canvas_view_active(false);
 				show_tolerance(); // 0: the Win98 family fills as upstream
 				delete document.documentElement.dataset.justCursor;

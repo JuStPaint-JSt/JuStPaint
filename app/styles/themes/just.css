@@ -1146,3 +1146,117 @@ under black dashes, so it shows on any picture, as the box's outline. */
 	}
 }
 /* #endregion */
+
+/* #region Windows 11 dialogs (D-037 D8, src/just/just-dialogs.js)
+   Image Properties and Resize and Skew, measured from
+   captures/reference/7-image-properties.png, image-properties-unsaved.png,
+   7-resize-and-skew.png: the body in the dialog color, the buttons in a
+   footer in the window color, OK in the accent color. No dimming behind,
+   as in the VM. */
+.just-dialog {
+	width: 480px;
+	max-width: calc(100vw - 32px);
+	max-height: calc(100vh - 32px);
+	padding: 0;
+	border: 1px solid var(--just-flyout-stroke);
+	border-radius: var(--just-radius-large);
+	background: var(--just-dialog);
+	box-shadow: var(--just-shadow);
+	font-size: 14px;
+	overflow: auto;
+}
+.just-dialog::backdrop {
+	background: transparent;
+}
+.just-resize-and-skew {
+	width: 300px;
+}
+/* (No line between Resize and Skew in the VM.) */
+.just-resize-and-skew .just-dialog-section + .just-dialog-section {
+	border-top: none;
+}
+.just-dialog-body {
+	padding: 24px 24px 12px;
+}
+.just-dialog-title {
+	margin: 0 0 16px;
+	font-size: 20px;
+	font-weight: 600;
+}
+.just-dialog-section {
+	padding: 8px 0 12px;
+}
+.just-dialog-section + .just-dialog-section {
+	border-top: 1px solid var(--just-divider);
+}
+.just-dialog-heading {
+	margin: 0 0 8px;
+	font-size: 14px;
+	font-weight: 600;
+}
+.just-dialog-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	min-height: 30px;
+	align-items: center;
+}
+.just-dialog-fields {
+	display: flex;
+	align-items: flex-end;
+	gap: 12px;
+}
+.just-field {
+	display: flex;
+	flex: 1;
+	flex-flow: column;
+	gap: 6px;
+	min-width: 0;
+}
+.just-text-input {
+	height: var(--just-control);
+	box-sizing: border-box;
+	padding: 0 10px;
+	border: 1px solid var(--just-stroke);
+	border-bottom-color: var(--just-stroke-strong);
+	border-radius: var(--just-radius);
+	background: var(--just-input-fill);
+	color: var(--just-text);
+	font: inherit;
+	outline: none;
+}
+.just-text-input:focus {
+	border-bottom: 2px solid var(--just-accent);
+}
+.just-radios-row {
+	flex-flow: row;
+	gap: 24px;
+	margin-bottom: 8px;
+}
+.just-lock {
+	flex: 0 0 auto;
+}
+.just-lock[aria-pressed="true"] {
+	border-color: var(--just-accent);
+	background: var(--just-accent);
+	color: var(--just-text-on-accent);
+}
+.just-dialog-footer {
+	display: flex;
+	gap: 8px;
+	padding: 24px;
+	background: var(--just-window);
+	border-top: 1px solid var(--just-divider);
+}
+.just-dialog-footer .just-button {
+	flex: 1;
+}
+.just-button.just-accent-button {
+	padding: 0 12px;
+	border-color: var(--just-accent);
+	background: var(--just-accent);
+	color: var(--just-text-on-accent);
+}
+.just-button.just-accent-button:hover {
+	background: color-mix(in srgb, var(--just-accent) 90%, var(--just-dialog));
+}
+/* #endregion */

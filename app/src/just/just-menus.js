@@ -296,8 +296,8 @@ const make_canvas_menu = () => [
 		],
 	},
 	{
-		// Ctrl+W and Windows 11's own dialog come with stage D8; until then
-		// upstream's Stretch/Skew, as the toolbar's Resize button.
+		// Windows 11's Resize and Skew (D8, just-dialogs.js), as the
+		// toolbar's button. No Ctrl+W: the browser closes the tab or window.
 		label: "Resize",
 		action: () => { image_stretch_and_skew(); },
 	},

@@ -878,3 +878,23 @@ Eraser a small dotted crosshair over the colored stamp preview, as
 center points (pencil and picker: the tip; fill: the drop; magnifier: the
 lens center). Sharp on a HiDPI screen (Android). Classic: upstream's Win98
 cursors, unchanged.
+
+**Q68 (D) Image Properties, Resize and Skew (D-037 D8).** Flag on, Just
+Light, then Just Dark. (1) Ctrl+E on a new picture. (2) Inches, then
+Centimeters, then Pixels. (3) Width 0, Enter. (4) Width 400, Height 300,
+OK; Undo. (5) Ctrl+E, Transparent, OK; erase a bit. (6) Open a PNG from
+disk, Ctrl+E; Cancel. (7) Save (Ctrl+S), Ctrl+E. (8) Toolbar Resize and
+skew: Horizontal 50; Pixels; OK. Undo. (9) Again: click the lock, Horizontal
+200, Skew Horizontal 15, OK. (10) Select a part, canvas menu > Resize, 50,
+OK. (11) Classic Light: Ctrl+E, then Image > Stretch/Skew. -> (1) "Image
+Properties" as `captures/reference/image-properties-unsaved.png`: Last
+Saved and Size on disk "Not Available", Resolution "96 DPI"; Units, Image
+size with Default, then Transparency; no Black and white; OK (accent) and
+Cancel in a footer. (2) The size in inches / cm (96 per inch), back in
+pixels. (3) A bubble on Width; the window stays. (4) 400 x 300; Undo
+brings the old size. (5) The eraser leaves transparency (checkerboard).
+(6) The file's date and time (year in full) and its size (e.g. 2.9KB).
+(7) Now and the saved size. (8) As `7-resize-and-skew.png`: lock on
+(accent); Vertical follows to 50; Pixels shows the same size in px; the
+picture halves. (9) Vertical stays 100; the picture is twice as wide plus
+the slant. (10) Only the selection shrinks. (11) Upstream's Win98 windows.
