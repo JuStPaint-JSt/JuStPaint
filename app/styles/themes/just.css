@@ -745,6 +745,34 @@ body {
 }
 /* #endregion */
 
+/* #region Canvas cursors (D-037; images and hotspots: scripts/gen-just-cursors.mjs)
+   In the style of Windows 11 Paint's, by tool (src/just/just.js sets
+   data-just-cursor). WHY !important: the engine sets upstream's cursor on
+   the canvas element itself (style attribute). Text: the system I-beam, as
+   in Windows 11. */
+html[data-just-cursor="pencil"] .main-canvas {
+	cursor: image-set(url("../../images/just/cursors/pencil.png") 1x, url("../../images/just/cursors/pencil@2x.png") 2x) 4 20, crosshair !important;
+}
+html[data-just-cursor="fill"] .main-canvas {
+	cursor: image-set(url("../../images/just/cursors/fill.png") 1x, url("../../images/just/cursors/fill@2x.png") 2x) 6 19, crosshair !important;
+}
+html[data-just-cursor="pick-color"] .main-canvas {
+	cursor: image-set(url("../../images/just/cursors/pick-color.png") 1x, url("../../images/just/cursors/pick-color@2x.png") 2x) 4 20, crosshair !important;
+}
+html[data-just-cursor="magnifier"] .main-canvas {
+	cursor: image-set(url("../../images/just/cursors/magnifier.png") 1x, url("../../images/just/cursors/magnifier@2x.png") 2x) 11 11, zoom-in !important;
+}
+html[data-just-cursor="precise"] .main-canvas {
+	cursor: image-set(url("../../images/just/cursors/precise.png") 1x, url("../../images/just/cursors/precise@2x.png") 2x) 11 11, crosshair !important;
+}
+html[data-just-cursor="dotted"] .main-canvas {
+	cursor: image-set(url("../../images/just/cursors/dotted.png") 1x, url("../../images/just/cursors/dotted@2x.png") 2x) 9 9, crosshair !important;
+}
+html[data-just-cursor="text"] .main-canvas {
+	cursor: text !important;
+}
+/* #endregion */
+
 /* The canvas's context menu (D-037 D6) is an os-gui menu bar of its own,
    reduced to an invisible point where its popup opens (just.js). */
 .just-context-anchor {

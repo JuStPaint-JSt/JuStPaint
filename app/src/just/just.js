@@ -11,7 +11,7 @@ import { $G } from "../helpers.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_PENCIL, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { CANVAS_MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { build_guides } from "./just-guides.js";
@@ -56,6 +56,23 @@ const SIZE_KEYS = {
  * @type {Record<string, ToolID>}
  */
 const TOOL_KEYS = { p: TOOL_PENCIL, b: TOOL_FILL, t: TOOL_TEXT, e: TOOL_ERASER };
+/**
+ * The canvas cursor by tool, as in Windows 11 Paint (D-037; CSS: "Canvas
+ * cursors" in just.css). Brushes and the eraser: a small dotted crosshair
+ * over the engine's stamp preview. Any other tool (selections, shapes): a
+ * crosshair with a small circle.
+ * @type {Record<string, string>}
+ */
+const TOOL_CURSORS = {
+	[TOOL_PENCIL]: "pencil",
+	[TOOL_FILL]: "fill",
+	[TOOL_PICK_COLOR]: "pick-color",
+	[TOOL_MAGNIFIER]: "magnifier",
+	[TOOL_TEXT]: "text",
+	[TOOL_BRUSH]: "dotted",
+	[TOOL_AIRBRUSH]: "dotted",
+	[TOOL_ERASER]: "dotted",
+};
 /** Where a tool letter is typed into something else (D-037). */
 const NOT_FOR_TOOL_KEYS = ".menus, .menu-popup, .window, .just-flyout";
 /** The smallest margin around the centered canvas (px). */
@@ -910,6 +927,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		}
 		update_toolbar();
 		update_sliders();
+		document.documentElement.dataset.justCursor = TOOL_CURSORS[selected_tool.id] ?? "precise";
 		update_history_buttons();
 		update_status();
 	};
@@ -1010,6 +1028,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_canvas_layout_hook(null);
 				set_canvas_view_active(false);
 				show_tolerance(); // 0: the Win98 family fills as upstream
+				delete document.documentElement.dataset.justCursor;
 				show_guides();
 				update_title_bar();
 				// The Win98 UI keeps the canvas at its own padding.

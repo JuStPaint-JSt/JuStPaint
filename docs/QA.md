@@ -863,3 +863,18 @@ row: 10 %: 4 / 7 cells, 25 %: 10 / 16, 40 %: 15 / 26, 50 %: 19 / all,
 fills only the white cell, whatever the slider said; back in Just the
 slider still shows its value. A fill of a 3000 x 2000 picture takes well
 under a second at every tolerance.
+
+**Q67 (D) Canvas cursors (D-037 amendment 2026-12-17, plan P2).** Flag on,
+Just Light, then Just Dark; a picture with a black area. Hover the
+picture with each tool: Pencil, Fill, Text, Eraser, Color picker,
+Magnifier, Selection, Free-form, Line, Rectangle, each brush (Brushes
+list). Then Classic Light, the same tools. -> Just: Pencil, Fill (paint
+drop at the bottom left), Color picker (solid black) and Magnifier are
+small black outline icons like the toolbar's, white inside, with a white
+edge visible on black; Text the system I-beam; Selection, Free-form and
+the shapes a thin crosshair with a small hollow circle; brushes and the
+Eraser a small dotted crosshair over the colored stamp preview, as
+`captures/reference/brush-100px.jpg`. Each tool draws where its tip or
+center points (pencil and picker: the tip; fill: the drop; magnifier: the
+lens center). Sharp on a HiDPI screen (Android). Classic: upstream's Win98
+cursors, unchanged.

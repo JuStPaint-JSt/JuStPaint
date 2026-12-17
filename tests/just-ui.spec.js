@@ -657,6 +657,29 @@ test("Fill tolerance: a card of its own, Windows 11's cut-offs (D-037)", async (
 	expect(await red_cells(60)).toBe(1);
 });
 
+test("canvas cursors in the style of Windows 11 (D-037)", async ({ page }) => {
+	await openJust(page);
+	const cursor = () => page.locator(".main-canvas").evaluate((canvas) => getComputedStyle(canvas).cursor);
+	for (const [name, expected] of [["Pencil", /cursors\/pencil\.png.*pencil@2x\.png.* 4 20, crosshair$/],
+		["Fill", /fill\.png.* 6 19, crosshair$/], ["Color picker", /pick-color\.png.* 4 20, crosshair$/],
+		["Magnifier", /magnifier\.png.* 11 11, zoom-in$/], ["Eraser", /dotted\.png.* 9 9, crosshair$/], ["Text", /^text$/]]) {
+		await toolButton(page, name).click();
+		expect([name, await cursor()]).toEqual([name, expect.stringMatching(expected)]);
+		// (The image loads: a missing file would fall back silently.)
+	}
+	await page.locator(".just-group-shapes .just-shape").first().click();
+	expect(await cursor()).toMatch(/precise\.png.* 11 11, crosshair$/);
+	for (const file of ["pencil", "fill", "pick-color", "magnifier", "precise", "dotted"]) {
+		for (const suffix of ["", "@2x"]) {
+			expect((await page.request.get(`/images/just/cursors/${file}${suffix}.png`)).ok()).toBe(true);
+		}
+	}
+	// The Win98 family keeps upstream's cursors.
+	await page.evaluate(() => import("/src/theme.js").then((m) => m.set_theme("classic.css")));
+	await expect(page.locator(".just-toolbar")).toBeHidden();
+	expect(await cursor()).toMatch(/images\/cursors\/precise\.png/);
+});
+
 test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)", async ({ page }) => {
 	await openJust(page);
 	await page.locator(".just-group-brushes .just-button").first().click();

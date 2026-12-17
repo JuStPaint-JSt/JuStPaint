@@ -10,7 +10,8 @@
     "test": "playwright test",
     "sw": "node scripts/gen-sw.mjs",
     "orphans": "node scripts/check-orphans.mjs",
-    "icons": "node scripts/gen-just-icons.mjs"
+    "icons": "node scripts/gen-just-icons.mjs",
+    "cursors": "node scripts/gen-just-cursors.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
