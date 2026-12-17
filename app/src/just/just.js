@@ -8,7 +8,7 @@
 // status bar, canvas area, Settings page.
 import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
-import { stamp_brush_canvas } from "../image-manipulation.js";
+import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_PENCIL, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
@@ -188,6 +188,15 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	});
 	const menu_bar = MenuBar(just_menus);
 	menu_bar.setKeyboardScope(); // until set_active(true)
+	// View > Zoom has a magnifier icon in Windows 11 Paint (`4-view-menu.png`).
+	// The View menu has check marks, so only this item drops its empty box.
+	// (The Win98 menus have a View > Zoom of their own: look only in ours.)
+	const view_button = [...menu_bar.element.querySelectorAll(".menu-button")].find((button) => button.textContent?.trim() === "View");
+	const view_popup = document.getElementById(view_button?.getAttribute("aria-controls") ?? "");
+	for (const item of view_popup?.querySelectorAll(".menu-item[aria-label='Zoom']") ?? []) {
+		item.classList.add("just-menu-item-icon");
+		item.querySelector(".menu-item-checkbox-area")?.append(icon("magnifier"));
+	}
 	follow_window_shortcuts(menu_bar, just_menus);
 	// Dummy menu items (D-036) describe themselves as "Coming soon!".
 	$(menu_bar.element).on("info", (event) => {
@@ -483,13 +492,43 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	opacity_card.setAttribute("aria-label", "Opacity");
 	// WHY on the card: a disabled input gets no pointer events, the card does.
 	make_dummy(opacity_card, "Opacity");
+	// The Fill tool's Tolerance, as in Windows 11 Paint (`fill-slider.png`):
+	// a card of its own, 0-100 %, 0 % at start. Kept for the session, as the
+	// sizes. The engine gets it only while Just is active (set_active).
+	const tolerance_slider = el("input", "just-slider");
+	tolerance_slider.type = "range";
+	tolerance_slider.min = "0";
+	tolerance_slider.max = "100";
+	tolerance_slider.value = "0";
+	tolerance_slider.setAttribute("aria-label", "Tolerance");
+	const show_tolerance = () => {
+		const percent = Number(tolerance_slider.value);
+		tolerance_slider.style.setProperty("--fill", `${percent}%`);
+		tolerance_slider.setAttribute("aria-valuetext", `${percent}%`);
+		tolerance_slider.dataset.tooltip = `Tolerance: ${percent}%`;
+		set_fill_tolerance(is_active ? percent : 0);
+	};
+	tolerance_slider.addEventListener("input", () => {
+		show_tolerance();
+		tolerance_slider.dataset.tooltip = `${tolerance_slider.value}%`;
+		show_tooltip(tolerance_slider);
+	});
+	// At the release the tooltip names the slider again.
+	tolerance_slider.addEventListener("change", show_tolerance);
+	show_tolerance();
+	const tolerance_card = el("div", "just-slider-card", [icon("fill"), tolerance_slider]);
 	const side = el("div", "jspaint-just just-side", [
 		el("div", "just-slider-card", [icon("size"), size_slider]),
 		opacity_card,
+		tolerance_card,
 	]);
 	const update_sliders = () => {
 		const size = size_of_tool();
-		side.hidden = !size;
+		const fill = selected_tools.length === 1 && selected_tool.id === TOOL_FILL;
+		side.hidden = !size && !fill;
+		for (const card of side.children) {
+			/** @type {HTMLElement} */ (card).hidden = card === tolerance_card ? !fill : !size;
+		}
 		if (size) {
 			show_size(size.get());
 			size_slider.dataset.tooltip = `Size: ${size.get()}px`;
@@ -957,6 +996,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					reset_zoom();
 				}
 				activated_before = true;
+				show_tolerance();
 				show_guides();
 				update();
 				update_title_bar();
@@ -969,6 +1009,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				stop_zoom_animation();
 				set_canvas_layout_hook(null);
 				set_canvas_view_active(false);
+				show_tolerance(); // 0: the Win98 family fills as upstream
 				show_guides();
 				update_title_bar();
 				// The Win98 UI keeps the canvas at its own padding.

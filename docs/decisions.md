@@ -1162,3 +1162,39 @@ gets an "Amendment" under it; numbers are never reused.
     Tolerance slider 0-100 %, default 0 % (`fill-slider.png`); Windows 11
     style cursors for the tools in Just (photos `cursor-*.jpg`). Reference
     for stage E's Edit colours: `captures/reference/just/color-picker.png`.
+- Amendment (2026-12-17, owner, Q65 and the OK of the plan for the Fill
+  tolerance, cursors and D8): Q65 passed; notes:
+  - **Zoom is back in the View menu** (owner: their mistake; the current
+    Windows 11 Paint has it, `4-view-menu.png`). As there: first item,
+    with a magnifier icon, no divider after it; submenu 100% (Ctrl+0),
+    Zoom in (Ctrl+PageUp), Zoom out (Ctrl+PageDown), Fit to window
+    (Ctrl+1). Replaces "Zoom goes from the View menu" above. (In a browser
+    tab Ctrl+PageUp/PageDown switch tabs: no label there, D-032.)
+  - **Fill tolerance** (plan P1): a slider card of its own for the Fill
+    tool, 0-100 %, 0 % at start, kept for the session as the sizes
+    (`fill-slider.png`). Windows 11's match, measured in the VM on a gray
+    ramp and a one-channel ramp (`fill-tolerance-test.png`, results
+    `captures/reference/fill-{0,10,25,40,50,75,100}.png`): a pixel is
+    filled when its RGBA distance from the clicked color is at most
+    tolerance x 5.1 (100 % = 510, transparent black to opaque white);
+    all 14 cut-offs fit, and 100 % fills the whole picture. 0 % stays
+    upstream's match (each channel within 1, Brave farbling). Only the
+    contiguous fill: Shift+Fill (upstream's Replace Color, no Windows 11
+    counterpart) and Edit colours keep the exact match. The Win98 family
+    always fills at 0 %.
+  - **Cursors** (plan P2), from the VM photos (`cursor-*.jpg`,
+    `brush-100px.jpg`, `cursor-line.jpg`): pencil, fill, color picker and
+    magnifier as small outline icons like the toolbar's; Text an I-beam;
+    selections and shapes a thin crosshair with a small hollow circle at
+    the center. Brushes and the eraser: the stamp preview in its color
+    (as today) with a small dotted crosshair at the center instead of
+    the system cursor.
+  - **D8 Image Properties:** Windows 11 has neither "Black and white" nor
+    "Transparent"; upstream has both. Black and white goes (owner); the
+    Transparent choice stays as an addition, since without it Just cannot
+    make a transparent canvas (owner OK). For a never-saved picture "Last
+    saved" and "Size on disk" read "Not Available"; Resolution "96 DPI"
+    (`image-properties-unsaved.png`).
+  - **Settings > About: the "About JuStPaint" button becomes "Send
+    feedback"**, as in Windows 11, opening the GitHub issues page. Done in
+    the publishing session (the repository's URL is not known yet).

@@ -217,13 +217,15 @@ body {
 	width: 16px;
 	padding-right: 12px;
 }
-.just-context-menu .menu-item-checkbox-area .just-icon {
+.just-context-menu .menu-item-checkbox-area .just-icon,
+.just-menu-item-icon .menu-item-checkbox-area .just-icon {
 	display: block;
 	width: 16px;
 	height: 16px;
 }
 /* (The checkmark's empty box would sit under the icon: no checkboxes here.) */
-.just-context-menu .menu-item-checkbox-area::after {
+.just-context-menu .menu-item-checkbox-area::after,
+.just-menu-item-icon .menu-item-checkbox-area::after {
 	display: none;
 }
 /* #endregion */
@@ -614,7 +616,8 @@ body {
 .just-side > * {
 	pointer-events: auto;
 }
-.just-side[hidden] {
+.just-side[hidden],
+.just-slider-card[hidden] {
 	display: none;
 }
 .just-slider-card {

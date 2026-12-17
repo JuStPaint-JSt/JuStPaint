@@ -8,6 +8,44 @@ import { $G, TAU, get_help_folder_icon, get_rgba_from_color, make_canvas, memoiz
 
 const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
 
+// The Fill tool's tolerance in the Just UI, 0-100 % (D-037). 0 keeps
+// upstream's match (each channel within fill_threshold): the Win98 family
+// never sets it. Above 0, Windows 11 Paint's match, measured in the VM
+// (captures/reference/fill-*.png, gray and one-channel ramps): a pixel is
+// filled when its RGBA distance from the start color is at most
+// tolerance x 5.1, i.e. 100 % = 510, the distance from transparent black
+// to opaque white. All 14 measured cut-offs fit it.
+let fill_tolerance = 0;
+/** @param {number} percent 0-100 */
+function set_fill_tolerance(percent) {
+	fill_tolerance = Math.max(0, Math.min(100, percent));
+}
+/**
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ * @param {number} a
+ * @returns {(data: Uint8ClampedArray, i: number) => boolean} whether the pixel at byte i is filled
+ */
+function make_fill_matcher(r, g, b, a) {
+	if (fill_tolerance <= 0) {
+		return (data, i) => (
+			Math.abs(data[i + 0] - r) <= fill_threshold &&
+			Math.abs(data[i + 1] - g) <= fill_threshold &&
+			Math.abs(data[i + 2] - b) <= fill_threshold &&
+			Math.abs(data[i + 3] - a) <= fill_threshold
+		);
+	}
+	const max_squared = (fill_tolerance * 5.1) ** 2;
+	return (data, i) => {
+		const dr = data[i + 0] - r;
+		const dg = data[i + 1] - g;
+		const db = data[i + 2] - b;
+		const da = data[i + 3] - a;
+		return dr * dr + dg * dg + db * db + da * da <= max_squared;
+	};
+}
+
 /**
  * Calculates the canvas size required for a brush based on the brush size and shape.
  *
@@ -457,12 +495,14 @@ function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g
 	const start_g = id.data[pixel_pos + 1];
 	const start_b = id.data[pixel_pos + 2];
 	const start_a = id.data[pixel_pos + 3];
+	const matches = make_fill_matcher(start_r, start_g, start_b, start_a);
+	// With a tolerance the fill color may itself match: filled pixels are
+	// marked so they are not filled again (upstream's @TODO: it looped).
+	const filled = fill_tolerance > 0 ? new Uint8Array(c_width * c_height) : null;
 
-	// @TODO: Allow flood-filling colors similar within fill threshold.
-	// Right now it will cause an infinite loop if we don't stop early in this case.
-	// As of writing, the fill threshold is very low, so this problem is unlikely to be noticed,
-	// but it would be nice as a user-configurable option.
+	// Upstream: nothing to do when the fill color matches the start color.
 	if (
+		!filled &&
 		Math.abs(fill_r - start_r) <= fill_threshold &&
 		Math.abs(fill_g - start_g) <= fill_threshold &&
 		Math.abs(fill_b - start_b) <= fill_threshold &&
@@ -525,16 +565,14 @@ function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g
 	ctx.putImageData(id, 0, 0);
 
 	function should_fill_at(pixel_pos) {
-		return (
-			// matches start color (i.e. region to fill)
-			Math.abs(id.data[pixel_pos + 0] - start_r) <= fill_threshold &&
-			Math.abs(id.data[pixel_pos + 1] - start_g) <= fill_threshold &&
-			Math.abs(id.data[pixel_pos + 2] - start_b) <= fill_threshold &&
-			Math.abs(id.data[pixel_pos + 3] - start_a) <= fill_threshold
-		);
+		// not filled yet, and matches start color (i.e. region to fill)
+		return !filled?.[pixel_pos >> 2] && matches(id.data, pixel_pos);
 	}
 
 	function do_fill_at(pixel_pos) {
+		if (filled) {
+			filled[pixel_pos >> 2] = 1;
+		}
 		id.data[pixel_pos + 0] = fill_r;
 		id.data[pixel_pos + 1] = fill_g;
 		id.data[pixel_pos + 2] = fill_b;
@@ -592,6 +630,7 @@ function draw_fill_separately(source_ctx, dest_ctx, start_x, start_y, fill_r, fi
 	const start_g = source_id.data[pixel_pos + 1];
 	const start_b = source_id.data[pixel_pos + 2];
 	const start_a = source_id.data[pixel_pos + 3];
+	const matches = make_fill_matcher(start_r, start_g, start_b, start_a);
 
 	while (stack.length) {
 		let new_pos;
@@ -651,12 +690,7 @@ function draw_fill_separately(source_ctx, dest_ctx, start_x, start_y, fill_r, fi
 			// not reached yet
 			dest_id.data[pixel_pos + 3] === 0 &&
 			// and matches start color (i.e. region to fill)
-			(
-				Math.abs(source_id.data[pixel_pos + 0] - start_r) <= fill_threshold &&
-				Math.abs(source_id.data[pixel_pos + 1] - start_g) <= fill_threshold &&
-				Math.abs(source_id.data[pixel_pos + 2] - start_b) <= fill_threshold &&
-				Math.abs(source_id.data[pixel_pos + 3] - start_a) <= fill_threshold
-			)
+			matches(source_id.data, pixel_pos)
 		);
 	}
 
@@ -1825,6 +1859,6 @@ export {
 	apply_image_transformation, bresenham_dense_line, bresenham_line, compute_bezier, draw_bezier_curve, draw_bezier_curve_without_pattern_support, draw_ellipse, draw_fill,
 	draw_fill_separately, draw_fill_without_pattern_support, draw_grid, draw_line, draw_line_without_pattern_support, draw_noncontiguous_fill,
 	draw_noncontiguous_fill_separately, draw_noncontiguous_fill_without_pattern_support, draw_quadratic_curve, draw_rounded_rectangle, find_color_globally, flip_horizontal,
-	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
+	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, set_fill_tolerance, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
 };
 

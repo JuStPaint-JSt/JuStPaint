@@ -66,8 +66,12 @@ test("brushes and the size slider set the engine's tool and size", async ({ page
 	expect(await toolId(page)).toBe("TOOL_AIRBRUSH");
 	await slider.fill(sizePosition(30));
 	expect(await page.evaluate(() => [airbrush_size, brush_size])).toEqual([30, 20]);
-	// No size for the fill tool: the sliders hide.
+	// No size for the fill tool: its Tolerance card instead; none for the
+	// color picker.
 	await toolButton(page, "Fill").click();
+	await expect(slider).toBeHidden();
+	await expect(page.locator('.just-side .just-slider[aria-label="Tolerance"]')).toBeVisible();
+	await toolButton(page, "Color picker").click();
 	await expect(page.locator(".just-side")).toBeHidden();
 });
 
@@ -545,7 +549,7 @@ test("the sliders lie over the canvas area (Q56-Q60 note)", async ({ page }) => 
 	await expect(side).toBeVisible();
 	await frames();
 	const shown = await where();
-	await toolButton(page, "Fill").click();
+	await toolButton(page, "Color picker").click();
 	await expect(side).toBeHidden();
 	await frames();
 	expect(await where()).toEqual(shown);
@@ -573,6 +577,84 @@ test("the sliders lie over the canvas area (Q56-Q60 note)", async ({ page }) => 
 	const before = await canvasHash(page);
 	await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);
 	expect(await canvasHash(page)).toBe(before);
+});
+
+test("Fill tolerance: a card of its own, Windows 11's cut-offs (D-037)", async ({ page }) => {
+	await openJust(page);
+	const side = page.locator(".just-side");
+	const tolerance = page.locator('.just-slider[aria-label="Tolerance"]');
+	await expect(tolerance).toBeHidden();
+	await toolButton(page, "Fill").click();
+	// Only the Tolerance card, at 0 %.
+	await expect(side.locator(".just-slider-card:visible")).toHaveCount(1);
+	await expect(tolerance).toBeVisible();
+	await expect(tolerance).toHaveValue("0");
+	await expect(tolerance).toHaveAttribute("data-tooltip", "Tolerance: 0%");
+	// The VM's test picture (captures/reference/just/fill-tolerance-test.png):
+	// on black, a gray ramp and a one-channel (green) ramp from white, 32
+	// cells of 40 px, 8 levels apart. Red cells after a fill in the first
+	// cell, measured in Windows 11 Paint (captures/reference/fill-*.png).
+	// Mirrored (white at the right): the cards lie over the left edge.
+	await page.evaluate(async () => {
+		const { resize_canvas_without_saving_dimensions } = await import("/src/functions.js");
+		resize_canvas_without_saving_dimensions(1280, 220);
+		selected_colors.foreground = "#ff0000";
+	});
+	const draw_ramps = () => page.evaluate(() => {
+		const ctx = main_canvas.getContext("2d");
+		ctx.fillStyle = "#000";
+		ctx.fillRect(0, 0, 1280, 220);
+		for (let i = 0; i < 32; i++) {
+			const v = 255 - 8 * i;
+			ctx.fillStyle = `rgb(${v}, ${v}, ${v})`;
+			ctx.fillRect(1240 - 40 * i, 20, 40, 80);
+			ctx.fillStyle = `rgb(255, ${v}, 255)`;
+			ctx.fillRect(1240 - 40 * i, 120, 40, 80);
+		}
+	});
+	const red_cells = (y) => page.evaluate((y) => {
+		const data = main_canvas.getContext("2d").getImageData(0, y, 1280, 1).data;
+		let count = 0;
+		for (let i = 0; i < 32; i++) {
+			const at = (1260 - 40 * i) * 4;
+			// (Brave farbles canvas reads by a step.)
+			count += data[at] >= 253 && data[at + 1] <= 2 && data[at + 2] <= 2 ? 1 : 0;
+		}
+		return count;
+	}, y);
+	const click_pixel = async (x, y) => {
+		const box = await page.locator(".main-canvas").boundingBox();
+		await page.mouse.click(box.x + (x + 0.5) * box.width / 1280, box.y + (y + 0.5) * box.height / 220);
+	};
+	const measured = [[0, 1, 1], [10, 4, 7], [25, 10, 16], [40, 15, 26], [50, 19, 32], [75, 28, 32], [100, 32, 32]];
+	for (const [percent, gray, green] of measured) {
+		await tolerance.evaluate((input, value) => {
+			input.value = String(value);
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+			input.dispatchEvent(new Event("change", { bubbles: true }));
+		}, percent);
+		await draw_ramps();
+		await click_pixel(1260, 60);
+		if (percent < 100) {
+			await click_pixel(1260, 160);
+		}
+		expect([percent, await red_cells(60), await red_cells(160)]).toEqual([percent, gray, green]);
+	}
+	// 100 %: the black frame too, as in Windows 11 Paint.
+	const corner = await page.evaluate(() => [...main_canvas.getContext("2d").getImageData(5, 5, 1, 1).data]);
+	expect(corner[0] >= 253 && corner[1] <= 2 && corner[2] <= 2).toBe(true);
+	// The Win98 family fills as upstream, whatever the slider says.
+	await page.evaluate(async () => {
+		const { set_theme } = await import("/src/theme.js");
+		set_theme("classic.css");
+	});
+	await expect(page.locator(".just-toolbar")).toBeHidden();
+	await draw_ramps();
+	await page.evaluate(() => {
+		const tool = selected_tool;
+		tool.pointerdown(main_canvas.getContext("2d"), 1260, 60);
+	});
+	expect(await red_cells(60)).toBe(1);
 });
 
 test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)", async ({ page }) => {
@@ -836,9 +918,16 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 	const label = (name) => page.locator(`.menu-item[aria-label="${name}"] .menu-item-shortcut`).first();
 	await expect(label("New")).toHaveText("Ctrl+Alt+N");
 	await expect(label("Full screen")).toHaveText("F11");
-	// No Zoom in the View menu (owner, 2026-12-17); its keys stay (above).
-	await expect(page.locator('.menu-item[aria-label="Zoom in"]')).toHaveCount(0);
-	await expect(page.locator('.menu-item[aria-label="Zoom"]')).toHaveCount(0);
+	// View > Zoom as Windows 11 Paint (owner, 2026-12-17): first, with the
+	// magnifier icon; 100%, Zoom in, Zoom out, Fit to window.
+	await expect(label("Zoom in")).toHaveText("");
+	await expect(label("100%")).toHaveText("Ctrl+0");
+	const zoom_item = page.locator('.menu-item[aria-label="Zoom"]');
+	await expect(zoom_item).toHaveCount(1);
+	await expect(zoom_item.locator(".just-icon use")).toHaveAttribute("href", /#magnifier$/);
+	const items_of = async (owner) => page.locator(`#${await owner.getAttribute("aria-controls")} .menu-item`).evaluateAll((items) => items.map((item) => item.getAttribute("aria-label")));
+	expect(await items_of(zoom_item)).toEqual(["100%", "Zoom in", "Zoom out", "Fit to window"]);
+	expect((await items_of(page.locator(".just-menu-row .menu-button", { hasText: "View" }).first()))[0]).toBe("Zoom");
 });
 
 // D-037 plan c (Q46): a stroke's preview looks like its result, in both UI
@@ -981,9 +1070,9 @@ test("canvas handles on all sides (D-037 f)", async ({ page }) => {
 	expect(await state()).toMatchObject({ width: 450, height: 300, red: [50, 40] });
 
 	// A picture bigger than the view: the right edge stays where it was.
-	// (Fill: no sliders, which lie over the left of the area, west handle
-	// included, when the picture is scrolled to its left edge.)
-	await toolButton(page, "Fill").click();
+	// (Color picker: no sliders, which lie over the left of the area, west
+	// handle included, when the picture is scrolled to its left edge.)
+	await toolButton(page, "Color picker").click();
 	await page.evaluate(async () => {
 		const { resize_canvas_and_save_dimensions, set_magnification } = await import("/src/functions.js");
 		resize_canvas_and_save_dimensions(3000, 300);

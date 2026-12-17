@@ -10,6 +10,7 @@ import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js
 import { manage_storage } from "../manage-storage.js";
 import { shortcut, window_shortcut } from "../menus.js";
 import { COMING_SOON } from "./just-ui.js";
+import { zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /**
  * @param {string} label
@@ -150,6 +151,34 @@ const make_just_menus = (view) => ({
 		},
 	],
 	"&View": [
+		{
+			// Order and keys as Windows 11 Paint (`4-view-menu.png`, owner
+			// 2026-12-17); its magnifier icon is added in just.js.
+			label: "&Zoom",
+			submenu: [
+				{
+					label: "&100%",
+					...shortcut("Ctrl+0"),
+					action: () => { zoom_to(1); },
+				},
+				{
+					label: "Zoom &in",
+					// In a browser tab these switch tabs: no label there (D-032).
+					...window_shortcut("Ctrl+PageUp", ""),
+					action: () => { zoom_step(1); },
+				},
+				{
+					label: "Zoom &out",
+					...window_shortcut("Ctrl+PageDown", ""),
+					action: () => { zoom_step(-1); },
+				},
+				{
+					label: "&Fit to window",
+					...shortcut("Ctrl+1"),
+					action: () => { zoom_to_fit(); },
+				},
+			],
+		},
 		{
 			label: "&Rulers",
 			...shortcut("Ctrl+R"),

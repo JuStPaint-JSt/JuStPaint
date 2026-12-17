@@ -843,3 +843,23 @@ Ctrl+1, Ctrl+wheel still zoom. (4) The toolbar is back; the check mark
 moved. (5) The title bar is light gray (#f3f3f3) / near black (#202020),
 blending with the menu row, follows the system scheme; navy in Classic.
 (6) Project News opens; Settings > About has only "About JuStPaint".
+
+**Q66 (D) View > Zoom, Fill tolerance (D-037 amendment 2026-12-17, Q65
+and plan OK).** Flag on, Just Light, then Just Dark; the VM's
+`fill-tolerance-test.png` (`captures/reference/just/`) opened in JSt.
+(1) Open View, then its Zoom. (2) Pick each Zoom item. (3) Pick the Fill
+tool. (4) Red as color 1; click the white cell at the left of the upper
+row, then of the lower row; Undo twice. (5) Repeat (4) at 10, 25, 40, 50,
+75 and 100 % (drag the slider; the value shows beside it). (6) Switch to
+Classic Light, fill the same cell, Undo; back to Just Light. -> (1) Zoom
+is first, with a magnifier icon, no divider below it; the submenu has
+100% (Ctrl+0), Zoom in, Zoom out, Fit to window (Ctrl+1), as
+`captures/reference/4-view-menu.png`. (2) Each zooms as its key does. (3)
+One slider card with the Fill icon, thumb at the bottom; hovering says
+"Tolerance: 0%". (4) Only the white cell turns red, in both rows. (5) The
+red reaches as far as in `captures/reference/fill-*.png` (upper / lower
+row: 10 %: 4 / 7 cells, 25 %: 10 / 16, 40 %: 15 / 26, 50 %: 19 / all,
+75 %: 28 / all, 100 %: the whole picture, black included). (6) Classic
+fills only the white cell, whatever the slider said; back in Just the
+slider still shows its value. A fill of a 3000 x 2000 picture takes well
+under a second at every tolerance.
