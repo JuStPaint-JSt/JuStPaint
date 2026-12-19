@@ -758,7 +758,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				// license always stay (D-003).
 				el("p", "", [
 					version, el("br", ""),
-					"© 2026 WiN - Wszystko i Nic. All rights reversed.", el("br", ""),
+					// U+1F12F is the copyleft sign (owner, D-038 Amendment 3).
+					"\u{1F12F} 2026 WiN - Wszystko i Nic. All rights reversed.", el("br", ""),
 					"Based on JS Paint by Isaiah Odhner.",
 				]),
 				el("div", "just-settings-links", [
@@ -767,7 +768,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					doc_link("JS Paint License", "LICENSE.txt"),
 					doc_link("Third-Party Software Acknowledgements", "THIRD-PARTY-NOTICES.txt"),
 				]),
+				// Donate is a dummy until the owner picks a platform (D-038).
 				el("div", "just-settings-buttons", [
+					make_dummy(button({ label: "Donate", class_name: "just-standard" }), "Donate"),
 					button({ label: "Send feedback", class_name: "just-standard", action: () => { window.open(FEEDBACK_URL, "_blank", "noopener,noreferrer"); } }),
 				]),
 			]),

@@ -259,8 +259,10 @@ Clipboard can't be inserted into Paint." and nothing is downloaded.
 -> Icon, "JuStPaint", "Version 1.7.0", then: "JSt - JS Paint without
 the Pain. Just Paint!" ("JSt" in bold, "JS Paint" a link); "Made by WiN -
 GPL-3.0"; "Donate - coming soon" (plain text, no link) - Feedback -
-GitHub Page - Privacy Policy; "HUGE and special thanks to Isaiah Odhner
-for his amazing work on JS Paint! - MIT License - Libraries" (D-038).
+GitHub Page - Privacy Policy; one empty line; "HUGE and special thanks
+to Isaiah Odhner", and on the next line "for his amazing work on JS Paint!
+- MIT License - Libraries" (D-038). The window is about as wide as
+upstream's About (no single very long line).
 "JS Paint", "WiN", "Feedback", "GitHub Page" and "Isaiah Odhner" open
 github.com/1j01/jspaint, github.com/WszystkoiNic, the JuStPaint issues,
 the JuStPaint repository and isaiahodhner.io in a new browser tab;
@@ -908,13 +910,16 @@ the slant. (10) Only the selection shrinks. (11) Upstream's Win98 windows.
 ## Publishing (D-038)
 
 **Q69 (D) Settings > About.** Flag on, Just Light, then Just Dark: the
-gear. Click each link, then Send feedback. -> As Windows 11
+gear. Click each link, then Donate, then Send feedback. -> As Windows 11
 (`captures/reference/1-about-settings-L.png`): "About JuStPaint",
-"JuStPaint 1.7.0", "© 2026 WiN - Wszystko i Nic. All rights reversed.",
+"JuStPaint 1.7.0", "🄯 2026 WiN - Wszystko i Nic. All rights reversed."
+(the copyleft sign, a mirrored C - not a box or a question mark),
 "Based on JS Paint by Isaiah Odhner."; four links stacked, dark blue (Light)
 / light blue (Dark), underlined on hover: License Terms (the GPL text),
 Privacy Policy, JS Paint License (MIT, Isaiah Odhner), Third-Party Software
-Acknowledgements - each in a new tab, also offline. "Send feedback" opens
+Acknowledgements - each in a new tab, also offline. Below them two
+buttons: "Donate", then "Send feedback" on its right. Donate opens nothing
+and shows "Donate - Coming soon!" (hover and click). "Send feedback" opens
 the JuStPaint issues page on GitHub in a new tab.
 
 **Q70 (D) Privacy Policy.** Help > About Paint > Privacy Policy; read it.

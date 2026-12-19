@@ -201,12 +201,12 @@ test("Settings switches the theme and the UI family", async ({ page }) => {
 	expect(await page.locator(".canvas-area").evaluate((el) => el.style.padding)).toBe("");
 });
 
-test("Settings > About: credits, local documents, Send feedback (D-038)", async ({ page }) => {
+test("Settings > About: credits, local documents, Donate, Send feedback (D-038)", async ({ page }) => {
 	await openJust(page);
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
 	const about = page.locator(".just-settings-about");
 	await expect(about).toContainText(/JuStPaint \d+\.\d+\.\d+/);
-	await expect(about).toContainText("© 2026 WiN - Wszystko i Nic. All rights reversed.");
+	await expect(about).toContainText("\u{1F12F} 2026 WiN - Wszystko i Nic. All rights reversed.");
 	await expect(about).toContainText("Based on JS Paint by Isaiah Odhner.");
 	const documents = [
 		["License Terms", "GNU GENERAL PUBLIC LICENSE"],
@@ -227,7 +227,14 @@ test("Settings > About: credits, local documents, Send feedback (D-038)", async 
 		window.__opened = [];
 		window.open = (...args) => { window.__opened.push(args); return null; };
 	});
-	await about.locator("button", { hasText: "Send feedback" }).click();
+	// Donate is a dummy left of Send feedback: no link, only "Coming soon!".
+	const donate = about.locator("button", { hasText: "Donate" });
+	const feedback = about.locator("button", { hasText: "Send feedback" });
+	expect((await donate.boundingBox()).x).toBeLessThan((await feedback.boundingBox()).x);
+	await donate.click();
+	await expect(page.locator(".just-tooltip", { hasText: "Donate - Coming soon!" })).toBeVisible();
+	expect(await page.evaluate(() => window.__opened)).toEqual([]);
+	await feedback.click();
 	expect(await page.evaluate(() => window.__opened)).toEqual([["https://github.com/WszystkoiNic/JuStPaint/issues", "_blank", "noopener,noreferrer"]]);
 });
 

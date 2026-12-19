@@ -1276,3 +1276,15 @@ gets an "Amendment" under it; numbers are never reused.
   proxy product are generalized in every file and message of the history
   ("home server", "a reverse proxy", no certificate type), and D-021 no
   longer spells out the old placeholder address.
+- Amendment 3 (2026-12-19, owner, after QA Q20/Q69):
+  - Settings > About (Just): the copyright sign becomes the copyleft sign
+    U+1F12F ("\u{1F12F} 2026 WiN - Wszystko i Nic. All rights reversed.") -
+    it matches "All rights reversed" and, unlike the copyright sign, claims
+    nothing legal. The copyright lines in LICENSE, NOTICE and the source
+    files stay as they are: those are the legal notices.
+  - Settings > About (Just): a "Donate" button left of "Send feedback". It
+    is a dummy (D-036: "Donate - Coming soon!" on hover and click) until
+    the owner picks a platform.
+  - About (Win98 family): one empty line above the thanks, and the thanks
+    break after "Isaiah Odhner", so the window is about as wide as
+    upstream's About instead of one long line wide.
