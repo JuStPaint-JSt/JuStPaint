@@ -238,6 +238,8 @@ gets an "Amendment" under it; numbers are never reused.
   (`/.vscode/`), so the import commit is an exact copy of upstream;
   `app/.vscode/` is removed in Phase 2.
 - Date: 2026-12-09.
+- Amendment (2026-12-19, D-038): the identity is the owner's GitHub
+  noreply address, applied to the whole history.
 
 ## D-022 Baseline runtime metrics timing
 - Context: SPEC 10 runtime metrics (cold start, JS heap, renderer PSS) need
@@ -1213,3 +1215,53 @@ gets an "Amendment" under it; numbers are never reused.
   - **Settings > About: the "About JuStPaint" button becomes "Send
     feedback"**, as in Windows 11, opening the GitHub issues page. Done in
     the publishing session (the repository's URL is not known yet).
+
+## D-038 Publishing: repository, identity, history, About texts, version
+- Context: v2.0 stage D passed QA (Q66-Q68, 2026-12-18); D-037 moves
+  publishing here. Open points: the git identity (D-021), which files go
+  public, the version, the About texts, who pushes.
+- Options: identity - keep the `localhost` placeholder, or the GitHub
+  noreply address with the history rewritten; files - everything scrubbed,
+  or the development notes kept local; version - 1.7.0 or 2.0.0.
+- Decision (owner, 2026-12-19):
+  - **Identity:** `WiN <89423482+WszystkoiNic@users.noreply.github.com>`
+    for the whole history (rewritten with `git filter-repo`, dates kept,
+    tags moved; a `git bundle` of the old history stays in git-ignored
+    `captures/`). Replaces D-021's placeholder.
+  - **Public files:** the app, tests, scripts, dev tooling configs,
+    `README.md`, `CHANGELOG.md`, `LICENSE`, `NOTICE`, `docs/decisions.md`.
+    The development notes (project rules, PROGRESS, AUDIT) leave the
+    repository and its whole history and stay local only. Personal setup
+    details (the old Lite's port and service, host and sync names) are
+    scrubbed from every file and message in the history. AUDIT is
+    replaced by a short "Security and privacy" section in the README.
+  - **No AI attribution:** commit messages lose their co-author and
+    session trailers and any mention of the assistant; new commits carry
+    none. The README says in one honest line that the project was made
+    with an AI coding assistant.
+  - **Version 1.7.0.** The published app opens in the Win98 family; Just
+    stays behind its dev flag until stage F, which makes Just the default
+    and ships 2.0.0 (D-031, D-036).
+  - **About (Win98 family), the owner's texts (given 2026-12-13):**
+    - tagline: "**JSt** - [JS Paint](https://github.com/1j01/jspaint)
+      without the Pain. Just Paint!";
+    - "Offline JS Paint fork by WiN" becomes "Made by WiN";
+    - links: Donate, Feedback (GitHub issues), GitHub Page (the
+      repository), Privacy Policy;
+    - last line: "HUGE and special thanks to [Isaiah
+      Odhner](https://isaiahodhner.io/) for his amazing work on JS Paint!"
+      (replaces "Based on JS Paint by Isaiah Odhner"; the MIT License and
+      Libraries links stay, D-003).
+  - **Settings > About (Just):** "© 2026 WiN - Wszystko i Nic. All rights
+    reversed." (D-037), License Terms -> the GPL text, Privacy Policy,
+    "Send feedback" -> GitHub issues.
+  - **Donate:** "Donate - coming soon" as plain text, no link; the menu
+    item comes back with a real URL.
+  - **Privacy Policy:** `app/PRIVACY.txt` (local file, offline), incl. the
+    update check that shows GitHub the IP address on GitHub Pages.
+  - **Push:** creating the repository, pushing and changing its visibility
+    only on the owner's explicit OK for that step. The repository is
+    created **private** first; it goes public after the owner's check.
+  - **GitHub Pages:** a workflow that uploads only `app/`, run on `v*`
+    tags, so users get new versions only with releases.
+- Date: 2026-12-19.
