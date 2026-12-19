@@ -1272,3 +1272,7 @@ gets an "Amendment" under it; numbers are never reused.
   tool, so a history search for its name finds only that line. Search hits
   inside upstream files (digits in SVG paths and library data, an Interlingua
   word in a pdf.js locale) are not personal data and stay untouched.
+- Amendment 2 (2026-12-19, owner): the hosting device model and the reverse
+  proxy product are generalized in every file and message of the history
+  ("home server", "a reverse proxy", no certificate type), and D-021 no
+  longer spells out the old placeholder address.
