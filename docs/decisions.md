@@ -1265,3 +1265,10 @@ gets an "Amendment" under it; numbers are never reused.
   - **GitHub Pages:** a workflow that uploads only `app/`, run on `v*`
     tags, so users get new versions only with releases.
 - Date: 2026-12-19.
+- Amendment (2026-12-19, owner): `docs/SPEC.md`, `docs/QA.md` and
+  `docs/JUST-INVENTORY.md` also go public (scrubbed like the rest) -
+  `decisions.md` links to them in many places, and without them the public
+  log would be full of dead references. The README's one AI line names the
+  tool, so a history search for its name finds only that line. Search hits
+  inside upstream files (digits in SVG paths and library data, an Interlingua
+  word in a pdf.js locale) are not personal data and stay untouched.
