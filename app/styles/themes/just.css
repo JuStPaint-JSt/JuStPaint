@@ -1035,6 +1035,30 @@ html[data-just-cursor="text"] .main-canvas {
 	flex-wrap: wrap;
 	gap: 8px;
 }
+/* Windows 11 Settings > About: hyperlinks stacked above "Send feedback". */
+.just-settings-about p {
+	margin: 0 0 20px;
+	line-height: 20px;
+}
+.just-settings-links {
+	display: flex;
+	flex-flow: column;
+	align-items: flex-start;
+	gap: 6px;
+	margin-bottom: 20px;
+}
+.just-link {
+	color: var(--just-accent-text);
+	text-decoration: none;
+}
+.just-link:hover {
+	text-decoration: underline;
+}
+.just-link:focus-visible {
+	outline: 2px solid var(--just-focus);
+	outline-offset: 1px;
+	border-radius: 2px;
+}
 /* A Windows 11 Settings card with a toggle switch on the right. */
 .just-toggle-card {
 	display: flex;

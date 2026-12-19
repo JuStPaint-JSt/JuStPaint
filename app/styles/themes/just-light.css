@@ -31,6 +31,7 @@
 	--just-text-disabled: rgba(0, 0, 0, 0.361);
 	--just-accent: #0067c0;
 	--just-text-on-accent: #ffffff;
+	--just-accent-text: #003e92; /* hyperlinks (Windows 11 AccentTextFillColorPrimary) */
 	--just-focus: rgba(0, 0, 0, 0.896);
 	--just-slider-track: #8a8a8a;
 	--just-swatch-stroke: rgba(0, 0, 0, 0.25);

@@ -1,0 +1,85 @@
+JuStPaint - Privacy Policy
+==========================
+
+Last updated: 2026-12-19
+
+Short version: JuStPaint collects nothing. Your images and settings stay
+in your browser, on your device. The app talks only to the server it was
+installed from, and only to download itself and to check for updates.
+
+
+1. What the app sends over the network
+
+- The app's own files, from the address it was installed from: once at
+  the first start, and again when a new version is out.
+- An update check: while you are online, each launch asks that same
+  server for one small file (sw.js), as every installable web app does.
+  The server sees your IP address and your browser's usual request
+  headers, like for any web page.
+
+Nothing else. No analytics, no telemetry, no error reports, no ads, no
+cookies, no fonts or scripts from other servers. A strict Content
+Security Policy in the app blocks requests to any other address.
+
+Images you open, paste or draw are never uploaded anywhere.
+
+
+2. GitHub Pages copies
+
+If you use a copy hosted on GitHub Pages (an address ending in
+".github.io"), that server belongs to GitHub (Microsoft). The update
+check above then shows GitHub your IP address on every online launch.
+The app says so once, on the first launch. GitHub's own privacy
+statement applies to its servers:
+https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+
+To avoid it, host your own copy (see the README in the repository).
+
+
+3. What the app stores on your device
+
+All of it stays in your browser's storage for the app's address; none of
+it is sent anywhere.
+
+- Autosaves: a copy of every image you open, paste or draw (pasted
+  screenshots too), as a PNG with the time it was saved. Like JS Paint,
+  the app keeps them so you can return to your work. They are kept until
+  you delete them.
+- Settings: theme, language, canvas size, view options, and which
+  one-time messages you have already seen.
+- The app's own files, so it works offline.
+
+The app asks the browser to keep this storage ("persistent storage"), so
+the browser does not delete your autosaves when disk space runs low.
+
+
+4. How to delete it
+
+- Extras > Manage Storage lists your autosaves and deletes them one by
+  one.
+- Clearing the browser's site data for the app's address deletes all of
+  it: autosaves, settings and the offline copy.
+
+
+5. Links
+
+Links in About (the author's page, the GitHub repository, Feedback,
+JS Paint) open only when you click them, in your browser, without
+telling the site where you came from. What those sites collect is up to
+them.
+
+
+6. Brave's fingerprinting protection
+
+At start the app draws one small gray square in memory and reads it back
+to see whether the browser alters canvas pixels. The result is used only
+to show a message; it is not stored or sent.
+
+
+7. Contact
+
+Questions or problems: open an issue at
+https://github.com/WszystkoiNic/JuStPaint/issues
+
+Changes to this policy come with new versions of the app and are listed
+in its changelog.

@@ -201,6 +201,36 @@ test("Settings switches the theme and the UI family", async ({ page }) => {
 	expect(await page.locator(".canvas-area").evaluate((el) => el.style.padding)).toBe("");
 });
 
+test("Settings > About: credits, local documents, Send feedback (D-038)", async ({ page }) => {
+	await openJust(page);
+	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	const about = page.locator(".just-settings-about");
+	await expect(about).toContainText(/JuStPaint \d+\.\d+\.\d+/);
+	await expect(about).toContainText("© 2026 WiN - Wszystko i Nic. All rights reversed.");
+	await expect(about).toContainText("Based on JS Paint by Isaiah Odhner.");
+	const documents = [
+		["License Terms", "GNU GENERAL PUBLIC LICENSE"],
+		["Privacy Policy", "JuStPaint - Privacy Policy"],
+		["JS Paint License", "Isaiah Odhner"],
+		["Third-Party Software Acknowledgements", "Photopea"],
+	];
+	await expect(about.locator("a")).toHaveCount(documents.length);
+	for (const [label, text] of documents) {
+		const link = about.locator("a", { hasText: label });
+		await expect(link).toHaveAttribute("target", "_blank");
+		const doc = await page.request.get(await link.evaluate((a) => a.href));
+		expect(doc.ok()).toBe(true);
+		expect(await doc.text()).toContain(text);
+	}
+	// WHY a stub: opening github.com would break the network guard.
+	await page.evaluate(() => {
+		window.__opened = [];
+		window.open = (...args) => { window.__opened.push(args); return null; };
+	});
+	await about.locator("button", { hasText: "Send feedback" }).click();
+	expect(await page.evaluate(() => window.__opened)).toEqual([["https://github.com/WszystkoiNic/JuStPaint/issues", "_blank", "noopener,noreferrer"]]);
+});
+
 test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) => {
 	await openJust(page);
 	const news = page.locator('.just-menu-row [data-tooltip="What\'s new"]');

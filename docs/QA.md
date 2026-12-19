@@ -101,7 +101,7 @@ Exit. Then in a normal browser tab: File > Exit; open the Help menu; Help >
 About Paint; press F1; draw something and open Edit > History.
 -> The app window closes (it may stay open if the window already has
 history - then nothing happens). In a tab, Exit does nothing (never opens
-another site). About: see Q20. No E-mail, Discord or Donate lines. The Help menu has only "About Paint" (D-025); F1
+another site). About: see Q20. No E-mail or Discord lines; Donate only as "coming soon" text. The Help menu has only "About Paint" (D-025); F1
 does nothing; the status bar shows no "For Help..." text. History entries
 show their small icons (no broken images).
 
@@ -256,13 +256,19 @@ Clipboard can't be inserted into Paint." and nothing is downloaded.
 ## Branding (Phase 4)
 
 **Q20 (D) About.** Help > About Paint.
--> Icon, "JuStPaint", "Version 1.6.0", "JS Paint without the Pain -
-JSt. Just paint." ("JSt" in bold), "Offline JS Paint fork by WiN - GPL-3.0", "Based on JS Paint by
-Isaiah Odhner - MIT License - Libraries". "WiN" opens github.com/WszystkoiNic in a new
-browser tab; "GPL-3.0", "MIT License" and "Libraries" open the local
-license texts (also offline); in "Libraries" the copyright lines of
-FileSaver.js ("Copyright (c) 2016 Eli Grey" with a real copyright sign) and
-bmp-js (three Chinese characters) are not garbled. "What's New?" opens Project News.
+-> Icon, "JuStPaint", "Version 1.7.0", then: "JSt - JS Paint without
+the Pain. Just Paint!" ("JSt" in bold, "JS Paint" a link); "Made by WiN -
+GPL-3.0"; "Donate - coming soon" (plain text, no link) - Feedback -
+GitHub Page - Privacy Policy; "HUGE and special thanks to Isaiah Odhner
+for his amazing work on JS Paint! - MIT License - Libraries" (D-038).
+"JS Paint", "WiN", "Feedback", "GitHub Page" and "Isaiah Odhner" open
+github.com/1j01/jspaint, github.com/WszystkoiNic, the JuStPaint issues,
+the JuStPaint repository and isaiahodhner.io in a new browser tab;
+"GPL-3.0", "Privacy Policy", "MIT License" and "Libraries" open the local
+texts (also offline); in "Libraries" the copyright lines of FileSaver.js
+("Copyright (c) 2016 Eli Grey" with a real copyright sign) and bmp-js
+(three Chinese characters) are not garbled. "What's New?" opens Project
+News.
 
 **Q21 (D) Icon in the system.** With the app installed (one installed
 before Phase 4: launch it; Brave may ask to accept the new name and icon -
@@ -842,7 +848,7 @@ Zoom item; a check mark (no dot) at Automatically hide toolbar; Ctrl+0,
 Ctrl+1, Ctrl+wheel still zoom. (4) The toolbar is back; the check mark
 moved. (5) The title bar is light gray (#f3f3f3) / near black (#202020),
 blending with the menu row, follows the system scheme; navy in Classic.
-(6) Project News opens; Settings > About has only "About JuStPaint".
+(6) Project News opens; Settings > About: see Q69.
 
 **Q66 (D) View > Zoom, Fill tolerance (D-037 amendment 2026-12-17, Q65
 and plan OK).** Flag on, Just Light, then Just Dark; the VM's
@@ -898,3 +904,20 @@ brings the old size. (5) The eraser leaves transparency (checkerboard).
 (accent); Vertical follows to 50; Pixels shows the same size in px; the
 picture halves. (9) Vertical stays 100; the picture is twice as wide plus
 the slant. (10) Only the selection shrinks. (11) Upstream's Win98 windows.
+
+## Publishing (D-038)
+
+**Q69 (D) Settings > About.** Flag on, Just Light, then Just Dark: the
+gear. Click each link, then Send feedback. -> As Windows 11
+(`captures/reference/1-about-settings-L.png`): "About JuStPaint",
+"JuStPaint 1.7.0", "© 2026 WiN - Wszystko i Nic. All rights reversed.",
+"Based on JS Paint by Isaiah Odhner."; four links stacked, dark blue (Light)
+/ light blue (Dark), underlined on hover: License Terms (the GPL text),
+Privacy Policy, JS Paint License (MIT, Isaiah Odhner), Third-Party Software
+Acknowledgements - each in a new tab, also offline. "Send feedback" opens
+the JuStPaint issues page on GitHub in a new tab.
+
+**Q70 (D) Privacy Policy.** Help > About Paint > Privacy Policy; read it.
+-> Plain text, readable, no strange characters; what it says matches what
+the app does (only its own server; GitHub Pages note; autosaves and
+settings on the device; Manage Storage; issues link).

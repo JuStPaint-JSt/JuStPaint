@@ -6,7 +6,7 @@
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
-import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_about_paint, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
+import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
@@ -715,7 +715,21 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		animation_state,
 		animation_switch,
 	]);
-	const version = document.getElementById("jspaint-version")?.textContent ?? "";
+	// "Version 1.7.0" in the Win98 About -> "JuStPaint 1.7.0", as Windows 11's "Paint 11...".
+	const version = (document.getElementById("jspaint-version")?.textContent ?? "").replace(/^Version /, "JuStPaint ");
+	/**
+	 * A local document (license, policy) in a new tab; it works offline.
+	 * @param {string} label
+	 * @param {string} href
+	 */
+	const doc_link = (label, href) => {
+		const a = el("a", "just-link", [label]);
+		a.href = href;
+		a.target = "_blank";
+		return a;
+	};
+	// D-038: "Send feedback" opens the repository's issues, without a referrer.
+	const FEEDBACK_URL = "https://github.com/WszystkoiNic/JuStPaint/issues";
 	settings.append(
 		el("div", "just-settings-header", [
 			button({ icon: "back", tooltip: "Back", action: (event) => { show_settings(false, event.detail === 0); } }),
@@ -740,9 +754,21 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			]),
 			el("div", "just-settings-column just-settings-about", [
 				el("h2", "", ["About JuStPaint"]),
-				el("p", "", [version]),
+				// Texts and links: D-037, D-038; 1j01's credit and the MIT
+				// license always stay (D-003).
+				el("p", "", [
+					version, el("br", ""),
+					"© 2026 WiN - Wszystko i Nic. All rights reversed.", el("br", ""),
+					"Based on JS Paint by Isaiah Odhner.",
+				]),
+				el("div", "just-settings-links", [
+					doc_link("License Terms", "GPL-3.0.txt"),
+					doc_link("Privacy Policy", "PRIVACY.txt"),
+					doc_link("JS Paint License", "LICENSE.txt"),
+					doc_link("Third-Party Software Acknowledgements", "THIRD-PARTY-NOTICES.txt"),
+				]),
 				el("div", "just-settings-buttons", [
-					button({ label: "About JuStPaint", class_name: "just-standard", action: () => { show_about_paint(); } }),
+					button({ label: "Send feedback", class_name: "just-standard", action: () => { window.open(FEEDBACK_URL, "_blank", "noopener,noreferrer"); } }),
 				]),
 			]),
 		]),
