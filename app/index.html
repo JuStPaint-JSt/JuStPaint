@@ -63,7 +63,7 @@
 			<img src="images/icons/128x128.png" width="128" height="128" id="about-paint-icon" alt="" />
 			<div id="about-paint-beside-icon">
 				<h1 id="jspaint-project-name">JuStPaint</h1>
-				<div id="jspaint-version">Version 1.6.0</div>
+				<div id="jspaint-version">Version 1.7.0</div>
 			</div>
 			<!-- @#: What's New? -->
 			<button id="view-project-news">What's&nbsp;New?</button>
@@ -111,15 +111,25 @@
 		nothing is fetched. For a new entry:
 		- <article id="news-YYYY-very-brief-description">; the id never changes.
 		- <time datetime> = release date (ISO 8601), same as its text.
-		- Update the news indicator text in src/app.js ("News Indicator").
+		- Update the news indicator text in src/win98-chrome.js ("News Indicator").
 		- Images must be local files: no request may leave the origin.
 	-->
 	<div id="news" hidden>
 		<article class="news-entry" id="news-2026-first-version">
 			<h1>First version</h1>
-			<time datetime="2026-12-09">2026-12-09</time>
+			<time datetime="2026-12-19">2026-12-19</time>
 			<p>
-				Placeholder - the release notes for the first version will be written here before publishing.
+				The first public version of JuStPaint: JS Paint without the Pain,
+				made to start fast, work offline and keep your pictures private.
+			</p>
+			<ul>
+				<li>Every MS Paint tool, menu and dialog, as in JS Paint. Four themes plus System, which follows your light or dark setting. English and Polish.</li>
+				<li>Install it once and it works offline. A new version downloads in the background and is used from the next launch.</li>
+				<li>It talks only to its own server: no analytics, no CDNs, no remote fonts. See Help &gt; About Paint &gt; Privacy Policy.</li>
+				<li>Faster with big pictures: PNG files open quickly, autosaves run in the background, and big images are autosaved too.</li>
+			</ul>
+			<p>
+				HUGE thanks to Isaiah Odhner for JS Paint.
 			</p>
 		</article>
 		<style>

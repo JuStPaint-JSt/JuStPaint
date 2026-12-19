@@ -4,6 +4,33 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
+## 1.7.0 - unreleased
+
+First public version (D-038): the repository goes public, with GitHub
+Pages.
+
+### Added
+- About: new texts, links to Feedback (GitHub issues), the GitHub page
+  and the Privacy Policy; "Donate - coming soon".
+- `PRIVACY.txt`: the Privacy Policy, a local file that works offline.
+
+### Changed
+- Big pictures: no freeze after each stroke, autosaves read the picture
+  in a background Worker, big brushes paint faster, and full screen
+  (View Bitmap) shows the picture at once.
+- Autosave waits at most 10 s for a held pointer, then saves.
+- Print prints only the picture, without the browser's header and footer.
+- A theme change shows the new look only once it is fully styled.
+- A reload keeps the selection.
+
+### Fixed
+- Crop of a free-form selection is white outside the shape.
+- Invert Colors keeps a free-form selection's outline.
+
+### In progress
+- "Just", a Windows 11 style interface (D-036, D-037), behind a
+  developer flag until 2.0.0.
+
 ## 1.6.0 - 2026-12-12
 
 Optimization pass (D-033): faster with big images, smaller, same behavior.

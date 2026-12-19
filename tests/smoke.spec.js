@@ -265,7 +265,7 @@ test("About: JuStPaint branding, external links without referrer, local document
 	const about = page.locator("#about-paint");
 	await expect(about).toBeVisible();
 	await expect(about.locator("#jspaint-project-name")).toHaveText("JuStPaint");
-	await expect(about.locator("#jspaint-version")).toHaveText("Version 1.6.0");
+	await expect(about.locator("#jspaint-version")).toHaveText("Version 1.7.0");
 	await expect(about).toContainText("JSt - JS Paint without the Pain. Just Paint!");
 	await expect(about).toContainText("Made by WiN");
 	await expect(about).toContainText("Donate - coming soon");
