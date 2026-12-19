@@ -1,0 +1,80 @@
+# Releasing JuStPaint
+
+How a version gets from `main` to users (D-007, D-016, D-038). Only `app/`
+is ever served or deployed. Push, tags and visibility changes happen only
+on the owner's explicit OK for that release.
+
+## Every release
+
+1. **Version** (semver, D-016):
+   - `app/index.html`: `#jspaint-version` ("Version X.Y.Z");
+   - `tests/smoke.spec.js`: the About test expects the same text;
+   - `CHANGELOG.md`: the entry gets its date (`## X.Y.Z - YYYY-MM-DD`).
+2. **Project News** (what users see, D-024): a new `<article>` at the top
+   of `#news` in `app/index.html` (rules in the comment above it), with
+   `<time datetime>` = the release date, and the news indicator text in
+   `app/src/win98-chrome.js` ("News Indicator"). The indicator shows for a
+   while after that date, so set it to the real release date.
+3. **Service Worker:** `npm run sw` (the cache version is a hash of
+   `app/`; any change in `app/` without it keeps users on the old
+   version).
+4. **Checks** - all must pass:
+   ```sh
+   npm run typecheck
+   npm run lint
+   npm run orphans
+   npm test
+   FUZZ=1 npx playwright test tests/fuzz.spec.js
+   ```
+   `tests/known-external.js` must be empty (no request leaves the origin).
+5. **Size:** `du -sb app` and `find app -type f | wc -l`; note the change
+   in the CHANGELOG entry if it is notable.
+6. **Owner QA:** the scenarios in `docs/QA.md` that the release touches,
+   plus the smoke list (load, menus, tools, paste, crop,
+   rotate, save, themes, autosave restore).
+7. **Commit and tag** (after the owner's OK):
+   ```sh
+   git commit -m "chore: version X.Y.Z"
+   git tag -a vX.Y.Z -m "JuStPaint X.Y.Z"
+   ```
+8. **Push** (after the owner's OK for this release):
+   ```sh
+   git push origin main
+   git push origin vX.Y.Z
+   ```
+   The tag starts `.github/workflows/pages.yml`, which publishes `app/`
+   to GitHub Pages. Pushing `main` alone publishes nothing.
+9. **Check the live copy** (`https://wszystkoinic.github.io/JuStPaint/`):
+   the workflow is green; Help > About Paint shows the new version; an
+   installed copy gets it at the second launch after the release (the
+   first launch downloads it); DevTools > Network shows no request to
+   another host.
+10. **GitHub release** (optional): `gh release create vX.Y.Z --notes-file -`
+    with the CHANGELOG entry.
+
+## First publication (once)
+
+1. Search the whole history (every file and message) for personal details
+   before the first push (D-038). Keep a `git bundle` of the history
+   before any rewrite.
+2. `gh repo create WszystkoiNic/JuStPaint --private --source . --push` -
+   only on the owner's OK for this step.
+3. The owner checks the repository on GitHub, then makes it public
+   (Settings > General > Danger Zone > Change visibility).
+   Why not Pages first: on GitHub Free, Pages works only for public
+   repositories.
+4. Settings > Pages > Build and deployment > Source: **GitHub Actions**.
+5. Settings > Environments > `github-pages` > Deployment branches and
+   tags: add the tag rule `v*` (by default only the default branch may
+   deploy, so a tag run would be refused).
+6. Push the release tag (step 8 above), or run the workflow by hand
+   (Actions > Pages > Run workflow) on the tag.
+7. Optional repository settings: Issues on; Wiki, Projects and
+   Discussions off; Settings > Code security > Private vulnerability
+   reporting on (the README's Security section points to it).
+
+## Hosting your own copy
+
+See the README ("Your own copy"). Any static server works; serve `sw.js`
+with `Cache-Control: no-cache` where possible. GitHub Pages cannot set
+headers; browsers still check `sw.js` for updates without the HTTP cache.
