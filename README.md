@@ -18,7 +18,7 @@ network.
   Security Policy and the tests enforce it.
 - **Light.** Everything that is not Paint is gone: multi-user, Imgur upload,
   speech recognition, head tracking, Help Topics, PDF import, extra themes
-  and languages, the desktop (Electron) build. About 2.3 MB in total.
+  and languages, the desktop (Electron) build. About 2.4 MB in total.
 
 Targets: Brave on Linux and Android. Other Chromium browsers should work but
 are not tested. Firefox cannot install web apps on desktop.
@@ -28,7 +28,8 @@ are not tested. Firefox cannot install web apps on desktop.
 A Service Worker needs `https://` or `localhost`; opening `index.html` from
 disk (`file://`) does not work.
 
-1. Open the app in Brave, from your own server or a public copy.
+1. Open the app in Brave: the public copy at
+   <https://wszystkoinic.github.io/JuStPaint/>, or your own copy (below).
 2. Brave menu > **Install app** (on Android: **Install app** or **Add to
    Home screen**).
 3. Start it from your app menu. From now on it starts offline too.
@@ -101,7 +102,43 @@ npm test       # Playwright, drives an installed Brave (playwright.config.js)
 Documentation: [`docs/SPEC.md`](docs/SPEC.md) (product spec),
 [`docs/decisions.md`](docs/decisions.md) (decision log),
 [`docs/QA.md`](docs/QA.md) (manual test scenarios),
+[`docs/RELEASE.md`](docs/RELEASE.md) (how a version is published),
 [`CHANGELOG.md`](CHANGELOG.md).
+
+JuStPaint was made with Claude Code, an AI coding assistant: it wrote the
+code; WiN decided what the app should be, reviewed the work and tested
+every version by hand.
+
+## Security and privacy
+
+What the app does with your data: [`app/PRIVACY.txt`](app/PRIVACY.txt)
+(also in the app: Help > About Paint > Privacy Policy). In short, nothing
+leaves your device.
+
+How that is enforced and checked:
+
+- **Content Security Policy** in `index.html`: scripts, styles, fonts,
+  images and connections only from the app's own origin (plus `data:` and
+  `blob:` for your images); no inline scripts, no forms, no frames.
+- **Tests:** every Playwright test fails on any request that leaves the
+  origin, and a test checks the CSP itself.
+- **No remote code:** no CDNs, analytics, error reporting or remote fonts.
+  The libraries in `app/lib/` are local copies, checked against the OSV
+  vulnerability database at each audit (none known in 1.7.0).
+- **External links** (About, Send feedback) open only on a click, in a new
+  tab, without a referrer.
+- **Malformed files:** a fuzz test feeds truncated and corrupted PNG, BMP,
+  JPEG, WebP, TIFF and palette files to the decoders; none may hang the tab or
+  throw an uncaught error (`FUZZ=1 npx playwright test tests/fuzz.spec.js`).
+- **Service Worker:** handles only same-origin GET requests and serves the
+  app from one versioned cache; a new version waits for the next launch.
+- **Audits:** a privacy and security review of `app/` before 1.0.0 and
+  again before publishing (1.7.0); the findings and fixes are in
+  [`docs/decisions.md`](docs/decisions.md) (D-030).
+
+Found a security problem? Please report it privately through the
+repository's **Security** tab (Report a vulnerability), not in a public
+issue. Anything else: [issues](https://github.com/WszystkoiNic/JuStPaint/issues).
 
 ## License and credits
 
