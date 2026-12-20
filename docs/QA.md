@@ -937,10 +937,12 @@ Ctrl+"-", Ctrl+Z, Ctrl+A, Delete. In Attributes also type in the Width
 field, then Ctrl+A, Ctrl+Z, Delete. Then flag on, Just Light, Brush, a
 stroke: the gear (click it with the mouse and press the keys; then Tab
 into the page and press them again), File > Image properties (Ctrl+E), the
-Resize button, Edit > History, File > Manage storage. Finally close the
-window, click the picture, press Ctrl+Z.
+Resize button, Edit > History, File > Manage storage. Also in a window:
+F1, Ctrl+R, Ctrl+L. Click the gear again and press Escape. Finally close
+the window, click the picture, press Ctrl+Z.
 -> In every window nothing happens to the picture or the tool: no brush
 size change, no size preview in the middle, no undo, no Select All, nothing
-deleted, and the page does not zoom on Ctrl+"+"/"-". In text fields the
-keys edit only the text. After the window is closed (or with the History
+deleted, and the page does not zoom on Ctrl+"+"/"-". F1 opens no help
+page, Ctrl+R does not reload, Ctrl+L does not jump to the address bar.
+Escape closes Settings. In text fields the keys edit only the text. After the window is closed (or with the History
 window open but the picture clicked) Ctrl+Z undoes as before.
