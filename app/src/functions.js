@@ -2480,7 +2480,12 @@ function view_bitmap() {
 		background: "var(--Background)",
 	});
 	if (bitmap_view_div.requestFullscreen) {
-		bitmap_view_div.requestFullscreen();
+		// WHY the catch: a key or click that closes the view before the
+		// browser grants full screen (e.g. F11 pressed twice quickly) removes
+		// the element, and the request then rejects with "Element is not
+		// connected" - an "Internal application error" for nothing. The view
+		// is already gone, so there is nothing to do.
+		bitmap_view_div.requestFullscreen()?.catch?.(() => { });
 	} else if (bitmap_view_div.webkitRequestFullscreen) {
 		bitmap_view_div.webkitRequestFullscreen();
 	}

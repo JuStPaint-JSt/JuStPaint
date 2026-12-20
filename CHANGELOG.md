@@ -30,6 +30,8 @@ Pages.
   History, Manage Storage, Attributes, Stretch and Skew, a message box) or
   a text field has the focus: Ctrl+Z, Delete, Ctrl+A, "+" and "-" belong
   to the window there.
+- View Bitmap closed again before full screen began (e.g. F11 pressed
+  twice quickly) showed "Internal application error".
 - Crop of a free-form selection is white outside the shape.
 - Invert Colors keeps a free-form selection's outline.
 

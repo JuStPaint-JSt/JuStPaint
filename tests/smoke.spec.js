@@ -125,6 +125,23 @@ test("View Bitmap chosen with the keyboard stays open (D-032)", async ({ page })
 	await expect(page.locator(".bitmap-view")).toHaveCount(0);
 });
 
+test("View Bitmap closed before full screen is granted: no error", async ({ page }) => {
+	await openApp(page);
+	// The flake of the Just F11 test: a second key closed the view before
+	// the browser granted full screen; requestFullscreen() then rejected
+	// ("Element is not connected") and the app showed an internal error.
+	// The fixture fails the test on any console error.
+	await page.evaluate(async () => {
+		const { view_bitmap } = await import("/src/functions.js");
+		view_bitmap();
+		// What closing does (cleanup removes the element), before the
+		// browser has answered the full screen request.
+		document.querySelector(".bitmap-view").remove();
+	});
+	await page.waitForTimeout(500);
+	await expect(page.locator(".window:visible")).toHaveCount(0);
+});
+
 test("Image > Attributes refuses a size under 1 px (D-032)", async ({ page }) => {
 	await openApp(page);
 	const size0 = await canvasSize(page);
