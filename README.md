@@ -39,11 +39,11 @@
 
 ## Why JuStPaint
 
-- **One Paint everywhere.** The same app, the same tools and the same
-  workflow on Linux, Windows, macOS, ChromeOS and Android - in a browser, or
-  installed like a native app.
-- **Installs from a link in seconds.** No store, no installer, no account:
-  open the page, click Install. 2.4 MB in total.
+- **One Paint everywhere.** Runs in any modern Chromium browser on Linux,
+  Windows, macOS, ChromeOS and Android. Tested regularly on Linux and
+  Android (Brave); other Chromium browsers should work the same.
+- **Installs from a link.** No store, no installer, no account: open the
+  page, click Install. 2.4 MB in total.
 - **100 % offline after install.** The whole app is stored on your device;
   starting it, drawing and saving need no network.
 - **Updates itself, quietly.** A new version downloads in the background and
@@ -85,9 +85,8 @@ Paint itself and made to work offline.
   and 8 px list: Ctrl+"+" makes the outline thicker, but the list keeps
   showing the old value.
 
-JuStPaint 1.7.0 (before release) next to JS Paint 1.1.0, measured
-2026-12-20 in Brave Origin 159 on Linux (Intel i5-8250U, 16 GB). Medians
-of 20 starts and 4 memory readings; the method and the ranges are in
+JuStPaint 1.7.0 next to JS Paint 1.1.0. Medians of 20 starts and 4
+memory readings; the method and the ranges are in
 [`docs/MEASURE.md`](docs/MEASURE.md#3-start-memory-and-network-development-machine).
 
 |  | JS Paint 1.1.0 | JuStPaint 1.7.0, Windows 98 interface | JuStPaint 1.7.0, Just interface (preview) |
@@ -96,7 +95,15 @@ of 20 starts and 4 memory readings; the method and the ranges are in
 | Start, installed app | - (no Service Worker) | 217 ms | 164 ms |
 | Renderer memory (PSS) | 151 MiB | 127 MiB | 112 MiB |
 | JS heap after 50 strokes | 5.5 MiB | 4.5 MiB | 4.5 MiB |
-| Received at start (local server, no compression) | 4.1 MB in 113 requests, plus 23 requests to other sites | 1.0 MB in 61 requests | 1.2 MB in 70 requests |
+| Received at start (local server, no compression) | 4.1 MB in 113 requests, plus 23 requests to other sites (blocked) | 1.0 MB in 61 requests | 1.2 MB in 70 requests |
+
+Conditions: Intel i5-8250U, 16 GB, Linux, on AC power; Brave Origin 159,
+headless, a fresh profile for each run; a local server on the loopback
+address (127.0.0.1), no compression; browser cache off for the start with
+nothing cached; measured 2026-12-20; JuStPaint 1.7.0 before its release.
+JS Paint 1.1.0 is the release JuStPaint is based on, unmodified
+(`ref/jspaint-1.1.0` in `docs/MEASURE.md`); its 23 requests to other sites
+were blocked by the network guard, so they are not part of its start time.
 
 The Just code loads only when Just is on. The Windows 98 interface code
 loads in both cases (with Just on, its windows are not built), and every
