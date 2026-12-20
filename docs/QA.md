@@ -926,3 +926,21 @@ the JuStPaint issues page on GitHub in a new tab.
 -> Plain text, readable, no strange characters; what it says matches what
 the app does (only its own server; GitHub Pages note; autosaves and
 settings on the device; Manage Storage; issues link).
+
+## Keys (D-039)
+
+**Q71 (D) Keys in windows, Settings and text fields.** Win98 UI (Classic
+Light): Brush tool, draw a stroke. Open in turn Help > About Paint, Edit >
+History (Ctrl+Shift+Y), File > Manage Storage, Image > Attributes, Image >
+Stretch and Skew; in each click its title bar, then press +, -, Ctrl+"+",
+Ctrl+"-", Ctrl+Z, Ctrl+A, Delete. In Attributes also type in the Width
+field, then Ctrl+A, Ctrl+Z, Delete. Then flag on, Just Light, Brush, a
+stroke: the gear (click it with the mouse and press the keys; then Tab
+into the page and press them again), File > Image properties (Ctrl+E), the
+Resize button, Edit > History, File > Manage storage. Finally close the
+window, click the picture, press Ctrl+Z.
+-> In every window nothing happens to the picture or the tool: no brush
+size change, no size preview in the middle, no undo, no Select All, nothing
+deleted, and the page does not zoom on Ctrl+"+"/"-". In text fields the
+keys edit only the text. After the window is closed (or with the History
+window open but the picture clicked) Ctrl+Z undoes as before.

@@ -553,6 +553,17 @@ $("body").on("dragover dragenter", (/** @type {JQuery.DragOverEvent | JQuery.Dra
 // #endregion
 
 // #region Keyboard Shortcuts
+/**
+ * Whether a key pressed at `target` is for a window, not for the picture:
+ * the focus is in a window other than a tool window, or the Just Settings
+ * page or a native modal dialog is open (their focus may be elsewhere, e.g.
+ * on the gear button after a click).
+ * @param {HTMLElement} target
+ */
+const keys_belong_to_a_window = (target) => Boolean(
+	target.closest?.(".window:not(.tool-window)") ||
+	document.querySelector(".just-settings:not([hidden]), dialog[open]")
+);
 $G.on("keydown", (e) => {
 	// typecast to HTMLElement because e.target is incorrectly given as Window, due to $G wrapping window
 	const target = /** @type {HTMLElement} */ (/** @type {unknown} */ (e.target));
@@ -565,6 +576,37 @@ $G.on("keydown", (e) => {
 			deselect();
 		}
 	}
+	// WHY (D-039, owner's bug 2026-12-20): the app's keys act on the picture
+	// and the tools. In a text field they type; in a window (a dialog, About,
+	// History, Manage Storage, a message box) or the Just Settings page they
+	// belong to it, as in Windows Paint - upstream let Ctrl+Z, Delete, "+"
+	// and the rest act on the picture behind. Tool windows (Tool Box, Color
+	// Box, Fonts, Thumbnail) are part of painting: the keys still work there.
+	const in_text_field =
+		e.target instanceof HTMLInputElement ||
+		e.target instanceof HTMLTextAreaElement ||
+		e.target instanceof HTMLSelectElement;
+	if (in_text_field || keys_belong_to_a_window(target)) {
+		const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
+		const letter = e.key.toUpperCase();
+		// WHY (D-032): the app window reserves no keys, so Ctrl+N, Ctrl+R, Ctrl+T
+		// or Ctrl+W typed in a text field (e.g. the Text tool's box) would open a
+		// window, reload (losing the text) or close the app - and the menus
+		// advertise these keys there. Block the browser command; the text stays.
+		if (ctrl && is_app_window() && ["N", "R", "T", "W"].includes(letter)) {
+			e.preventDefault();
+		}
+		// Outside text fields, keys the app owns must not fall through to the
+		// browser either: Ctrl+"+"/"-" would zoom the whole page, Ctrl+O and
+		// Ctrl+S would open the browser's own file dialogs.
+		if (!in_text_field && ctrl && (
+			["+", "-", "=", "_", "O", "S"].includes(letter) ||
+			e.code === "NumpadAdd" || e.code === "NumpadSubtract"
+		)) {
+			e.preventDefault();
+		}
+		return;
+	}
 	if (
 		// Ctrl+Shift+Y for history window,
 		// chosen because it's related to the undo/redo shortcuts
@@ -574,24 +616,6 @@ $G.on("keydown", (e) => {
 	) {
 		show_document_history();
 		e.preventDefault();
-		return;
-	}
-	// @TODO: return if menus/menubar focused or focus in dialog window
-	// or maybe there's a better way to do this that works more generally
-	// maybe it should only handle the event if document.activeElement is the body or html element?
-	// (or $app could have a tabIndex and no focus style and be focused under various conditions,
-	// if that turned out to make more sense for some reason)
-	if (
-		e.target instanceof HTMLInputElement ||
-		e.target instanceof HTMLTextAreaElement
-	) {
-		// WHY (D-032): the app window reserves no keys, so Ctrl+N, Ctrl+R, Ctrl+T
-		// or Ctrl+W typed in a text field (e.g. the Text tool's box) would open a
-		// window, reload (losing the text) or close the app - and the menus
-		// advertise these keys there. Block the browser command; the text stays.
-		if ((e.ctrlKey || e.metaKey) && is_app_window() && ["N", "R", "T", "W"].includes(e.key.toUpperCase())) {
-			e.preventDefault();
-		}
 		return;
 	}
 	// Keys of the active UI family's own (D-031), e.g. the Windows 11 zoom keys.

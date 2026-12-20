@@ -1288,3 +1288,25 @@ gets an "Amendment" under it; numbers are never reused.
   - About (Win98 family): one empty line above the thanks, and the thanks
     break after "Isaiah Odhner", so the window is about as wide as
     upstream's About instead of one long line wide.
+
+## D-039 Keys in windows, Settings and text fields
+- Context: owner's bug report (2026-12-20): in the Just UI, Ctrl+"+" and
+  Ctrl+"-" changed the brush size, with its preview on the canvas, while
+  Settings was open. Upstream's own TODO in `app.js` ("return if ... focus
+  in dialog window") was never done: Ctrl+Z, Delete, Ctrl+A, "+" and "-"
+  acted on the picture from About, History, Manage Storage, Attributes,
+  Stretch and Skew and message boxes too, in both UI families.
+- Options: stop the keys in every window's own listener, or one check in
+  the app's key handler.
+- Decision: one check at the top of the key handler in `app.js`. The app's
+  keys (picture, tools, menus' shortcuts, Just's zoom and tool keys) do
+  nothing while the focus is in a text field (input, textarea, select), in
+  a window other than a tool window, or while the Just Settings page or a
+  native modal dialog is open. Tool windows (Tool Box, Color Box, Fonts,
+  Thumbnail) are part of painting, so the keys still work there, and with a
+  window open but the focus on the picture. In windows the app still
+  blocks the browser's own Ctrl+"+"/"-" (page zoom), Ctrl+O and Ctrl+S, and
+  in the installed app D-032's Ctrl+N/R/T/W. Ctrl+Shift+Y (History) no
+  longer fires from a text field. Just's native dialogs block page zoom too.
+- Date: 2026-12-20.
+

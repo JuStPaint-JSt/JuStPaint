@@ -70,7 +70,13 @@ function make_dialog(title, class_name, sections, on_ok) {
 	cancel.addEventListener("click", () => { dialog.close(); });
 	// WHY: the app's keys (tool letters, Delete, arrows) listen on the
 	// window; keys in the window are its own (Escape and Enter stay native).
-	dialog.addEventListener("keydown", (event) => { event.stopPropagation(); });
+	// Ctrl+"+"/"-" must not zoom the whole page behind it either (D-039).
+	dialog.addEventListener("keydown", (event) => {
+		event.stopPropagation();
+		if ((event.ctrlKey || event.metaKey) && !event.altKey && ["+", "-", "=", "_"].includes(event.key)) {
+			event.preventDefault();
+		}
+	});
 	dialog.addEventListener("close", () => {
 		dialog.remove();
 		if (open_dialog === dialog) {
