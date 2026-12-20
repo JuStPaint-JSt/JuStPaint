@@ -493,12 +493,15 @@ test("below 100 % thin lines stay visible (D-037)", async ({ page }) => {
 	expect(Math.max(...inner)).toBeLessThan(230);
 	expect(Math.min(...inner)).toBeGreaterThan(120);
 
-	// The preview follows painting and undo (a fresh downscale of the canvas).
-	expect(maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
+	// The preview follows painting and undo (a fresh downscale of the
+	// canvas). WHY poll: it is redrawn in the next animation frame, which a
+	// busy machine may not have drawn yet when the stroke ends.
+	const preview_matches = async () => maxDifference(await previewPixels(page), await freshPixels(page));
+	await expect.poll(preview_matches).toBeLessThanOrEqual(2);
 	await dragOnCanvas(page, [0.1, 0.5], [0.9, 0.5]);
-	expect(maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
+	await expect.poll(preview_matches).toBeLessThanOrEqual(2);
 	await page.keyboard.press("Control+Z");
-	await expect.poll(async () => maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
+	await expect.poll(preview_matches).toBeLessThanOrEqual(2);
 
 	// Back at 100 %: the canvas itself again, and no preview left behind
 	// (Q42: an empty one showed as a checkered box).
