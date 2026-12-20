@@ -154,3 +154,67 @@ test("win98: the keys still work with a window open but the focus on the picture
 	await page.keyboard.press("Control+z");
 	expect((await state(page)).undos).toBe(before.undos - 1);
 });
+
+/** Records whether each keydown reached the window with its default prevented. */
+async function recordPrevented(page) {
+	await page.evaluate(() => {
+		window.__prevented = {};
+		addEventListener("keydown", (e) => {
+			const mods = `${e.ctrlKey ? "Control+" : ""}${e.shiftKey ? "Shift+" : ""}`;
+			window.__prevented[mods + e.key] = e.defaultPrevented;
+		});
+	});
+	return () => page.evaluate(() => window.__prevented);
+}
+
+test("win98: in a window the browser does not get the app's keys either", async ({ page }) => {
+	await openApp(page);
+	const prevented = await recordPrevented(page);
+	// About: the focus on a button.
+	await page.evaluate(() => import("/src/functions.js").then((m) => m.show_about_paint()));
+	const about = page.locator(".window.about-paint");
+	for (const key of ["F1", "Control+r", "Control+e", "Control+l", "Control+s", "Control+Equal", "Control+c"]) {
+		await focusWindow(about);
+		await page.keyboard.press(key);
+	}
+	expect(await prevented()).toMatchObject({
+		"F1": true,
+		"Control+r": true,
+		"Control+e": true,
+		"Control+l": true,
+		"Control+s": true,
+		"Control+=": true,
+		"Control+c": false,
+	});
+	// A text field in Attributes: no page zoom, help or reload; the editing
+	// keys stay native.
+	await page.evaluate(() => import("/src/functions.js").then((m) => m.image_attributes()));
+	const input = page.locator(".window.dialog-window input[type='text'], .window.dialog-window input[type='number']").first();
+	await expect(input).toBeVisible();
+	await page.evaluate(() => { window.__prevented = {}; });
+	for (const key of ["Control+Equal", "Control+Minus", "F1", "Control+r", "Control+a", "Control+z"]) {
+		await input.press(key);
+	}
+	expect(await prevented()).toMatchObject({
+		"Control+=": true,
+		"Control+-": true,
+		"F1": true,
+		"Control+r": true,
+		"Control+a": false,
+		"Control+z": false,
+	});
+});
+
+test("just: Escape closes Settings opened with the mouse; F11 and F12 stay the app's", async ({ page }) => {
+	await openJust(page);
+	const prevented = await recordPrevented(page);
+	const gear = page.locator('.just-menu-row [data-tooltip="Settings"]');
+	await gear.click();
+	await expect(page.locator(".just-settings")).toBeVisible();
+	await page.keyboard.press("F11");
+	await page.keyboard.press("F12");
+	expect(await prevented()).toMatchObject({ "F11": true, "F12": true });
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".just-settings")).toBeHidden();
+	await expect(gear).toBeFocused();
+});

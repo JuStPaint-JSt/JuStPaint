@@ -9,8 +9,8 @@ import { default_palette } from "./color-data.js";
 import { image_formats } from "./file-format-data.js";
 import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
 import { $G, E, TAU, get_file_extension, get_help_folder_icon, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
-import { init_webgl_stuff, rotate } from "./image-manipulation.js";
 import { is_app_window } from "./menus.js";
+import { init_webgl_stuff, rotate } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
 import { get_ui_family, set_theme, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
@@ -589,20 +589,26 @@ $G.on("keydown", (e) => {
 	if (in_text_field || keys_belong_to_a_window(target)) {
 		const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
 		const letter = e.key.toUpperCase();
-		// WHY (D-032): the app window reserves no keys, so Ctrl+N, Ctrl+R, Ctrl+T
-		// or Ctrl+W typed in a text field (e.g. the Text tool's box) would open a
-		// window, reload (losing the text) or close the app - and the menus
-		// advertise these keys there. Block the browser command; the text stays.
-		if (ctrl && is_app_window() && ["N", "R", "T", "W"].includes(letter)) {
+		// The keys stay away from the browser too, as when the app handled
+		// them: Ctrl+"+"/"-" would zoom the whole page, Ctrl+O and Ctrl+S open
+		// the browser's file dialogs, Ctrl+R reload in a tab, Ctrl+E and Ctrl+L
+		// focus the address bar. WHY (D-032): in the installed app window no
+		// key is reserved, so Ctrl+N, Ctrl+R, Ctrl+T or Ctrl+W would even open
+		// a window, reload (losing typed text) or close the app. Only the keys
+		// that edit text (in a field) or copy it (About, History...) stay
+		// native, and Print, which the app leaves to the browser everywhere.
+		const native_keys = in_text_field ? ["A", "C", "V", "X", "Z", "Y", "P"] : ["C", "P"];
+		if (!is_app_window()) {
+			// In a tab Ctrl+N, Ctrl+T and Ctrl+W are the browser's (reserved).
+			native_keys.push("N", "T", "W");
+		}
+		if (ctrl && (e.key.length === 1 || e.key === "PageUp" || e.key === "PageDown") && !native_keys.includes(letter)) {
 			e.preventDefault();
 		}
-		// Outside text fields, keys the app owns must not fall through to the
-		// browser either: Ctrl+"+"/"-" would zoom the whole page, Ctrl+O and
-		// Ctrl+S would open the browser's own file dialogs.
-		if (!in_text_field && ctrl && (
-			["+", "-", "=", "_", "O", "S"].includes(letter) ||
-			e.code === "NumpadAdd" || e.code === "NumpadSubtract"
-		)) {
+		// F1 would open the browser's help (another site). F11 and F12 are
+		// View Bitmap and Save As in the Just family; in the Win98 family F11
+		// stays the browser's full screen (D-032).
+		if (e.key === "F1" || (get_ui_family() === "just" && (e.key === "F11" || e.key === "F12"))) {
 			e.preventDefault();
 		}
 		return;

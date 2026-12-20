@@ -806,8 +806,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			settings_button.focus();
 		}
 	}
-	settings.addEventListener("keydown", (event) => {
-		if (event.key === "Escape") {
+	// WHY on the document: after a mouse click on the gear the focus stays
+	// on the gear, outside the page, and the app's own keys do nothing while
+	// Settings is open (D-039) - Escape must still close it. (A flyout and a
+	// native dialog stop their own Escape first.)
+	document.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && !settings.hidden) {
 			show_settings(false, true);
 		}
 	});

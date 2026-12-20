@@ -1304,10 +1304,15 @@ gets an "Amendment" under it; numbers are never reused.
   a window other than a tool window, or while the Just Settings page or a
   native modal dialog is open. Tool windows (Tool Box, Color Box, Fonts,
   Thumbnail) are part of painting, so the keys still work there, and with a
-  window open but the focus on the picture. In windows the app still
-  blocks the browser's own Ctrl+"+"/"-" (page zoom), Ctrl+O and Ctrl+S, and
-  in the installed app D-032's Ctrl+N/R/T/W. Ctrl+Shift+Y (History) no
-  longer fires from a text field. Just's native dialogs block page zoom too.
+  window open but the focus on the picture. The keys still do not reach
+  the browser there, as when the app handled them: every Ctrl+key is
+  blocked (page zoom, Ctrl+O/S, Ctrl+R reload, Ctrl+E/L address bar)
+  except the ones that edit text (A, C, V, X, Z, Y in a field) or copy it,
+  Ctrl+P, and in a browser tab its reserved Ctrl+N/T/W; F1 too, and in the
+  Just family F11 and F12. Escape closes Just Settings from anywhere.
+  Ctrl+Shift+Y (History) no longer fires from a text field. Just's native
+  dialogs block page zoom too. (Code review 2026-12-20 found the first
+  version let F1, F11, F12, Ctrl+R/E/L and Escape through.)
 - Date: 2026-12-20.
 
 ## D-040 The public project page: README, About, releases
