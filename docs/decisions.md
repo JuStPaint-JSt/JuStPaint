@@ -1310,3 +1310,37 @@ gets an "Amendment" under it; numbers are never reused.
   longer fires from a text field. Just's native dialogs block page zoom too.
 - Date: 2026-12-20.
 
+## D-040 The public project page: README, About, releases
+- Context: before the repository goes public (D-038) the owner wants its
+  page complete: description, topics, README, releases of the old tags.
+- Decision (owner, 2026-12-20):
+  - **Description:** "JuStPaint — JS Paint without the Pain. The
+    definitive Paint experience for every OS, with 1:1 workflow and a
+    refreshed UI. Lightweight, open source, and available as an offline
+    PWA. No telemetry. No Copilot." ("No telemetry", not "No spyware": a
+    claim we can prove.) Topics: paint, mspaint, ms-paint, jspaint,
+    drawing, drawing-app, image-editor, pixel-art, pwa,
+    progressive-web-app, offline-first, privacy, no-telemetry, vanilla-js,
+    javascript, linux, android, windows-11, gpl3, raster-graphics.
+  - **README** written for the Just UI, honestly: a warning at the top
+    that Just is a work in progress and the app starts in the Win98 UI;
+    how to turn Just on (DevTools Console, desktop only - Android cannot);
+    Just screenshots marked "preview". The warning goes when Just is done.
+  - **Numbers only measured.** The size in the README is the Service
+    Worker precache (what the device stores): 2.4 MB. The download size
+    comes after a measurement on the live GitHub Pages copy; memory, CPU
+    and start time after the owner's measurements in a Windows 11 VM
+    (`docs/MEASURE.md`). Until then the comparison table has only rows we
+    can check or link (telemetry and network, accounts, AI, layers,
+    license) - no empty cells; the size row joins when all three apps are
+    measured. Nothing about Windows 11 Paint without a linked source; the
+    CVE-2026-83844 note quotes NVD and MSRC only.
+  - Layers: "Planned (v3)". Badges: static shields.io images.
+  - **Screenshots:** made by a Playwright script from the app page alone,
+    with a demo picture drawn by the script; small files in `docs/images`.
+  - **Releases of v1.0.0, v1.5.0, v1.6.0:** each tag pushed alone (never
+    `--tags`; no tagged commit contains the Pages workflow, checked); notes
+    from CHANGELOG.md, the first line the real release date (GitHub shows
+    the creation date); none marked Latest. 1.7.0 after the owner's QA.
+  - The repository stays private until the whole page is finished.
+- Date: 2026-12-20.
