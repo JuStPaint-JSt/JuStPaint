@@ -55,6 +55,53 @@
   Paint.
 - **Open source** under GPL-3.0-or-later.
 
+## From JS Paint to JuStPaint
+
+JuStPaint is [JS Paint](https://github.com/1j01/jspaint) 1.1.0, cut down to
+Paint itself and made to work offline.
+
+- **1.0.0 (2026-12-11): only Paint is left.** Removed: multi-user
+  (Firebase), Imgur upload, speech recognition, head tracker, dwell clicker
+  and the other extras; the Winter, Occult and Bubblegum themes and the
+  seasonal theme overrides; the easter eggs; 24 of the 26 languages
+  (English and Polish stay); PDF import; Help Topics; the desktop
+  (Electron) build; every request to an outside service. The JS Paint
+  1.1.0 release folder takes 56.8 MB in 3042 files on disk (that is the
+  folder, not what jspaint.app downloads); the `app/` folder of JuStPaint
+  1.0.0 takes 2.4 MB in 153 files, and no request leaves the app's origin.
+  The price: Load From URL, Render History As GIF and the other extras are
+  gone.
+- **1.5.0 and 1.6.0 (2026-12-11 and 2026-12-12): fixes and speed.** Bug
+  fixes, a "System" theme that follows the system's light or dark setting,
+  Ctrl+wheel zoom at the pointer. Against JuStPaint 1.5.0 (measured
+  2026-12-12 on the same machine as below): a 3840x2160 PNG opens in 167 ms
+  instead of 647 ms, a start with nothing cached takes about 20 % less time
+  (420 ms instead of 528 ms), and the renderer uses about 10 MiB less memory
+  (152.9 MiB instead of 162.6 MiB).
+- **1.7.0 (unreleased): workflow.** Just, a Windows 11 style interface
+  (preview, see the warning above). In Just the Size slider also sets the
+  thickness of lines and shapes, 1-248 px, and shows the size in px while
+  it moves. In Windows 11 Paint 11.2609.441.0, shapes have only the 1, 3, 5
+  and 8 px list: Ctrl+"+" makes the outline thicker, but the list keeps
+  showing the old value.
+
+JuStPaint 1.7.0 (before release) next to JS Paint 1.1.0, measured
+2026-12-20 in Brave Origin 159 on Linux (Intel i5-8250U, 16 GB). Medians
+of 20 starts and 4 memory readings; the method and the ranges are in
+[`docs/MEASURE.md`](docs/MEASURE.md#3-start-memory-and-network-development-machine).
+
+|  | JS Paint 1.1.0 | JuStPaint 1.7.0, Windows 98 interface | JuStPaint 1.7.0, Just interface (preview) |
+|---|---|---|---|
+| Start, nothing cached | 525 ms | 351 ms | 317 ms |
+| Start, installed app | - (no Service Worker) | 217 ms | 164 ms |
+| Renderer memory (PSS) | 151 MiB | 127 MiB | 112 MiB |
+| JS heap after 50 strokes | 5.5 MiB | 4.5 MiB | 4.5 MiB |
+| Received at start (local server, no compression) | 4.1 MB in 113 requests, plus 23 requests to other sites | 1.0 MB in 61 requests | 1.2 MB in 70 requests |
+
+The Just code loads only when Just is on. The Windows 98 interface code
+loads in both cases (with Just on, its windows are not built), and every
+installed copy stores both interfaces.
+
 ## Install
 
 Open **<https://wszystkoinic.github.io/JuStPaint/>**, then:
@@ -214,28 +261,6 @@ issue. Anything else: [issues](https://github.com/WszystkoiNic/JuStPaint/issues)
 ## Why I made this
 
 [TODO]
-
-I have used JS Paint since about 2020, when I moved to Linux full-time.
-None of the paint apps I tried on Linux gave me Paint's workflow 1:1: some
-have a different interface and way of working, others are too heavy to
-replace a quick Paint.
-
-Windows 11 Paint runs only on Windows, and it keeps gaining AI features
-that need an account and the cloud. JS Paint is a faithful replica of the
-old Windows Paint. I wanted something in between: one Paint, with the
-layout of today's Paint, that works the same on every system I use - and
-nothing I did not ask for.
-
-Simple apps are not free of risk either. In October 2026 Microsoft
-published
-[CVE-2026-83844](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-83844)
-for Windows Paint: "Out-of-bounds read in Windows Paint allows an
-unauthorized attacker to execute code locally" (CVSS 3.1 base score 7.0,
-High; [NVD](https://nvd.nist.gov/vuln/detail/CVE-2026-83844)). Microsoft's
-FAQ for it describes such an attack with the example of a user who opens a
-specially crafted file; Paint 11.2609.401.0 fixes it. JuStPaint has bugs
-too, but it opens files inside the browser's sandbox, and its decoders are
-fuzz-tested (see [Privacy](#privacy)).
 
 <p align="center">
   <img src="docs/images/win98-classic.webp" width="390" alt="JuStPaint with the default Windows 98 style interface, Classic Light">
