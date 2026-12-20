@@ -102,3 +102,72 @@ Windows: ______ Edge: ______
 | Renderer only at B, median (MB) | - | | | |
 | CPU when idle, highest (%) | | | | |
 | Notes | | | | |
+
+## 3. Start, memory and network (development machine)
+
+`scripts/measure-runtime.mjs` (method in its header comment): headless
+Brave Origin, a fresh profile per run, every request outside the origin
+aborted, `python -m http.server` (no compression) on 127.0.0.1.
+
+### 3.1 2026-12-20: JS Paint 1.1.0 vs JuStPaint 1.7.0 (Win98 UI, Just UI)
+
+- Versions: JS Paint 1.1.0 (`ref/jspaint-1.1.0`, pristine release);
+  JuStPaint 1.7.0 at commit "test: wait for the Just preview frame after a
+  stroke" (before the 1.7.0 tag). Brave Origin 159.1.101.66.
+- Machine: Intel i5-8250U (4 cores, 8 threads), 16 GB RAM, CachyOS, on AC
+  power. Load average 0.55 at the start, 1.28 at the end; a desktop Brave
+  session (14-16 processes) stayed open, the VM and other heavy programs
+  were closed.
+- Command, 4 rounds in ABBA order (23:23-23:29):
+  `node scripts/measure-runtime.mjs ref/jspaint-1.1.0:8702 app:8703 app:8704:just-light.css --no-bench --rounds=4`
+- "Win98 UI" = the app's default (theme "System", light here, Just flag
+  off). "Just UI" = `just-light.css` with the Just dev flag (D-036).
+- Values: median (min-max). Start times: 5 runs per round, n=20. Heap and
+  PSS: one value per round, n=4. Raw output: `captures/measure/` (not in
+  the repo).
+
+| | JS Paint 1.1.0 | JuStPaint 1.7.0, Win98 UI | JuStPaint 1.7.0, Just UI |
+|---|---|---|---|
+| Cold start, no cache (ms) | 525 (513-544) | 351 (336-385) | 317 (302-334) |
+| Warm start, installed (ms) | - (no Service Worker) | 217 (209-228) | 164 (160-171) |
+| JS heap after load (KiB) | 4,431 (4,407-4,431) | 3,392 (3,373-3,392) | 3,350 (3,341-3,350) |
+| JS heap after 50 strokes (KiB) | 5,601 (5,580-5,601) | 4,606 (4,587-4,606) | 4,589 (4,581-4,589) |
+| Renderer PSS (KiB) | 154,278 (151,027-155,420) | 130,287 (129,731-132,333) | 114,213 (112,966-114,476) |
+| Requests at start (ready / +3 s) | 113 | 61 / 62 | 70 / 71 |
+| Bytes received at start | 4,069,325 | 1,048,630 | 1,223,219 |
+| Requests outside the origin (aborted) | 23 | 0 | 0 |
+
+Reading the table:
+
+- The cold start, warm start and PSS ranges of the three columns do not
+  overlap. The heap difference between Win98 UI and Just UI (about 1 %) is
+  within noise; both are clearly below JS Paint 1.1.0.
+- JS Paint 1.1.0's outside requests: news images (postimg), tool images
+  from raw.githubusercontent.com and fonts.googleapis.com. In a normal
+  browser they would load; here they were aborted, so its real start
+  downloads more than the table shows.
+- The start network does not include the Service Worker's precache
+  download (it runs in its own worker), so these are not "download size".
+- The precache stores both interfaces whichever one is used (section 1).
+
+Files loaded at start only in one UI (from the same run setup):
+
+- Only Win98 UI: `images/cursors/pencil.png`, `images/modern/vista-tools.png`,
+  `images/new.gif`.
+- Only Just UI: `images/just/cursors/pencil.png`, `images/just/icons.svg`,
+  `src/just/` (8 files), `styles/themes/just.css`, `styles/themes/just-light.css`.
+- With the Just UI on, the Win98 interface code still loads
+  (`win98-chrome.js`, `$ToolBox.js`, `$ColorBox.js`, `menus.js`, os-gui,
+  98.css, the theme CSS); only its DOM is not built. The Just code loads
+  only when the Just UI is on (dynamic `import()`).
+
+### 3.2 Interface files on disk (1.7.0, `du -sb` / `wc -c`)
+
+| | Files | Bytes |
+|---|---|---|
+| Win98 UI only | `win98-chrome.js`, `$ToolBox.js`, `$ColorBox.js`, `menus.js` (\*), `classic`, `dark`, `modern`, `modern-dark`, `vista-esque` theme CSS, `images/new.gif`, `images/classic`, `images/dark`, `images/modern`, `images/cursors` | 536,387 |
+| Just UI only | `src/just/` (8 files), `just.css`, `just-light.css`, `just-dark.css`, `images/just/` (13 files) | 189,109 |
+
+(\*) `menus.js` (27.6 KB) is partly shared: the Just UI uses its
+`follow_window_shortcuts`. Both sets are in every installed copy, so the
+Just UI does not make the installed app smaller.
