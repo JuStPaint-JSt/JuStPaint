@@ -5,7 +5,7 @@
 <h1 align="center">JuStPaint</h1>
 
 <p align="center">
-  JS Paint without the Pain: the Paint workflow you know, on every system and phone. Light, offline, no telemetry, no Copilot.
+  JSt - JS Paint without the Pain: the Paint workflow you know, on every system and phone. Light, offline, no telemetry, no Copilot.
 </p>
 
 <p align="center">
