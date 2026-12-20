@@ -1288,6 +1288,31 @@ gets an "Amendment" under it; numbers are never reused.
   - About (Win98 family): one empty line above the thanks, and the thanks
     break after "Isaiah Odhner", so the window is about as wide as
     upstream's About instead of one long line wide.
+- Amendment 4 (2026-12-20, owner): history rewrite 3. A README draft line
+  in `docs: README for the public project page (D-040)` and the commits
+  after it carried the owner's nickname. `git filter-repo --replace-text`
+  with one exact literal rule turned that line into `[TODO]`; nothing else
+  changed (messages, authors, dates, paths, tags). Byte sequences that only
+  look like the word inside upstream data (pdf.js base64 and source maps, a
+  Bubblegum PSD) stay untouched, as in Amendment 1. New hashes (old ->
+  new): `5ee5b2b` -> `6d4c843`, `625a00b` -> `52a7e1d`, `e56581e` ->
+  `1a82683`, `8ebc272` -> `68a2b89`, `2c49dcf` -> `ec329d3`. The owner's
+  README edit made in the browser on GitHub (`72ca2bd`, the tagline starts
+  with "JSt - ") is recreated on top as `0620203`, with the same message,
+  date and change and the WiN noreply identity as author and committer;
+  the local commits after it were moved onto it (`627b7d0` -> `05f6b65`,
+  `2f74975` -> `7c90d65`, `1932e24` -> `8e1d1b4`, `e6183f4` -> `ac7f326`,
+  dates kept). The tagged commits (v1.0.0, v1.5.0, v1.6.0) are older and
+  kept their hashes, so the tags and releases stay as they are.
+  After the force-push GitHub still served the old commits by their hashes,
+  so the private repository was deleted and created again (2026-12-21,
+  owner's consent; no issues, pull requests, forks or stars): same name,
+  description, topics and settings, `main`, the three tags pushed one at a
+  time (no workflow run) and the three releases with the same notes. The
+  old hashes now answer "No commit found".
+  A `git bundle` of the old history and the full commit map stay in
+  git-ignored `captures/`. New commits, files and texts never use the
+  nickname; a note for the owner is written as `[TODO]`.
 
 ## D-039 Keys in windows, Settings and text fields
 - Context: owner's bug report (2026-12-20): in the Just UI, Ctrl+"+" and
