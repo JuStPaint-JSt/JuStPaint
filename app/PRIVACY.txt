@@ -1,7 +1,7 @@
 JuStPaint - Privacy Policy
 ==========================
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 Short version: JuStPaint collects nothing. Your images and settings stay
 in your browser, on your device. The app talks only to the server it was
@@ -27,13 +27,23 @@ Images you open, paste or draw are never uploaded anywhere.
 2. GitHub Pages copies
 
 If you use a copy hosted on GitHub Pages (an address ending in
-".github.io"), that server belongs to GitHub (Microsoft). The update
-check above then shows GitHub your IP address on every online launch.
-The app says so once, on the first launch. GitHub's own privacy
-statement applies to its servers:
-https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+".github.io"), that server belongs to GitHub (Microsoft). Like any web
+server, it receives your IP address, your browser's user agent and the
+usual request headers with every request the app makes to it:
 
-To avoid it, host your own copy (see the README in the repository).
+- the app's files, at the first start and when a new version is out;
+- the update check (sw.js), each time you start the app while online.
+
+GitHub says that it logs and stores the IP address of every visitor of a
+GitHub Pages site for security purposes:
+https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection
+GitHub's own privacy statement applies to its servers:
+https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+The app tells you this once, on the first launch.
+
+To avoid it, host your own copy: any static web server works, over HTTPS
+or on localhost (see the README in the repository). The app then talks
+only to your server.
 
 
 3. What the app stores on your device
@@ -71,9 +81,14 @@ them.
 
 6. Brave's fingerprinting protection
 
-At start the app draws one small gray square in memory and reads it back
-to see whether the browser alters canvas pixels. The result is used only
-to show a message; it is not stored or sent.
+Brave's fingerprinting protection changes a few pixels each time a page
+reads a picture back from a canvas. In a paint app that adds faint noise
+to your image on autosave, File > Save and Undo. So at every start the
+app draws one small gray square in memory and reads it back. If the
+pixels come back changed, it shows a message that explains this and how
+to allow the app's site in Brave Shields. The result is used only for
+that message; it is not stored or sent. "Don't show again" stores only
+that choice, on your device.
 
 
 7. Contact

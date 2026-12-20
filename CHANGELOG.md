@@ -12,7 +12,9 @@ Pages.
 ### Added
 - About: new texts, links to Feedback (GitHub issues), the GitHub page
   and the Privacy Policy; "Donate - coming soon".
-- `PRIVACY.txt`: the Privacy Policy, a local file that works offline.
+- `PRIVACY.txt`: the Privacy Policy, a local file that works offline. It
+  says exactly what GitHub receives on GitHub Pages copies and what the
+  Brave fingerprinting check does.
 
 ### Changed
 - Big pictures: no freeze after each stroke, autosaves read the picture
@@ -24,6 +26,10 @@ Pages.
 - A reload keeps the selection.
 
 ### Fixed
+- Keyboard shortcuts no longer act on the picture while a window (About,
+  History, Manage Storage, Attributes, Stretch and Skew, a message box) or
+  a text field has the focus: Ctrl+Z, Delete, Ctrl+A, "+" and "-" belong
+  to the window there.
 - Crop of a free-form selection is white outside the shape.
 - Invert Colors keeps a free-form selection's outline.
 
