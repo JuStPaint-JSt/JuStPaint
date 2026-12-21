@@ -256,10 +256,25 @@ function update_helper_layer_immediately() {
 		pointer = to_canvas_coords(info_for_updating_pointer);
 	}
 
+	if (canvas_view?.is_shown() && !get_tools_to_preview().some((tool) => tool.drawPreviewAboveGrid || (tool.drawPreviewUnderGrid && !left_to_view(tool)))) {
+		// The view shows everything itself. WHY the layer goes: drawing and
+		// laying out an empty one takes time in every frame, and it holds as
+		// many pixels as the screen.
+		helper_layer?.destroy();
+		helper_layer = null;
+	} else {
+		draw_helper_layer();
+	}
+
+	draw_thumbnail();
+	canvas_view?.render();
+}
+
+function draw_helper_layer() {
 	const scale = magnification * window.devicePixelRatio;
 
 	if (!helper_layer) {
-		helper_layer = new OnCanvasHelperLayer(0, 0, main_canvas.width, main_canvas.height, false, scale);
+		helper_layer = new OnCanvasHelperLayer(0, 0, 1, 1, false); // (sized below)
 	}
 
 	const margin = 15;
@@ -291,7 +306,9 @@ function update_helper_layer_immediately() {
 	helper_layer.position();
 
 	render_canvas_view(helper_layer.canvas, scale, viewport_x, viewport_y, true);
+}
 
+function draw_thumbnail() {
 	if (thumbnail_canvas && $thumbnail_window.is(":visible")) {
 		// The thumbnail can be bigger or smaller than the viewport, depending on the magnification and thumbnail window size.
 		// So can the document.
@@ -325,7 +342,6 @@ function update_helper_layer_immediately() {
 
 		render_canvas_view(thumbnail_canvas, 1, viewport_x, viewport_y, false); // devicePixelRatio?
 	}
-	canvas_view?.render();
 }
 
 /**
@@ -371,6 +387,13 @@ function get_tools_to_preview() {
 	}
 	return tools_to_preview;
 }
+
+/**
+ * Whether the canvas view, while shown, does without this tool's preview
+ * under the grid on the helper layer (see CanvasView).
+ * @param {Tool} tool
+ */
+const left_to_view = (tool) => Boolean(tool.selectBox) || tool.id === TOOL_FREE_FORM_SELECT || canvas_view.shows_preview(tool);
 
 /**
  * Draws the previews of the tools a canvas view shows itself (see
@@ -422,8 +445,7 @@ function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_la
 	const view_shown = is_helper_layer && Boolean(canvas_view?.is_shown());
 
 	tools_to_preview.forEach((tool) => {
-		const left_to_view = view_shown && (tool.selectBox || tool.id === TOOL_FREE_FORM_SELECT || canvas_view.shows_preview(tool));
-		if (tool.drawPreviewUnderGrid && pointer && pointers.length < 2 && !left_to_view) {
+		if (tool.drawPreviewUnderGrid && pointer && pointers.length < 2 && !(view_shown && left_to_view(tool))) {
 			hctx.save();
 			tool.drawPreviewUnderGrid(hctx, pointer.x, pointer.y, grid_visible, scale, -viewport_x, -viewport_y);
 			hctx.restore();

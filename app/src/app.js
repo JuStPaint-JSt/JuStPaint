@@ -74,7 +74,6 @@ window.systemHookDefaults = {
 		if (window.showSaveFilePicker && enable_fs_access_api) {
 			// We can't get the selected file type, not even from newHandle.getFile()
 			// so limit formats shown to a set that can all be used by their unique file extensions
-			// formats = formats_unique_per_file_extension(formats);
 			// OR, show two dialogs, one for the format and then one for the save location.
 			const { newFileFormatID } = await save_as_prompt({ dialogTitle, defaultFileName, defaultFileFormatID, formats, promptForName: false });
 			const new_format = formats.find((format) => format.formatID === newFileFormatID);
@@ -149,10 +148,6 @@ window.systemHookDefaults = {
 					// return await doItAgain(`Wrong file extension for selected file type.`);
 					return await doItAgain(`File extension '.${newFileExtension}' does not match the selected file type ${new_format.name}.`);
 				}
-				// const new_format =
-				// 	get_format_from_extension(formats, newHandle.name) ||
-				// 	formats.find((format)=> format.formatID === defaultFileFormatID);
-				// const blob = await getBlob(new_format && new_format.formatID);
 				const writableStream = await newHandle.createWritable();
 				await writableStream.write(blob);
 				await writableStream.close();

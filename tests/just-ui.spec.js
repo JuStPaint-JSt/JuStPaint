@@ -529,13 +529,8 @@ test("below 100 % strokes look the same while drawn and after (D-037)", async ({
 	await openJust(page);
 	await page.locator(".just-zoom-slider").fill("25");
 	const box = await page.locator(".main-canvas").boundingBox();
-	const helperAlpha = () => page.evaluate(() => {
-		const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector(".helper-layer canvas"));
-		const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
-		let max = 0;
-		for (let i = 3; i < data.length; i += 4) max = Math.max(max, data[i]);
-		return max;
-	});
+	// (The layer exists only for what the preview does not show itself.)
+	const helper_layer = page.locator(".helper-layer");
 	for (const [tool, y] of [["Pencil", 0.3], ["Rectangle", 0.6]]) {
 		if (tool === "Pencil") {
 			await page.locator(`.just-group-tools .just-button[aria-label="${tool}"]`).click();
@@ -552,7 +547,7 @@ test("below 100 % strokes look the same while drawn and after (D-037)", async ({
 		// line keeps a gray trace in every preview column it crosses), and
 		// not on the helper layer.
 		const drawing = await previewPixels(page);
-		expect(await helperAlpha()).toBe(0);
+		await expect(helper_layer).toHaveCount(0);
 		await page.mouse.up();
 		await expect.poll(async () => maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
 		// After: the committed picture looks as it did while drawn. (Nearly:

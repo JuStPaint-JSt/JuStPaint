@@ -52,6 +52,9 @@ function Handles(options) {
 	}
 	/** @type {HTMLElement[]} */
 	const handles = [];
+	/** Per handle: whether its look follows `size_only`, its size, its place. */
+	/** @type {{ show_use: () => void, get_size: () => number, place: (size: number, x: number, y: number) => void }[]} */
+	const parts = [];
 	[
 		[HANDLE_TOP, HANDLE_RIGHT], // ↗
 		[HANDLE_TOP, HANDLE_MIDDLE], // ↑
@@ -183,17 +186,24 @@ function Handles(options) {
 			});
 		}
 
-		const update_handle = () => {
+		/** @type {boolean | undefined} */
+		let was_useless;
+		const show_use = () => {
 			const is_useless = useless();
-			$h.toggleClass("useless-handle", is_useless);
-			$h.css({ cursor: is_useless ? "" : $h.data("cursor") });
-			$grab_region.css({ display: is_useless ? "none" : "" });
+			if (is_useless !== was_useless) {
+				was_useless = is_useless;
+				$h.toggleClass("useless-handle", is_useless);
+				$h.css({ cursor: is_useless ? "" : $h.data("cursor") });
+				$grab_region.css({ display: is_useless ? "none" : "" });
+			}
+		};
+		/**
+		 * @param {number} hs the handle's size
+		 * @param {number} x where the rect starts in the container
+		 * @param {number} y
+		 */
+		const place = (hs, x, y) => {
 			const rect = options.get_rect();
-			const hs = $h.width();
-			// const x = rect.x + get_handles_offset_left();
-			// const y = rect.y + get_handles_offset_top();
-			const x = get_handles_offset_left();
-			const y = get_handles_offset_top();
 			const grab_size = 32;
 			for (const { len_key, pos_key, region, offset } of [
 				{ len_key: "width", pos_key: "left", region: x_axis, offset: x },
@@ -247,12 +257,25 @@ function Handles(options) {
 			}
 		};
 
-		$handles_container.on("update resize scroll", update_handle);
-		$G.on("resize theme-load", update_handle);
-		setTimeout(update_handle, 50);
-
+		parts.push({ show_use, get_size: () => $h.width(), place });
 		handles.push($h[0], $grab_region[0]);
 	});
+
+	// WHY everything measured first, then everything placed: reading a size
+	// after a change makes the browser lay out the page at once. Handle by
+	// handle that was 6 layouts per zoom step, now 1.
+	const update_handles = () => {
+		for (const { show_use } of parts) {
+			show_use();
+		}
+		const sizes = parts.map(({ get_size }) => get_size());
+		const x = get_handles_offset_left();
+		const y = get_handles_offset_top();
+		parts.forEach(({ place }, i) => { place(sizes[i], x, y); });
+	};
+	$handles_container.on("update resize scroll", update_handles);
+	$G.on("resize theme-load", update_handles);
+	setTimeout(update_handles, 50);
 
 	this.handles = handles;
 

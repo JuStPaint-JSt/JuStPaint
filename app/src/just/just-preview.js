@@ -160,12 +160,27 @@ function preview_extent() {
 }
 
 /**
+ * Where the canvas area and the picture in it are (CSS px). WHY read once per
+ * refresh, before any change: reading it later makes the browser lay out the
+ * page again.
+ */
+const layout = { scroll_x: 0, scroll_y: 0, width: 0, height: 0, left: 0, top: 0 };
+function read_layout() {
+	const area = $canvas_area[0];
+	layout.scroll_x = area.scrollLeft;
+	layout.scroll_y = area.scrollTop;
+	layout.width = area.clientWidth;
+	layout.height = area.clientHeight;
+	layout.left = main_canvas.offsetLeft;
+	layout.top = main_canvas.offsetTop;
+}
+
+/**
  * The visible part of the picture, in picture pixels, snapped outwards to
  * device pixels.
  * @param {number} margin CSS px
  */
 function visible_part(margin) {
-	const area = $canvas_area[0];
 	const dots = magnification * window.devicePixelRatio;
 	/**
 	 * @param {number} scroll
@@ -178,8 +193,8 @@ function visible_part(margin) {
 		const to = Math.min(size, Math.ceil((scroll + view + margin - offset) * window.devicePixelRatio) / dots);
 		return [from, Math.max(0, to - from)];
 	};
-	const [x, width] = range(area.scrollLeft, area.clientWidth, main_canvas.offsetLeft, main_canvas.width);
-	const [y, height] = range(area.scrollTop, area.clientHeight, main_canvas.offsetTop, main_canvas.height);
+	const [x, width] = range(layout.scroll_x, layout.width, layout.left, main_canvas.width);
+	const [y, height] = range(layout.scroll_y, layout.height, layout.top, main_canvas.height);
 	return { x, y, width, height };
 }
 
@@ -296,8 +311,8 @@ function draw_all(extent) {
 
 /** Puts the preview over its part of the canvas, at the current zoom. */
 function place_preview() {
-	preview.style.left = `${main_canvas.offsetLeft + crop.x * magnification}px`;
-	preview.style.top = `${main_canvas.offsetTop + crop.y * magnification}px`;
+	preview.style.left = `${layout.left + crop.x * magnification}px`;
+	preview.style.top = `${layout.top + crop.y * magnification}px`;
 	// One canvas pixel per device pixel, as drawn (at the current zoom, or
 	// stretched until the next frame redraws it).
 	const scale = magnification / drawn_dots;
@@ -338,6 +353,7 @@ function refresh_canvas_view(frame) {
 		painted = null;
 		return;
 	}
+	read_layout();
 	if (!shown) {
 		shown = true;
 		main_canvas.after(preview);

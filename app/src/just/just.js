@@ -218,17 +218,21 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	}
 	follow_window_shortcuts(menu_bar, just_menus);
 	// Dummy menu items (D-036) describe themselves as "Coming soon!".
-	$(menu_bar.element).on("info", (event) => {
-		// @ts-ignore
-		const description = event.detail?.description;
-		const item = /** @type {HTMLElement | null} */ (document.querySelector(".menu-popup .menu-item.highlight"));
-		if (description && item) {
-			show_tooltip(item, description);
-		} else {
-			hide_tooltip();
-		}
-	});
-	$(menu_bar.element).on("default-info", hide_tooltip);
+	/** @param {HTMLElement} menu_element */
+	const show_descriptions = (menu_element) => {
+		$(menu_element).on("info", (event) => {
+			// @ts-ignore
+			const description = event.detail?.description;
+			const item = /** @type {HTMLElement | null} */ (document.querySelector(".menu-popup .menu-item.highlight"));
+			if (description && item) {
+				show_tooltip(item, description);
+			} else {
+				hide_tooltip();
+			}
+		});
+		$(menu_element).on("default-info", hide_tooltip);
+	};
+	show_descriptions(menu_bar.element);
 
 	// #region Canvas context menu (D-037 D6)
 	// WHY a menu bar of its own: os-gui has no context menus, but its menu
@@ -240,17 +244,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	context_anchor.classList.add("jspaint-just", "just-context-anchor");
 	context_anchor.setAttribute("aria-hidden", "true");
 	document.body.append(context_anchor);
-	$(context_anchor).on("info", (event) => {
-		// @ts-ignore
-		const description = event.detail?.description;
-		const item = /** @type {HTMLElement | null} */ (document.querySelector(".menu-popup .menu-item.highlight"));
-		if (description && item) {
-			show_tooltip(item, description);
-		} else {
-			hide_tooltip();
-		}
-	});
-	$(context_anchor).on("default-info", hide_tooltip);
+	show_descriptions(context_anchor);
 	// When the menu closes, os-gui gives the focus back to the menu button
 	// (Escape) or leaves it in the hidden popup (an item chosen with nothing
 	// focused before): either would keep the keys from the canvas.

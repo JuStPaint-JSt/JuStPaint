@@ -689,6 +689,25 @@ gets an "Amendment" under it; numbers are never reused.
   would save ~8-9 KB only. The helpers only that path would use
   (`formats_unique_per_file_extension`, `get_format_from_extension`, the
   commented-out `image_format_categories`) stay with it.
+- Note (2026-12-22, owner's request for another pass; the rule above):
+  - **SVG sprites: 452 -> 178 KB** (`app/` -11 %), lossless: `svgo` 4 run
+    per file with only the steps that left the picture the same at 1x, 2x
+    and 4x (at most 2 of 255 off; path and number rounding did not pass and
+    is off). Most of it was Inkscape's editor data. One-time, no new
+    dependency.
+  - `images/dark/options-transparency.*` were unused copies of the ones in
+    `classic/`; `npm run orphans` missed them (same file name) and now
+    checks the folder too.
+  - **Zoom: 14 -> 6 page layouts per step.** The canvas handles read and
+    wrote styles in turn, one by one; the Just preview read the layout
+    twice. The helper layer (a canvas as big as the view) is gone while the
+    Just preview shows everything itself. With the CPU slowed down 4x
+    (the owner's 2nd generation i7 laptop is the target for animations):
+    82 instead of 72 of 84 frames in the zoom animation below 100 %.
+  - Dead: two file format helpers and the news marquee's CSS.
+  - **Open, needs a plan:** undo history keeps a full copy of the picture
+    per step on the GPU: 50 strokes on 3072x2048 take 1.7 GB of system
+    memory, which the PSS of the browser's processes does not show.
 
 ## D-034 Fast PNG open and autosave in IndexedDB
 - Context: the owner opens big PNGs (3072x2048 RGB, 6.8 MB) with "Open
