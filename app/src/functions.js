@@ -171,7 +171,7 @@ function set_file_info(blob) {
 
 /**
  * A UI family's own view of the picture, over the canvas (D-037: the Just UI
- * below 100 %).
+ * at the zooms where the canvas itself does not show pixel for pixel).
  * @typedef {object} CanvasView
  * @property {() => void} render called in the frame the helper layer is
  * redrawn. WHY there: upstream redraws the helper layer (and the thumbnail)
@@ -180,6 +180,11 @@ function set_file_info(blob) {
  * @property {(tool: Tool) => boolean} shows_preview whether the view shows
  * this tool's preview under the grid (a stroke in progress, a shape being
  * dragged, the brush cursor) itself; the helper layer then leaves it out
+ * @property {() => boolean} is_shown whether the view is over the canvas now.
+ * It then shows the selection and the text box itself too, and the helper
+ * layer holds no copy of the picture for the select tools to invert.
+ * @property {() => void} objects_changed called when the selection or the
+ * text box may have changed
  * @property {(tool: Tool) => void} painted called after a tool painted, from
  * `pointer_previous` to `pointer`
  */
@@ -225,6 +230,9 @@ function update_helper_layer(e) {
 	// e may also be a timestamp from requestAnimationFrame callback; ignore that
 	if (e && isFinite(e.clientX)) {
 		info_for_updating_pointer = { clientX: e.clientX, clientY: e.clientY, devicePixelRatio };
+	} else {
+		// (Not a pointer move: maybe the selection or the text box changed.)
+		canvas_view?.objects_changed();
 	}
 	if (helper_layer_update_queued) {
 		// window.console?.log("update_helper_layer - nah, already queued");
@@ -410,47 +418,35 @@ function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_la
 	}
 
 	const tools_to_preview = get_tools_to_preview();
+	// (See CanvasView.)
+	const view_shown = is_helper_layer && Boolean(canvas_view?.is_shown());
 
 	tools_to_preview.forEach((tool) => {
-		// (A canvas view shows some previews itself, see CanvasView.)
-		if (tool.drawPreviewUnderGrid && pointer && pointers.length < 2 && !(is_helper_layer && canvas_view?.shows_preview(tool))) {
+		const left_to_view = view_shown && (tool.selectBox || tool.id === TOOL_FREE_FORM_SELECT || canvas_view.shows_preview(tool));
+		if (tool.drawPreviewUnderGrid && pointer && pointers.length < 2 && !left_to_view) {
 			hctx.save();
 			tool.drawPreviewUnderGrid(hctx, pointer.x, pointer.y, grid_visible, scale, -viewport_x, -viewport_y);
 			hctx.restore();
 		}
 	});
 
-	if (selection) {
-		hctx.save();
-
-		hctx.scale(scale, scale);
-		hctx.translate(-viewport_x, -viewport_y);
-
-		hctx.drawImage(selection.canvas, selection.x, selection.y);
-
-		hctx.restore();
-
-		if (!is_helper_layer && !selection.dragging) {
-			// Draw the selection outline (for the thumbnail)
-			// (The main canvas view has the OnCanvasSelection object which has its own outline)
-			draw_selection_box(hctx, selection.x, selection.y, selection.width, selection.height, scale, -viewport_x, -viewport_y);
+	for (const object of [selection, textbox]) {
+		if (!object || view_shown) {
+			continue;
 		}
-	}
-
-	if (textbox) {
 		hctx.save();
 
 		hctx.scale(scale, scale);
 		hctx.translate(-viewport_x, -viewport_y);
 
-		hctx.drawImage(textbox.canvas, textbox.x, textbox.y);
+		hctx.drawImage(object.canvas, object.x, object.y);
 
 		hctx.restore();
 
-		if (!is_helper_layer && !textbox.dragging) {
-			// Draw the textbox outline (for the thumbnail)
-			// (The main canvas view has the OnCanvasTextBox object which has its own outline)
-			draw_selection_box(hctx, textbox.x, textbox.y, textbox.width, textbox.height, scale, -viewport_x, -viewport_y);
+		if (!is_helper_layer && !object.dragging) {
+			// Draw the outline (for the thumbnail)
+			// (The main canvas view has the OnCanvasObject, which has its own outline)
+			draw_selection_box(hctx, object.x, object.y, object.width, object.height, scale, -viewport_x, -viewport_y);
 		}
 	}
 
@@ -461,7 +457,7 @@ function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_la
 	tools_to_preview.forEach((tool) => {
 		if (tool.drawPreviewAboveGrid && pointer && pointers.length < 2) {
 			hctx.save();
-			tool.drawPreviewAboveGrid(hctx, pointer.x, pointer.y, grid_visible, scale, -viewport_x, -viewport_y);
+			tool.drawPreviewAboveGrid(hctx, pointer.x, pointer.y, grid_visible, scale, -viewport_x, -viewport_y, view_shown);
 			hctx.restore();
 		}
 	});

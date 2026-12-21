@@ -687,7 +687,8 @@ interface Tool {
 	/** Called when rendering... */
 	drawPreviewUnderGrid?(ctx: CanvasRenderingContext2D, x: number, y: number, grid_visible: boolean, scale: number, translate_x: number, translate_y: number);
 	/** Called when rendering... */
-	drawPreviewAboveGrid?(ctx: CanvasRenderingContext2D, x: number, y: number, grid_visible: boolean, scale: number, translate_x: number, translate_y: number);
+	/** no_picture: a canvas view shows the picture (CanvasView), so the context holds none to invert */
+	drawPreviewAboveGrid?(ctx: CanvasRenderingContext2D, x: number, y: number, grid_visible: boolean, scale: number, translate_x: number, translate_y: number, no_picture?: boolean);
 	/** Called when... Can return true to indicate it should be animated (re-rendered next frame) */
 	render_from_mask?(ctx: CanvasRenderingContext2D, previewing?: boolean): void | boolean,
 	/** Defines the tool as one that draws a shape between the mouse down location and mouse up location. */

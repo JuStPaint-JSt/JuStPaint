@@ -1446,6 +1446,36 @@ export function draw_selection_box(ctx, rect_x, rect_y, rect_w, rect_h, scale, t
 	draw_dashes(ctx, rect_x, rect_y + 1, 0, 1, scale, translate_x, translate_y); // top left dangling bit???
 }
 
+/**
+ * A selection's outline where the context does not hold the picture, so there
+ * is nothing to invert: black dashes on a white line, one screen pixel wide
+ * at any scale (a picture pixel would fade or drop out below 100 %).
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ x: number, y: number }[]} points picture px
+ * @param {boolean} closed
+ * @param {number} scale
+ * @param {number} translate_x
+ * @param {number} translate_y
+ */
+export function draw_plain_outline(ctx, points, closed, scale, translate_x, translate_y) {
+	const line = Math.max(1, Math.round(window.devicePixelRatio));
+	ctx.save();
+	ctx.beginPath();
+	for (const { x, y } of points) {
+		ctx.lineTo(Math.round((x + translate_x) * scale) + line / 2, Math.round((y + translate_y) * scale) + line / 2);
+	}
+	if (closed) {
+		ctx.closePath();
+	}
+	ctx.lineWidth = line;
+	ctx.strokeStyle = "white";
+	ctx.stroke();
+	ctx.strokeStyle = "black";
+	ctx.setLineDash([4 * line, 4 * line]);
+	ctx.stroke();
+	ctx.restore();
+}
+
 // #endregion
 // #region WebGL
 // TODO: move to a separate file

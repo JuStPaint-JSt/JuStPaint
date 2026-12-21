@@ -1215,6 +1215,22 @@ gets an "Amendment" under it; numbers are never reused.
   - **Settings > About: the "About JuStPaint" button becomes "Send
     feedback"**, as in Windows 11, opening the GitHub issues page. Done in
     the publishing session (the repository's URL is not known yet).
+- Amendment (2026-12-22, owner's bug report with screenshots
+  `captures/reference/just/text-bug*.png`): **selecting and typing never
+  change how the picture looks.** While a box was dragged (Select, Text)
+  the helper layer drew the whole picture unsmoothed over the preview, and
+  a floating selection or a text box stayed unsmoothed until committed, so
+  the picture jumped. Not a regression of the text bar: v1.7.0 measures
+  the same (17-26 % of the pixels at 21 %). It also happened above 100 %
+  at zooms that are not a whole number of device pixels per picture pixel
+  (130 %, 150 %; every zoom on a scaled screen). Options: smooth the helper
+  layer too (another pixel grid: still a jump); align the helper layer
+  (more geometry, only nearly equal); or **one renderer (chosen):** the
+  Just preview now shows every such zoom and draws the selection and the
+  text box together with the picture. The dragged box and the free-form
+  path become a one-pixel dashed line that no longer fades or loses its
+  horizontal parts below 100 %. At whole numbers (100 %, 200 %...) and in
+  the Win98 family nothing changes.
 
 ## D-038 Publishing: repository, identity, history, About texts, version
 - Context: v2.0 stage D passed QA (Q66-Q68, 2026-12-18); D-037 moves

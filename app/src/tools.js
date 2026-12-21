@@ -6,7 +6,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
 import { $G, debounce, E, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor } from "./helpers.js";
-import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
+import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
 
 // This is for linting stuff at the bottom.
@@ -273,6 +273,11 @@ const tools = [{
 		ctx.translate(translate_x, translate_y);
 
 		ctx.drawImage(this.preview_canvas, 0, 0);
+	},
+	drawPreviewAboveGrid(ctx, _x, _y, _grid_visible, scale, translate_x, translate_y, no_picture) {
+		if (no_picture && pointer_active && this.points) {
+			draw_plain_outline(ctx, this.points, false, scale, translate_x, translate_y);
+		}
 	},
 	$options: $choose_transparent_mode,
 }, {
@@ -1515,11 +1520,17 @@ tools.forEach((tool) => {
 			// make the document canvas part of the helper canvas so that inversion can apply to it
 			ctx.drawImage(main_canvas, 0, 0);
 		};
-		tool.drawPreviewAboveGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
+		tool.drawPreviewAboveGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y, no_picture) => {
 			if (!pointer_active) { return; }
 			if (!pointer_has_moved) { return; }
 
-			draw_selection_box(ctx, rect_x, rect_y, rect_width, rect_height, scale, translate_x, translate_y);
+			if (no_picture) {
+				const x2 = rect_x + rect_width - 1;
+				const y2 = rect_y + rect_height - 1;
+				draw_plain_outline(ctx, [{ x: rect_x, y: rect_y }, { x: x2, y: rect_y }, { x: x2, y: y2 }, { x: rect_x, y: y2 }], true, scale, translate_x, translate_y);
+			} else {
+				draw_selection_box(ctx, rect_x, rect_y, rect_width, rect_height, scale, translate_x, translate_y);
+			}
 		};
 	}
 	if (tool.shape) {

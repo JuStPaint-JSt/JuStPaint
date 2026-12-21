@@ -1,7 +1,7 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
 // and Settings wired to the engine; dummies only say "Coming soon!".
 // App globals, read inside page.evaluate():
-/* global text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
+/* global $G, main_ctx, text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, clickOnCanvas, dragOnCanvas, maxDifference } from "./helpers.js";
 
@@ -516,8 +516,13 @@ test("below 100 % thin lines stay visible (D-037)", async ({ page }) => {
 	expect(await view(page)).toEqual({ preview: false, opacity: "1" });
 	await slider.fill("40");
 	await slider.fill("60");
-	await slider.fill("150");
+	await slider.fill("200");
 	expect(await page.locator(".just-canvas-preview").count()).toBe(0);
+	// Above 100 % too the preview shows the zooms that are not whole numbers
+	// (D-037, 2026-12-22), over the visible canvas.
+	await slider.fill("150");
+	expect(await page.locator(".just-canvas-preview").count()).toBe(1);
+	expect(await view(page)).toEqual({ preview: false, opacity: "1" });
 });
 
 test("below 100 % strokes look the same while drawn and after (D-037)", async ({ page }) => {
@@ -1135,7 +1140,7 @@ for (const [family, zoom, tool] of [
 		expect(await page.evaluate(() => magnification) < 1).toBe(zoom !== "100 %");
 		await page.evaluate(async ([tool]) => {
 			const { select_tool } = await import("/src/functions.js");
-			/* eslint-disable no-undef */
+
 			// Black on the left half, transparent on the right (with the eraser:
 			// a transparent picture, which it erases to transparency).
 			if (tool === "eraser") {
@@ -1148,7 +1153,7 @@ for (const [family, zoom, tool] of [
 			brush_size = eraser_size = airbrush_size = 40;
 			select_tool(get_tool_by_id({ brush: "TOOL_BRUSH", eraser: "TOOL_ERASER", airbrush: "TOOL_AIRBRUSH" }[tool]));
 			$(window).triggerHandler("session-update");
-			/* eslint-enable no-undef */
+
 		}, [tool]);
 		const box = await page.locator(".main-canvas").boundingBox();
 		// Across the black and the transparent half, vertically.
@@ -1200,10 +1205,10 @@ test("canvas handles on all sides (D-037 f)", async ({ page }) => {
 	});
 	await openJust(page);
 	await page.evaluate(() => {
-		/* eslint-disable no-undef */
+
 		main_ctx.fillStyle = "rgb(255, 0, 0)";
 		main_ctx.fillRect(0, 40, 10, 10);
-		/* eslint-enable no-undef */
+
 	});
 	// Order of upstream's handles: NE, N, NW, W, SW, S, SE, E.
 	await expect(page.locator(".canvas-area .handle").nth(3)).not.toHaveClass(/useless-handle/);
@@ -1219,7 +1224,7 @@ test("canvas handles on all sides (D-037 f)", async ({ page }) => {
 		return async () => { await page.mouse.up(); };
 	};
 	const state = () => page.evaluate(() => ({
-		/* eslint-disable no-undef */
+
 		width: main_canvas.width,
 		height: main_canvas.height,
 		// The red square's top-left corner.
@@ -1231,7 +1236,7 @@ test("canvas handles on all sides (D-037 f)", async ({ page }) => {
 			return null;
 		})(),
 		undos: undos.length,
-		/* eslint-enable no-undef */
+
 	}));
 	const zoom = await page.evaluate(() => magnification);
 	expect(zoom).toBe(1);
@@ -1287,10 +1292,10 @@ test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
 	const crop = page.locator('.just-group-image [data-tooltip="Crop"]');
 	await expect(crop).toBeDisabled();
 	await page.evaluate(() => {
-		/* eslint-disable no-undef */
+
 		main_ctx.fillStyle = "rgb(0, 0, 255)";
 		main_ctx.fillRect(100, 50, 40, 30);
-		/* eslint-enable no-undef */
+
 	});
 	// A rectangle selection from (100, 50), 60x40.
 	await page.locator(".just-group-selection .just-split-main").click();
@@ -1305,10 +1310,10 @@ test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
 	const undos = await page.evaluate(() => undos.length);
 	await crop.click();
 	const picture = () => page.evaluate(() => {
-		/* eslint-disable no-undef */
+
 		const at = (x, y) => [...main_ctx.getImageData(x, y, 1, 1).data];
 		return { width: main_canvas.width, height: main_canvas.height, inside: at(5, 5), outside: at(50, 35), selection: !!selection };
-		/* eslint-enable no-undef */
+
 	});
 	const near = (got, want) => got.every((v, i) => Math.abs(v - want[i]) <= 2);
 	let now = await picture();
@@ -1329,11 +1334,11 @@ test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
 	// Free-form, a triangle over a blue picture: its box, white outside it
 	// (color 2 red).
 	await page.evaluate(() => {
-		/* eslint-disable no-undef */
+
 		selected_colors.background = "rgb(255, 0, 0)";
 		main_ctx.fillStyle = "rgb(0, 0, 255)";
 		main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
-		/* eslint-enable no-undef */
+
 	});
 	await page.locator(".just-group-selection .just-split-more").click();
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Free-form" }).click();
@@ -1347,11 +1352,11 @@ test("Crop crops to the selection (D-037 D6)", async ({ page }) => {
 	await page.mouse.up();
 	await page.keyboard.press("Control+Shift+X");
 	now = await page.evaluate(() => ({
-		/* eslint-disable no-undef */
+
 		size: [main_canvas.width, main_canvas.height],
 		inside: [...main_ctx.getImageData(10, 10, 1, 1).data],
 		outside: [...main_ctx.getImageData(main_canvas.width - 5, main_canvas.height - 5, 1, 1).data],
-		/* eslint-enable no-undef */
+
 	}));
 	expect(Math.abs(now.size[0] - 101) <= 2 && Math.abs(now.size[1] - 101) <= 2, `${now.size}`).toBe(true);
 	expect([near(now.inside, [0, 0, 255, 255]), near(now.outside, [255, 255, 255, 255])], `${now.inside} ${now.outside}`).toEqual([true, true]);
@@ -1429,12 +1434,12 @@ test("Invert selection (D-037 D6)", async ({ page }) => {
 	});
 	await openJust(page);
 	await page.evaluate(() => {
-		/* eslint-disable no-undef */
+
 		main_ctx.fillStyle = "rgb(0, 0, 255)";
 		main_ctx.fillRect(100, 50, 60, 40);
 		main_ctx.fillStyle = "rgb(255, 0, 0)";
 		main_ctx.fillRect(200, 150, 20, 20);
-		/* eslint-enable no-undef */
+
 	});
 	await page.locator(".just-group-selection .just-split-main").click();
 	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -1454,7 +1459,7 @@ test("Invert selection (D-037 D6)", async ({ page }) => {
 	await invert();
 	expect(await page.evaluate(() => [selection.x, selection.y, selection.width, selection.height])).toEqual([0, 0, 300, 200]);
 	await page.keyboard.press("Delete");
-	// eslint-disable-next-line no-undef
+
 	const pixels = await page.evaluate(() => [[130, 70], [10, 10], [205, 155]].map(([x, y]) => [...main_ctx.getImageData(x, y, 1, 1).data]));
 	const near = (got, want) => got.every((v, i) => Math.abs(v - want[i]) <= 2);
 	expect([near(pixels[0], [0, 0, 255, 255]), near(pixels[1], [255, 255, 255, 255]), near(pixels[2], [255, 255, 255, 255])], `${pixels.join(" | ")}`).toEqual([true, true, true]);
@@ -1530,7 +1535,7 @@ test("canvas context menu and Ctrl+Shift+I (D-037 D6)", async ({ page }) => {
 	await page.keyboard.press("Escape");
 
 	// Ctrl+Shift+I: Invert color (white -> black).
-	const corner = () => page.evaluate(() => [...main_ctx.getImageData(99, 59, 1, 1).data]); // eslint-disable-line no-undef
+	const corner = () => page.evaluate(() => [...main_ctx.getImageData(99, 59, 1, 1).data]);
 	expect((await corner())[0]).toBeGreaterThan(250);
 	await page.keyboard.press("Control+Shift+I");
 	expect((await corner())[0]).toBeLessThan(5);
@@ -1714,6 +1719,104 @@ test("Automatically hide toolbar (D-037 D7)", async ({ page }) => {
 	await mode("Always show toolbar").click();
 	await expect(show).toBeHidden();
 });
+
+/**
+ * How much two screenshots differ: the share of pixels off by more than 40 of
+ * 255 (sharp scaling instead of smooth: 12-25 %; the preview's parts scaled
+ * at different times: 0), in percent.
+ * @param {import("@playwright/test").Page} page
+ * @param {Buffer} a
+ * @param {Buffer} b
+ */
+const screenshotDifference = (page, a, b) => page.evaluate(async (images) => {
+	const [first, second] = await Promise.all(images.map(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d");
+		ctx.drawImage(image, 0, 0);
+		return ctx.getImageData(0, 0, image.width, image.height).data;
+	}));
+	let different = 0;
+	for (let i = 0; i < first.length; i++) {
+		if (i % 4 !== 3 && Math.abs(first[i] - second[i]) > 40) {
+			different++;
+		}
+	}
+	return 100 * different / (first.length * 3 / 4);
+}, [a.toString("base64"), b.toString("base64")]);
+
+for (const zoom of [0.21, 0.77, 1.3, 2]) {
+	test(`at ${zoom * 100} % selecting and typing never change how the picture looks (owner's bug 2026-12-21)`, async ({ page }) => {
+		await openJust(page);
+		await page.evaluate(async (zoom) => {
+			const { resize_canvas_and_save_dimensions, set_magnification } = await import("/src/functions.js");
+			const width = Math.round(500 / zoom);
+			const height = Math.round(400 / zoom);
+			resize_canvas_and_save_dimensions(width, height);
+			const size = 26 / zoom ** 0.8;
+			main_ctx.fillStyle = "#e33";
+			main_ctx.font = `italic ${size}px sans-serif`;
+			for (let y = size; y < height; y += size * 1.4) {
+				main_ctx.fillText("The quick brown fox jumps over the lazy dog", 10, y);
+			}
+			set_magnification(zoom);
+			$G.triggerHandler("session-update");
+		}, zoom);
+		const box = await page.locator(".main-canvas").boundingBox();
+		const part = (x1, y1, x2, y2) => page.screenshot({
+			clip: {
+				x: Math.round(box.x + box.width * x1),
+				y: Math.round(box.y + box.height * y1),
+				width: Math.round(box.width * (x2 - x1)),
+				height: Math.round(box.height * (y2 - y1)),
+			},
+		});
+		const outside = () => part(0.05, 0.65, 0.95, 0.95);
+		const inside = () => part(0.3, 0.2, 0.65, 0.5);
+		const away = () => page.mouse.move(5, 5);
+		const deselect = () => page.evaluate(() => import("/src/functions.js").then((m) => m.deselect()));
+		for (const tool of ["TOOL_SELECT", "TOOL_FREE_FORM_SELECT", "TOOL_TEXT"]) {
+			await page.evaluate(async (id) => {
+				const { select_tool } = await import("/src/functions.js");
+				select_tool(get_tool_by_id(id));
+			}, tool);
+			await away();
+			await page.waitForTimeout(100);
+			const before = { outside: await outside(), inside: await inside() };
+			// While the box (or the path) is dragged...
+			const at = (x, y) => page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 5 });
+			await at(0.25, 0.15);
+			await page.mouse.down();
+			await at(0.7, 0.15);
+			await at(0.7, 0.55);
+			if (tool === "TOOL_FREE_FORM_SELECT") {
+				await at(0.25, 0.55);
+			}
+			await page.waitForTimeout(100);
+			expect(await screenshotDifference(page, before.outside, await outside()), `${tool}: outside, dragging`).toBeLessThan(0.1);
+			expect(await screenshotDifference(page, before.inside, await inside()), `${tool}: inside, dragging`).toBeLessThan(0.1);
+			await page.mouse.up();
+			// ...and as a selection or a text box, until it is part of the picture.
+			await away();
+			await page.waitForTimeout(200);
+			expect(await screenshotDifference(page, before.inside, await inside()), `${tool}: floating`).toBeLessThan(0.1);
+			if (tool === "TOOL_TEXT") {
+				await page.evaluate((zoom) => {
+					text_tool_font.size = 30 / zoom;
+					$G.trigger("option-changed");
+					textbox.$editor[0].style.caretColor = "transparent";
+				}, zoom);
+				await page.keyboard.type("Hey dolor");
+				await page.waitForTimeout(300);
+			}
+			const floating = await inside();
+			await deselect();
+			await page.waitForTimeout(200);
+			expect(await screenshotDifference(page, floating, await inside()), `${tool}: committed`).toBeLessThan(0.2);
+		}
+	});
+}
 
 test("text bar: font, size, styles, alignment, Background fill (D-044)", async ({ page }) => {
 	await openJust(page);

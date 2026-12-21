@@ -1,12 +1,16 @@
 // @ts-check
-/* global $canvas_area, airbrush_size, brush_size, eraser_size, magnification, main_canvas, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, selected_tools, stroke_size */
-// How the Just UI shows the picture below 100 % (D-037): smoothly scaled,
-// without dropping thin lines, and with what is being drawn (a stroke, a
-// shape being dragged, the brush cursor) scaled the same way as what is
-// already drawn, as in Windows 11 Paint. At 1 device pixel per picture pixel
-// and above, upstream's sharp pixels and helper layer. Below, a downscaled
-// copy (the preview) is drawn over the canvas, which stays underneath
-// (invisible) for the pointer events. Display only: the picture's pixels
+/* global $canvas_area, airbrush_size, brush_size, eraser_size, magnification, main_canvas, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, selected_tools, selection, stroke_size, textbox */
+// How the Just UI shows the picture where one picture pixel is not a whole
+// number of device pixels (D-037): below 100 % smoothly scaled, without
+// dropping thin lines, and at every such zoom with what is being drawn (a
+// stroke, a shape being dragged, the brush cursor), the selection and the
+// text box scaled the same way as what is already drawn, as in Windows 11
+// Paint. WHY one way for all of it: upstream draws those on its helper
+// layer, on another pixel grid and never smoothed, so they jumped when
+// they became part of the picture (owner's bug, 2026-12-21). At whole
+// numbers the two match pixel for pixel, and upstream's display stays.
+// The scaled copy (the preview) is drawn over the canvas, which stays
+// underneath for the pointer events. Display only: the picture's pixels
 // never change. The Win98 family keeps upstream's display.
 //
 // WHY redrawn in parts: drawing the visible picture with a stroke in progress
@@ -19,12 +23,6 @@ import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../fun
 import { $G } from "../helpers.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "../tools.js";
 
-/**
- * Below this many device pixels per picture pixel, sharp (nearest neighbor)
- * scaling drops whole rows and columns of the picture: the preview takes
- * over.
- */
-const PREVIEW_BELOW = 1;
 /**
  * Below this, plain smooth scaling ("low": bilinear, like the browser's CSS
  * scaling) drops thin lines too (Brave test: gone at 25 %); "high"
@@ -110,6 +108,8 @@ let active = false;
 let shown = false;
 /** Device pixels per picture pixel the preview was drawn at. */
 let drawn_dots = 0;
+/** Whether it was drawn smoothly scaled, not in sharp pixels. */
+let smooth = true;
 /** Whether the next frame redraws the whole preview (the picture changed). */
 let redraw_all = true;
 /** The selected tools the preview was drawn for. */
@@ -126,9 +126,19 @@ let painted = /** @type {Box | null} */ (null);
 let stroke = /** @type {Box | null} */ (null);
 /** Where the cursor and shape previews were in the last frame. */
 let last_extent = /** @type {Box | null} */ (null);
+/** Whether the selection or the text box may have changed since the last frame. */
+let objects_dirty = false;
+/** Where they were in the last frame that drew them. */
+let last_objects = /** @type {Box | null} */ (null);
 
 /** @param {Tool} tool */
 const shows_preview = (tool) => shown && (tool.id in FREEHAND_REACH || tool.id in SHAPE_POINTS);
+
+/** The selection and the text box, if any. */
+const objects = () => [selection, textbox].filter((object) => object?.canvas);
+/** @returns {Box | null} */
+const objects_box = () => objects().reduce((box, { x, y, width, height }) =>
+	union(box, { x1: x, y1: y, x2: x + width, y2: y + height }), /** @type {Box | null} */ (null));
 
 /**
  * Where the cursor and shape previews of the selected tools are now.
@@ -191,6 +201,7 @@ function draw_part(box, with_previews) {
 	}
 	const dots = drawn_dots;
 	const high = dots < HIGH_QUALITY_BELOW;
+	const composed = with_previews ? objects() : [];
 	// How far (picture px) the scaling filter reaches: an averaged level
 	// holds blocks of 2^level picture pixels, and "high" filtering mixes in
 	// the next level and the neighbors; "low" (bilinear, from 50 %) reaches
@@ -218,15 +229,23 @@ function draw_part(box, with_previews) {
 	preview_ctx.rect(dx1, dy1, dx2 - dx1, dy2 - dy1);
 	preview_ctx.clip();
 	preview_ctx.clearRect(dx1, dy1, dx2 - dx1, dy2 - dy1);
-	preview_ctx.imageSmoothingEnabled = true;
+	preview_ctx.imageSmoothingEnabled = smooth;
 	preview_ctx.imageSmoothingQuality = high ? "high" : "low";
 	const px1 = Math.max(0, sx1);
 	const py1 = Math.max(0, sy1);
 	const px2 = Math.min(main_canvas.width, sx2);
 	const py2 = Math.min(main_canvas.height, sy2);
-	if (px2 > px1 && py2 > py1) {
-		preview_ctx.drawImage(main_canvas, px1, py1, px2 - px1, py2 - py1,
+	/**
+	 * @param {HTMLCanvasElement} source
+	 * @param {number} x the picture point at the source's origin
+	 * @param {number} y
+	 */
+	const draw_scaled = (source, x, y) => {
+		preview_ctx.drawImage(source, px1 - x, py1 - y, px2 - px1, py2 - py1,
 			(px1 - crop.x) * dots, (py1 - crop.y) * dots, (px2 - px1) * dots, (py2 - py1) * dots);
+	};
+	if (!composed.length) {
+		draw_scaled(main_canvas, 0, 0);
 	}
 	if (with_previews) {
 		const width = sx2 - sx1;
@@ -238,8 +257,16 @@ function draw_part(box, with_previews) {
 		} else {
 			scratch_ctx.clearRect(0, 0, width, height);
 		}
+		// WHY the selection and the text box together with the picture under
+		// them: scaled apart, their edges and the letters' would blend twice.
+		if (composed.length) {
+			scratch_ctx.drawImage(main_canvas, -sx1, -sy1);
+			for (const { canvas, x, y } of composed) {
+				scratch_ctx.drawImage(canvas, x - sx1, y - sy1);
+			}
+		}
 		draw_tool_previews(scratch_ctx, sx1, sy1);
-		preview_ctx.drawImage(scratch, (sx1 - crop.x) * dots, (sy1 - crop.y) * dots, width * dots, height * dots);
+		draw_scaled(scratch, sx1, sy1);
 	}
 	preview_ctx.restore();
 }
@@ -250,6 +277,8 @@ function draw_part(box, with_previews) {
  */
 function draw_all(extent) {
 	drawn_dots = magnification * window.devicePixelRatio;
+	// (Above 100 % as the theme shows the canvas itself.)
+	smooth = drawn_dots < 1 || getComputedStyle(main_canvas).imageRendering !== "pixelated";
 	Object.assign(crop, visible_part(MARGIN));
 	const width = Math.ceil(crop.width * drawn_dots);
 	const height = Math.ceil(crop.height * drawn_dots);
@@ -259,8 +288,10 @@ function draw_all(extent) {
 		preview.height = height;
 	}
 	draw_part({ x1: crop.x, y1: crop.y, x2: crop.x + crop.width, y2: crop.y + crop.height }, false);
-	draw_part(union(stroke, extent), true);
+	last_objects = objects_box();
+	draw_part(union(union(stroke, extent), last_objects), true);
 	redraw_all = false;
+	objects_dirty = false;
 }
 
 /** Puts the preview over its part of the canvas, at the current zoom. */
@@ -287,8 +318,11 @@ function place_preview() {
  */
 function refresh_canvas_view(frame) {
 	const dots = magnification * window.devicePixelRatio;
-	const use_preview = active && dots < PREVIEW_BELOW;
-	$canvas_area[0].classList.toggle("just-view-preview", use_preview);
+	// WHY rounded: 80 % at a device pixel ratio of 1.25 is not exactly 1.
+	const use_preview = active && (dots < 0.999 || Math.abs(dots - Math.round(dots)) > 0.001);
+	// WHY the canvas hidden only below 100 %: above, fast scrolling can show a
+	// strip the preview does not cover yet; there the canvas looks the same.
+	$canvas_area[0].classList.toggle("just-view-preview", use_preview && dots < 1);
 	if (!use_preview) {
 		if (shown) {
 			// WHY removed, not just emptied: a canvas in the canvas area has
@@ -319,6 +353,12 @@ function refresh_canvas_view(frame) {
 		draw_all(extent);
 	} else if (frame) {
 		draw_part(union(painted, union(last_extent, extent)), true);
+		if (objects_dirty) {
+			const box = objects_box();
+			draw_part(union(last_objects, box), true);
+			last_objects = box;
+			objects_dirty = false;
+		}
 	}
 	if (frame) {
 		painted = null;
@@ -350,6 +390,8 @@ const on_history_change = () => {
 const canvas_view = {
 	render: () => { refresh_canvas_view(true); },
 	shows_preview,
+	is_shown: () => shown,
+	objects_changed: () => { objects_dirty = true; },
 	painted: on_tool_painted,
 };
 

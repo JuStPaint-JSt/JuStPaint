@@ -948,6 +948,16 @@ on the same line (Enter adds no new line). (4) The list ends with 72, 96,
 stays; with the Pencil it goes. If (2) still needs a click: mouse or
 touchpad, and is the caret visible after the click?
 
+**Q75 (D-037, 2026-12-22) The picture never jumps while selecting.** Flag
+on, Just Light, a picture with text or thin lines. At each zoom - Fit to
+window (below 100 %), 130 %, 200 %: (1) Select, drag a box, release, move
+it, click outside. (2) Free-form Select the same way. (3) Text, drag a box,
+type, click outside. (4) Edit > Select all, Escape. -> The picture around
+and inside the box looks the same before, during and after; only the dashed
+line comes and goes. The line is thin and clear at every zoom, the
+free-form path without gaps. Moving a big selection is as smooth as before.
+(5) Classic Light: selections as always.
+
 ## Publishing (D-038)
 
 **Q69 (D) Settings > About.** Flag on, Just Light, then Just Dark: the
