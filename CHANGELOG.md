@@ -4,10 +4,10 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
-## 1.7.0 - unreleased
+## 1.7.0 - 2026-12-21
 
-First public version (D-038): the repository goes public, with GitHub
-Pages.
+The first version with a GitHub release (D-041). GitHub Pages starts when
+the repository goes public (D-038).
 
 ### Added
 - About: new texts, links to Feedback (GitHub issues), the GitHub page
@@ -15,6 +15,7 @@ Pages.
 - `PRIVACY.txt`: the Privacy Policy, a local file that works offline. It
   says exactly what GitHub receives on GitHub Pages copies and what the
   Brave fingerprinting check does.
+- Project News lists every version since 1.0.0 (D-042).
 
 ### Changed
 - Big pictures: no freeze after each stroke, autosaves read the picture
@@ -24,6 +25,9 @@ Pages.
 - Print prints only the picture, without the browser's header and footer.
 - A theme change shows the new look only once it is fully styled.
 - A reload keeps the selection.
+- The "NEW" indicator in the status bar names the latest version and
+  stays until Project News is opened (it used to go after 15 days), for
+  new users and after every update (D-042).
 
 ### Fixed
 - Keyboard shortcuts no longer act on the picture while a window (About,
