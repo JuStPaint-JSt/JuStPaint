@@ -8,7 +8,7 @@
 // chrome through events ("selected-tools-changed", "palette-changed").
 import { $ColorBox } from "./$ColorBox.js";
 import { $ToolBox } from "./$ToolBox.js";
-import { $this_version_news, show_news } from "./functions.js";
+import { is_latest_news_unseen, latest_news_version, show_news } from "./functions.js";
 import { $G, E } from "./helpers.js";
 import { follow_window_shortcuts, menus, traverse_menu } from "./menus.js";
 import { tools } from "./tools.js";
@@ -33,44 +33,25 @@ function build_win98_chrome({ $V, $status_position, $status_size, prevent_select
 	$status_area.append($status_position, $status_size);
 
 	// #region News Indicator
-	const news_seen_key = "jspaint latest news seen";
-	const latest_news_datetime = $this_version_news.find("time").attr("datetime");
+	// Shows the newest version until News is opened (D-042): no time limit,
+	// so an update installed weeks later still announces itself.
 	const $news_indicator = $(`
 		<a class="news-indicator" href="#project-news">
 			<img src="images/new.gif" width="40" height="16" alt=""/>
 			<span>
-				<b>First version</b>
+				<b></b>
 			</span>
-			<!--<span class="marquee" dir="ltr" style="--text-width: 44ch; --animation-duration: 3s;">
-				<span>
-					<b>Cool new things</b> — One thing! Another thing! Something else!
-				</span>
-			</span>
-			<span>
-				<b>Just One Thing</b>
-			</span>-->
 		</a>
 	`);
+	$news_indicator.find("b").text(`Version ${latest_news_version}`);
 	$news_indicator.on("click auxclick", (event) => {
 		event.preventDefault();
 		show_news();
-		$news_indicator.remove();
-		try {
-			localStorage[news_seen_key] = latest_news_datetime;
-		} catch (_error) { /* ignore */ }
 	});
-	let news_seen;
-	let local_storage_unavailable;
-	try {
-		news_seen = localStorage[news_seen_key];
-	} catch (_error) {
-		local_storage_unavailable = true;
-	}
-	const day = 24 * 60 * 60 * 1000;
-	const news_period_if_can_dismiss = 15 * day;
-	const news_period_if_cannot_dismiss = 5 * day;
-	const news_period = local_storage_unavailable ? news_period_if_cannot_dismiss : news_period_if_can_dismiss;
-	if (Date.now() < Date.parse(latest_news_datetime) + news_period && news_seen !== latest_news_datetime) {
+	$G.on("news-seen", () => {
+		$news_indicator.remove();
+	});
+	if (is_latest_news_unseen()) {
 		$status_area.append($news_indicator);
 	}
 	// #endregion

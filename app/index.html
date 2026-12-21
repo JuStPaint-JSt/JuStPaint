@@ -111,24 +111,53 @@
 	<!--
 		Project News (D-024): entries are bundled with the app, newest first;
 		nothing is fetched. For a new entry:
-		- <article id="news-YYYY-very-brief-description">; the id never changes.
+		- <article id="news-YYYY-very-brief-description" data-version="X.Y.Z">;
+		  the id never changes. data-version is what the news indicator shows
+		  and what "seen" stores (D-042); keep it equal to #jspaint-version.
 		- <time datetime> = release date (ISO 8601), same as its text.
-		- Update the news indicator text in src/win98-chrome.js ("News Indicator").
 		- Images must be local files: no request may leave the origin.
 	-->
 	<div id="news" hidden>
-		<article class="news-entry" id="news-2026-first-version">
-			<h1>First version</h1>
-			<time datetime="2026-12-19">2026-12-19</time>
+		<article class="news-entry" id="news-2026-version-1-7" data-version="1.7.0">
+			<h1>Version 1.7.0</h1>
+			<time datetime="2026-12-21">2026-12-21</time>
+			<ul>
+				<li>Help &gt; About Paint has new texts and links: Feedback, the GitHub page and the Privacy Policy, a local file that works offline.</li>
+				<li>Big pictures: no freeze after each stroke, faster big brushes, and View Bitmap shows the picture at once.</li>
+				<li>Keyboard shortcuts no longer change the picture while a window or a text field has the focus.</li>
+				<li>Print prints only the picture, a reload keeps the selection, and Project News now lists every version.</li>
+				<li>Fixes: Crop of a free-form selection, Invert Colors on a free-form selection, View Bitmap closed too early.</li>
+			</ul>
+		</article>
+		<article class="news-entry" id="news-2026-version-1-6" data-version="1.6.0">
+			<h1>Version 1.6.0</h1>
+			<time datetime="2026-12-12">2026-12-12</time>
+			<ul>
+				<li>Faster with big pictures: PNG files open quickly, autosaves run in the background, and big images are autosaved too.</li>
+				<li>Starts about 20 % faster and uses less memory; the app is smaller.</li>
+				<li>In Brave, a message explains when fingerprinting protection alters the picture, and how to allow the site.</li>
+			</ul>
+		</article>
+		<article class="news-entry" id="news-2026-version-1-5" data-version="1.5.0">
+			<h1>Version 1.5.0</h1>
+			<time datetime="2026-12-11">2026-12-11</time>
+			<ul>
+				<li>Theme "System" follows your light or dark setting.</li>
+				<li>Ctrl+mouse wheel and touchpad pinch zoom the picture, not the whole window.</li>
+				<li>The installed app shows the real Windows 98 shortcuts in the menus.</li>
+			</ul>
+		</article>
+		<article class="news-entry" id="news-2026-first-version" data-version="1.0.0">
+			<h1>Version 1.0.0 - First version</h1>
+			<time datetime="2026-12-11">2026-12-11</time>
 			<p>
-				The first public version of JuStPaint: JS Paint without the Pain,
+				The first version of JuStPaint: JS Paint without the Pain,
 				made to start fast, work offline and keep your pictures private.
 			</p>
 			<ul>
-				<li>Every MS Paint tool, menu and dialog, as in JS Paint. Four themes plus System, which follows your light or dark setting. English and Polish.</li>
+				<li>Every MS Paint tool, menu and dialog, as in JS Paint. Classic and Modern themes, light and dark. English and Polish.</li>
 				<li>Install it once and it works offline. A new version downloads in the background and is used from the next launch.</li>
-				<li>It talks only to its own server: no analytics, no CDNs, no remote fonts. See Help &gt; About Paint &gt; Privacy Policy.</li>
-				<li>Faster with big pictures: PNG files open quickly, autosaves run in the background, and big images are autosaved too.</li>
+				<li>It talks only to its own server: no analytics, no CDNs, no remote fonts.</li>
 			</ul>
 			<p>
 				HUGE thanks to Isaiah Odhner for JS Paint.

@@ -318,6 +318,31 @@ test("About: JuStPaint branding, external links without referrer, local document
 	}
 });
 
+test("Project News: every release; NEW shows the latest until News is opened (D-042)", async ({ page }) => {
+	await openApp(page);
+	const indicator = page.locator(".status-area .news-indicator");
+	await expect(indicator).toHaveText("Version 1.7.0");
+	// The newest entry matches the About version; one entry per release.
+	expect(await page.locator("#news .news-entry").evaluateAll((entries) => entries.map((e) => e.getAttribute("data-version"))))
+		.toEqual(["1.7.0", "1.6.0", "1.5.0", "1.0.0"]);
+	await indicator.click();
+	await expect(page.locator(".window:visible .window-title", { hasText: "Project News" })).toBeVisible();
+	await expect(page.locator(".news-entry").last().locator("h1")).toHaveText("Version 1.0.0 - First version");
+	await expect(indicator).toHaveCount(0);
+	await page.reload();
+	await expect(page.locator(".main-canvas")).toBeVisible();
+	await expect(page.locator(".status-area")).toBeVisible();
+	await expect(indicator).toHaveCount(0);
+	// An update: "seen" holds an older version, so NEW shows again; opening
+	// News from the menu clears it too.
+	await page.evaluate(() => { localStorage["jspaint latest news seen"] = "1.6.0"; });
+	await page.reload();
+	await expect(indicator).toBeVisible();
+	await menu(page, "Extras", "Project News");
+	await expect(indicator).toHaveCount(0);
+	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("1.7.0");
+});
+
 test("manifest and page carry the JuStPaint name (D-017)", async ({ page }) => {
 	await openApp(page);
 	const manifest = await (await page.request.get("manifest.webmanifest")).json();

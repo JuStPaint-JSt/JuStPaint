@@ -6,7 +6,7 @@
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
-import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
+import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, is_latest_news_unseen, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
@@ -349,6 +349,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const show_toolbar_button = button({ icon: "eye", label: "Show toolbar", class_name: "just-standard just-show-toolbar", action: () => { show_toolbar_over(!toolbar_over); } });
 	// Windows 11 Paint: a megaphone left of the gear (D-037 D9).
 	const news_button = button({ icon: "megaphone", tooltip: "What's new", action: () => { show_news(); } });
+	// Windows 11 Paint marks the megaphone with a dot while there is news;
+	// here: until News is opened, shared with the Win98 indicator (D-042).
+	news_button.classList.toggle("just-news-unseen", is_latest_news_unseen());
+	window.addEventListener("news-seen", () => {
+		news_button.classList.remove("just-news-unseen");
+	});
 	// event.detail is 0 for a click made with Enter or Space: then focus moves along.
 	const settings_button = button({ icon: "settings", tooltip: "Settings", action: (event) => { show_settings(true, event.detail === 0); } });
 	const menu_row = el("div", "just-menu-row", [

@@ -947,12 +947,20 @@ page, Ctrl+R does not reload, Ctrl+L does not jump to the address bar.
 Escape closes Settings. In text fields the keys edit only the text. After the window is closed (or with the History
 window open but the picture clicked) Ctrl+Z undoes as before.
 
-**Q72 (D) Release 1.7.0.** Server 8700, Win98 UI, a normal (not private)
-window. In DevTools > Application > Local Storage delete the key
-"jspaint latest news seen", then reload twice (the second load uses the
-new version). -> Help > About Paint shows "Version 1.7.0". The status bar
-shows the "NEW First version" indicator; a click opens Project News with
-"First version", the date 2026-12-21 and the text "The first version of
-JuStPaint" (no "public"); the indicator is gone and stays gone after a
-reload. Then the smoke list: menus, tools, paste, crop, rotate, save, the
-four themes, autosave restore after a reload.
+**Q72 (D) Release 1.7.0, Project News (D-042).** Server 8700, a normal
+(not private) window. In DevTools > Application > Local Storage delete the
+key "jspaint latest news seen", then reload twice (the second load uses
+the new version). Win98 UI (Classic Light):
+-> Help > About Paint shows "Version 1.7.0". The status bar shows "NEW
+Version 1.7.0". A click opens Project News with four entries, newest
+first: Version 1.7.0 (2026-12-21), 1.6.0 (2026-12-12), 1.5.0 (2026-12-11)
+and "Version 1.0.0 - First version" (2026-12-11); read the texts. The
+indicator is gone and stays gone after a reload.
+Then set the key to `1.6.0` in Local Storage (a user updating from 1.6.0)
+and reload: NEW is back. Open Extras > Project News: NEW goes at once.
+Set the key to `1.6.0` again, flag on, theme Just Light, reload:
+-> the megaphone (left of the gear) has a small blue dot. Click it: News
+opens and the dot goes; after a reload it stays gone. Switch to Classic
+Light: no NEW in the status bar. Just Dark: the dot is visible too.
+Then the smoke list: menus, tools, paste, crop, rotate, save, the four
+themes, autosave restore after a reload.

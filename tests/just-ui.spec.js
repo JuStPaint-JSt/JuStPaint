@@ -243,8 +243,15 @@ test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) =
 	const news = page.locator('.just-menu-row [data-tooltip="What\'s new"]');
 	const settings = page.locator('.just-menu-row [data-tooltip="Settings"]');
 	expect((await news.boundingBox()).x).toBeLessThan((await settings.boundingBox()).x);
+	// A dot on the megaphone until News is opened (D-042).
+	await expect(news).toHaveClass(/just-news-unseen/);
 	await news.click();
 	await expect(page.locator(".window:visible .window-title", { hasText: "Project News" })).toBeVisible();
+	await expect(news).not.toHaveClass(/just-news-unseen/);
+	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("1.7.0");
+	await page.reload();
+	await page.waitForFunction(() => document.querySelector(".just-toolbar"));
+	await expect(news).not.toHaveClass(/just-news-unseen/);
 });
 
 test("a narrow window collapses toolbar groups into flyouts", async ({ page }) => {

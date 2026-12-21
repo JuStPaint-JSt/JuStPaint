@@ -92,6 +92,21 @@ body {
 	background: var(--just-subtle-selected);
 	border-color: var(--just-stroke-strong);
 }
+/* What's new: a dot on the megaphone until News is opened (D-042),
+   like Windows 11 Paint. */
+.just-button.just-news-unseen {
+	position: relative;
+}
+.just-button.just-news-unseen::after {
+	content: "";
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--just-accent);
+}
 .just-button.just-standard {
 	padding: 0 12px;
 	background: var(--just-control-fill);

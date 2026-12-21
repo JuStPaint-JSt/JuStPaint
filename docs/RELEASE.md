@@ -12,9 +12,9 @@ on the owner's explicit OK for that release.
    - `CHANGELOG.md`: the entry gets its date (`## X.Y.Z - YYYY-MM-DD`).
 2. **Project News** (what users see, D-024): a new `<article>` at the top
    of `#news` in `app/index.html` (rules in the comment above it), with
-   `<time datetime>` = the release date, and the news indicator text in
-   `app/src/win98-chrome.js` ("News Indicator"). The indicator shows for a
-   while after that date, so set it to the real release date.
+   `data-version` = the version and `<time datetime>` = the release date.
+   The Win98 news indicator and the Just megaphone dot show that version
+   until the user opens News (D-042); nothing else to edit.
 3. **Service Worker:** `npm run sw` (the cache version is a hash of
    `app/`; any change in `app/` without it keeps users on the old
    version).

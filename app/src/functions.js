@@ -1459,6 +1459,33 @@ const $about_paint_content = $("#about-paint");
 let $news_window;
 // Project News is bundled in index.html; nothing is fetched (D-024).
 const $this_version_news = $("#news");
+// The newest entry's version; "seen" stores it (D-042). Not a date: two
+// releases can share one.
+const latest_news_version = $this_version_news.find(".news-entry").first().attr("data-version") || "";
+const news_seen_key = "jspaint latest news seen";
+
+/**
+ * Whether the newest Project News entry has not been opened yet (D-042):
+ * the Win98 news indicator and the Just megaphone dot show while it is.
+ * Without localStorage it counts as unseen, so the indicator still shows.
+ * @returns {boolean}
+ */
+function is_latest_news_unseen() {
+	try {
+		return localStorage[news_seen_key] !== latest_news_version;
+	} catch (_error) {
+		return true;
+	}
+}
+
+function mark_latest_news_seen() {
+	try {
+		localStorage[news_seen_key] = latest_news_version;
+	} catch (_error) { /* ignore */ }
+	// Both UIs listen: opening News anywhere clears the Win98 indicator
+	// and the Just dot.
+	window.dispatchEvent(new Event("news-seen"));
+}
 
 function show_about_paint() {
 	if ($about_paint_window) {
@@ -1555,6 +1582,8 @@ function show_news() {
 	$news_window.center(); // @XXX - but it helps tho
 
 	$this_version_news.attr("tabIndex", "-1").focus();
+
+	mark_latest_news_seen();
 
 	// Prevent opening images dropped on news window
 	// especially those dragged from the news window itself (accidentally or habitually/idly)
@@ -4055,6 +4084,8 @@ function sanity_check_blob(blob, okay_callback, magic_number_bytes, magic_wanted
 
 export {
 	$this_version_news,
+	is_latest_news_unseen,
+	latest_news_version,
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,

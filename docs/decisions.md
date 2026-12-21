@@ -1418,3 +1418,26 @@ gets an "Amendment" under it; numbers are never reused.
   unless something visible lands first. Numbering after 2.0.0 is decided
   then. The 1.7.0 CHANGELOG entry and its Project News entry no longer
   call it the first public version.
+
+## D-042 Project News: every release, an indicator until seen
+- Context: preparing 1.7.0, Project News held one entry, "First version",
+  written when 1.7.0 was to be the first public version (D-038). The
+  owner: the first version is 1.0.0, News should list every release, and
+  the indicator should show the current version after every update; Just
+  should mark its megaphone with a dot like Windows 11 Paint.
+- Options: indicator for 15 days after the release date (upstream) or
+  until seen; for new users too, or only after an update.
+- Decision (owner, 2026-12-21):
+  - **News lists every release**, newest first, each with its version,
+    date and a short text for users: 1.7.0, 1.6.0, 1.5.0, and 1.0.0
+    "First version" (the old entry's text moves there). Old tags keep
+    their News as it was.
+  - **The indicator shows until seen**, with no time limit, for new users
+    and after every update. Win98: "NEW" with "Version X.Y.Z" in the
+    status bar. Just: a dot on the megaphone, in the accent color. Opening
+    News in any way (indicator, megaphone, menu) marks the latest version
+    seen and clears both. "Seen" stores the version, not the date (1.0.0
+    and 1.5.0 share a date); the key stays "jspaint latest news seen".
+  - The indicator text comes from the newest entry's `data-version`, so a
+    release no longer edits `win98-chrome.js`.
+- Date: 2026-12-21.
