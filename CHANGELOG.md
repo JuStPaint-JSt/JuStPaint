@@ -16,6 +16,7 @@ the repository goes public (D-038).
   says exactly what GitHub receives on GitHub Pages copies and what the
   Brave fingerprinting check does.
 - Project News lists every version since 1.0.0 (D-042).
+  The 1.0.0 entry now lists what that version changed against JS Paint.
 
 ### Changed
 - Big pictures: no freeze after each stroke, autosaves read the picture

@@ -151,13 +151,18 @@
 			<h1>Version 1.0.0 - First version</h1>
 			<time datetime="2026-12-11">2026-12-11</time>
 			<p>
-				The first version of JuStPaint: JS Paint without the Pain,
-				made to start fast, work offline and keep your pictures private.
+				JS Paint 1.1.0 with everything that is not Paint taken out - just Paint.
 			</p>
 			<ul>
-				<li>Every MS Paint tool, menu and dialog, as in JS Paint. Classic and Modern themes, light and dark. English and Polish.</li>
-				<li>Install it once and it works offline. A new version downloads in the background and is used from the next launch.</li>
-				<li>It talks only to its own server: no analytics, no CDNs, no remote fonts.</li>
+				<li>From 56.8 MB in 3042 files to 2.4 MB in 153 files. Starts faster and uses less memory than JS Paint.</li>
+				<li>Kept: every MS Paint tool, menu and dialog, working as before. Classic and Modern themes, light and dark. English and Polish, with the missing Polish translations added.</li>
+				<li>Removed: multi-user drawing (Firebase), Imgur upload, Load From URL and update checks.</li>
+				<li>Removed: speech recognition, head tracker, dwell clicker, Enlarge UI, Quick Undo and Vertical Color Box.</li>
+				<li>Removed: Help Topics, PDF import, Draw Randomly, Render History As GIF, the other themes and languages, seasonal themes and easter eggs, the desktop (Electron) build and the website pages.</li>
+				<li>Works offline: install it once. A new version downloads in the background and is used from the next launch, never in the middle of your work.</li>
+				<li>Private: it talks only to its own server, enforced by a strict Content Security Policy. No analytics, no CDNs, no remote fonts.</li>
+				<li>"Open with" from the file manager for PNG, JPEG, GIF, BMP, WebP and TIFF.</li>
+				<li>Fixes: a broken file no longer freezes the tab or shows "Internal application error"; small interlaced PNGs open correctly.</li>
 			</ul>
 			<p>
 				HUGE thanks to Isaiah Odhner for JS Paint.
