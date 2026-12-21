@@ -1,11 +1,63 @@
 // @ts-check
 /* global show_font_box:writable */
-/* global $canvas_area, $status_position, $status_size, magnification, main_canvas, selected_colors, text_tool_font, tool_transparent_mode */
+/* global $canvas_area, $status_position, $status_size, magnification, main_canvas, selected_colors, text_tool_font, textbox, tool_transparent_mode */
 import { $FontBox } from "./$FontBox.js";
 import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
 import { update_helper_layer } from "./functions.js";
 import { $G, E, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
+
+/**
+ * A UI family's own text options bar (D-044: the Just UI's text bar), shown
+ * instead of the Win98 Fonts window while a text box exists.
+ * @typedef {{ show: (textbox: OnCanvasTextBox) => void, hide: () => void, background_fill: () => boolean }} TextBarHook
+ * @type {TextBarHook | null}
+ */
+let text_bar_hook = null;
+
+/**
+ * The Win98 Fonts window: created once, hidden instead of closed.
+ * @returns {OSGUI$Window}
+ */
+function get_font_box() {
+	if (OnCanvasTextBox.$fontbox && OnCanvasTextBox.$fontbox.closed) {
+		// This might never happen anymore given the "close" event handler that hides instead of closing the font box.
+		OnCanvasTextBox.$fontbox = null;
+	}
+	if (!OnCanvasTextBox.$fontbox) {
+		const $fb = OnCanvasTextBox.$fontbox = $FontBox();
+		$fb.on("close", (e) => {
+			// Allow reopening the font box (without reinitializing it), via View > Text Toolbar.
+			e.preventDefault();
+			$fb.hide();
+			show_font_box = false;
+		});
+	}
+	return OnCanvasTextBox.$fontbox;
+}
+
+/**
+ * Called by a UI family as it turns on (its bar) or off (null). An open
+ * text box moves to the new family's options at once.
+ * @param {TextBarHook | null} hook
+ */
+function set_text_bar_hook(hook) {
+	if (hook === text_bar_hook) {
+		return;
+	}
+	text_bar_hook?.hide();
+	text_bar_hook = hook;
+	if (textbox) {
+		if (hook) {
+			OnCanvasTextBox.$fontbox?.hide();
+			// (The global's declared type is not this module's class.)
+			hook.show(/** @type {OnCanvasTextBox} */ (/** @type {unknown} */ (textbox)));
+		} else {
+			get_font_box().toggle(show_font_box);
+		}
+		$G.trigger("option-changed");
+	}
+}
 
 class OnCanvasTextBox extends OnCanvasObject {
 	/**
@@ -98,7 +150,12 @@ class OnCanvasTextBox extends OnCanvasObject {
 			const font = text_tool_font;
 			const get_solid_color = (swatch) => `rgba(${get_rgba_from_color(swatch).join(", ")}`;
 			font.color = get_solid_color(selected_colors.foreground);
-			font.background = tool_transparent_mode ? "transparent" : get_solid_color(selected_colors.background);
+			// D-044: the Just text bar has its own Background fill, and adds
+			// strikethrough and alignment; the Win98 family draws as upstream.
+			const just = text_bar_hook !== null;
+			const opaque = just ? text_bar_hook.background_fill() : !tool_transparent_mode;
+			font.background = opaque ? get_solid_color(selected_colors.background) : "transparent";
+			const decorations = [font.underline && "underline", just && font.strikethrough && "line-through"].filter(Boolean);
 			this.$editor.add(this.canvas).css({
 				transform: `scale(${magnification})`,
 				transformOrigin: "left top",
@@ -110,7 +167,8 @@ class OnCanvasTextBox extends OnCanvasObject {
 				fontSize: `${font.size}pt`,
 				fontWeight: font.bold ? "bold" : "normal",
 				fontStyle: font.italic ? "italic" : "normal",
-				textDecoration: font.underline ? "underline" : "none",
+				textDecoration: decorations.join(" ") || "none",
+				textAlign: just ? font.align : "",
 				writingMode: font.vertical ? "vertical-rl" : "",
 				MsWritingMode: font.vertical ? "vertical-rl" : "",
 				WebkitWritingMode: font.vertical ? "vertical-rl" : "",
@@ -261,37 +319,31 @@ class OnCanvasTextBox extends OnCanvasObject {
 		$status_size.text("");
 		$canvas_area.trigger("resize"); // could use "update" event instead if this is just to hide the main canvas handles
 
-		if (OnCanvasTextBox.$fontbox && OnCanvasTextBox.$fontbox.closed) {
-			// This might never happen anymore given the "close" event handler that hides instead of closing the font box.
-			OnCanvasTextBox.$fontbox = null;
+		let displace_font_box = () => { };
+		if (text_bar_hook) {
+			text_bar_hook.show(this);
+		} else {
+			const $fb = get_font_box();
+			$fb.toggle(show_font_box);
+			displace_font_box = () => {
+				// move the font box out of the way if it's overlapping the OnCanvasTextBox
+				const fb_rect = $fb[0].getBoundingClientRect();
+				const tb_rect = this.$el[0].getBoundingClientRect();
+				if (
+					// the fontbox overlaps textbox
+					fb_rect.left <= tb_rect.right &&
+					tb_rect.left <= fb_rect.right &&
+					fb_rect.top <= tb_rect.bottom &&
+					tb_rect.top <= fb_rect.bottom
+				) {
+					// move the font box out of the way
+					$fb.css({
+						top: this.$el.position().top - $fb.height(),
+					});
+				}
+				$fb.applyBounds();
+			};
 		}
-		const $fb = OnCanvasTextBox.$fontbox = OnCanvasTextBox.$fontbox || $FontBox();
-		$fb.toggle(show_font_box);
-		const displace_font_box = () => {
-			// move the font box out of the way if it's overlapping the OnCanvasTextBox
-			const fb_rect = $fb[0].getBoundingClientRect();
-			const tb_rect = this.$el[0].getBoundingClientRect();
-			if (
-				// the fontbox overlaps textbox
-				fb_rect.left <= tb_rect.right &&
-				tb_rect.left <= fb_rect.right &&
-				fb_rect.top <= tb_rect.bottom &&
-				tb_rect.top <= fb_rect.bottom
-			) {
-				// move the font box out of the way
-				$fb.css({
-					top: this.$el.position().top - $fb.height(),
-				});
-			}
-			$fb.applyBounds();
-		};
-
-		$fb.on("close", (e) => {
-			// Allow reopening the font box (without reinitializing it), via View > Text Toolbar.
-			e.preventDefault();
-			$fb.hide();
-			show_font_box = false;
-		});
 
 		// must be after textbox is in the DOM
 		update();
@@ -321,6 +373,7 @@ class OnCanvasTextBox extends OnCanvasObject {
 		// }
 		// OnCanvasTextBox.$fontbox = null;
 		OnCanvasTextBox.$fontbox?.hide();
+		text_bar_hook?.hide();
 		$G.off("option-changed", this._on_option_changed);
 		this.$editor.off("input", this._on_input);
 		this.$editor.off("scroll", this._on_scroll);
@@ -336,5 +389,5 @@ class OnCanvasTextBox extends OnCanvasObject {
  */
 OnCanvasTextBox.$fontbox = null;
 
-export { OnCanvasTextBox };
+export { OnCanvasTextBox, set_text_bar_hook };
 

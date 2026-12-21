@@ -907,6 +907,33 @@ brings the old size. (5) The eraser leaves transparency (checkerboard).
 picture halves. (9) Vertical stays 100; the picture is twice as wide plus
 the slant. (10) Only the selection shrinks. (11) Upstream's Win98 windows.
 
+**Q73 (E1) Text bar (D-044).** Flag on, Just Light. (1) Text tool (T),
+drag a box on the picture. (2) Type "Hello", Ctrl+B, type " bold", Ctrl+B,
+Ctrl+I, Ctrl+U, type " more". (3) Click Strikethrough, then Align center,
+then Align right. (4) Check Background fill, then uncheck it. (5) Size:
+type 30, Enter; then pick 12 from its list; type 200, Enter. (6) Font:
+open the list, pick another font; type the first letters of a font in the
+field, Enter. (7) Click the picture outside the box (the text goes on the
+picture), Ctrl+Z, Ctrl+Y. (8) Draw a new box, Ctrl+U: the page source must
+not open. (9) With a box open, switch to Classic Light (View > Themes),
+then back to Just Light. (10) Just Dark: a box again.
+-> (1) A bar floats over the top of the canvas area, centered, as
+`captures/reference/6-text-tool-typing.png`: font, size, B, I, U, S,
+three alignments, Background fill (off). No Win98 Fonts window. (2)
+"bold" bold, "more" italic and underlined; the B/I/U buttons show their
+state. (3) The text struck through, then centered, then right-aligned in
+the box; one alignment pressed at a time. After each click the cursor is
+still in the text: typing goes on. (4) The box gets the Colour 2
+background, then transparent again. Transparent selection (Selection
+menu) does not change. (5) 30, then 12; 200 becomes 72. (6) The text
+changes font; the field shows its name. (7) The text is on the picture as
+it looked; the bar goes. Undo and redo work. (8) Only underline toggles.
+(9) Classic: the Win98 Fonts window shows, the text is no longer struck
+through or centered (Win98 Paint has neither); back in Just the bar is
+back and so are both. (10) The bar in dark colors. Note for the owner:
+in the Windows 11 VM, does the bar show already when the Text tool is
+picked, or only with a text box (as here)? And the size limits (here 8-72)?
+
 ## Publishing (D-038)
 
 **Q69 (D) Settings > About.** Flag on, Just Light, then Just Dark: the

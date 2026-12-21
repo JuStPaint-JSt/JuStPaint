@@ -79,6 +79,10 @@ interface TextToolFontOptions {
 	italic: boolean,
 	underline: boolean,
 	vertical: boolean,
+	/** Just UI only (D-044); the Win98 family ignores it */
+	strikethrough: boolean,
+	/** Just UI only (D-044); the Win98 family ignores it */
+	align: "left" | "center" | "right",
 
 	color: string,
 	background: string,

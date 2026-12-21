@@ -124,6 +124,8 @@ let text_tool_font = {
 	italic: false,
 	underline: false,
 	vertical: false,
+	strikethrough: false, // Just UI only (D-044)
+	align: "left", // Just UI only (D-044)
 	color: "",
 	background: "",
 };

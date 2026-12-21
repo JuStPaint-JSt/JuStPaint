@@ -17,6 +17,7 @@ import { close_just_dialog, show_image_properties, show_resize_and_skew } from "
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
+import { build_text_bar } from "./just-text-bar.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
@@ -825,10 +826,11 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 
 	$V.prepend(top);
 	$V.append(status_bar);
+	const text_bar = build_text_bar();
 	horizontal.insertBefore(side, canvas_area);
-	horizontal.append(...guides.elements);
+	horizontal.append(...guides.elements, text_bar.element);
 	app.append(settings, size_preview);
-	const parts = [top, side, status_bar, ...guides.elements];
+	const parts = [top, side, status_bar, text_bar.element, ...guides.elements];
 	// Built hidden: only set_active(true) shows them (the family may have
 	// changed back to Win98 while this module was loading).
 	for (const part of parts) {
@@ -1046,6 +1048,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				canvas_observer.observe(main_canvas);
 				set_canvas_layout_hook(layout_canvas);
 				set_dialog_hooks({ image_properties: show_image_properties, resize_and_skew: show_resize_and_skew });
+				text_bar.set_active(true);
 				set_canvas_view_active(true);
 				// The first time (at start) as for an opened picture; later
 				// (back from Win98) the zoom stays, within Just's range.
@@ -1068,6 +1071,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				stop_zoom_animation();
 				set_canvas_layout_hook(null);
 				set_dialog_hooks(null);
+				text_bar.set_active(false);
 				close_just_dialog();
 				set_canvas_view_active(false);
 				show_tolerance(); // 0: the Win98 family fills as upstream

@@ -1,7 +1,7 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
 // and Settings wired to the engine; dummies only say "Coming soon!".
 // App globals, read inside page.evaluate():
-/* global airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
+/* global text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, dragOnCanvas, maxDifference } from "./helpers.js";
 
@@ -1713,4 +1713,99 @@ test("Automatically hide toolbar (D-037 D7)", async ({ page }) => {
 	// Picking the checked mode again keeps it.
 	await mode("Always show toolbar").click();
 	await expect(show).toBeHidden();
+});
+
+test("text bar: font, size, styles, alignment, Background fill (D-044)", async ({ page }) => {
+	await openJust(page);
+	const bar = page.locator(".just-text-bar");
+	await expect(bar).toBeHidden();
+	await page.keyboard.press("t");
+	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
+	await expect(bar).toBeVisible();
+	// The Win98 Fonts window never shows in Just.
+	await expect(page.locator(".window:visible", { hasText: "Fonts" })).toHaveCount(0);
+	await page.keyboard.type("Hello");
+	const font = () => page.evaluate(() => ({ ...text_tool_font }));
+	/** Pixels of the text box's rendering (drawn asynchronously). */
+	const rendered = () => page.evaluate(() => {
+		const ctx = textbox.canvas.getContext("2d");
+		const data = ctx.getImageData(0, 0, textbox.canvas.width, textbox.canvas.height).data;
+		let hash = 0;
+		for (let i = 0; i < data.length; i += 4) {
+			hash = (hash * 31 + data[i] + data[i + 3]) | 0;
+		}
+		return hash;
+	});
+	await expect.poll(rendered).not.toBe(0);
+	const plain = await rendered();
+	// Ctrl+B / Ctrl+I / Ctrl+U in the text box; the buttons follow.
+	for (const [key, style] of [["b", "bold"], ["i", "italic"], ["u", "underline"]]) {
+		await page.keyboard.press(`Control+${key}`);
+		expect((await font())[style]).toBe(true);
+		await expect(bar.locator(`[data-style='${style}']`)).toHaveAttribute("aria-pressed", "true");
+		await page.keyboard.press(`Control+${key}`);
+		expect((await font())[style]).toBe(false);
+	}
+	// Strikethrough is real (D-044): the text changes; the typing goes on.
+	await bar.locator("[data-style='strikethrough']").click();
+	expect((await font()).strikethrough).toBe(true);
+	await expect.poll(rendered).not.toBe(plain);
+	expect(await page.evaluate(() => textbox.$editor.css("text-decoration-line"))).toContain("line-through");
+	await expect(page.locator(".textbox-editor")).toBeFocused();
+	await bar.locator("[data-style='strikethrough']").click();
+	// Alignment: one pressed at a time.
+	await bar.locator("[data-align='right']").click();
+	expect((await font()).align).toBe("right");
+	await expect(bar.locator("[data-align='right']")).toHaveAttribute("aria-pressed", "true");
+	await expect(bar.locator("[data-align='left']")).toHaveAttribute("aria-pressed", "false");
+	expect(await page.evaluate(() => textbox.$editor.css("text-align"))).toBe("right");
+	await bar.locator("[data-align='left']").click();
+	// Background fill: off at first, as in Windows 11; its own setting, not
+	// Transparent selection.
+	const fill = bar.getByLabel("Background fill");
+	await expect(fill).not.toBeChecked();
+	expect(await page.evaluate(() => text_tool_font.background)).toBe("transparent");
+	await fill.check();
+	expect(await page.evaluate(() => text_tool_font.background)).not.toBe("transparent");
+	expect(await page.evaluate(() => tool_transparent_mode)).toBe(false);
+	await fill.uncheck();
+	// Size: typed (kept within 8-72) and from the list.
+	const size_input = bar.getByLabel("Font size", { exact: true });
+	await size_input.fill("200");
+	await size_input.press("Enter");
+	expect((await font()).size).toBe(72);
+	await expect(size_input).toHaveValue("72");
+	await bar.locator(".just-size .just-combo-more").click();
+	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: /^20$/ }).click();
+	expect((await font()).size).toBe(20);
+	// Font: the list holds the installed fonts; choosing one sets it.
+	await bar.locator(".just-font .just-combo-more").click();
+	const items = page.locator(".just-font-flyout:visible .just-flyout-item");
+	await expect(items.first()).toBeVisible();
+	const second = items.nth(1);
+	const name = await second.textContent();
+	await second.click();
+	await expect(bar.getByLabel("Font", { exact: true })).toHaveValue(name ?? "");
+	// Committing the text hides the bar.
+	await toolButton(page, "Pencil").click();
+	await expect(bar).toBeHidden();
+});
+
+test("text bar options stay in Just; an open text box follows a family change (D-044)", async ({ page }) => {
+	await openJust(page);
+	await page.keyboard.press("t");
+	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
+	await page.keyboard.type("Hello");
+	await page.locator(".just-text-bar [data-style='strikethrough']").click();
+	await page.locator(".just-text-bar [data-align='center']").click();
+	await page.evaluate(() => import("/src/theme.js").then((m) => m.set_theme("classic.css")));
+	await expect(page.locator(".just-text-bar")).toBeHidden();
+	// The Win98 family draws as upstream, with its Fonts window.
+	await expect(page.locator(".window:visible", { hasText: "Fonts" })).toHaveCount(1);
+	expect(await page.evaluate(() => textbox.$editor.css("text-decoration-line"))).not.toContain("line-through");
+	expect(await page.evaluate(() => textbox.$editor.css("text-align"))).not.toBe("center");
+	await page.evaluate(() => import("/src/theme.js").then((m) => m.set_theme("just-light.css")));
+	await expect(page.locator(".just-text-bar")).toBeVisible();
+	await expect(page.locator(".window:visible", { hasText: "Fonts" })).toHaveCount(0);
+	expect(await page.evaluate(() => textbox.$editor.css("text-decoration-line"))).toContain("line-through");
 });

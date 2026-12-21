@@ -4,6 +4,12 @@ import { $ToolWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { $G, E, load_script, supports_vertical_writing_mode } from "./helpers.js";
 
+/**
+ * Lists the installed fonts: callback per font family, then afterAllCallback.
+ * Shared with the Just text bar (D-044).
+ * @param {(font: any) => void} callback gets { name, toString() } (the CSS value)
+ * @param {() => void} afterAllCallback
+ */
 const eachFont = async (callback, afterAllCallback) => {
 	async function localFontAccessUnavailable() {
 		await load_script("lib/font-detective.js");
@@ -194,5 +200,5 @@ function $FontBox() {
 	}
 }
 
-export { $FontBox };
+export { $FontBox, eachFont };
 

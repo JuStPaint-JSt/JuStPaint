@@ -1457,3 +1457,30 @@ gets an "Amendment" under it; numbers are never reused.
   Emoji are system font glyphs: nothing is fetched. The rewritten
   entries ship with the next release; tags keep their text.
 - Date: 2026-12-21.
+
+## D-044 v2.0 stage E: plan, text bar, custom colors that persist
+- Context: the owner approved the stage E plan (2026-12-21): E1 text bar,
+  E2 Edit colours, E3 Fluent dialogs (Just drops `modern.css`), E4
+  animations, E5 icon review, E6 tool option gaps; review, measurements
+  and QA at the end, QA per sub-stage. Two questions were open.
+- Options: Strikethrough and alignment as dummies (inventory) or real;
+  custom colors for the session (Windows 11 Paint, Win98, upstream) or
+  kept across sessions.
+- Decision (owner, 2026-12-21):
+  - **Strikethrough and left/center/right alignment are real**: the
+    engine draws text with CSS, so they are `text-decoration` and
+    `text-align`. New fields of the text font: `strikethrough`, `align`.
+  - **Custom colors are kept across sessions** in the Just UI, in
+    `localStorage` ("jspaint just custom colors"): Windows 11 Paint
+    forgets them when closed; the owner missed that as a child. An
+    improvement to mention in the README. The Win98 family keeps
+    Windows 98 behavior (D-031).
+  - Assumptions, open to the owner's QA: the text bar shows while a text
+    box exists, as in the screenshots (`6-text-tool*`); **Background
+    fill** is the Just UI's own setting, off at first as in Windows 11,
+    and independent of Transparent selection (upstream uses one
+    setting for both); Ctrl+B, Ctrl+I and Ctrl+U work in the text box.
+    Strikethrough, alignment and Background fill apply only while the
+    Just UI is on: the Win98 family draws text as upstream, with its
+    Fonts window.
+- Date: 2026-12-21.

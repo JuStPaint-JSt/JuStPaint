@@ -610,6 +610,123 @@ body {
 }
 /* #endregion */
 
+/* #region Text bar (D-044) */
+/* Floats over the top of the canvas area, centered, while a text box exists
+   (`6-text-tool*`: font ~152 px, size ~58 px, bar ~36 px high). */
+.just-text-bar {
+	position: absolute;
+	top: 6px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 7; /* over the sliders (6) */
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	max-width: calc(100% - 24px);
+	padding: 4px 12px;
+	box-sizing: border-box;
+	background: var(--just-layer);
+	border: 1px solid var(--just-card-stroke);
+	border-radius: var(--just-radius-large);
+	box-shadow: var(--just-shadow);
+	font-size: 14px;
+	white-space: nowrap;
+}
+.just-text-bar[hidden] {
+	display: none;
+}
+.just-text-bar-group {
+	display: flex;
+	gap: 2px;
+}
+.just-text-bar-divider {
+	width: 1px;
+	height: 20px;
+	margin: 0 8px;
+	background: var(--just-divider);
+}
+.just-combo {
+	display: inline-flex;
+	align-items: center;
+	height: 30px;
+	padding-left: 10px;
+	box-sizing: border-box;
+	background: var(--just-control-fill);
+	border: 1px solid var(--just-stroke);
+	border-bottom-color: var(--just-stroke-strong);
+	border-radius: var(--just-radius);
+}
+.just-combo:focus-within {
+	border-bottom: 2px solid var(--just-accent);
+}
+.just-font {
+	width: 152px;
+}
+.just-size {
+	width: 64px;
+}
+.just-combo-input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	outline: none;
+}
+.just-text-bar .just-combo-more {
+	min-width: 28px;
+	height: 28px;
+	padding: 0;
+}
+.just-combo-more .just-icon {
+	width: 12px;
+	height: 12px;
+	color: var(--just-text-secondary);
+}
+.just-combo-flyout {
+	max-height: min(400px, calc(100vh - 8px));
+}
+.just-check-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 32px;
+	padding: 0 4px;
+}
+/* A Fluent checkbox: rounded box, accent fill with a check mark when on. */
+.just-check {
+	position: relative;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	-webkit-appearance: none;
+	appearance: none;
+	border: 1px solid var(--just-text-secondary);
+	border-radius: var(--just-radius);
+	background: var(--just-control-fill);
+}
+.just-check:checked {
+	border-color: var(--just-accent);
+	background: var(--just-accent);
+}
+.just-check:checked::before {
+	content: "";
+	position: absolute;
+	left: 6px;
+	top: 2px;
+	width: 5px;
+	height: 10px;
+	border: solid var(--just-text-on-accent);
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+}
+.just-check:focus-visible {
+	outline: 2px solid var(--just-focus);
+	outline-offset: 2px;
+}
+/* #endregion */
+
 /* #region Sliders */
 /* WHY over the canvas area, not beside it: as in Windows 11 Paint, showing or
    hiding the sliders (with the tool) must not move the picture or its
