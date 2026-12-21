@@ -867,7 +867,7 @@ function apply_image_transformation(meta, fn, transform_outline) {
 			const { outline } = selection;
 			selection.replace_source_canvas(new_canvas);
 			selection.set_outline(outline && transform_outline?.(outline));
-		});
+		}, () => null); // (the picture under it stays)
 	} else {
 		deselect();
 		cancel();

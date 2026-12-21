@@ -1086,6 +1086,8 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 		const pixels = (c) => c.getContext("2d").getImageData(0, 0, c.width, c.height).data.join();
 		return copy.width === main_canvas.width && copy.height === main_canvas.height && pixels(copy) === pixels(main_canvas);
 	})).toBe(true);
+	// (A key during the browser's change to full screen can get lost.)
+	await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null), "full screen is on").toBe(true);
 	await page.keyboard.press("F11");
 	await expect(page.locator(".bitmap-view")).toHaveCount(0);
 

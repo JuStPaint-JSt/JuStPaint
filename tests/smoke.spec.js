@@ -1242,7 +1242,7 @@ test("opening a PNG reads no pixels back and autosaves the file as is", async ({
 			CanvasRenderingContext2D.prototype.getImageData = getImageData;
 		}
 		/* eslint-disable no-undef */
-		return { reads, transparency, bitmap: current_history_node.image_data instanceof ImageBitmap };
+		return { reads, transparency, bitmap: current_history_node.picture.image instanceof ImageBitmap };
 		/* eslint-enable no-undef */
 	}, png.toString("base64"));
 

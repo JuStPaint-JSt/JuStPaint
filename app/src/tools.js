@@ -3,6 +3,7 @@
 /* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, selected_colors, shift, stroke_color, transparency */
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
+import { box_around, box_of } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
 import { $G, debounce, E, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor } from "./helpers.js";
@@ -258,7 +259,7 @@ const tools = [{
 				width: this.x_max - this.x_min,
 				height: this.y_max - this.y_min,
 			});
-		});
+		}, () => box_of(selection));
 	},
 	cancel() {
 		if (!this.preview_canvas) { return; }
@@ -364,7 +365,7 @@ const tools = [{
 					soft: true,
 				}, () => {
 					selection = new OnCanvasSelection(rect_x, rect_y, rect_width, rect_height);
-				});
+				}, () => box_of(selection));
 			}
 		}
 	},
@@ -437,6 +438,7 @@ const tools = [{
 		if (!this.mask_canvas) {
 			return; // not sure why this would happen per se
 		}
+		const changed = eraser_mask?.committed_part();
 		undoable({
 			name: get_language().match(/^en\b/) ? (this.color_eraser_mode ? "Color Eraser" : "Eraser") : localize("Eraser/Color Eraser"),
 			icon: get_icon_for_tool(this),
@@ -445,7 +447,7 @@ const tools = [{
 
 			this.mask_canvas = null;
 			eraser_mask?.end();
-		});
+		}, () => changed);
 	},
 	cancel() {
 		if (this.mask_canvas) {
@@ -765,12 +767,13 @@ const tools = [{
 	preview_canvas: null,
 	pointerup(ctx, _x, _y) {
 		if (this.points.length >= 4) {
+			const changed = box_around(this.points, stroke_size * 2);
 			undoable({
 				name: localize("Curve"),
 				icon: get_icon_for_tool(this),
 			}, () => {
 				ctx.drawImage(this.preview_canvas, 0, 0);
-			});
+			}, () => changed);
 			this.points = [];
 			$status_size.text("");
 		}
@@ -1020,7 +1023,7 @@ const tools = [{
 				);
 
 				stroke_size = orig_stroke_size;
-			});
+			}, () => box_around(this.points, Math.max(2, stroke_size) * 2));
 		}
 
 		this.reset();
@@ -1129,10 +1132,7 @@ const tools = [{
 }];
 
 
-/**
- * @typedef {{ x1: number, y1: number, x2: number, y2: number }} MaskBox
- * a part of the picture, in picture pixels (x2, y2 exclusive)
- */
+/** @typedef {import("./picture-snapshots.js").PictureBox} MaskBox */
 
 /** How long a stroke mask and draw_mask_filled()'s canvas stay after the last stroke (ms). */
 const STROKE_MASK_IDLE_MS = 10000;
@@ -1193,13 +1193,11 @@ class StrokeMask {
 	mark(points, size) {
 		// WHY clamped only at the end: a line from a point off the picture
 		// crosses it, though that point alone marks nothing on it.
-		const reach = Math.ceil(size / 2) + 2;
-		const xs = points.map(({ x }) => x);
-		const ys = points.map(({ y }) => y);
-		const x1 = Math.max(0, Math.floor(Math.min(...xs)) - reach);
-		const y1 = Math.max(0, Math.floor(Math.min(...ys)) - reach);
-		const x2 = Math.min(main_canvas.width, Math.ceil(Math.max(...xs)) + reach + 1);
-		const y2 = Math.min(main_canvas.height, Math.ceil(Math.max(...ys)) + reach + 1);
+		const part = box_around(points, size);
+		const x1 = Math.max(0, part.x1);
+		const y1 = Math.max(0, part.y1);
+		const x2 = Math.min(main_canvas.width, part.x2);
+		const y2 = Math.min(main_canvas.height, part.y2);
 		if (x2 > x1 && y2 > y1) {
 			const box = this.box;
 			this.box = box ? {
@@ -1536,6 +1534,8 @@ tools.forEach((tool) => {
 	}
 	if (tool.shape) {
 		tool.shape_canvas = null;
+		/** Where the shape was drawn last. @type {import("./picture-snapshots.js").PictureBox} */
+		let shape_box;
 		tool.pointerdown = () => {
 			tool.shape_canvas = make_canvas(main_canvas.width, main_canvas.height);
 		};
@@ -1545,6 +1545,7 @@ tools.forEach((tool) => {
 			tool.shape_canvas.ctx.strokeStyle = main_ctx.strokeStyle;
 			tool.shape_canvas.ctx.lineWidth = main_ctx.lineWidth;
 			tool.shape(tool.shape_canvas.ctx, pointer_start.x, pointer_start.y, pointer.x - pointer_start.x, pointer.y - pointer_start.y);
+			shape_box = box_around([pointer_start, pointer], stroke_size * 2);
 			const signed_width = pointer.x - pointer_start.x || 1;
 			const signed_height = pointer.y - pointer_start.y || 1;
 			$status_size.text(`${signed_width}x${signed_height}`);
@@ -1558,7 +1559,7 @@ tools.forEach((tool) => {
 			}, () => {
 				main_ctx.drawImage(tool.shape_canvas, 0, 0);
 				tool.shape_canvas = null;
-			});
+			}, () => shape_box);
 		};
 		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
 			if (!pointer_active) { return; }
@@ -1583,6 +1584,7 @@ tools.forEach((tool) => {
 			if (!tool.mask_canvas) {
 				return; // not sure why this would happen per se
 			}
+			const changed = mask.committed_part();
 			undoable({
 				name: tool.name,
 				icon: get_icon_for_tool(tool),
@@ -1591,7 +1593,7 @@ tools.forEach((tool) => {
 
 				tool.mask_canvas = null;
 				mask.end();
-			});
+			}, () => changed);
 		};
 		tool.paint = (_ctx, x, y) => {
 			if (!tool.mask_canvas) {
@@ -1637,6 +1639,7 @@ tools.forEach((tool) => {
 			if (!tool.mask_canvas) {
 				return;
 			}
+			const changed = mask.committed_part();
 			undoable({
 				name: tool.name,
 				icon: get_icon_for_tool(tool),
@@ -1645,7 +1648,7 @@ tools.forEach((tool) => {
 
 				tool.mask_canvas = null;
 				mask.end();
-			});
+			}, () => changed);
 		};
 
 		tool.paint = () => {

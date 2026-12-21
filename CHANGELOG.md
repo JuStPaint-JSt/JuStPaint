@@ -14,6 +14,9 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   custom colors. Custom colors are kept after the app is closed (D-044).
 
 ### Changed
+- Undo takes far less memory: only what each step changed is kept, not the
+  whole picture. 50 strokes on a 3072x2048 picture: 0.26 GB instead of
+  1.6 GB (D-047). Moving a big selection no longer stutters.
 - Smaller: the tool icons without their editor data (-274 KB, 11 % of the
   app); they look the same (D-033).
 - Just: smoother zoom on slow computers; less memory below 100 %.

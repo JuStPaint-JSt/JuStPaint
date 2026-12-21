@@ -5,6 +5,7 @@ import { OnCanvasObject } from "./OnCanvasObject.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
 import { $G, get_icon_for_tool, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 import { replace_colors_with_swatch } from "./image-manipulation.js";
+import { box_of } from "./picture-snapshots.js";
 import { TOOL_SELECT } from "./tools.js";
 
 class OnCanvasSelection extends OnCanvasObject {
@@ -19,6 +20,8 @@ class OnCanvasSelection extends OnCanvasObject {
 		super(x, y, width, height, true);
 		/** A free-form selection's outline (see set_outline). @type {SelectionOutline | null} */
 		this.outline = null;
+		/** See get_image(). @type {PixelCanvas | null} */
+		this.image = null;
 
 		this.$el.addClass("selection");
 		let last_tool_transparent_mode = tool_transparent_mode;
@@ -92,7 +95,7 @@ class OnCanvasSelection extends OnCanvasObject {
 						this.height = height;
 						this.position();
 						this.resize();
-					});
+					}, () => null);
 				},
 				get_ghost_offset_left: () => parseFloat($canvas_area.css("padding-left")) + 1,
 				get_ghost_offset_top: () => parseFloat($canvas_area.css("padding-top")) + 1,
@@ -117,7 +120,7 @@ class OnCanvasSelection extends OnCanvasObject {
 						// Smear selection
 						this.draw();
 					}
-				});
+				}, () => (e.shiftKey ? box_of(this) : null));
 			};
 			this.canvas_pointerdown = (e) => {
 				e.preventDefault();
@@ -142,7 +145,7 @@ class OnCanvasSelection extends OnCanvasObject {
 						soft: true,
 					}, () => {
 						this.draw();
-					});
+					}, () => box_of(this));
 				} else if (e.ctrlKey) { // @TODO: how should this work for macOS? where ctrl+click = secondary click?
 					// Stamp selection
 					undoable({
@@ -151,7 +154,7 @@ class OnCanvasSelection extends OnCanvasObject {
 						soft: true,
 					}, () => {
 						this.draw();
-					});
+					}, () => box_of(this));
 				}
 			};
 			$(this.canvas).on("pointerdown", this.canvas_pointerdown);
@@ -254,8 +257,18 @@ class OnCanvasSelection extends OnCanvasObject {
 			}
 		}
 		this.canvas.ctx.putImageData(cutoutImageData, 0, 0);
+		this.image = null;
 
 		update_helper_layer();
+	}
+	/**
+	 * A copy of the selection's pixels for the undo history (D-047): the same
+	 * one until they change, so moving a selection copies nothing. (Every
+	 * change of them ends in update_tool_transparent_mode().)
+	 */
+	get_image() {
+		this.image ??= make_canvas(this.canvas);
+		return this.image;
 	}
 	// @TODO: should Image > Invert apply to this.source_canvas or to this.canvas (replacing this.source_canvas with the result)?
 	/**

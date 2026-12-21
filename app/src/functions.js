@@ -13,6 +13,7 @@ import { image_formats } from "./file-format-data.js";
 import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
+import { box_of, draw_snapshot, extend_snapshot, take_snapshot, whole_picture } from "./picture-snapshots.js";
 import { localStore } from "./storage.js";
 import { get_ui_family } from "./theme.js";
 import { TOOL_CURVE, TOOL_FREE_FORM_SELECT, TOOL_POLYGON, TOOL_SELECT, TOOL_TEXT, tools } from "./tools.js";
@@ -754,14 +755,6 @@ function reset_file() {
 	update_title();
 }
 
-/**
- * A copy of the picture for a history state.
- * WHY a canvas, not getImageData (D-035 amendment): drawImage copies on the
- * GPU, while reading a big picture back froze the app after every stroke
- * (~225 ms for 3000x2000 in Brave, whose farbling also adds pixel noise).
- */
-const snapshot_main_canvas = () => make_canvas(main_canvas);
-
 function reset_canvas_and_history() {
 	undos.length = 0;
 	redos.length = 0;
@@ -777,7 +770,7 @@ function reset_canvas_and_history() {
 	main_ctx.fillStyle = selected_colors.background;
 	main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
 
-	current_history_node.image_data = snapshot_main_canvas();
+	current_history_node.picture = take_snapshot();
 
 	$canvas_area.trigger("resize");
 	$G.triggerHandler("history-update"); // update history view
@@ -790,8 +783,8 @@ function reset_canvas_and_history() {
  * @param {HistoryNode[]=} options.futures - the states branching off from this state (its children)
  * @param {number=} options.timestamp - when this state was created
  * @param {boolean=} options.soft - indicates that undo should skip this state; it can still be accessed with the History window
- * @param {HTMLCanvasElement | ImageBitmap | null=} options.image_data - the picture (a canvas copy, D-035)
- * @param {ImageData | null=} options.selection_image_data - the image data for the selection, if any
+ * @param {import("./picture-snapshots.js").PictureSnapshot | null=} options.picture - the picture (D-047)
+ * @param {HTMLCanvasElement | null=} options.selection_image - a copy of the selection's pixels, if any
  * @param {SelectionOutline | null=} options.selection_outline - a free-form selection's outline, if any
  * @param {number=} options.selection_x - the x position of the selection, if any
  * @param {number=} options.selection_y - the y position of the selection, if any
@@ -814,8 +807,8 @@ function make_history_node({
 	futures = [], // the states branching off from this state (its children)
 	timestamp = Date.now(), // when this state was created
 	soft = false, // indicates that undo should skip this state; it can still be accessed with the History window
-	image_data = null, // the image data for the canvas (TODO: region updates)
-	selection_image_data = null, // the image data for the selection, if any
+	picture = null, // the picture, whole or what changed (picture-snapshots.js)
+	selection_image = null, // a copy of the selection's pixels, if any
 	selection_outline = null, // a free-form selection's outline, if any
 	selection_x, // the x position of the selection, if any
 	selection_y, // the y position of the selection, if any
@@ -837,8 +830,8 @@ function make_history_node({
 		futures,
 		timestamp,
 		soft,
-		image_data,
-		selection_image_data,
+		picture,
+		selection_image,
 		selection_outline,
 		source_png: null,
 		selection_x,
@@ -960,7 +953,7 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 
 		current_history_node.name = localize("Open");
 		// The decoded bitmap is the canvas, pixel for pixel; undo draws it back.
-		current_history_node.image_data = info.image instanceof ImageBitmap ? info.image : snapshot_main_canvas();
+		current_history_node.picture = info.image instanceof ImageBitmap ? whole_picture(info.image) : take_snapshot();
 		current_history_node.icon = get_help_folder_icon("p_open.png");
 		// While this state is current, the autosave stores the file itself.
 		current_history_node.source_png = info.source_is_png ? info.source_blob : null;
@@ -1717,7 +1710,7 @@ function paste(img_or_canvas) {
 			soft: true,
 		}, () => {
 			selection = new OnCanvasSelection(x, y, img_or_canvas.width, img_or_canvas.height, img_or_canvas);
-		});
+		}, () => null);
 	}
 }
 
@@ -1728,7 +1721,7 @@ function paste(img_or_canvas) {
 function go_to_history_node(target_history_node, canceling) {
 	const from_history_node = current_history_node;
 
-	if (!target_history_node.image_data) {
+	if (!target_history_node.picture) {
 		if (!canceling) {
 			show_error_message("History entry has no image data.");
 			window.console?.log("Target history entry has no image data:", target_history_node);
@@ -1744,8 +1737,8 @@ function go_to_history_node(target_history_node, canceling) {
 	saved = false;
 	update_title();
 
-	main_ctx.copy(target_history_node.image_data);
-	if (target_history_node.selection_image_data) {
+	draw_snapshot(main_ctx, target_history_node.picture);
+	if (target_history_node.selection_image) {
 		if (selection) {
 			selection.destroy();
 		}
@@ -1760,9 +1753,9 @@ function go_to_history_node(target_history_node, canceling) {
 		selection = new OnCanvasSelection(
 			target_history_node.selection_x,
 			target_history_node.selection_y,
-			target_history_node.selection_image_data.width,
-			target_history_node.selection_image_data.height,
-			target_history_node.selection_image_data,
+			target_history_node.selection_image.width,
+			target_history_node.selection_image.height,
+			target_history_node.selection_image,
 		);
 		selection.set_outline(target_history_node.selection_outline);
 	}
@@ -1833,8 +1826,11 @@ function go_to_history_node(target_history_node, canceling) {
  * Creates an undo point.
  * @param {ActionMetadata} options
  * @param {function=} callback
+ * @param {() => import("./picture-snapshots.js").Changed} [get_changed] called
+ * after the callback: the part of the picture that changed since the state
+ * before. Give it only when that is certain: undo restores nothing else.
  */
-function undoable({ name, icon, soft, assume_saved }, callback) {
+function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 	if (!assume_saved) { // flag is used for undoable file reloading on save, for reduction in color depth
 		saved = false;
 		update_title();
@@ -1847,14 +1843,14 @@ function undoable({ name, icon, soft, assume_saved }, callback) {
 		window.console?.log(`History node switched during undoable callback for ${name}, from`, before_callback_history_node, "to", current_history_node);
 	}
 
-	const image_data = snapshot_main_canvas();
+	const picture = take_snapshot(current_history_node.picture, get_changed?.());
 
 	redos.length = 0;
 	undos.push(current_history_node);
 
 	const new_history_node = make_history_node({
-		image_data,
-		selection_image_data: selection && selection.canvas.ctx.getImageData(0, 0, selection.canvas.width, selection.canvas.height),
+		picture,
+		selection_image: selection && selection.get_image(),
 		selection_outline: selection && selection.outline,
 		selection_x: selection && selection.x,
 		selection_y: selection && selection.y,
@@ -1883,13 +1879,14 @@ function undoable({ name, icon, soft, assume_saved }, callback) {
 /**
  * @param {ActionMetadataUpdate} undoable_meta
  * @param {()=> void} undoable_action
+ * @param {() => import("./picture-snapshots.js").Changed} [get_changed] as for `undoable`
  */
-function make_or_update_undoable(undoable_meta, undoable_action) {
+function make_or_update_undoable(undoable_meta, undoable_action, get_changed) {
 	if (current_history_node.futures.length === 0 && undoable_meta.match(current_history_node)) {
 		undoable_action();
-		current_history_node.image_data = snapshot_main_canvas();
+		current_history_node.picture = extend_snapshot(current_history_node.picture, current_history_node.parent?.picture ?? null, get_changed?.());
 		current_history_node.source_png = null; // the canvas no longer matches the file (D-035)
-		current_history_node.selection_image_data = selection && selection.canvas.ctx.getImageData(0, 0, selection.canvas.width, selection.canvas.height);
+		current_history_node.selection_image = selection && selection.get_image();
 		current_history_node.selection_outline = selection && selection.outline;
 		current_history_node.selection_x = selection && selection.x;
 		current_history_node.selection_y = selection && selection.y;
@@ -1898,7 +1895,7 @@ function make_or_update_undoable(undoable_meta, undoable_action) {
 		}
 		$G.triggerHandler("history-update"); // update history view
 	} else {
-		undoable(undoable_meta, undoable_action);
+		undoable(undoable_meta, undoable_action, get_changed);
 	}
 }
 function undo() {
@@ -2168,6 +2165,7 @@ function cancel(going_to_history_node, discard_document_state) {
  * @param {boolean} [going_to_history_node]
  */
 function meld_selection_into_canvas(going_to_history_node) {
+	const changed = box_of(selection);
 	selection.draw();
 	selection.destroy();
 	selection = null;
@@ -2175,7 +2173,7 @@ function meld_selection_into_canvas(going_to_history_node) {
 		undoable({
 			name: "Deselect",
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
-		}, () => { });
+		}, () => { }, () => changed);
 	}
 }
 /**
@@ -2184,11 +2182,12 @@ function meld_selection_into_canvas(going_to_history_node) {
 function meld_textbox_into_canvas(going_to_history_node) {
 	const text = textbox.$editor.val();
 	if (text && !going_to_history_node) {
+		const { x, y, canvas: { width, height } } = textbox;
 		undoable({
 			name: localize("Text"),
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
 			soft: true,
-		}, () => { });
+		}, () => { }, () => null);
 		undoable({
 			name: "Finish Text",
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
@@ -2196,7 +2195,7 @@ function meld_textbox_into_canvas(going_to_history_node) {
 			main_ctx.drawImage(textbox.canvas, textbox.x, textbox.y);
 			textbox.destroy();
 			textbox = null;
-		});
+		}, () => box_of({ x, y, width, height }));
 	} else {
 		textbox.destroy();
 		textbox = null;
@@ -2229,7 +2228,7 @@ function delete_selection(meta = {}) {
 		}, () => {
 			selection.destroy();
 			selection = null;
-		});
+		}, () => null); // (the hole is there since the selection was made)
 	}
 }
 function select_all() {

@@ -1598,3 +1598,28 @@ gets an "Amendment" under it; numbers are never reused.
   - **This log is not shortened:** it is the only record of why, and it is
     searched, not read.
 - Date: 2026-12-22.
+
+## D-047 Undo history keeps only what changed
+- Context: every history state held a copy of the whole picture. Measured
+  on 3072x2048 with a real GPU: 50 strokes take 1.7 GB of system memory (GPU
+  buffers, not visible in the processes' PSS); JS Paint 1.1.0 holds the same
+  amount in the JS heap. Moving a selection also copied the picture, and
+  read the selection's pixels back, at every pointer move. The owner asked
+  for the lowest memory use without breaking anything (2026-12-22); the
+  target includes a 2nd generation i7 laptop.
+- Options: (a) a limit on the number of steps: breaks "undo without limit"
+  and Edit > History; (b) old states as PNG in a Worker: slow, and Brave's
+  fingerprinting protection adds noise to them (D-035); (c) find what
+  changed by comparing pixels: a full readback per step; **(d) the tools say
+  what they changed (chosen).**
+- Decision: a state is the whole picture, or a rectangle over another state
+  (`src/picture-snapshots.js`). Only operations that know their rectangle
+  for certain give one: strokes (the rectangle the commit itself is limited
+  to), shapes, curves and polygons (their points and thickness), selections,
+  text. Everything else (fills, the Image menu, opening a file) stays a whole
+  copy, and so does every 100th state in a row and any rectangle over half
+  of the picture: restoring stays fast. An operation added later that says
+  nothing is safe. A selection's pixels are copied once, until they change.
+- Tested by restoring every state of a random session and comparing it with
+  a full copy taken at the time.
+- Date: 2026-12-22.

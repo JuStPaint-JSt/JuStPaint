@@ -184,8 +184,8 @@ declare function make_monochrome_palette(rgba1?: number[], rgba2?: number[]): (s
  * @param {HistoryNode[]=} options.futures - the states branching off from this state (its children)
  * @param {number=} options.timestamp - when this state was created
  * @param {boolean=} options.soft - indicates that undo should skip this state; it can still be accessed with the History window
- * @param {ImageData | null=} options.image_data - the image data for the canvas (TODO: region updates)
- * @param {ImageData | null=} options.selection_image_data - the image data for the selection, if any
+ * @param {PictureSnapshot | null=} options.picture - the picture (D-047)
+ * @param {HTMLCanvasElement | null=} options.selection_image - a copy of the selection's pixels, if any
  * @param {number=} options.selection_x - the x position of the selection, if any
  * @param {number=} options.selection_y - the y position of the selection, if any
  * @param {string=} options.textbox_text - the text in the textbox, if any
@@ -202,13 +202,13 @@ declare function make_monochrome_palette(rgba1?: number[], rgba2?: number[]): (s
  * @param {HTMLImageElement |HTMLCanvasElement | null=} options.icon - a visual representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png")
  * @returns {HistoryNode}
  */
-declare function make_history_node({ parent, futures, timestamp, soft, image_data, selection_image_data, selection_x, selection_y, textbox_text, textbox_x, textbox_y, textbox_width, textbox_height, text_tool_font, tool_transparent_mode, foreground_color, background_color, ternary_color, name, icon, }: {
+declare function make_history_node({ parent, futures, timestamp, soft, picture, selection_image, selection_x, selection_y, textbox_text, textbox_x, textbox_y, textbox_width, textbox_height, text_tool_font, tool_transparent_mode, foreground_color, background_color, ternary_color, name, icon, }: {
 	parent?: (HistoryNode | null) | undefined;
 	futures?: HistoryNode[] | undefined;
 	timestamp?: number | undefined;
 	soft?: boolean | undefined;
-	image_data?: (HTMLCanvasElement | ImageBitmap | null) | undefined;
-	selection_image_data?: (ImageData | null) | undefined;
+	picture?: (import("../app/src/picture-snapshots.js").PictureSnapshot | null) | undefined;
+	selection_image?: (HTMLCanvasElement | null) | undefined;
 	selection_x?: number | undefined;
 	selection_y?: number | undefined;
 	textbox_text?: string | undefined;
@@ -297,8 +297,8 @@ interface Window {
 	 * @param {HistoryNode[]=} options.futures - the states branching off from this state (its children)
 	 * @param {number=} options.timestamp - when this state was created
 	 * @param {boolean=} options.soft - indicates that undo should skip this state; it can still be accessed with the History window
-	 * @param {ImageData | null=} options.image_data - the image data for the canvas (TODO: region updates)
-	 * @param {ImageData | null=} options.selection_image_data - the image data for the selection, if any
+	 * @param {PictureSnapshot | null=} options.picture - the picture (D-047)
+	 * @param {HTMLCanvasElement | null=} options.selection_image - a copy of the selection's pixels, if any
 	 * @param {number=} options.selection_x - the x position of the selection, if any
 	 * @param {number=} options.selection_y - the y position of the selection, if any
 	 * @param {string=} options.textbox_text - the text in the textbox, if any
@@ -315,13 +315,13 @@ interface Window {
 	 * @param {HTMLImageElement |HTMLCanvasElement | null=} options.icon - a visual representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png")
 	 * @returns {HistoryNode}
 	 */
-	make_history_node({ parent, futures, timestamp, soft, image_data, selection_image_data, selection_x, selection_y, textbox_text, textbox_x, textbox_y, textbox_width, textbox_height, text_tool_font, tool_transparent_mode, foreground_color, background_color, ternary_color, name, icon, }: {
+	make_history_node({ parent, futures, timestamp, soft, picture, selection_image, selection_x, selection_y, textbox_text, textbox_x, textbox_y, textbox_width, textbox_height, text_tool_font, tool_transparent_mode, foreground_color, background_color, ternary_color, name, icon, }: {
 		parent?: (HistoryNode | null) | undefined;
 		futures?: HistoryNode[] | undefined;
 		timestamp?: number | undefined;
 		soft?: boolean | undefined;
-		image_data?: (HTMLCanvasElement | ImageBitmap | null) | undefined;
-		selection_image_data?: (ImageData | null) | undefined;
+		picture?: (import("../app/src/picture-snapshots.js").PictureSnapshot | null) | undefined;
+		selection_image?: (HTMLCanvasElement | null) | undefined;
 		selection_x?: number | undefined;
 		selection_y?: number | undefined;
 		textbox_text?: string | undefined;
@@ -517,6 +517,7 @@ declare class OnCanvasSelection extends OnCanvasObject {
 	constructor(x: number, y: number, width: number, height: number, image_source?: HTMLImageElement | HTMLCanvasElement | ImageData);
 	instantiate(image_source: HTMLImageElement | HTMLCanvasElement | ImageData): void;
 	cut_out_background(): void;
+	get_image(): PixelCanvas;
 	update_tool_transparent_mode(): void;
 	replace_source_canvas(new_source_canvas: PixelCanvas): void;
 	resize(): void;
@@ -759,10 +760,10 @@ interface HistoryNode {
 	timestamp: number;
 	/** indicates that undo should skip this state; it can still be accessed with the History window */
 	soft: boolean;
-	/** the picture: a canvas copy (D-035 amendment), or the decoded bitmap for a PNG's "Open" state (D-035) */
-	image_data: HTMLCanvasElement | ImageBitmap | null;
-	/** the image data for the selection, if any */
-	selection_image_data: ImageData | null;
+	/** the picture, whole or what changed (D-047) */
+	picture: import("../app/src/picture-snapshots.js").PictureSnapshot | null;
+	/** a copy of the selection's pixels, if any */
+	selection_image: HTMLCanvasElement | null;
 	/** the PNG file this state was opened from; the autosave stores it as is (D-035) */
 	source_png: Blob | null;
 	/** a free-form selection's outline, if any (D-037 amendment after Q53) */

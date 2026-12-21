@@ -1,0 +1,129 @@
+// @ts-check
+/* global main_canvas */
+// The picture as the undo history keeps it (D-047): whole, or only the part
+// that changed since another state. WHY: a whole copy of a 3072x2048 picture
+// takes 25 MB, and there is one per stroke; what a stroke changes is mostly
+// 100 times smaller. Canvases, not ImageData (D-035): drawImage copies on the
+// GPU, while reading pixels back froze the app after every stroke, and Brave
+// adds noise to them.
+import { make_canvas } from "./helpers.js";
+
+/**
+ * A part of the picture, in picture pixels (x2, y2 exclusive).
+ * @typedef {{ x1: number, y1: number, x2: number, y2: number }} PictureBox
+ */
+/**
+ * What an operation changed: a part of the picture, null for nothing, or
+ * undefined when it does not know (always safe).
+ * @typedef {PictureBox | null | undefined} Changed
+ */
+/**
+ * `image` lies at x, y over the state `base`; without a base it is the whole
+ * picture (`depth`: how many states lie under it).
+ * @typedef {{ image: HTMLCanvasElement | ImageBitmap, x: number, y: number, base: PictureSnapshot | null, depth: number, width: number, height: number }} PictureSnapshot
+ */
+
+/** After this many parts in a row a whole copy: restoring draws them all. */
+const MAX_DEPTH = 100;
+
+/**
+ * The part of the picture within `size` of the points.
+ * @param {{ x: number, y: number }[]} points
+ * @param {number} size the width of what is drawn, centered on them
+ * @returns {PictureBox}
+ */
+function box_around(points, size) {
+	const reach = Math.ceil(size / 2) + 2;
+	const xs = points.map(({ x }) => x);
+	const ys = points.map(({ y }) => y);
+	return {
+		x1: Math.floor(Math.min(...xs)) - reach,
+		y1: Math.floor(Math.min(...ys)) - reach,
+		x2: Math.ceil(Math.max(...xs)) + reach + 1,
+		y2: Math.ceil(Math.max(...ys)) + reach + 1,
+	};
+}
+
+/**
+ * The part a selection or a text box covers.
+ * @param {{ x: number, y: number, width: number, height: number }} rect
+ * @returns {PictureBox}
+ */
+const box_of = ({ x, y, width, height }) => ({
+	x1: Math.floor(x),
+	y1: Math.floor(y),
+	x2: Math.ceil(x + width),
+	y2: Math.ceil(y + height),
+});
+
+/**
+ * @param {HTMLCanvasElement | ImageBitmap} image
+ * @returns {PictureSnapshot}
+ */
+const whole_picture = (image) => ({ image, x: 0, y: 0, base: null, depth: 0, width: image.width, height: image.height });
+
+/**
+ * Keeps the picture as it is now.
+ * @param {PictureSnapshot | null} [base] the state before the operation
+ * @param {Changed} [changed] since then
+ * @returns {PictureSnapshot}
+ */
+function take_snapshot(base, changed) {
+	const { width, height } = main_canvas;
+	if (!base || changed === undefined || base.width !== width || base.height !== height) {
+		return whole_picture(make_canvas(main_canvas));
+	}
+	const x = Math.max(0, changed?.x1 ?? 0);
+	const y = Math.max(0, changed?.y1 ?? 0);
+	const w = Math.min(width, changed?.x2 ?? 0) - x;
+	const h = Math.min(height, changed?.y2 ?? 0) - y;
+	if (w <= 0 || h <= 0) {
+		return base;
+	}
+	if (base.depth >= MAX_DEPTH || w * h > width * height / 2) {
+		return whole_picture(make_canvas(main_canvas));
+	}
+	const image = make_canvas(w, h);
+	image.ctx.drawImage(main_canvas, x, y, w, h, 0, 0, w, h);
+	return { image, x, y, base, depth: base.depth + 1, width, height };
+}
+
+/**
+ * Keeps the picture again for a state that goes on (a selection moved or
+ * smeared further): what changed is added to what the state has already.
+ * @param {PictureSnapshot | null} snapshot the state's
+ * @param {PictureSnapshot | null} previous the state's before it
+ * @param {Changed} changed since `snapshot`
+ * @returns {PictureSnapshot}
+ */
+function extend_snapshot(snapshot, previous, changed) {
+	if (!snapshot || !changed || !snapshot.base || snapshot === previous) {
+		return take_snapshot(snapshot, changed);
+	}
+	const { image, x, y, base } = snapshot;
+	return take_snapshot(base, {
+		x1: Math.min(x, changed.x1),
+		y1: Math.min(y, changed.y1),
+		x2: Math.max(x + image.width, changed.x2),
+		y2: Math.max(y + image.height, changed.y2),
+	});
+}
+
+/**
+ * Makes the canvas show a state again, at its size.
+ * @param {PixelContext} ctx
+ * @param {PictureSnapshot} snapshot
+ */
+function draw_snapshot(ctx, snapshot) {
+	const parts = [];
+	for (let part = snapshot; part; part = part.base) {
+		parts.push(part);
+	}
+	ctx.copy(parts.pop().image);
+	for (const { image, x, y } of parts.reverse()) {
+		ctx.clearRect(x, y, image.width, image.height);
+		ctx.drawImage(image, x, y);
+	}
+}
+
+export { box_around, box_of, draw_snapshot, extend_snapshot, take_snapshot, whole_picture };
