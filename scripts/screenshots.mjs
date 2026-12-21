@@ -23,6 +23,8 @@ const SHOTS = [
 	{ file: "just-light", theme: "just-light.css", just: true },
 	{ file: "just-dark", theme: "just-dark.css", just: true },
 	{ file: "win98-classic", theme: "classic.css", just: false },
+	// Shown instead of Classic Light when GitHub uses its dark theme.
+	{ file: "win98-dark", theme: "dark.css", just: false },
 ];
 
 const server = spawn("python", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1", "--directory", "app"], { stdio: "ignore" });

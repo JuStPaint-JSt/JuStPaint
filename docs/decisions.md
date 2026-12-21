@@ -1374,3 +1374,15 @@ gets an "Amendment" under it; numbers are never reused.
     the creation date); none marked Latest. 1.7.0 after the owner's QA.
   - The repository stays private until the whole page is finished.
 - Date: 2026-12-20.
+- Amendment 1 (2026-12-21, owner): README rebuilt after a look at other
+  projects' pages (easyeffects, Seca, PhotoCraft). The page leads with
+  what a visitor gets: the Win98 UI screenshot on top (Classic Light, or
+  Classic Dark when GitHub is dark), a link that opens the app, a row of
+  section links; Just moves from the top warning to its own "Just
+  (preview)" section, with one note line at the top. Badges link to their
+  sections. New sections: the only official address (a modified copy on
+  another site is not this project), "What JuStPaint does not do" (the
+  limits in one place), FAQ (where pictures are, backup, uninstall,
+  iPhone), Roadmap (SPEC 12 in short). The measurement table moves to
+  Performance; the version history folds into `<details>`. Nothing in
+  `app/` changes. The repository description stays as decided above.
