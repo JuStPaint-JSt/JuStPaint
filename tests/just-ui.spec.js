@@ -3,7 +3,7 @@
 // App globals, read inside page.evaluate():
 /* global $G, main_ctx, text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
-import { canvasHash, canvasSample, clickOnCanvas, dragOnCanvas, maxDifference } from "./helpers.js";
+import { canvasHash, canvasSample, clickOnCanvas, dragOnCanvas, maxDifference, waitForAutosave } from "./helpers.js";
 
 /**
  * Opens the app in a Just theme.
@@ -1813,6 +1813,77 @@ for (const zoom of [0.21, 0.77, 1.3, 2]) {
 	});
 }
 
+test.describe("a scaled screen (125 %)", () => {
+	test.use({ deviceScaleFactor: 1.25 });
+
+	test("zooming from 80 % to 100 % scales the picture smoothly at once", async ({ page }) => {
+		await openJust(page);
+		await page.evaluate(() => {
+			main_ctx.fillStyle = "black";
+			main_ctx.font = "italic 60px serif";
+			main_ctx.fillText("The quick brown fox", 20, 100);
+		});
+		const slider = page.locator(".just-zoom-slider");
+		await slider.fill("80"); // 1 device pixel per picture pixel: no preview
+		await expect(page.locator(".just-canvas-preview")).toHaveCount(0);
+		await slider.fill("100");
+		await page.waitForTimeout(150);
+		const before = await page.screenshot();
+		await page.evaluate(() => { $G.triggerHandler("session-update"); }); // redraws all of it
+		await page.waitForTimeout(150);
+		expect(await screenshotDifference(page, before, await page.screenshot())).toBeLessThan(0.01);
+	});
+
+	test("a restored picture shows at once after a reload", async ({ page }) => {
+		await openJust(page);
+		await page.evaluate(() => import("/src/functions.js").then((m) => {
+			m.undoable({ name: "Test" }, () => {
+				main_ctx.fillStyle = "red";
+				main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+			});
+		}));
+		await waitForAutosave(page);
+		await page.reload();
+		await expect(page.locator(".just-canvas-preview")).toBeVisible();
+		await expect.poll(() => page.evaluate(() => {
+			const preview = /** @type {HTMLCanvasElement} */ (document.querySelector(".just-canvas-preview"));
+			const [r, g] = preview.getContext("2d").getImageData(preview.width / 2, preview.height / 2, 1, 1).data;
+			return r > 250 && g < 5;
+		})).toBe(true);
+	});
+});
+
+test("the dragged selection box ends at the last selected pixel at a high zoom", async ({ page }) => {
+	await openJust(page);
+	await page.evaluate(async () => {
+		const { select_tool, set_magnification } = await import("/src/functions.js");
+		set_magnification(7.5);
+		select_tool(get_tool_by_id("TOOL_SELECT"));
+	});
+	const box = await page.locator(".main-canvas").boundingBox();
+	const start = { x: Math.max(box.x, 0) + 300, y: Math.max(box.y, 0) + 300 };
+	await page.mouse.move(start.x, start.y);
+	await page.mouse.down();
+	await page.mouse.move(start.x + 75, start.y + 75, { steps: 4 });
+	await page.waitForTimeout(100);
+	const drawn = await page.evaluate(() => {
+		const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector(".helper-layer canvas"));
+		const { data, width } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+		let left = Infinity;
+		let right = -Infinity;
+		for (let i = 3; i < data.length; i += 4) {
+			if (data[i] > 100) {
+				left = Math.min(left, (i >> 2) % width);
+				right = Math.max(right, (i >> 2) % width);
+			}
+		}
+		return right - left + 1;
+	});
+	await page.mouse.up();
+	const width = await page.evaluate(() => selection.width);
+	expect(Math.abs(drawn - width * 7.5)).toBeLessThanOrEqual(1);
+});
+
 test("text bar: font, size, styles, alignment, Background fill (D-044)", async ({ page }) => {
 	await openJust(page);
 	const bar = page.locator(".just-text-bar");
@@ -2044,6 +2115,18 @@ test("custom colors: the toolbar's third row and the window's, kept after a relo
 	await expect(row).toHaveCount(30);
 	await expect(row.nth(20)).toHaveAttribute("aria-label", "#000019");
 	await expect(row.nth(21)).toHaveAttribute("aria-label", "#000010");
+	// Full storage: the colors stay for the session, all of them.
+	await page.evaluate(() => {
+		Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); };
+		Object.defineProperty(window, "localStorage", {
+			value: new Proxy(localStorage, { set: () => { throw new DOMException("full", "QuotaExceededError"); } }),
+		});
+	});
+	await choose("#abcde1");
+	await choose("#abcde2");
+	await expect(page.locator(".just-swatches").getByLabel("#ABCDE1")).toBeVisible();
+	await expect(page.locator(".just-swatches").getByLabel("#ABCDE2")).toBeVisible();
+	await page.reload();
 	// A damaged entry does not break the app.
 	await page.evaluate(() => { localStorage["jspaint just custom colors"] = "{\"toolbar\":{\"colors\":[\"red\",5]}}"; });
 	await page.reload();

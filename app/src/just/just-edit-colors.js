@@ -30,8 +30,14 @@ const PLACES = { toolbar: 10, window: 24 };
 /** @type {CustomColors} */
 let custom_colors = { toolbar: { colors: [], next: 0 }, window: { colors: [], next: 0 } };
 
+/** The last colors could not be stored: they live in this session only. */
+let unsaved = false;
+
 /** Reads the stored colors (another window may have added some). */
 function load_custom_colors() {
+	if (unsaved) {
+		return;
+	}
 	try {
 		const stored = JSON.parse(localStorage[STORAGE_KEY] ?? "null");
 		for (const list of /** @type {(keyof typeof PLACES)[]} */ (Object.keys(PLACES))) {
@@ -59,7 +65,10 @@ function add_custom_color(list, color) {
 	custom_colors[list].next = (next + 1) % PLACES[list];
 	try {
 		localStorage[STORAGE_KEY] = JSON.stringify(custom_colors);
-	} catch (_error) { /* kept for this session */ }
+		unsaved = false;
+	} catch (_error) {
+		unsaved = true;
+	}
 }
 
 /**

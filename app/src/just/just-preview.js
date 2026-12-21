@@ -292,8 +292,11 @@ function draw_part(box, with_previews) {
  */
 function draw_all(extent) {
 	drawn_dots = magnification * window.devicePixelRatio;
-	// (Above 100 % as the theme shows the canvas itself.)
-	smooth = drawn_dots < 1 || getComputedStyle(main_canvas).imageRendering !== "pixelated";
+	// Above 100 % as the theme shows the canvas itself (classic.css, "pixelated",
+	// and update_disable_aa()). WHY not read from its computed style: during a
+	// zoom step that still tells about the zoom before.
+	const ratio = window.devicePixelRatio;
+	smooth = drawn_dots < 1 || (drawn_dots < 3 && ratio !== 1 && ratio !== 2 && ratio < 3);
 	Object.assign(crop, visible_part(MARGIN));
 	const width = Math.ceil(crop.width * drawn_dots);
 	const height = Math.ceil(crop.height * drawn_dots);
@@ -395,6 +398,7 @@ function on_tool_painted(tool) {
 
 // WHY on history changes: undo, redo, the Image menu and finished strokes
 // change the picture; a stroke ends with one (it is committed or canceled).
+// An opened picture and a restored autosave fire only "view-reset".
 // update_helper_layer() redraws in the next frame.
 const on_history_change = () => {
 	redraw_all = true;
@@ -415,9 +419,9 @@ const canvas_view = {
 function set_canvas_view_active(on) {
 	active = on;
 	set_canvas_view(on ? canvas_view : null);
-	$G.off("session-update", on_history_change);
+	$G.off("session-update view-reset", on_history_change);
 	if (on) {
-		$G.on("session-update", on_history_change);
+		$G.on("session-update view-reset", on_history_change);
 	}
 	stroke = null;
 	redraw_all = true;

@@ -1446,6 +1446,9 @@ export function draw_selection_box(ctx, rect_x, rect_y, rect_w, rect_h, scale, t
 	draw_dashes(ctx, rect_x, rect_y + 1, 0, 1, scale, translate_x, translate_y); // top left dangling bit???
 }
 
+/** One CSS pixel in device pixels, for lines drawn at the screen's resolution. */
+export const outline_width = () => Math.max(1, Math.round(window.devicePixelRatio));
+
 /**
  * A selection's outline where the context does not hold the picture, so there
  * is nothing to invert: black dashes on a white line, one screen pixel wide
@@ -1458,7 +1461,7 @@ export function draw_selection_box(ctx, rect_x, rect_y, rect_w, rect_h, scale, t
  * @param {number} translate_y
  */
 export function draw_plain_outline(ctx, points, closed, scale, translate_x, translate_y) {
-	const line = Math.max(1, Math.round(window.devicePixelRatio));
+	const line = outline_width();
 	ctx.save();
 	ctx.beginPath();
 	for (const { x, y } of points) {
