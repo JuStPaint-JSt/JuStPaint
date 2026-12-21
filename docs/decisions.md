@@ -1441,3 +1441,19 @@ gets an "Amendment" under it; numbers are never reused.
   - The indicator text comes from the newest entry's `data-version`, so a
     release no longer edits `win98-chrome.js`.
 - Date: 2026-12-21.
+
+## D-043 Project News: short, complete, upstream style
+- Context: after 1.7.0 the owner found the News entries too long (1.0.0
+  read as a wall of text) and too plain next to upstream JS Paint, whose
+  entries open each point with a bold phrase and often an emoji.
+- Options: keep plain bullets; upstream style.
+- Decision (owner, 2026-12-21): every entry lists **all** user-visible
+  changes of its version (new things, improvements, fixes), each as one
+  short bullet that opens with an emoji and a **bold** lead phrase, as
+  upstream. Condensed: no history, no internals, related fixes merged
+  into one "Fixes" bullet. The heading stays "Version X.Y.Z" and larger
+  than the text. 1.0.0 says what it changed against JS Paint 1.1.0
+  (57 MB to 2.4 MB, what was removed and kept, offline, private).
+  Emoji are system font glyphs: nothing is fetched. The rewritten
+  entries ship with the next release; tags keep their text.
+- Date: 2026-12-21.

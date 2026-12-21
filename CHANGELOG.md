@@ -4,6 +4,12 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
+## Unreleased
+
+### Changed
+- Project News: every entry lists all changes of its version, short,
+  each point with an emoji and a bold lead (D-043).
+
 ## 1.7.0 - 2026-12-21
 
 The first version with a GitHub release (D-041). GitHub Pages starts when

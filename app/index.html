@@ -116,53 +116,58 @@
 		  and what "seen" stores (D-042); keep it equal to #jspaint-version.
 		- <time datetime> = release date (ISO 8601), same as its text.
 		- Images must be local files: no request may leave the origin.
+		- Style (D-043): every user-visible change of the version, one short
+		  <li> each, opening with an emoji and a <strong> lead phrase.
 	-->
 	<div id="news" hidden>
 		<article class="news-entry" id="news-2026-version-1-7" data-version="1.7.0">
 			<h1>Version 1.7.0</h1>
 			<time datetime="2026-12-21">2026-12-21</time>
 			<ul>
-				<li>Help &gt; About Paint has new texts and links: Feedback, the GitHub page and the Privacy Policy, a local file that works offline.</li>
-				<li>Big pictures: no freeze after each stroke, faster big brushes, and View Bitmap shows the picture at once.</li>
-				<li>Keyboard shortcuts no longer change the picture while a window or a text field has the focus.</li>
-				<li>Print prints only the picture, a reload keeps the selection, and Project News now lists every version.</li>
-				<li>Fixes: Crop of a free-form selection, Invert Colors on a free-form selection, View Bitmap closed too early.</li>
+				<li>ℹ️ <strong>New About:</strong> links to Feedback, the GitHub page and the Privacy Policy, which works offline.</li>
+				<li>🚀 <strong>Big pictures:</strong> no freeze after each stroke, faster big brushes, and View Bitmap shows the picture at once.</li>
+				<li>⌨️ <strong>Shortcuts stay in their window:</strong> Ctrl+Z, Delete or Ctrl+A in a window or a text field no longer change the picture.</li>
+				<li>🖨️ <strong>Print</strong> prints only the picture, without the browser's header and footer.</li>
+				<li>📰 <strong>Project News</strong> lists every version, and "NEW" stays until you open it.</li>
+				<li>✨ <strong>Smaller things:</strong> a reload keeps the selection; a theme change shows only once it is ready.</li>
+				<li>🐞 <strong>Fixes:</strong> Crop and Invert Colors on a free-form selection; View Bitmap closed too early with an error.</li>
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-1-6" data-version="1.6.0">
 			<h1>Version 1.6.0</h1>
 			<time datetime="2026-12-12">2026-12-12</time>
 			<ul>
-				<li>Faster with big pictures: PNG files open quickly, autosaves run in the background, and big images are autosaved too.</li>
-				<li>Starts about 20 % faster and uses less memory; the app is smaller.</li>
-				<li>In Brave, a message explains when fingerprinting protection alters the picture, and how to allow the site.</li>
+				<li>🚀 <strong>Big PNG files open about 4 times faster</strong>, with no long freezes.</li>
+				<li>💾 <strong>Big pictures are autosaved too</strong>, in the background, instead of "Storage Error". Older autosaves are not carried over.</li>
+				<li>⚡ <strong>Starts about 20 % faster</strong>, uses about 10 MiB less memory, and the app is smaller.</li>
+				<li>🛡️ <strong>Brave:</strong> a message explains when fingerprinting protection alters the picture, and how to allow the site.</li>
+				<li>✨ <strong>Smaller things:</strong> Manage Storage lists the newest autosave first; libraries updated with security fixes.</li>
+				<li>🐞 <strong>Fix:</strong> the Close button of the Fonts window in Modern Dark.</li>
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-1-5" data-version="1.5.0">
 			<h1>Version 1.5.0</h1>
 			<time datetime="2026-12-11">2026-12-11</time>
 			<ul>
-				<li>Theme "System" follows your light or dark setting.</li>
-				<li>Ctrl+mouse wheel and touchpad pinch zoom the picture, not the whole window.</li>
-				<li>The installed app shows the real Windows 98 shortcuts in the menus.</li>
+				<li>🌓 <strong>Theme "System"</strong> follows your light or dark setting.</li>
+				<li>🔍 <strong>Ctrl+mouse wheel and touchpad pinch</strong> zoom the picture at the cursor, not the whole window.</li>
+				<li>⌨️ <strong>Real Windows 98 shortcuts</strong> in the menus of the installed app: Ctrl+N, Ctrl+W, Ctrl+PgUp and more.</li>
+				<li>🐞 <strong>Fixes:</strong> View Bitmap from the keyboard closed at once; Image &gt; Attributes accepted a size of 0.</li>
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-first-version" data-version="1.0.0">
 			<h1>Version 1.0.0 - First version</h1>
 			<time datetime="2026-12-11">2026-12-11</time>
 			<p>
-				JS Paint 1.1.0 with everything that is not Paint taken out - just Paint.
+				JS Paint 1.1.0 with everything that is not Paint taken out: <strong>just Paint</strong>.
 			</p>
 			<ul>
-				<li>From 56.8 MB in 3042 files to 2.4 MB in 153 files. Starts faster and uses less memory than JS Paint.</li>
-				<li>Kept: every MS Paint tool, menu and dialog, working as before. Classic and Modern themes, light and dark. English and Polish, with the missing Polish translations added.</li>
-				<li>Removed: multi-user drawing (Firebase), Imgur upload, Load From URL and update checks.</li>
-				<li>Removed: speech recognition, head tracker, dwell clicker, Enlarge UI, Quick Undo and Vertical Color Box.</li>
-				<li>Removed: Help Topics, PDF import, Draw Randomly, Render History As GIF, the other themes and languages, seasonal themes and easter eggs, the desktop (Electron) build and the website pages.</li>
-				<li>Works offline: install it once. A new version downloads in the background and is used from the next launch, never in the middle of your work.</li>
-				<li>Private: it talks only to its own server, enforced by a strict Content Security Policy. No analytics, no CDNs, no remote fonts.</li>
-				<li>"Open with" from the file manager for PNG, JPEG, GIF, BMP, WebP and TIFF.</li>
-				<li>Fixes: a broken file no longer freezes the tab or shows "Internal application error"; small interlaced PNGs open correctly.</li>
+				<li>🪶 <strong>57 MB down to 2.4 MB</strong> (3042 files to 153). Starts faster, uses less memory.</li>
+				<li>✂️ <strong>Removed:</strong> multi-user, Imgur upload, speech and head tracking, Help Topics, PDF import, extra themes and languages, easter eggs.</li>
+				<li>🎨 <strong>Kept:</strong> every MS Paint tool, menu and dialog. Classic and Modern themes, light and dark. English and Polish.</li>
+				<li>📴 <strong>Works offline</strong> after one install. Updates arrive in the background, never in the middle of your work.</li>
+				<li>🔒 <strong>Private:</strong> it talks only to its own server. No analytics, no CDNs, no remote fonts.</li>
+				<li>📂 <strong>"Open with"</strong> from the file manager; a broken file no longer freezes the tab.</li>
 			</ul>
 			<p>
 				HUGE thanks to Isaiah Odhner for JS Paint.

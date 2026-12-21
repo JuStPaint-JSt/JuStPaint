@@ -13,6 +13,8 @@ on the owner's explicit OK for that release.
 2. **Project News** (what users see, D-024): a new `<article>` at the top
    of `#news` in `app/index.html` (rules in the comment above it), with
    `data-version` = the version and `<time datetime>` = the release date.
+   Every user-visible change, one short bullet each: emoji + **bold**
+   lead phrase (D-043).
    The Win98 news indicator and the Just megaphone dot show that version
    until the user opens News (D-042); nothing else to edit.
 3. **Service Worker:** `npm run sw` (the cache version is a hash of
