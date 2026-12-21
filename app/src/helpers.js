@@ -104,10 +104,10 @@ function debounce(func, wait_ms, immediate) {
  * @template {any[]} A - The type of the arguments to the function
  * @template {any} R - The return type of the function
  * @param {(...args: A) => R} func - The function to memoize.
- * @param {number} [max_entries=50000] - The maximum number of entries to store in the cache.
+ * @param {number} max_entries - The maximum number of entries to store in the cache.
  * @returns {((...args: A) => R) & { clear_memo_cache: () => void }} - The memoized function, with an extra `clear_memo_cache` method.
  */
-function memoize_synchronous_function(func, max_entries = 50000) {
+function memoize_synchronous_function(func, max_entries) {
 	const cache = {};
 	const keys = [];
 	const memoized_func = (...args) => {
@@ -137,6 +137,8 @@ function memoize_synchronous_function(func, max_entries = 50000) {
 	return memoized_func;
 }
 
+/** @type {PixelContext | undefined} */
+let color_ctx;
 /**
  * @param {string | CanvasPattern | CanvasGradient} color  CSS color value (or pattern/gradient, which will be sampled from a 1x1 canvas)
  * @returns {[number, number, number, number]}  [r, g, b, a] values ranging from 0 to 255
@@ -144,21 +146,29 @@ function memoize_synchronous_function(func, max_entries = 50000) {
  * const [r, g, b, a] = get_rgba_from_color("rgba(255, 0, 0, 0.5)");
  * console.log(r, g, b, a); // 255, 0, 0, 128
  */
-const get_rgba_from_color_implementation = (color) => {
-	const single_pixel_canvas = make_canvas(1, 1);
-
-	single_pixel_canvas.ctx.fillStyle = color;
-	single_pixel_canvas.ctx.fillRect(0, 0, 1, 1);
-
-	const image_data = single_pixel_canvas.ctx.getImageData(0, 0, 1, 1);
-
-	// We could just return image_data.data, but let's return an Array instead
-	// I'm not totally sure image_data.data wouldn't keep the ImageData object around in memory
-	return /** @type {[number, number, number, number]} */ (Array.from(image_data.data));
-	// Equivalently:
-	// return [image_data.data[0], image_data.data[1], image_data.data[2], image_data.data[3]];
+const get_rgba_from_color = (color) => {
+	color_ctx ??= make_canvas(1, 1).ctx;
+	color_ctx.fillStyle = "#000"; // what an invalid color gives
+	color_ctx.fillStyle = color;
+	// WHY not a pixel read back: Brave's fingerprinting protection changes
+	// those by a step or two, so fills, text and saved palettes got a color
+	// a little off (D-035). The context gives a color back as "#rrggbb", or
+	// "rgba(r, g, b, a)" when it is not opaque.
+	const style = color_ctx.fillStyle;
+	if (typeof style === "string") {
+		if (style.startsWith("#")) {
+			return [parseInt(style.slice(1, 3), 16), parseInt(style.slice(3, 5), 16), parseInt(style.slice(5, 7), 16), 255];
+		}
+		const [r, g, b, a] = (style.match(/^rgba\((.*)\)$/)?.[1] ?? "").split(",").map(Number);
+		if (isFinite(a)) {
+			return a ? [r, g, b, Math.round(a * 255)] : [0, 0, 0, 0];
+		}
+	}
+	// A pattern, a gradient or another color space: its pixel.
+	color_ctx.clearRect(0, 0, 1, 1);
+	color_ctx.fillRect(0, 0, 1, 1);
+	return /** @type {[number, number, number, number]} */ (Array.from(color_ctx.getImageData(0, 0, 1, 1).data));
 };
-const get_rgba_from_color = memoize_synchronous_function(get_rgba_from_color_implementation);
 
 /**
  * @overload

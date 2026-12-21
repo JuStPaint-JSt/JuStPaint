@@ -1330,6 +1330,35 @@ test("Manage Storage lists the newest autosave first", async ({ page }) => {
 	await expect(page.locator(".storage-manager .remove-button").first()).toBeFocused();
 });
 
+// Brave's fingerprinting protection (on in the test browser) changed the
+// colors the app read back from a canvas by a step or two.
+test("colors are exact under fingerprinting protection", async ({ page }) => {
+	await openApp(page);
+	const wrong = await page.evaluate(async () => {
+		const { get_rgba_from_color, make_canvas } = await import("/src/helpers.js");
+		const { basic_colors, default_palette } = await import("/src/color-data.js");
+		/** @type {[any, number[]][]} */
+		const cases = [...basic_colors, ...default_palette].map((color) => [color, color.startsWith("#") ?
+			[1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).concat(255) :
+			color.match(/\d+/g).map(Number).concat(255)]);
+		cases.push(
+			["rgba(255, 0, 0, 0.5)", [255, 0, 0, 128]], ["rgba(255, 0, 0, 0)", [0, 0, 0, 0]], ["transparent", [0, 0, 0, 0]],
+			["hsl(120deg, 100%, 50%)", [0, 255, 0, 255]], ["red", [255, 0, 0, 255]], ["#f80", [255, 136, 0, 255]], ["no color", [0, 0, 0, 255]],
+		);
+		const result = cases.filter(([color, rgba]) => String(get_rgba_from_color(color)) !== String(rgba)).map(([color]) => `${color}: ${get_rgba_from_color(color)}`);
+		// A pattern gives its pixel (within the browser's noise).
+		const tile = make_canvas(1, 1);
+		tile.ctx.fillStyle = "#40c080";
+		tile.ctx.fillRect(0, 0, 1, 1);
+		const sampled = get_rgba_from_color(tile.ctx.createPattern(tile, "repeat"));
+		if ([64, 192, 128, 255].some((value, i) => Math.abs(value - sampled[i]) > 3)) {
+			result.push(`pattern: ${sampled}`);
+		}
+		return result;
+	});
+	expect(wrong).toEqual([]);
+});
+
 // D-035: Brave's fingerprinting protection alters canvas reads (also in the
 // test browser), so the notice shows until "Don't show again".
 test("the Fingerprinting Protection notice shows until Don't show again", async ({ page }) => {
