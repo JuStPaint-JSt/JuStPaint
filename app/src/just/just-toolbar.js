@@ -3,11 +3,12 @@
 /* global selected_colors, selected_tool, selection */
 // The Just toolbar (D-036, docs/JUST-INVENTORY.md section 3): the groups of
 // Windows 11 Paint, wired to the engine. Features the engine lacks are
-// dummies ("Coming soon!"); Edit colors is disabled until stage E.
+// dummies ("Coming soon!").
 import { crop_to_selection, delete_selection, get_tool_by_id, image_flip_and_rotate, image_stretch_and_skew, invert_selection, select_all, select_tool } from "../functions.js";
 import { $G, TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
+import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, toggle_flyout } from "./just-ui.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -438,29 +439,45 @@ function build_toolbar() {
 		});
 		return b;
 	};
+	/** @param {string} color */
+	const choose_color = (color) => {
+		selected_colors[active_slot] = color;
+		$G.trigger("option-changed");
+	};
+	/**
+	 * @param {string} color
+	 * @param {string} tooltip
+	 */
+	const color_button = (color, tooltip) => {
+		const swatch = el("span", "just-swatch");
+		swatch.style.background = color;
+		const b = button({ tooltip, class_name: "just-color", action: () => { choose_color(color); } });
+		b.append(swatch);
+		return b;
+	};
 	const swatches = el("div", "just-swatches");
-	COLORS.forEach((color, index) => {
-		const b = button({
-			tooltip: COLOR_NAMES[index],
-			class_name: "just-color",
-			action: () => {
-				selected_colors[active_slot] = color;
-				$G.trigger("option-changed");
-			},
-		});
-		b.append(el("span", "just-swatch"));
-		/** @type {HTMLElement} */(b.firstElementChild).style.background = color;
-		swatches.append(b);
+	// The third row: the colors chosen in Edit colors (D-044).
+	const show_colors = () => {
+		swatches.replaceChildren(
+			...COLORS.map((color, index) => color_button(color, COLOR_NAMES[index])),
+			...get_custom_colors("toolbar").map((color) => (color ? color_button(color, color.toUpperCase()) : el("span", "just-color-custom"))),
+		);
+	};
+	show_colors();
+	const edit_colors = button({
+		tooltip: "Edit colors",
+		class_name: "just-edit-colors just-big",
+		action: () => {
+			show_edit_colors(selected_colors[active_slot], (color) => {
+				if (!COLORS.includes(color)) {
+					add_custom_color("toolbar", color);
+					show_colors();
+				}
+				choose_color(color);
+			});
+		},
 	});
-	// The third row: custom colors, filled by Edit colors (stage E).
-	for (let i = 0; i < 10; i++) {
-		const slot = el("span", "just-color just-color-custom");
-		slot.setAttribute("aria-hidden", "true");
-		swatches.append(slot);
-	}
-	const edit_colors = button({ tooltip: "Edit colors", class_name: "just-edit-colors just-big" });
 	edit_colors.append(el("span", "just-rainbow"));
-	edit_colors.disabled = true; // stage E
 	const colors_group = make_group("Colors", "colors", [
 		el("div", "just-color-slots", [color_slot("foreground"), color_slot("background")]),
 		swatches,

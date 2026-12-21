@@ -126,7 +126,7 @@ selection.
 |---|---|---|
 | Image Properties (`7-image-properties`) | File Attributes: Last saved, Size on disk, Resolution (96 DPI); Units: Inches / Centimetres / Pixels; Image size: Width, Height, Default; OK / Cancel | map (upstream Attributes has the same data), new layout |
 | Resize and Skew (`7-resize-and-skew`) | Resize: Percentage / Pixels, Horizontal, Vertical, aspect-ratio lock toggle; Skew: Horizontal, Vertical (degrees); OK / Cancel | map (`image_stretch_and_skew`); Pixels mode + lock: new |
-| Edit colours (`7-edit-colours`) | spectrum square, preview, lightness slider, hex field, RGB/HSV dropdown, three value fields; Basic colours 4 x 12; Customised colours 4 x 6 + "+"; OK / Cancel | new UI on `edit-colors.js` logic |
+| Edit colours (`7-edit-colours`) | spectrum square, preview, lightness slider, hex field, RGB/HSV dropdown, three value fields; Basic colours 4 x 12; Customised colours 4 x 6 + "+"; OK / Cancel | done (E2, `just-edit-colors.js`): own window; custom colors are kept across sessions (D-044) |
 | Save changes (`7-save-changes`) | "Do you want to save your work?" / "There are unsaved changes in "<path>"." / Save, Don't save, Cancel | map (upstream prompt), new look |
 
 ## 6. Keyboard shortcuts (owner confirmed in the VM)

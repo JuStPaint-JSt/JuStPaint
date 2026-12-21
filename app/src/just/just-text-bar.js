@@ -11,10 +11,11 @@ import { $G } from "../helpers.js";
 import { TOOL_TEXT } from "../tools.js";
 import { button, close_flyout, el, flyout_item, make_flyout, toggle_flyout } from "./just-ui.js";
 
-/** Windows 11 Paint's size list (`fonts1-3.png`); typed sizes stay within it. */
+/** Windows 11 Paint's size list (`fonts1-3.png`). */
 const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72, 96, 128, 172, 256];
-const SIZE_MIN = SIZES[0];
-const SIZE_MAX = SIZES[SIZES.length - 1];
+/** The sizes it takes when typed (owner's check in the VM, D-044 Am. 2). */
+const SIZE_MIN = 5;
+const SIZE_MAX = 1638;
 
 /** @typedef {"bold" | "italic" | "underline" | "strikethrough"} TextStyle */
 /** Ctrl+letter in the text box, as in Windows 11 Paint. */

@@ -1514,3 +1514,47 @@ gets an "Amendment" under it; numbers are never reused.
   font, size, color on the selection, as Windows 11 Paint) need a new text
   engine: planned separately (owner's request 2026-12-21), not part of
   this amendment.
+- Amendment 2 (2026-12-22, owner's QA Q74 passed, more VM checks):
+  - Typed text sizes: Windows 11 Paint takes **5-1638** (owner tried them
+    in the VM); the list stays 8-256.
+  - **E2 Edit colors** (`7-edit-colours.png`, `just/color-picker.png`): a
+    window of the Just UI's own (native `<dialog>`, as D8's), not upstream's
+    Win98 window restyled: another layout, and HSV where Win98 has HSL.
+    Spectrum (hue x saturation), preview, value slider, hex, RGB / HSV
+    fields, 48 basic colors, 24 custom colors with "+". OK sets the active
+    color (Color 1 or 2) and puts it in the toolbar's third row.
+  - Basic colors: read from the screenshot, which is in the VM's Display
+    P3-like color profile (its red is `EB3324`); converted back, 45 of 48
+    are the classic Windows ones in another order, and three were changed
+    by Microsoft (`993A36`, `FE9749`, `610261`, within 2 per channel).
+  - Assumptions, open to the owner's QA: a color the toolbar shows already
+    is not added to the third row again; when a row or grid is full, new
+    colors replace the oldest place by place; "+" keeps the color even if
+    the window is then canceled (as in Windows 98). Two lists are stored
+    (toolbar row, window), in the one key of the decision above.
+
+## D-045 Text styles per selection in the Just UI (stage E7)
+- Context: Windows 11 Paint styles the selected characters; upstream and
+  E1 style the whole text box. The owner approved doing it in the Just UI
+  only (2026-12-21), in 2.0.0 or v2.1, and left the architecture open to a
+  better idea. Checked in the VM: Ctrl+Z takes back every single step (a
+  letter typed, a letter deleted, a color change); formatted text pasted
+  from Notepad keeps its formatting and font.
+- Options: A - `contenteditable` with our own style runs; B - our own
+  editor drawn on the canvas (caret, selection, wrapping, IME: 40-60 KB);
+  C - `contenteditable` with `document.execCommand`.
+- Decision: **A, reduced**: the browser does the typing, caret, selection
+  and IME; styles are applied by our code to a plain list of runs (text +
+  style) read from the editor and written back as flat `<span>`s; undo is
+  a stack of those lists. C was the first proposal; the VM checks removed
+  its two advantages: the browser's undo groups typing into one step, so
+  our own is needed anyway, and pasted formatting must be cleaned into the
+  same runs anyway. A also drops C's `fontSize 7` workaround and a
+  deprecated API. Rendering stays the SVG `foreignObject` of E1 (measured:
+  pixel for pixel the same as the editor).
+- Changing to a Win98 theme with a styled box open: it becomes plain text
+  in the style at the caret (or of the selection's start): Windows 98 has
+  one style per box (owner: "flatten, with the current styles").
+- Order: after E2-E6. Limit: about 20 KB, loaded only with the Text tool
+  in Just; over that it moves to v2.1 and 2.0.0 ships styles per box.
+- Date: 2026-12-22.

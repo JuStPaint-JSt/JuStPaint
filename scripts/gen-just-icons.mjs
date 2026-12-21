@@ -64,6 +64,7 @@ const ICONS = {
 	"checkmark": "checkmark",
 	"animation": "slide_transition",
 	"link": "link", // Resize and Skew: keep the aspect ratio (D8)
+	"add": "add", // Edit colors (E2)
 	// Text bar (D-044)
 	"bold": "text_bold",
 	"italic": "text_italic",

@@ -82,8 +82,10 @@ function show_tooltip(target, text = target.dataset.tooltip) {
 	if (!text || !target.isConnected) {
 		return;
 	}
-	if (!tooltip.isConnected) {
-		document.body.append(tooltip);
+	// WHY in the dialog: a modal one is in the top layer, over the whole page.
+	const parent = target.closest("dialog") ?? document.body;
+	if (tooltip.parentNode !== parent) {
+		parent.append(tooltip);
 	}
 	tooltip_target = target;
 	tooltip.textContent = text;

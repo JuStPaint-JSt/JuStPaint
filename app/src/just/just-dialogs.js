@@ -299,4 +299,4 @@ function show_resize_and_skew() {
 	horizontal.select();
 }
 
-export { close_just_dialog, show_image_properties, show_resize_and_skew };
+export { close_just_dialog, make_dialog, show_image_properties, show_resize_and_skew };

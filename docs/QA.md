@@ -958,6 +958,22 @@ line comes and goes. The line is thin and clear at every zoom, the
 free-form path without gaps. Moving a big selection is as smooth as before.
 (5) Classic Light: selections as always.
 
+**Q76 (E2) Edit colors (D-044).** Flag on, Just Light, then Just Dark.
+(1) Click the rainbow circle. (2) Click and drag in the spectrum, move the
+slider next to the preview. (3) Type a hex color, e.g. `#FF8800`; switch
+RGB to HSV and change Hue. (4) Click a basic color; click "+" twice with
+two different colors. (5) OK. (6) Color 2, rainbow circle, another color,
+OK. (7) Close the app, open it again. (8) Draw with Color 1 and Color 2.
+-> (1) The window as `just/color-picker.png`, with the active color shown.
+(2) (3) (4) Spectrum, slider, fields, preview and the marked basic color
+always agree; "+" fills the dashed circles. (5) (6) The chosen color
+becomes Color 1 / Color 2 and appears in the toolbar's third row. (7) The
+third row and the custom colors are still there. (8) The colors are the
+ones chosen. Classic Light keeps its own Edit Colors window. To check in
+the VM: does OK add a color to the third row there too, also one the
+toolbar already shows? With black chosen, does a click in the spectrum
+give a bright color (as here) or stay black?
+
 ## Publishing (D-038)
 
 **Q69 (D) Settings > About.** Flag on, Just Light, then Just Dark: the

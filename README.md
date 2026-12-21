@@ -122,6 +122,8 @@ tells you what changed.
   BMP (monochrome to 24-bit), WebP and TIFF. Paste a screenshot with
   Ctrl+V, or drag and drop a file.
 - **Colors:** Edit Colors, and Get Colors / Save Colors for palette files.
+  The Just interface keeps your custom colors after you close it (Windows
+  11 Paint forgets them).
 - **Undo without limit,** plus **Edit > History**, which goes back to any
   earlier state, even one Undo cannot reach.
 - **Autosave:** every picture you open, paste or draw is kept on your

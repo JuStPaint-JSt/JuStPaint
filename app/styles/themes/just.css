@@ -433,6 +433,7 @@ body {
 	border-radius: 50%;
 	box-shadow: inset 0 0 0 1px var(--just-swatch-stroke);
 }
+/* A free place for a custom color. */
 .just-color-custom {
 	width: 18px;
 	height: 18px;
@@ -448,9 +449,6 @@ body {
 	background:
 		radial-gradient(circle, #fff 0, transparent 70%),
 		conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
-}
-.just-edit-colors:disabled .just-rainbow {
-	opacity: 0.4;
 }
 /* #endregion */
 
@@ -1414,5 +1412,129 @@ under black dashes, so it shows on any picture, as the box's outline. */
 }
 .just-button.just-accent-button:hover {
 	background: color-mix(in srgb, var(--just-accent) 90%, var(--just-dialog));
+}
+/* #endregion */
+
+/* #region Edit colors (D-044 E2, src/just/just-edit-colors.js)
+   Measured from captures/reference/just/color-picker.png. */
+.just-edit-colors-window {
+	width: 580px;
+}
+.just-color-picker,
+.just-color-lists {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+.just-spectrum {
+	position: relative;
+	width: 222px;
+	height: 222px;
+	overflow: hidden;
+	background:
+		linear-gradient(to top, #fff, transparent),
+		linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+	touch-action: none;
+}
+.just-spectrum:focus-visible,
+.just-color-choice:focus-visible {
+	outline: 2px solid var(--just-focus);
+	outline-offset: 2px;
+}
+.just-spectrum-thumb {
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	margin: -7px;
+	border: 2px solid #000;
+	border-radius: 50%;
+	box-sizing: border-box;
+	pointer-events: none;
+}
+.just-spectrum-thumb.just-on-dark {
+	border-color: #fff;
+}
+.just-color-preview {
+	width: 38px;
+}
+.just-value-slider {
+	flex: 0 0 auto;
+	height: 222px;
+	margin: 0 4px;
+}
+.just-value-slider::-webkit-slider-runnable-track {
+	width: 10px;
+	border-radius: 5px;
+	background: linear-gradient(to top, #000, var(--full));
+	box-shadow: 0 0 0 1px var(--just-stroke);
+}
+.just-value-slider::-webkit-slider-thumb {
+	margin-left: -5px;
+	background: var(--just-text);
+}
+.just-value-slider::-moz-range-track {
+	width: 10px;
+	border-radius: 5px;
+	background: linear-gradient(to top, #000, var(--full));
+}
+.just-value-slider::-moz-range-thumb {
+	background: var(--just-text);
+}
+.just-color-fields {
+	display: flex;
+	flex-flow: column;
+	gap: 6px;
+}
+.just-color-fields .just-text-input {
+	width: 104px;
+}
+.just-color-field {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.just-color-lists {
+	justify-content: space-between;
+	margin-top: 24px;
+	padding-bottom: 12px;
+}
+.just-color-list-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 32px;
+	margin-bottom: 4px;
+}
+.just-color-list-title .just-button {
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	padding: 0;
+}
+.just-color-grid {
+	display: grid;
+	grid-template-columns: repeat(12, 26px);
+	grid-auto-rows: 26px;
+	align-items: center;
+	justify-items: center;
+}
+.just-custom-colors {
+	grid-template-columns: repeat(6, 26px);
+}
+.just-custom-colors .just-color-custom {
+	border-style: dashed;
+}
+.just-color-choice {
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	-webkit-appearance: none;
+	appearance: none;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px var(--just-swatch-stroke);
+}
+.just-color-choice:checked {
+	outline: 2px solid var(--just-accent);
+	outline-offset: 2px;
 }
 /* #endregion */

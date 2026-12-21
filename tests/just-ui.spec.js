@@ -1887,15 +1887,15 @@ test("text bar: font, size, styles, alignment, Background fill (D-044)", async (
 	// The focus stayed in the text box all along: the typing goes on.
 	await page.keyboard.type("!");
 	expect(await page.evaluate(() => textbox.$editor.val())).toBe("Hello!");
-	// Size: typed (kept within Windows 11 Paint's list, 8-256) and from the list.
+	// Size: typed (kept within Windows 11 Paint's 5-1638) and from the list.
 	const size_input = bar.getByLabel("Font size", { exact: true });
-	await size_input.fill("300");
-	await size_input.press("Enter");
-	expect((await font()).size).toBe(256);
-	await expect(size_input).toHaveValue("256");
 	await size_input.fill("2");
 	await size_input.press("Enter");
-	expect((await font()).size).toBe(8);
+	expect((await font()).size).toBe(5);
+	await size_input.fill("9999");
+	await size_input.press("Enter");
+	expect((await font()).size).toBe(1638);
+	await expect(size_input).toHaveValue("1638");
 	await bar.locator(".just-size .just-combo-more").click();
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: /^20$/ }).click();
 	expect((await font()).size).toBe(20);
@@ -1934,4 +1934,124 @@ test("text bar options stay in Just; an open text box follows a family change (D
 	await expect(page.locator(".just-text-bar")).toBeVisible();
 	await expect(page.locator(".window:visible", { hasText: "Fonts" })).toHaveCount(0);
 	expect(await page.evaluate(() => textbox.$editor.css("text-decoration-line"))).toContain("line-through");
+});
+
+test("Edit colors: spectrum, value, hex, RGB and HSV, basic colors (D-044 E2)", async ({ page }) => {
+	await openJust(page);
+	const color = (slot = "foreground") => page.evaluate((slot) => selected_colors[slot], slot);
+	const dialog = page.locator(".just-edit-colors-window");
+	const field = (name) => dialog.getByLabel(name, { exact: true });
+	const open = () => page.locator(".just-edit-colors").click();
+	const ok = () => dialog.getByRole("button", { name: "OK" }).click();
+	const rgb = async () => [await field("Red").inputValue(), await field("Green").inputValue(), await field("Blue").inputValue()].join();
+	await open();
+	await expect(dialog).toBeVisible();
+	// It opens with the active color, found among the basic ones.
+	await expect(field("Hex color")).toHaveValue("#000000");
+	await expect(field("#000000")).toBeChecked();
+	// The spectrum: from black at full value (else it would stay black).
+	const box = await page.locator(".just-spectrum").boundingBox();
+	await page.mouse.click(box.x + box.width / 3, box.y);
+	expect(await rgb()).toMatch(/^[0-3],255,[0-3]$/);
+	await field("Value").fill("50");
+	expect(await rgb()).toMatch(/^[0-2],128,[0-2]$/);
+	// Dragging out of the spectrum stays at its edge: white, at 50 %.
+	await page.mouse.move(box.x + 50, box.y + 50);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 80, box.y + box.height + 60, { steps: 4 });
+	await page.mouse.up();
+	expect(await rgb()).toBe("128,128,128");
+	// Typed: hex with or without "#", short or long; anything else changes nothing.
+	for (const [typed, expected] of [["#336699", "51,102,153"], ["f80", "255,136,0"], ["12zz", "255,136,0"]]) {
+		await field("Hex color").fill(typed);
+		expect(await rgb()).toBe(expected);
+	}
+	await field("Hex color").blur();
+	await expect(field("Hex color")).toHaveValue("#FF8800");
+	await field("Green").fill("999");
+	await field("Green").blur();
+	expect(await rgb()).toBe("255,255,0");
+	await field("Color model").selectOption("HSV");
+	expect([await field("Hue").inputValue(), await field("Saturation").inputValue()]).toEqual(["60", "100"]);
+	await field("Hue").fill("240");
+	await expect(field("Hex color")).toHaveValue("#0000FF");
+	await field("Saturation").fill("0");
+	await field("Saturation").fill("100");
+	await expect(field("Hex color")).toHaveValue("#0000FF"); // the hue is not lost in a gray
+	await expect(field("#0000FF")).toBeChecked();
+	// Cancel changes nothing; OK and Enter set the active color.
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+	expect(await color()).toMatch(/^(#000000|rgb\(0, ?0, ?0\))$/);
+	await page.getByRole("button", { name: "Color 2" }).click();
+	await open();
+	await field("#8000FF").click();
+	await ok();
+	expect(await color("background")).toBe("#8000ff");
+	await page.getByRole("button", { name: "Color 1" }).click();
+	await open();
+	await field("Hex color").fill("#010203");
+	await field("Hex color").press("Enter");
+	await expect(dialog).toHaveCount(0);
+	expect(await color()).toBe("#010203");
+	// The model is kept for the session.
+	await open();
+	await expect(field("Color model")).toHaveValue("HSV");
+	// Keys and tooltips belong to the window.
+	await page.locator(".just-spectrum").focus();
+	await page.keyboard.press("ArrowRight");
+	await field("#FF8080").hover();
+	await expect(dialog.locator(".just-tooltip")).toHaveText("#FF8080");
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+});
+
+test("custom colors: the toolbar's third row and the window's, kept after a reload (D-044 E2)", async ({ page }) => {
+	await openJust(page);
+	const row = page.locator(".just-swatches .just-color").filter({ has: page.locator(".just-swatch") });
+	const free = page.locator(".just-swatches .just-color-custom");
+	const dialog = page.locator(".just-edit-colors-window");
+	const hex = dialog.getByLabel("Hex color");
+	const add = dialog.getByLabel("Add to custom colors");
+	const choose = async (color) => {
+		await page.locator(".just-edit-colors").click();
+		await hex.fill(color);
+		await dialog.getByRole("button", { name: "OK" }).click();
+	};
+	await expect(free).toHaveCount(10);
+	await choose("#112233");
+	await choose("#112233"); // there already
+	await choose("#ED1C24"); // the toolbar's own red
+	await expect(row).toHaveCount(21);
+	await expect(page.locator(".just-swatches").getByLabel("#112233")).toBeVisible();
+	// "+" fills the window's own places, kept even after Cancel.
+	await page.locator(".just-edit-colors").click();
+	for (const color of ["#445566", "#445566", "#778899"]) {
+		await hex.fill(color);
+		await add.click();
+	}
+	const custom = dialog.locator(".just-custom-colors input");
+	await expect(custom).toHaveCount(2);
+	await page.keyboard.press("Escape");
+	await page.reload();
+	await expect(page.locator(".just-toolbar")).toBeVisible();
+	await expect(row).toHaveCount(21);
+	// The one in the toolbar works.
+	await page.locator(".just-swatches").getByLabel("#112233").click();
+	expect(await page.evaluate(() => selected_colors.foreground)).toBe("#112233");
+	await page.locator(".just-edit-colors").click();
+	await expect(custom).toHaveCount(2);
+	await page.keyboard.press("Escape");
+	// A full row starts over at its first place.
+	for (let i = 0; i < 10; i++) {
+		await choose(`#0000${10 + i}`);
+	}
+	await expect(free).toHaveCount(0);
+	await expect(row).toHaveCount(30);
+	await expect(row.nth(20)).toHaveAttribute("aria-label", "#000019");
+	await expect(row.nth(21)).toHaveAttribute("aria-label", "#000010");
+	// A damaged entry does not break the app.
+	await page.evaluate(() => { localStorage["jspaint just custom colors"] = "{\"toolbar\":{\"colors\":[\"red\",5]}}"; });
+	await page.reload();
+	await expect(page.locator(".just-toolbar")).toBeVisible();
+	await expect(free).toHaveCount(10);
 });
