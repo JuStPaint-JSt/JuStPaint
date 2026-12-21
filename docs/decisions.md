@@ -1408,3 +1408,13 @@ gets an "Amendment" under it; numbers are never reused.
     release. The CHANGELOG no longer ties 1.7.0 to the first public
     version.
 - Date: 2026-12-21.
+- Amendment 1 (2026-12-21, owner): **releases while private** - the
+  Pages workflow skips its jobs in a private repository (GitHub Free has
+  no Pages there, so a tag would only give a failed run); tags and GitHub
+  releases go out as usual, and Pages starts by itself once the
+  repository is public. **Versions mean something:** a minor version only
+  for a change users can see; v2.0 stages E and F (Just, still behind
+  its dev flag until F) ship together as 2.0.0, with no 1.8.0 in between
+  unless something visible lands first. Numbering after 2.0.0 is decided
+  then. The 1.7.0 CHANGELOG entry and its Project News entry no longer
+  call it the first public version.

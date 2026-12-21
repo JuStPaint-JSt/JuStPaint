@@ -18,6 +18,10 @@ concurrency:
 
 jobs:
   upload:
+    # WHY: GitHub Free has no Pages in a private repository, so a release
+    # tag pushed before the repository goes public would only fail here
+    # (D-041 Am. 1). Skipped jobs count as success; deploy needs upload.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

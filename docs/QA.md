@@ -946,3 +946,13 @@ deleted, and the page does not zoom on Ctrl+"+"/"-". F1 opens no help
 page, Ctrl+R does not reload, Ctrl+L does not jump to the address bar.
 Escape closes Settings. In text fields the keys edit only the text. After the window is closed (or with the History
 window open but the picture clicked) Ctrl+Z undoes as before.
+
+**Q72 (D) Release 1.7.0.** Server 8700, Win98 UI, a normal (not private)
+window. In DevTools > Application > Local Storage delete the key
+"jspaint latest news seen", then reload twice (the second load uses the
+new version). -> Help > About Paint shows "Version 1.7.0". The status bar
+shows the "NEW First version" indicator; a click opens Project News with
+"First version", the date 2026-12-21 and the text "The first version of
+JuStPaint" (no "public"); the indicator is gone and stays gone after a
+reload. Then the smoke list: menus, tools, paste, crop, rotate, save, the
+four themes, autosave restore after a reload.

@@ -43,7 +43,11 @@ on the owner's explicit OK for that release.
    git push origin vX.Y.Z
    ```
    The tag starts `.github/workflows/pages.yml`, which publishes `app/`
-   to GitHub Pages. Pushing `main` alone publishes nothing.
+   to GitHub Pages. Pushing `main` alone publishes nothing. While the
+   repository is private the workflow skips its jobs (D-041 Am. 1).
+   Then create the GitHub release from the tag, notes from the CHANGELOG
+   entry: `gh release create vX.Y.Z --verify-tag --title "JuStPaint X.Y.Z"
+   --notes-file <entry>` (marked Latest).
 9. **Check the live copy** (`https://wszystkoinic.github.io/JuStPaint/`):
    the workflow is green; Help > About Paint shows the new version; an
    installed copy gets it at the second launch after the release (the
@@ -67,8 +71,9 @@ on the owner's explicit OK for that release.
 5. Settings > Environments > `github-pages` > Deployment branches and
    tags: add the tag rule `v*` (by default only the default branch may
    deploy, so a tag run would be refused).
-6. Push the release tag (step 8 above), or run the workflow by hand
-   (Actions > Pages > Run workflow) on the tag.
+6. Run the workflow by hand (Actions > Pages > Run workflow) on the
+   latest release tag: tags pushed while private skipped Pages (D-041
+   Am. 1).
 7. Optional repository settings: Issues on; Wiki, Projects and
    Discussions off; Settings > Code security > Private vulnerability
    reporting on (the README's Security section points to it).
