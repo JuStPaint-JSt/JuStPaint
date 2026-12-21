@@ -6,9 +6,26 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### Added
+- Just: a text bar (font, size 5-1638, bold, italic, underline,
+  strikethrough, alignment, Background fill), shown with the Text tool
+  (D-044).
+- Just: Edit colors with a spectrum, hex, RGB and HSV fields, basic and
+  custom colors. Custom colors are kept after the app is closed (D-044).
+
 ### Changed
+- Smaller: the tool icons without their editor data (-274 KB, 11 % of the
+  app); they look the same (D-033).
+- Just: smoother zoom on slow computers; less memory below 100 %.
 - Project News: every entry lists all changes of its version, short,
   each point with an emoji and a bold lead (D-043).
+
+### Fixed
+- With Brave's fingerprinting protection on, fills, text and saved palettes
+  could get a color one or two steps off the chosen one.
+- Just: selecting and typing no longer change how the picture looks at
+  zooms like 21 % or 130 % (D-037), and the dashed line stays clear.
+- Just: tooltips show in dialogs too.
 
 ## 1.7.0 - 2026-12-21
 

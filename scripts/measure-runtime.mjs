@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Dev-only: runtime metrics from SPEC 10 (cold start, JS heap, renderer PSS)
+// Dev-only: runtime metrics from SPEC 9 (cold start, JS heap, renderer PSS)
 // plus warm start and a drawing benchmark (Optimization pass, D-033).
 // Usage: node scripts/measure-runtime.mjs <dir>:<port>[:<theme>] ...
 //   <theme>: start this target in this stylesheet, with the dev flag for the

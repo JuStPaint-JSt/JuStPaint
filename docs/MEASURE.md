@@ -19,6 +19,12 @@ the app, because that is what an installed copy stores on the device.
 2,441,256 B in 177 files. Estimate for the download, not for the README:
 gzip -9 of the precache files 762,962 B, Brotli 667,781 B.
 
+**Memory of pictures** is not in any process's PSS: canvases live in GPU
+buffers (on an integrated GPU: ordinary RAM). Read `MemAvailable` in
+`/proc/meminfo` before and after, or the sum of `drm-total-system*` in
+`/proc/<pid>/fdinfo/*` of the browser's processes, each `drm-client-id`
+once; run the browser with the GPU on.
+
 ## 2. Memory, CPU and start time (Windows 11 virtual machine)
 
 Windows 11 Paint, JuStPaint (Win98 UI and Just UI) and JS Paint, one

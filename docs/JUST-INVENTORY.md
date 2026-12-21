@@ -1,6 +1,6 @@
 # Windows 11 Paint inventory for the "Just" UI (v2.0, D-031, D-036)
 
-Status: **stage A done; section 9 filled in (stage C).** Confirmed in the
+Status: stages A-D and E1-E2 are built (D-036, D-037, D-044). Confirmed in the
 owner's VM: Windows 11 26H2, **Paint 11.2609.441.0**, display language
 en-GB (so the VM says "Colours", "Centre"; JSt keeps US English like
 upstream: "Colors", "Center"). Reference screenshots: git-ignored
@@ -29,9 +29,9 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 | Element | Windows 11 Paint | Status | Engine / note |
 |---|---|---|---|
 | Menu row, left | File, Edit, View; Save; Share; Undo, Redo | map (Share: omit) | Undo/Redo are only here and in the keys, not in Edit |
-| Menu row, right | What's new (megaphone), account, Settings gear | Settings: new; rest omit | |
-| Toolbar | Selection, Image, Tools, Brushes, Shapes, Colours, Copilot, Layers; chevron at right (show/hide toolbar) | see 3 | Copilot: omit; Layers: dummy |
-| Left of canvas | two vertical sliders in cards: Size (top icon: lines), Opacity (top icon: drop) | Size: map; Opacity: dummy | shown for pencil, brushes, eraser; hidden for shapes (they use a thickness dropdown) |
+| Menu row, right | What's new (megaphone), account, Settings gear | What's new, Settings: new (D-037); account: omit | |
+| Toolbar | Selection, Image, Tools, Brushes, Shapes, Colours, Copilot, Layers | see 3 | Copilot: omit; Layers: dummy |
+| Left of canvas | two vertical sliders in cards: Size (top icon: lines), Opacity (top icon: drop) | Size: map; Opacity: dummy | shown for pencil, brushes, eraser; here for shapes too (their thickness, D-037) |
 | Canvas area | gray (dark: near-black) background, white canvas centered, 8 handles | map | upstream drags 3 of them (right, bottom, corner) |
 | Rulers | top + left, pixels, 0 at the canvas edge, negative to the left; labels every 100 px at 82.5 %, every 10 px at 800 % (`8-rulers-gridlines`, `8-zoom800`) | new | |
 | Gridlines | visible at **any** zoom, spacing adapts: cells of 100 px at 21.5 %, 20 at 50 %, 10 at 100 %, 5 at 200 %, 1 from 400 %; dashed 2 px gray / 2 px half as strong (`grid*.png`, D-037 D7) | new | upstream draws the grid only at >= 400 % |
@@ -75,7 +75,7 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 | Rulers | Ctrl+R | new | |
 | Gridlines | Ctrl+G | new (any zoom) | |
 | Status bar (check) | - | map | |
-| Always show toolbar / Automatically hide toolbar (radio) | - | new | the chevron at the toolbar's right does the same |
+| Always show toolbar / Automatically hide toolbar (radio) | - | new | no chevron, as in the current Paint (Q65) |
 | Full screen | F11 | map | image only, no UI (`10-fullscreen`) = upstream View Bitmap |
 | Thumbnail | - | map | upstream thumbnail window |
 
@@ -92,7 +92,7 @@ selection.
 | Back arrow + "Settings" title; full page replacing the canvas | new |
 | Appearance > App theme (expander): Light / Dark / Use system setting | map (Just Light / Just Dark / System) |
 | Manage your AI generated work (watermark) | omit |
-| About Paint: version, session id, copyright, Licence Terms, Privacy Policy, Third-Party Software Acknowledgements, Send feedback | ours: version, our credits (D-003), Licenses, Libraries, What's New; no session id, no feedback |
+| About Paint: version, session id, copyright, Licence Terms, Privacy Policy, Third-Party Software Acknowledgements, Send feedback | ours: version, our credits (D-003), licenses, Privacy Policy, Send feedback (D-038); no session id |
 | *Classic interface: the four Win98-family themes* | ours (D-036) |
 | *Language* | ours (upstream Language menu) |
 
@@ -109,7 +109,7 @@ selection.
 | Colours | Colour 1 / Colour 2 (large circles); 10 x 3 grid: row 1 black, gray, dark red, red, orange, yellow, green, blue, indigo, purple; row 2 white, light gray, brown, pink, gold, light yellow, lime, light turquoise, blue-gray, lavender; row 3 ten custom slots (dashed); Edit colours (rainbow + "+") | map | exact values: measured from the screenshots (facts, not assets) |
 | Copilot | - | omit | |
 | Layers | Layers panel button | dummy (v3) | |
-| Text (`6-text-tool*`) | floating bar above the canvas: font, size, Bold, Italic, Underline, Strikethrough, align left/center/right, Background fill (checkbox); the text box has a rotate handle | map: font, size, B, I, U; Strikethrough, alignment: new, Just only; Background fill: Just's own setting, off at first (D-044, stage E1) | `src/just/just-text-bar.js`, engine hook `set_text_bar_hook` |
+| Text (`6-text-tool*`) | floating bar over the top of the canvas area, shown with the tool: font, size, Bold, Italic, Underline, Strikethrough, align left/center/right, Background fill (checkbox); the text box has a rotate handle | map: font, size, B, I, U; Strikethrough, alignment: new, Just only; Background fill: Just's own setting, off at first (D-044, stage E1) | `src/just/just-text-bar.js`; per selection: stage E7 (D-045); rotate handle: v2.1 |
 
 ## 4. Zoom
 
@@ -126,7 +126,7 @@ selection.
 |---|---|---|
 | Image Properties (`7-image-properties`) | File Attributes: Last saved, Size on disk, Resolution (96 DPI); Units: Inches / Centimetres / Pixels; Image size: Width, Height, Default; OK / Cancel | map (upstream Attributes has the same data), new layout |
 | Resize and Skew (`7-resize-and-skew`) | Resize: Percentage / Pixels, Horizontal, Vertical, aspect-ratio lock toggle; Skew: Horizontal, Vertical (degrees); OK / Cancel | map (`image_stretch_and_skew`); Pixels mode + lock: new |
-| Edit colours (`7-edit-colours`) | spectrum square, preview, lightness slider, hex field, RGB/HSV dropdown, three value fields; Basic colours 4 x 12; Customised colours 4 x 6 + "+"; OK / Cancel | done (E2, `just-edit-colors.js`): own window; custom colors are kept across sessions (D-044) |
+| Edit colours (`7-edit-colours`) | spectrum square (hue, saturation), preview, value slider, hex field, RGB/HSV dropdown, three value fields; Basic colours 4 x 12; Customised colours 4 x 6 + "+"; OK / Cancel | done (E2, `just-edit-colors.js`): own window; custom colors are kept across sessions (D-044) |
 | Save changes (`7-save-changes`) | "Do you want to save your work?" / "There are unsaved changes in "<path>"." / Save, Don't save, Cancel | map (upstream prompt), new look |
 
 ## 6. Keyboard shortcuts (owner confirmed in the VM)
@@ -152,7 +152,7 @@ Draw Opaque (-> Transparent selection), Colors > Get Colors / Save Colors,
 View > Tool Box / Color Box / Text Toolbar, Custom zoom dialog, Black and
 white mode, Set As Wallpaper.
 
-## 8. Dummies (D-036) - checked by a test in stage F
+## 8. Dummies (D-036) - checked by a test
 
 Opacity slider; Brushes: Oil brush, Crayon, Marker, Natural pencil,
 Watercolour brush; 17 shapes; textured outline and fill styles (5 + 5);

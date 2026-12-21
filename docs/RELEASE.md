@@ -31,9 +31,7 @@ on the owner's explicit OK for that release.
    `tests/known-external.js` must be empty (no request leaves the origin).
 5. **Size:** `du -sb app` and `find app -type f | wc -l`; note the change
    in the CHANGELOG entry if it is notable.
-6. **Owner QA:** the scenarios in `docs/QA.md` that the release touches,
-   plus the smoke list (load, menus, tools, paste, crop,
-   rotate, save, themes, autosave restore).
+6. **Owner QA:** the release run in `docs/QA.md`; nothing left in "Open".
 7. **Commit and tag** (after the owner's OK):
    ```sh
    git commit -m "chore: version X.Y.Z"
@@ -55,8 +53,6 @@ on the owner's explicit OK for that release.
    installed copy gets it at the second launch after the release (the
    first launch downloads it); DevTools > Network shows no request to
    another host.
-10. **GitHub release** (optional): `gh release create vX.Y.Z --notes-file -`
-    with the CHANGELOG entry.
 
 ## First publication (once)
 
@@ -78,7 +74,7 @@ on the owner's explicit OK for that release.
    Am. 1).
 7. Optional repository settings: Issues on; Wiki, Projects and
    Discussions off; Settings > Code security > Private vulnerability
-   reporting on (the README's Security section points to it).
+   reporting on (the README's Privacy section points to it).
 
 ## Hosting your own copy
 

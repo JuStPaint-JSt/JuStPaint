@@ -1577,3 +1577,24 @@ gets an "Amendment" under it; numbers are never reused.
 - Order: after E2-E6. Limit: about 20 KB, loaded only with the Text tool
   in Just; over that it moves to v2.1 and 2.0.0 ships styles per box.
 - Date: 2026-12-22.
+
+## D-046 Documents: short and current
+- Context: owner's request (2026-12-22): review every Markdown file; they
+  had grown too long (QA 61 KB, PROGRESS 80 KB, README 21 KB, SPEC 11 KB)
+  and partly out of date (SPEC still named the 2021 redesign as the
+  reference and Modern Dark as the default theme).
+- Decision:
+  - Each fact lives in one file; the others link to it.
+  - **QA.md** holds only what the owner still has to check: "Open", and a
+    release run of 23 steps for what tests cannot see. The earlier
+    scenarios (Q1-Q74) are in git (`git show 2594c76:docs/QA.md`).
+  - **SPEC.md** describes the product as it is and what comes next; the
+    finished milestones (v1 scope, v1.5, optimization) go. Sections are
+    renumbered.
+  - **README** loses repetitions and the version history (CHANGELOG.md);
+    every section of D-040 stays.
+  - **PROGRESS.md** keeps the current stage; finished phases and the audit
+    move to `archive/`, local like PROGRESS itself (D-038).
+  - **This log is not shortened:** it is the only record of why, and it is
+    searched, not read.
+- Date: 2026-12-22.

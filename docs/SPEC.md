@@ -1,216 +1,110 @@
 # SPEC - JuStPaint (JSt)
 
-Product specification. Decisions behind each point: `docs/decisions.md`.
-Status and order of work: `PROGRESS.md`.
+What the product is and what comes next. The reasons: `decisions.md`
+(D-xxx); its section numbers before 2026-12-22 mean the older, longer SPEC:
+`git show v1.7.0:docs/SPEC.md`.
 
-## 1. Purpose and audience
+## 1. Purpose
 
-The lightest MS Paint there is: a faithful MS Paint remake (JS Paint
-1.1.0) with everything that isn't Paint removed, working fully offline as an
-installed PWA. Made first for the owner's own daily quick edits on Linux
-(paste a screenshot, crop, rotate, annotate, save) and on an Android phone;
-published later as FOSS for anyone who misses Paint.
+The lightest MS Paint there is: JS Paint 1.1.0 with everything that isn't
+Paint removed, working fully offline as an installed PWA. Made first for the
+owner's daily quick edits on Linux and an Android phone (paste a screenshot,
+crop, rotate, annotate, save); published as FOSS for anyone who misses
+Paint.
 
 ## 2. Principles
 
 - **Lightness:** every feature must justify its bytes, RAM and startup time.
-- **Privacy:** zero network requests outside the app's own origin (D-013).
-- **Fidelity:** what stays behaves exactly like upstream / MS Paint.
+- **Privacy:** no request outside the app's own origin (D-013).
+- **Fidelity:** the Win98 UI behaves like upstream / MS Paint 98, the Just UI
+  like the current Windows 11 Paint (D-031, D-036).
 - **Offline:** after one install the app never needs a server to run (D-007).
 - **Simplicity:** vanilla JS, no build step, no frameworks (D-004).
 
-## 3. Platform and targets
+## 3. Platform
 
-- PWA only - no Electron, no Tauri, no native rewrite (D-002).
-- Targets (D-014): **Brave Origin** on Linux desktop (CachyOS, KDE Wayland),
-  **Brave** on Android. Other Chromium browsers should work but aren't tested.
-  Firefox is not targeted (no desktop PWA install).
-- Secure context is required for the Service Worker: the app is installed
-  from `https://` or `localhost`, never `file://`.
+- PWA only: no Electron, no Tauri, no native rewrite (D-002).
+- Tested: Brave Origin on Linux (KDE Wayland), Brave on Android (D-014).
+  Other Chromium browsers should work; Firefox is not a target (no desktop
+  install).
+- Installed from `https://` or `localhost`, never `file://` (Service Worker).
 
-## 4. v1 scope
+## 4. What is in
 
-v1 = subtraction (D-011). Nothing that stays changes its behavior.
+- All tools, menus and dialogs of MS Paint; History, Manage Storage, Get /
+  Save Colors, Print, text toolbar, vertical text; touch pan and pinch zoom.
+- Files: PNG, JPEG, GIF, BMP, WebP, TIFF; palette files; open, drag and drop,
+  paste, "Open with". Saving works without Brave's File System Access flag
+  (download fallback, D-010).
+- Two UI families on one engine (D-036), switched live:
+  - **Win98:** Classic and Modern, light and dark, and "System" (Modern by
+    the system setting; the default until v2.0, D-032). Changes are fixes
+    only.
+  - **Just:** Just Light and Just Dark, behind a developer flag until v2.0;
+    then the default. Its code loads only when it is on.
+- English and Polish (D-024).
 
-### 4.1 Keep
-- All MS Paint tools, menus and dialogs (File, Edit, View, Image, Colors,
-  Help). Help keeps only About Paint (D-025).
-- Extras that stay: **History** (Ctrl+Shift+Y), **Manage Storage**, theme
-  switcher (four themes only).
-- Autosave as upstream (D-009).
-- Get Colors / Save Colors, Print, Set As Wallpaper,
-  Image > Attributes.
-- View > Text Toolbar, vertical text, font fixes from 1.1.0.
-- Touch: two-finger pan, pinch zoom. Alt+wheel zoom.
-- All image formats upstream supports (PNG, WebP, GIF, TIFF, JPEG, BMP) and
-  palette formats; PDF import is removed (D-018 amendment).
+## 5. What is out, for good
 
-### 4.2 Remove
-- Multi-User (Firebase - not open source).
-- Upload to Imgur.
-- Load From URL, `#load:` URL hash, paste from URL.
-- Update checker / "new version" pings to jspaint.app. Project News stays
-  with our own entries (D-024).
-- Links and pages: Discord, GitHub, donate, privacy policy page. GitHub and
-  Donate come back with the owner's URLs at branding/publishing (D-024).
-- Help Topics (viewer, `help/` pages, F1) - D-025.
-- Speech Recognition.
-- Head Tracker (Tracky Mouse + model), Dwell Clicker, Enlarge UI, Quick Undo
-  Button, Vertical Color Box.
-- Draw Randomly.
-- Render History As GIF.
-- All translations except English and Polish; the Language menu stays
-  (D-024).
-- Themes other than the four in section 5.
-- Electron desktop app and its tooling.
-- PDF import (pdf.js) - D-018.
-- Approved after the audit (D-023): RTL stylesheets, seasonal Winter/pride
-  overrides, Konami/vaporwave easter eggs, the File > Exit redirect,
-  website pages (about, privacy), MS/Apple/Safari tile icons and social
-  meta tags, source maps, dev tooling inside `app/`, unreferenced assets.
-- Anything else found later that phones home or is dead weight
-  (owner approves each item).
+Multi-user, uploads, Load From URL, update pings, Help Topics, speech
+recognition, head tracker and dwell clicker, Draw Randomly, history as GIF,
+PDF import, other themes and languages, easter eggs, the Electron build
+(D-018, D-023 - D-025). Never: AI features, cloud, accounts, telemetry.
 
-### 4.3 Allowed additions in v1
-Service Worker + manifest, update note, branding (name, icon, About), CSP
-hardening, GitHub Pages privacy banner, fixes required by removals.
+## 6. Offline and updates (D-007, D-027)
 
-## 5. Themes (D-008)
+- The Service Worker stores all of `app/` in one versioned cache,
+  same-origin only; `navigator.storage.persist()` protects it and the
+  autosaves.
+- A new version downloads in the background and starts **only at the next
+  launch**, never mid-session. Users see it through Project News and its
+  indicator. No popups.
 
-- Kept: **Classic Light, Classic Dark, Modern Light, Modern Dark**
-  (the audit confirms which exist upstream; a missing one is reported, not
-  silently created).
-- v1 default: **Modern Dark**. The choice persists.
-- v1.5: a "System" theme follows the system light/dark setting (Modern
-  Light <-> Modern Dark) and is the default for anyone who never chose a
-  theme (D-032). v2: the "Just Light" / "Just Dark" UI becomes the default;
-  "System" then switches between those two (D-031).
+## 7. Hosting (D-005, D-006)
 
-## 6. Offline, install and updates (D-007)
-
-- Service Worker precaches **all** of `app/` (list generated by a dev
-  script), one versioned cache, same-origin only.
-- Install once from the hosting origin; afterwards launch works with no
-  network.
-- `navigator.storage.persist()` so the cache and autosaves aren't evicted.
-- Updates: a new version downloads in the background and activates **only on
-  the next launch**, never mid-session. The update
-  note is Project News and its news indicator (D-007 Amendment).
-  No popups, no external update server.
-- Manifest: name, icons, `display: standalone`, scope. `file_handlers`
-  ("Open with" from the file manager) is tried and kept only if it works in
-  Brave.
-
-## 7. Hosting and deployment (D-005, D-006)
-
-- **Primary (owner):** a private HTTPS origin on the owner's home server -
-  static-web-server container behind a reverse proxy, with the owner's
-  certificate (already trusted on all owner devices). `scripts/deploy.sh`
-  rsyncs `app/` there; hostname, SSH host and paths only in git-ignored
-  `scripts/deploy.env` (D-020). `sw.js` served with `Cache-Control: no-cache`.
-- **Public:** GitHub Pages. On first launch, only when the hostname ends with
-  `github.io`, a banner explains that GitHub (Microsoft) logs the IP address
-  of every online launch (Service Worker update check).
-- **Fallback (README):** local `python -m http.server` bound to 127.0.0.1.
-- Laptops no longer run local servers or systemd services (once the home server
-  deploy is done - the last milestone, D-029).
+- **Public:** GitHub Pages. On the first launch on `github.io` a notice says
+  that GitHub sees the IP address of every online launch.
+- **Owner's:** a private HTTPS origin on the home server: static-web-server
+  behind a reverse proxy; `scripts/deploy.sh` with a git-ignored
+  `scripts/deploy.env` (D-020). The last milestone; then the laptops no
+  longer run a local server.
+- `sw.js` is served with `Cache-Control: no-cache` where possible.
 
 ## 8. Storage and privacy
 
-- No request outside the origin; enforced by a test and by CSP
-  (`default-src 'self'` and matching directives).
-- Autosave keeps images (including pasted screenshots) in browser storage on
-  the device. README says so and point to Manage Storage.
-- No analytics, no error reporting, no remote fonts.
+- No request outside the origin: a test and the CSP (`default-src 'self'`).
+- Autosaves (also of pasted screenshots) stay in the browser's storage; the
+  README says so and points to Manage Storage.
 
-## 9. Files
+## 9. Budgets
 
-- Open: File > Open, drag and drop, Ctrl+V from the system clipboard.
-- Save: must work **without** Brave's `#file-system-access-api` flag
-  (download fallback). README mentions the flag as optional and Brave's
-  "Ask where to save each file before downloading" as the flag-free way to
-  overwrite the original (D-010).
+Method and results: `MEASURE.md`.
 
-## 10. Budgets and metrics
+| | Limit |
+|---|---|
+| `app/` size | v2.0: at most 2.6 MB (+400 KB for the Just UI, D-036) |
+| Win98 UI: start, heap, renderer memory | not worse because of Just |
+| Just UI: start, heap | at most +15 % and +1 MiB over the Win98 UI |
+| Old laptop (2nd generation i7) | everyday work and animations without visible stutter |
 
-| Metric | Method | Baseline | v1 target | v2 budget |
-|---|---|---|---|---|
-| `app/` size | `du -sb app/` | old Lite 6.5 MB (`du -sk`: 7.7 MB) | clearly below old Lite | 10-15 MB |
-| File count | `find app -type f \| wc -l` | old Lite 500, 1.1.0 3042 | lower than old Lite | - |
-| Cold start | Playwright: navigation -> canvas interactive, median of 5, cache disabled | old Lite 580 ms, 1.1.0 773 ms | not slower than old Lite | - |
-| JS heap | CDP after load and after 50 strokes | old Lite 4.0 / 5.1 MiB, 1.1.0 4.3 / 5.5 MiB | lower than pristine 1.1.0 | - |
-| Renderer RAM | PSS from `/proc/<pid>/smaps_rollup` (renderer pid via the process tree), plus owner's check in Brave Task Manager | old Lite 163 MiB, 1.1.0 184 MiB | lower than pristine 1.1.0 | - |
+## 10. Later versions (NOT built until the owner starts the milestone)
 
-## 11. Non-goals for v1
+In this order (D-029, D-037, D-041):
 
-New tools, new shortcuts, zoom changes, layout changes, mobile layout,
-layers, AI features of any kind, cloud sync, accounts.
+- **v2.0 - Just** (in progress): the current Windows 11 Paint in the owner's
+  VM, 1:1 in layout, look, behavior and shortcuts, without AI, cloud and
+  account features; features the engine lacks are "Coming soon!" dummies
+  (`JUST-INVENTORY.md`). Fluent UI System Icons (MIT), system fonts, no
+  Microsoft assets.
+- **v2.1 - drawing features behind the dummies:** new brush types, the
+  remaining shapes, outline and fill styles, opacity, smooth edges.
+- **v2.5 - mobile:** a touch UI for phones.
+- **v3 - layers** (upstream has a single canvas).
+- **Publishing:** at the end, or when the owner says so (`RELEASE.md`).
+- **Home server** deploy, and moving the owner's autosaves off the old Lite.
 
-## 12. Later versions (do NOT build unless the owner starts the milestone)
+## 11. Licenses (D-003)
 
-Order (D-029, amended by D-037): v1.5 -> Optimization pass -> v2.0
-stages A-D -> Publishing -> v2.0 stages E-F -> v2.1 -> v2.5 -> v3 -> home server
-deploy and migration (section 7).
-
-- **v1.5 - small improvements (D-032):** the four upstream themes keep
-  Windows 98 Paint behavior 1:1 (D-031). Theme "System" (follows the
-  system light/dark setting; default for anyone who never chose a theme).
-  In an installed app window the menus show the real Win98 shortcuts
-  (Ctrl+W, Ctrl+R, Ctrl+N, Ctrl+PgUp/PgDn) instead of the browser-tab
-  fallbacks. Ctrl+wheel (and touchpad pinch) zooms at the cursor, like
-  upstream's Alt+wheel - a JS Paint-style workflow improvement.
-  Upstream bug: Image > Attributes accepts Width/Height 0 (the canvas is
-  clamped to 1 px, no validation message, because OK closes the dialog
-  before the form is submitted, so `min="1"` is never checked).
-  Upstream bug: View > View Bitmap chosen with the keyboard (Alt+V, V /
-  Polish Alt+W, M) closes at once and logs "Unhandled Rejection. TypeError:
-  Element is not connected" - the same keydown that runs the menu item
-  reaches the `keydown` listener `view_bitmap()` just added on `document`,
-  so the view is removed before `requestFullscreen()` resolves (D-026).
-- **Optimization pass (version not assigned; after v1.5, before v2):** performance, memory, code
-  simplicity, dependency and code updates, measured against SPEC 10
-  (D-026). Known items: Chromium "Multiple readback operations using
-  getImageData are faster with the willReadFrequently attribute" warnings
-  (e.g. `make_or_update_undoable` in `functions.js`) - consider
-  `willReadFrequently` on canvases read back often (it moves them to the
-  CPU, so measure drawing speed before and after).
-- **v2.0 - "Just" UI (D-031):** themes **"Just Light" and "Just Dark"**
-  replicate the **2021 Windows 11 Paint redesign** (no AI or cloud
-  features) 1:1 in layout, look, behavior and shortcuts, as JS Paint does
-  for Windows 98: smooth zoom with the zoom slider, Crop (Ctrl+Shift+X),
-  Ctrl+PgUp/PgDn zoom steps, rulers (Ctrl+R), F11 full screen, the rest of
-  its UI. Becomes the default. A UI mode, not only a stylesheet: the plan
-  covers architecture, a Windows 11 Paint feature inventory (reference:
-  owner's Windows 11 VM; screenshots in git-ignored
-  `captures/reference/`, never committed - Microsoft UI) and the byte/RAM
-  cost. Clean, optimized code; Just must feel as instant as the Win98
-  themes, and its code loads only when a Just theme is on. Icons: Fluent UI System
-  Icons (MIT) or our own; no ripped Microsoft assets; no bundled Segoe UI
-  (system fonts).
-  D-036: the reference is the **current** Windows 11 Paint (owner's VM,
-  Windows 11 26H2), without AI, cloud and account features; v2.0 runs on
-  the existing engine; buttons for features the engine lacks are dummies
-  with a "Coming soon!" tooltip. Inventory: `docs/JUST-INVENTORY.md`.
-- **v2.1 - Windows 11 Paint drawing features (D-036):** the engine
-  features behind the v2.0 dummies: new brush types (oil, crayon, marker,
-  natural pencil, watercolor...), the remaining shapes (arrows, stars,
-  callouts, heart...), shape outline/fill styles, opacity, anti-aliased
-  edges for brushes and shapes (D-037). Separate plan and measurement.
-  Layers stay v3.
-- **v2.5 - mobile:** a separate touch UI for phones.
-- **v3 - layers** (core change; upstream is single-canvas).
-- **Publishing (right after v2.0 stage D, D-037):** repeat the name
-  collision check (name final, D-017), `docs/RELEASE.md`, GitHub
-  `WszystkoiNic/JuStPaint`, GitHub Pages, a repeat privacy/security audit.
-- **home server deploy and migration (last, D-029):** `scripts/deploy.sh`, server
-  setup, moving the owner's autosaves off the old Lite.
-
-## 13. Licensing and credits (D-003)
-
-- GPL-3.0-or-later for our work.
-- JS Paint by Isaiah Odhner and contributors, MIT - copyright and permission
-  notice kept in `NOTICE`.
-- Third-party libraries in `app/` keep their own licenses, listed in
-  `NOTICE`.
-- MS Paint is a Microsoft product; this project is not affiliated with
-  Microsoft.
+Our work: GPL-3.0-or-later. JS Paint by Isaiah Odhner and contributors: MIT,
+notice kept in `NOTICE`. Libraries keep their own (`NOTICE`,
+`app/THIRD-PARTY-NOTICES.txt`). Not affiliated with Microsoft.
