@@ -1386,3 +1386,25 @@ gets an "Amendment" under it; numbers are never reused.
   iPhone), Roadmap (SPEC 12 in short). The measurement table moves to
   Performance; the version history folds into `<details>`. Nothing in
   `app/` changes. The repository description stays as decided above.
+
+## D-041 Publishing deferred; code first; a release for every version
+- Context: Q71 passed (2026-12-21) and the six local commits went to the
+  private repository. The rest of publishing (the "Why I made this"
+  text, the README and About polish, the VM measurements of JuStPaint,
+  JS Paint and Windows 11 Paint, the download size on Pages, going
+  public) would hold back new code for days.
+- Options: finish the page first (D-040), or go back to code and leave
+  publishing for later.
+- Decision (owner, 2026-12-21):
+  - **Publishing waits** until the end or until the owner says so. Until
+    then the repository stays private; D-038 and D-040 still say how it
+    is done when it is done.
+  - **The owner edits the README and the About box himself**, on GitHub
+    or locally, without asking. Before touching `README.md` the assistant
+    first pulls (`git pull --ff-only`), so web edits are never overwritten.
+  - **Versions go in order** (1.7.0, then the next ones up to 2.0.0, 2.1,
+    ...), and **every version gets a release**: the RELEASE.md steps, a
+    tag and a GitHub release, each push and tag on the owner's OK for that
+    release. The CHANGELOG no longer ties 1.7.0 to the first public
+    version.
+- Date: 2026-12-21.
