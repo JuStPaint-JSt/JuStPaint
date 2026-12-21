@@ -2,8 +2,9 @@
 //   node scripts/check-orphans.mjs   exit 1 if there is an unexpected orphan
 // A file counts as referenced when its path relative to app/, or its bare
 // name, appears in another text file of app/ (sw.js precache list excluded:
-// it lists everything). Bare names keep it simple and err on the side of
-// "referenced"; dynamically built paths go to ALLOWED with a reason.
+// it lists everything). A name used in several folders counts only with its
+// folder ("dark/tools.svg"). Bare names keep it simple and err on the side
+// of "referenced"; dynamically built paths go to ALLOWED with a reason.
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,7 +60,9 @@ const orphans = files.filter((file) => {
 			if (!name.includes("/") && quoted(name)) return false;
 		}
 	}
-	const needles = [file, basename(file), encodeURI(basename(file))];
+	const shared = files.filter((other) => basename(other) === basename(file)).length > 1;
+	const name = shared ? file.split("/").slice(-2).join("/") : basename(file);
+	const needles = [file, name, encodeURI(name)];
 	for (const [other, text] of texts) {
 		if (other !== file && needles.some((n) => text.includes(n))) return false;
 	}
