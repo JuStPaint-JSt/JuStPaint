@@ -3,7 +3,7 @@
 // App globals, read inside page.evaluate():
 /* global text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
-import { canvasHash, canvasSample, dragOnCanvas, maxDifference } from "./helpers.js";
+import { canvasHash, canvasSample, clickOnCanvas, dragOnCanvas, maxDifference } from "./helpers.js";
 
 /**
  * Opens the app in a Just theme.
@@ -1719,7 +1719,13 @@ test("text bar: font, size, styles, alignment, Background fill (D-044)", async (
 	await openJust(page);
 	const bar = page.locator(".just-text-bar");
 	await expect(bar).toBeHidden();
+	// As Windows 11 Paint (owner's QA Q73): the bar shows with the tool, and
+	// its options set the next text box.
 	await page.keyboard.press("t");
+	await expect(bar).toBeVisible();
+	await bar.locator("[data-style='italic']").click();
+	expect(await page.evaluate(() => text_tool_font.italic)).toBe(true);
+	await bar.locator("[data-style='italic']").click();
 	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
 	await expect(bar).toBeVisible();
 	// The Win98 Fonts window never shows in Just.
@@ -1746,8 +1752,14 @@ test("text bar: font, size, styles, alignment, Background fill (D-044)", async (
 		await page.keyboard.press(`Control+${key}`);
 		expect((await font())[style]).toBe(false);
 	}
+	// A mouse press on the bar leaves the focus in the text box (owner's QA
+	// Q73), checked between press and release.
+	const strike = await bar.locator("[data-style='strikethrough']").boundingBox();
+	await page.mouse.move(strike.x + strike.width / 2, strike.y + strike.height / 2);
+	await page.mouse.down();
+	await expect(page.locator(".textbox-editor")).toBeFocused();
+	await page.mouse.up();
 	// Strikethrough is real (D-044): the text changes; the typing goes on.
-	await bar.locator("[data-style='strikethrough']").click();
 	expect((await font()).strikethrough).toBe(true);
 	await expect.poll(rendered).not.toBe(plain);
 	expect(await page.evaluate(() => textbox.$editor.css("text-decoration-line"))).toContain("line-through");
@@ -1769,12 +1781,18 @@ test("text bar: font, size, styles, alignment, Background fill (D-044)", async (
 	expect(await page.evaluate(() => text_tool_font.background)).not.toBe("transparent");
 	expect(await page.evaluate(() => tool_transparent_mode)).toBe(false);
 	await fill.uncheck();
-	// Size: typed (kept within 8-72) and from the list.
+	// The focus stayed in the text box all along: the typing goes on.
+	await page.keyboard.type("!");
+	expect(await page.evaluate(() => textbox.$editor.val())).toBe("Hello!");
+	// Size: typed (kept within Windows 11 Paint's list, 8-256) and from the list.
 	const size_input = bar.getByLabel("Font size", { exact: true });
-	await size_input.fill("200");
+	await size_input.fill("300");
 	await size_input.press("Enter");
-	expect((await font()).size).toBe(72);
-	await expect(size_input).toHaveValue("72");
+	expect((await font()).size).toBe(256);
+	await expect(size_input).toHaveValue("256");
+	await size_input.fill("2");
+	await size_input.press("Enter");
+	expect((await font()).size).toBe(8);
 	await bar.locator(".just-size .just-combo-more").click();
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: /^20$/ }).click();
 	expect((await font()).size).toBe(20);
@@ -1786,7 +1804,12 @@ test("text bar: font, size, styles, alignment, Background fill (D-044)", async (
 	const name = await second.textContent();
 	await second.click();
 	await expect(bar.getByLabel("Font", { exact: true })).toHaveValue(name ?? "");
-	// Committing the text hides the bar.
+	// Committing the text keeps the bar while the Text tool is on; another
+	// tool hides it.
+	// (Above and left of the box: the 256 pt text grew it over the rest.)
+	await clickOnCanvas(page, [0.02, 0.02]);
+	await expect.poll(() => page.evaluate(() => textbox === null)).toBe(true);
+	await expect(bar).toBeVisible();
 	await toolButton(page, "Pencil").click();
 	await expect(bar).toBeHidden();
 });

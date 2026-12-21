@@ -1484,3 +1484,17 @@ gets an "Amendment" under it; numbers are never reused.
     Just UI is on: the Win98 family draws text as upstream, with its
     Fonts window.
 - Date: 2026-12-21.
+- Amendment 1 (2026-12-21, owner's QA Q73 in the Windows 11 VM): the
+  text bar **shows as soon as the Text tool is picked** (its options then
+  set the next text box) and stays while a text box is open; another tool
+  hides it. **Sizes as Windows 11 Paint's list** (`fonts1-3.png`): 8-28,
+  36, 48, 72, 96, 128, 172, 256; a typed size stays within 8-256 (the
+  limit for typed sizes in Windows 11 is not known; the list's ends are
+  the assumption). The Win98 Fonts window keeps its 8-72. A press on the
+  bar never takes the focus or the caret from the text box (the owner had
+  to click back into the text; not reproduced in tests, fixed by keeping
+  the press on the bar from both). Enter in the font or size field no
+  longer types a new line into the text. Per-character styles (B/I/U/S,
+  font, size, color on the selection, as Windows 11 Paint) need a new text
+  engine: planned separately (owner's request 2026-12-21), not part of
+  this amendment.

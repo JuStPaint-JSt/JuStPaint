@@ -1,19 +1,20 @@
 // @ts-check
-/* global text_tool_font */
+/* global selected_tool, text_tool_font */
 // The Just UI's text bar (D-044), as Windows 11 Paint's (`6-text-tool*`): a
-// floating bar over the top of the canvas area while a text box exists.
+// floating bar over the top of the canvas area while the Text tool is on.
 // Font, size, Bold, Italic, Underline, Strikethrough, alignment and
 // Background fill. It replaces the Win98 Fonts window through the engine's
 // text bar hook (OnCanvasTextBox.js).
 import { eachFont } from "../$FontBox.js";
 import { set_text_bar_hook } from "../OnCanvasTextBox.js";
 import { $G } from "../helpers.js";
+import { TOOL_TEXT } from "../tools.js";
 import { button, close_flyout, el, flyout_item, make_flyout, toggle_flyout } from "./just-ui.js";
 
-/** Windows 11 Paint's size list; typed sizes stay within the Win98 Fonts window's 8-72. */
-const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
-const SIZE_MIN = 8;
-const SIZE_MAX = 72;
+/** Windows 11 Paint's size list (`fonts1-3.png`); typed sizes stay within it. */
+const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72, 96, 128, 172, 256];
+const SIZE_MIN = SIZES[0];
+const SIZE_MAX = SIZES[SIZES.length - 1];
 
 /** @typedef {"bold" | "italic" | "underline" | "strikethrough"} TextStyle */
 /** Ctrl+letter in the text box, as in Windows 11 Paint. */
@@ -32,10 +33,23 @@ function build_text_bar() {
 	let background_fill = false;
 	/** The open text box's editor. @type {HTMLTextAreaElement | null} */
 	let editor = null;
+	/** The Just UI is on. */
+	let active = false;
 
 	const changed = () => { $G.trigger("option-changed"); };
-	// WHY: after a click on the bar the typing goes on in the text box.
+	// WHY: after a click on the bar the typing goes on in the text box
+	// (keyboard use; the mouse never takes the focus, below).
 	const back_to_text = () => { editor?.focus({ preventScroll: true }); };
+	// WHY (owner's QA Q73): a mouse press on a button or Background fill
+	// would move the focus out of the text box; the bar keeps it there, as
+	// Windows 11 Paint and text editors' bars do. The font and size fields
+	// still take it, to be typed in.
+	bar.addEventListener("mousedown", (event) => {
+		const target = /** @type {HTMLElement} */ (event.target);
+		if (!(target instanceof HTMLInputElement && target.type !== "checkbox")) {
+			event.preventDefault();
+		}
+	});
 
 	/**
 	 * An editable field with a dropdown list, like the status bar's zoom box.
@@ -54,6 +68,10 @@ function build_text_bar() {
 		});
 		input.addEventListener("keydown", (event) => {
 			if (event.key === "Enter") {
+				// WHY preventDefault: the focus moves during the keydown, so the
+				// Enter would type a new line in the text. Leaving the field
+				// still fires "change" with the typed value.
+				event.preventDefault();
 				back_to_text();
 			}
 		});
@@ -230,6 +248,25 @@ function build_text_bar() {
 	};
 	$G.on("option-changed", show);
 
+	/**
+	 * As Windows 11 Paint: the bar shows as soon as the Text tool is picked
+	 * (its options then set the next text box), and while a text box is open.
+	 */
+	const refresh = () => {
+		const visible = active && (editor !== null || selected_tool?.id === TOOL_TEXT);
+		if (visible === !bar.hidden) {
+			return;
+		}
+		bar.hidden = !visible;
+		if (visible) {
+			list_fonts();
+			show();
+		} else if (!font.flyout.hidden || !size.flyout.hidden) {
+			close_flyout();
+		}
+	};
+	$G.on("selected-tools-changed", refresh);
+
 	/** @param {KeyboardEvent} event */
 	const on_key = (event) => {
 		const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
@@ -249,25 +286,23 @@ function build_text_bar() {
 			editor?.removeEventListener("keydown", on_key);
 			editor = /** @type {HTMLTextAreaElement} */ (textbox.$editor[0]);
 			editor.addEventListener("keydown", on_key);
-			bar.hidden = false;
-			list_fonts();
+			refresh();
 			show();
 		},
 		hide() {
 			editor?.removeEventListener("keydown", on_key);
 			editor = null;
-			bar.hidden = true;
-			if (!font.flyout.hidden || !size.flyout.hidden) {
-				close_flyout();
-			}
+			refresh();
 		},
 		background_fill: () => background_fill,
 	};
 
 	return {
 		element: bar,
-		set_active(active) {
-			set_text_bar_hook(active ? hook : null);
+		set_active(on) {
+			active = on;
+			set_text_bar_hook(on ? hook : null);
+			refresh();
 		},
 	};
 }

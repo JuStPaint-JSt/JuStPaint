@@ -911,13 +911,14 @@ the slant. (10) Only the selection shrinks. (11) Upstream's Win98 windows.
 drag a box on the picture. (2) Type "Hello", Ctrl+B, type " bold", Ctrl+B,
 Ctrl+I, Ctrl+U, type " more". (3) Click Strikethrough, then Align center,
 then Align right. (4) Check Background fill, then uncheck it. (5) Size:
-type 30, Enter; then pick 12 from its list; type 200, Enter. (6) Font:
+type 30, Enter; then pick 12 from its list; type 300, Enter. (6) Font:
 open the list, pick another font; type the first letters of a font in the
 field, Enter. (7) Click the picture outside the box (the text goes on the
 picture), Ctrl+Z, Ctrl+Y. (8) Draw a new box, Ctrl+U: the page source must
 not open. (9) With a box open, switch to Classic Light (View > Themes),
 then back to Just Light. (10) Just Dark: a box again.
--> (1) A bar floats over the top of the canvas area, centered, as
+-> (1) The bar shows already with the tool (D-044 Am. 1), floating over
+the top of the canvas area, centered, as
 `captures/reference/6-text-tool-typing.png`: font, size, B, I, U, S,
 three alignments, Background fill (off). No Win98 Fonts window. (2)
 "bold" bold, "more" italic and underlined; the B/I/U buttons show their
@@ -925,14 +926,27 @@ state. (3) The text struck through, then centered, then right-aligned in
 the box; one alignment pressed at a time. After each click the cursor is
 still in the text: typing goes on. (4) The box gets the Colour 2
 background, then transparent again. Transparent selection (Selection
-menu) does not change. (5) 30, then 12; 200 becomes 72. (6) The text
+menu) does not change. (5) 30, then 12; 300 becomes 256; no Enter
+ever adds a line to the text. (6) The text
 changes font; the field shows its name. (7) The text is on the picture as
-it looked; the bar goes. Undo and redo work. (8) Only underline toggles.
+it looked; the bar stays (Text tool still on). Undo and redo work. (8) Only underline toggles.
 (9) Classic: the Win98 Fonts window shows, the text is no longer struck
 through or centered (Win98 Paint has neither); back in Just the bar is
-back and so are both. (10) The bar in dark colors. Note for the owner:
-in the Windows 11 VM, does the bar show already when the Text tool is
-picked, or only with a text box (as here)? And the size limits (here 8-72)?
+back and so are both. (10) The bar in dark colors.
+
+**Q74 (E1) Text bar after Q73 (D-044 Am. 1).** Flag on, Just Light.
+(1) Pick the Text tool (T); click Italic in the bar; drag a box on the
+picture; type "Hi". (2) Click Strikethrough, Align center, Align right,
+Background fill (twice), Bold, each with the mouse; type "!" after each
+without clicking the box. (3) In the size field type 40, Enter; type "?".
+(4) Open the size list, scroll to its end. (5) Click the picture outside
+the box, then pick the Pencil. -> (1) The bar is there before any box;
+"Hi" is italic. (2) Every click takes effect and the "!" goes into the
+text each time: the caret never leaves the box. (3) 40 pt, and "?" lands
+on the same line (Enter adds no new line). (4) The list ends with 72, 96,
+128, 172, 256, as `fonts3.png`. (5) The text goes on the picture, the bar
+stays; with the Pencil it goes. If (2) still needs a click: mouse or
+touchpad, and is the caret visible after the click?
 
 ## Publishing (D-038)
 
