@@ -35,6 +35,18 @@ both themes, nothing cut off; the main button is blue. (1) as
 around the picture. To decide: message boxes have no icon in Just and keep
 the Windows 98 sound - right?
 
+**Q81 Zoom on a slow computer (D-053).** ThinkPad, KDE power profile Power
+Saver, Just, Settings > Animations on. (1) A small picture, then a photo of
+3000x2000: Ctrl+wheel in and out quickly, over different places. (2) The zoom
+slider, +/-, Fit. (3) The same with a selection, with a text box open, with
+rulers and gridlines. (4) Classic Light: zoom with Ctrl+wheel, View > Zoom.
+-> (1) (2) Clearly smoother than 1.8.0, the same look; the point under the
+cursor stays. (3) Everything moves with the picture, nothing lags or jumps.
+(4) As always.
+
+**Q82 Classic Dark.** Help > About Paint, Extras > Project News -> the links
+can be read (light blue).
+
 ## Release run
 
 ### Installed app

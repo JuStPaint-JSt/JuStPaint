@@ -83,7 +83,12 @@ on the owner's explicit OK for that release.
    before any rewrite.
 2. `gh repo create WszystkoiNic/JuStPaint --private --source . --push` -
    only on the owner's OK for this step.
-3. The owner checks the repository on GitHub, then makes it public
+3. **First decide the address** (D-049): a free GitHub organization for
+   JuStPaint, an own domain, or this account without any other Pages site.
+   It cannot change once somebody has installed the app. With an
+   organization: transfer the repository, then change the links in the app
+   (About, Settings, `PRIVACY.txt`), the README and the release notes.
+   Then the owner checks the repository on GitHub and makes it public
    (Settings > General > Danger Zone > Change visibility).
    Why not Pages first: on GitHub Free, Pages works only for public
    repositories.

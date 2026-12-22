@@ -1459,6 +1459,13 @@ gets an "Amendment" under it; numbers are never reused.
   need an OK each. GitHub release notes have two parts: the version's Project
   News first, then the details with links to the commits, as JS Paint's
   releases (`RELEASE.md`).
+- Amendment 3 (2026-12-22, owner): **how a release looks.** On top a picture:
+  the owner's logo open in the app and About with the version next to it, the
+  same view for every version (light and dark, as GitHub is), then badges.
+  The title gets a short, nice name; 1.0.0 the full one, "JS Paint without
+  the Pain. Just Paint!". No internal numbers (D-xxx) in the notes. The
+  pictures are files of the release, not of the repository. All five releases
+  were redone that way (`scripts/release-shot.mjs`, `RELEASE.md`).
 
 ## D-042 Project News: every release, an indicator until seen
 - Context: preparing 1.7.0, Project News held one entry, "First version",
@@ -1731,6 +1738,11 @@ gets an "Amendment" under it; numbers are never reused.
   later: installs and autosaves belong to the address.
 - Such an audit is repeated before every release (`RELEASE.md`).
 - Date: 2026-12-22.
+- Amendment 1 (2026-12-22): nothing to do while the repository is private:
+  there are no Pages, so no address and no installs yet, and no repository of
+  the owner uses Pages. The choice belongs to the first publication
+  (recommended: a free organization; GitHub redirects the old repository
+  links, but never the Pages address).
 
 ## D-050 Libraries: small files made from readable sources
 - Context: the owner asked for the newest, fastest and smallest libraries
