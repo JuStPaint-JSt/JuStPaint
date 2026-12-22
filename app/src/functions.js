@@ -852,6 +852,7 @@ function reset_canvas_and_history() {
  * @param {number=} options.selection_x - the x position of the selection, if any
  * @param {number=} options.selection_y - the y position of the selection, if any
  * @param {string=} options.textbox_text - the text in the textbox, if any
+ * @param {TextRun[]=} options.textbox_runs - the same text with its styles, in the Just UI (D-045)
  * @param {number=} options.textbox_x - the x position of the textbox, if any
  * @param {number=} options.textbox_y - the y position of the textbox, if any
  * @param {number=} options.textbox_width - the width of the textbox, if any
@@ -876,6 +877,7 @@ function make_history_node({
 	selection_x, // the x position of the selection, if any
 	selection_y, // the y position of the selection, if any
 	textbox_text, // the text in the textbox, if any
+	textbox_runs, // the same text with its styles, in the Just UI (D-045)
 	textbox_x, // the x position of the textbox, if any
 	textbox_y, // the y position of the textbox, if any
 	textbox_width, // the width of the textbox, if any
@@ -900,6 +902,7 @@ function make_history_node({
 		selection_x,
 		selection_y,
 		textbox_text,
+		textbox_runs,
 		textbox_x,
 		textbox_y,
 		textbox_width,
@@ -1853,6 +1856,7 @@ function go_to_history_node(target_history_node, canceling) {
 			target_history_node.textbox_width,
 			target_history_node.textbox_height,
 			target_history_node.textbox_text,
+			target_history_node.textbox_runs,
 		);
 	}
 
@@ -1929,7 +1933,8 @@ function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 		selection_outline: selection && selection.outline,
 		selection_x: selection && selection.x,
 		selection_y: selection && selection.y,
-		textbox_text: textbox && textbox.$editor.val(),
+		textbox_text: textbox && textbox.editor.text,
+		textbox_runs: textbox?.editor.runs,
 		textbox_x: textbox && textbox.x,
 		textbox_y: textbox && textbox.y,
 		textbox_width: textbox && textbox.width,
@@ -2255,8 +2260,7 @@ function meld_selection_into_canvas(going_to_history_node) {
  * @param {boolean} [going_to_history_node]
  */
 function meld_textbox_into_canvas(going_to_history_node) {
-	const text = textbox.$editor.val();
-	if (text && !going_to_history_node) {
+	if (textbox.editor.text && !going_to_history_node) {
 		const { x, y, canvas: { width, height } } = textbox;
 		undoable({
 			name: localize("Text"),

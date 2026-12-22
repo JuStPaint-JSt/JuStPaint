@@ -1630,6 +1630,22 @@ gets an "Amendment" under it; numbers are never reused.
     pasting (above); wrapping, several lines, a resized box; the pixel test
     at 100 %; Win98 has no `contenteditable`; the module loads only with the
     Text tool in Just.
+- Amendment 2 (2026-12-22, building it): how A works in detail.
+  - **The browser proposes, our code writes.** Every edit is taken from its
+    `beforeinput` event (what, and which part of the text), done to the list of runs,
+    and the page is drawn from that list: the browser never changes the editor
+    itself, so nothing has to be cleaned up afterwards. Only composed text (dead
+    keys, phone keyboards) is written by the browser and read back as a difference.
+    `contenteditable="plaintext-only"`: also a paste that got past us could bring
+    text only.
+  - **Style of new text:** as the letter before it in the line; over a selection, as
+    its first letter; a style set with nothing selected is for what is typed next.
+  - A color picked in the toolbar colors the selection. Color 1 does not change by
+    itself when the caret moves into text of another color (assumption, open to QA).
+  - Pasted fonts that are not installed: the font at the caret. Pasted colors lose
+    their transparency.
+  - Alignment is of the whole box, as before, and an undo step; Background fill is
+    not. With a box open, the Undo and Redo buttons act on its text first.
 
 ## D-046 Documents: short and current
 - Context: owner's request (2026-12-22): review every Markdown file; they

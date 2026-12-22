@@ -9,11 +9,47 @@ import { $G, E, get_canvas_padding, get_rgba_from_color, make_canvas, make_css_c
 
 /**
  * A UI family's own text options bar (D-044: the Just UI's text bar), shown
- * instead of the Win98 Fonts window while a text box exists.
- * @typedef {{ show: (textbox: OnCanvasTextBox) => void, hide: () => void, background_fill: () => boolean }} TextBarHook
- * @type {TextBarHook | null}
+ * instead of the Win98 Fonts window while a text box exists; it may bring an
+ * editor of its own too (null: not loaded yet).
+ * @typedef {object} TextBarHook
+ * @property {(textbox: OnCanvasTextBox) => void} show
+ * @property {() => void} hide
+ * @property {() => boolean} background_fill
+ * @property {(text: string, runs?: TextRun[]) => TextEditor | null} make_editor
  */
+/** @type {TextBarHook | null} */
 let text_bar_hook = null;
+
+/**
+ * Upstream's editor, the only one in the Win98 UI: one style for the whole box.
+ * @param {string} text
+ * @returns {TextEditor}
+ */
+function make_textarea(text) {
+	const element = E("textarea");
+	element.value = text;
+	return {
+		element,
+		get text() {
+			return element.value;
+		},
+		get_css(font) {
+			// D-044: the Just text bar adds strikethrough; the Win98 family draws
+			// as upstream.
+			const decorations = [font.underline && "underline", text_bar_hook && font.strikethrough && "line-through"].filter(Boolean);
+			return {
+				fontFamily: font.family,
+				fontSize: `${font.size}pt`,
+				fontWeight: font.bold ? "bold" : "normal",
+				fontStyle: font.italic ? "italic" : "normal",
+				textDecoration: decorations.join(" ") || "none",
+				lineHeight: `${font.size * font.line_scale}px`,
+				minWidth: "3em",
+			};
+		},
+		get_content: () => [document.createTextNode(element.value)],
+	};
+}
 
 /**
  * The Win98 Fonts window: created once, hidden instead of closed.
@@ -66,13 +102,18 @@ class OnCanvasTextBox extends OnCanvasObject {
 	 * @param {number} width
 	 * @param {number} height
 	 * @param {string=} starting_text
+	 * @param {TextRun[]=} starting_runs the same text with its styles
 	 */
-	constructor(x, y, width, height, starting_text = "") {
+	constructor(x, y, width, height, starting_text = "", starting_runs) {
 		super(x, y, width, height, true);
 
 		this.$el.addClass("textbox");
-		var edit_textarea = E("textarea");
-		this.$editor = $(edit_textarea).addClass("textbox-editor");
+		/** @type {TextEditor} */
+		this.editor = null;
+		/** What is typed in. */
+		this.$editor = $();
+		/** The same in the SVG that is drawn on the canvas. @type {HTMLElement} */
+		let copy;
 
 		var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 		svg.setAttribute("version", "1.1");
@@ -81,24 +122,51 @@ class OnCanvasTextBox extends OnCanvasObject {
 		foreignObject.setAttribute("y", "0");
 		svg.append(foreignObject);
 
-		// inline styles so that they'll be serialized for the SVG
-		this.$editor.css({
-			position: "absolute",
-			left: "0",
-			top: "0",
-			right: "0",
-			bottom: "0",
-			padding: "0",
-			margin: "0",
-			border: "0",
-			resize: "none",
-			overflow: "hidden",
-			minWidth: "3em",
-		});
-		var render_textarea = /** @type HTMLTextAreaElement */ (edit_textarea.cloneNode(false));
-		foreignObject.append(render_textarea);
+		/** @param {TextEditor} editor in place of the one before, if any */
+		const use_editor = (editor) => {
+			const $old = this.$editor;
+			this.editor?.destroy?.();
+			this.editor = editor;
+			this.$editor = $(editor.element).addClass("textbox-editor");
+			// inline styles so that they'll be serialized for the SVG
+			this.$editor.css({
+				position: "absolute",
+				left: "0",
+				top: "0",
+				right: "0",
+				bottom: "0",
+				padding: "0",
+				margin: "0",
+				border: "0",
+				resize: "none",
+				overflow: "hidden",
+			});
+			copy = /** @type {HTMLElement} */ (editor.element.cloneNode(false));
+			copy.removeAttribute("contenteditable");
+			foreignObject.replaceChildren(copy);
+			this.$editor.on("input", () => { update(); });
+			this.$editor.on("scroll", keep_unscrolled);
+			$old[0]?.replaceWith(editor.element);
+		};
+		/** The editor scrolls to the caret; the drawn copy does not. */
+		const keep_unscrolled = () => {
+			requestAnimationFrame(() => {
+				this.$editor[0].scrollTop = 0;
+			});
+		};
+		/** A UI family's editor has loaded, or the family has changed: its editor, the same text. */
+		this.renew_editor = () => {
+			const focused = document.activeElement === this.$editor[0];
+			const { text, runs } = this.editor;
+			use_editor(text_bar_hook?.make_editor(text, runs) ?? make_textarea(text));
+			this.position();
+			if (focused) {
+				this.$editor[0].focus({ preventScroll: true });
+			}
+			update();
+		};
 
-		edit_textarea.value = starting_text;
+		use_editor(text_bar_hook?.make_editor(starting_text, starting_runs) ?? make_textarea(starting_text));
 
 		this.canvas = make_canvas(width, height);
 		this.canvas.style.pointerEvents = "none";
@@ -107,80 +175,69 @@ class OnCanvasTextBox extends OnCanvasObject {
 		const update_size = () => {
 			this.position();
 			this.$el.triggerHandler("update"); // update handles
-			this.$editor.add(render_textarea).css({
+			this.$editor.add(copy).css({
 				width: this.width,
 				height: this.height,
 			});
 		};
 
 		const auto_size = () => {
-			// Auto-expand, and apply minimum size.
+			// Auto-expand, and apply minimum size. ("rows" is for a textarea.)
+			const [element] = this.$editor;
 			if (text_tool_font.vertical) {
 				const old_width = this.width;
-				edit_textarea.style.width = "";
-				edit_textarea.style.minWidth = "0px";
-				edit_textarea.style.right = ""; // needed for when magnified
-				edit_textarea.setAttribute("rows", "1");
-				this.width = Math.max(edit_textarea.scrollWidth, this.width);
-				edit_textarea.removeAttribute("rows");
-				this.height = edit_textarea.scrollHeight;
-				edit_textarea.style.right = "0"; // doesn't seem to be needed?
+				element.style.width = "";
+				element.style.minWidth = "0px";
+				element.style.right = ""; // needed for when magnified
+				element.setAttribute("rows", "1");
+				this.width = Math.max(element.scrollWidth, this.width);
+				element.removeAttribute("rows");
+				this.height = element.scrollHeight;
+				element.style.right = "0"; // doesn't seem to be needed?
 				// Expand to the left when typing, since text flows right to left.
 				// TODO: for Mongolian, use vertical-lr and disable this x adjustment
 				this.x += old_width - this.width;
 			} else {
-				edit_textarea.style.height = "";
-				edit_textarea.style.minHeight = "0px";
-				edit_textarea.style.bottom = ""; // needed for when magnified
-				edit_textarea.setAttribute("rows", "1");
-				this.height = Math.max(edit_textarea.scrollHeight, this.height);
-				edit_textarea.removeAttribute("rows");
-				this.width = edit_textarea.scrollWidth;
-				edit_textarea.style.bottom = "0"; // doesn't seem to be needed?
+				element.style.height = "";
+				element.style.minHeight = "0px";
+				element.style.bottom = ""; // needed for when magnified
+				element.setAttribute("rows", "1");
+				this.height = Math.max(element.scrollHeight, this.height);
+				element.removeAttribute("rows");
+				this.width = element.scrollWidth;
+				element.style.bottom = "0"; // doesn't seem to be needed?
 			}
 			// always needs to update at least this.$editor, since style.height is reset above
 			update_size();
 		};
 
 		const update = () => {
-			requestAnimationFrame(() => {
-				edit_textarea.scrollTop = 0; // prevent scrolling edit textarea to keep in sync
-			});
+			keep_unscrolled();
 
 			const font = text_tool_font;
 			const get_solid_color = (swatch) => `rgba(${get_rgba_from_color(swatch).join(", ")}`;
 			font.color = get_solid_color(selected_colors.foreground);
 			// D-044: the Just text bar has its own Background fill, and adds
-			// strikethrough and alignment; the Win98 family draws as upstream.
-			const just = text_bar_hook !== null;
-			const opaque = just ? text_bar_hook.background_fill() : !tool_transparent_mode;
+			// alignment; the Win98 family draws as upstream.
+			const opaque = text_bar_hook ? text_bar_hook.background_fill() : !tool_transparent_mode;
 			font.background = opaque ? get_solid_color(selected_colors.background) : "transparent";
-			const decorations = [font.underline && "underline", just && font.strikethrough && "line-through"].filter(Boolean);
-			this.$editor.add(render_textarea).css({
+			this.$editor.add(copy).css({
 				width: this.width,
 				height: this.height,
-				fontFamily: font.family,
-				fontSize: `${font.size}pt`,
-				fontWeight: font.bold ? "bold" : "normal",
-				fontStyle: font.italic ? "italic" : "normal",
-				textDecoration: decorations.join(" ") || "none",
-				textAlign: just ? font.align : "",
+				textAlign: text_bar_hook ? font.align : "",
 				writingMode: font.vertical ? "vertical-rl" : "",
 				MsWritingMode: font.vertical ? "vertical-rl" : "",
 				WebkitWritingMode: font.vertical ? "vertical-rl" : "",
 				// textOrientation: "upright",
-				lineHeight: `${font.size * font.line_scale}px`,
 				color: font.color,
 				background: font.background,
+				...this.editor.get_css(font),
 			});
 
 			// Must be after font is updated, since the minimum size depends on the font size.
 			auto_size();
 
-			while (render_textarea.firstChild) {
-				render_textarea.removeChild(render_textarea.firstChild);
-			}
-			render_textarea.appendChild(document.createTextNode(edit_textarea.value));
+			copy.replaceChildren(...this.editor.get_content());
 
 			svg.setAttribute("width", this.width.toString());
 			svg.setAttribute("height", this.height.toString());
@@ -204,12 +261,6 @@ class OnCanvasTextBox extends OnCanvasObject {
 		};
 
 		$G.on("option-changed", this._on_option_changed = update);
-		this.$editor.on("input", this._on_input = update);
-		this.$editor.on("scroll", this._on_scroll = () => {
-			requestAnimationFrame(() => {
-				edit_textarea.scrollTop = 0; // prevent scrolling edit textarea to keep in sync
-			});
-		});
 
 		this.$el.css({
 			cursor: make_css_cursor("move", [8, 8], "move"),
@@ -291,7 +342,7 @@ class OnCanvasTextBox extends OnCanvasObject {
 		};
 		this.$el.on("pointerdown", (e) => {
 			if (e.target instanceof HTMLInputElement ||
-				e.target instanceof HTMLTextAreaElement ||
+				this.$editor[0].contains(e.target) ||
 				e.target.classList.contains("handle") ||
 				e.target.classList.contains("grab-region")) {
 				return;
@@ -383,8 +434,7 @@ class OnCanvasTextBox extends OnCanvasObject {
 		OnCanvasTextBox.$fontbox?.hide();
 		text_bar_hook?.hide();
 		$G.off("option-changed", this._on_option_changed);
-		this.$editor.off("input", this._on_input);
-		this.$editor.off("scroll", this._on_scroll);
+		this.editor.destroy?.();
 		$(window).off("resize", this._on_window_resize);
 		update_helper_layer(); // @TODO: under-grid specific helper layer?
 	}

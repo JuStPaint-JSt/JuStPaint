@@ -87,6 +87,32 @@ interface TextToolFontOptions {
 	color: string,
 	background: string,
 };
+/** A piece of text in one style (D-045, the Just UI); a text box is a list of them. */
+interface TextRun {
+	text: string,
+	/** a CSS value: '"Arial"' */
+	family: string,
+	/** pt */
+	size: number,
+	bold: boolean,
+	italic: boolean,
+	underline: boolean,
+	strikethrough: boolean,
+	color: string,
+}
+/** What the text of a box is typed in (D-045): OnCanvasTextBox.js, just-text-editor.js. */
+interface TextEditor {
+	/** fires "input" after every change */
+	element: HTMLElement,
+	readonly text: string,
+	/** the text with its styles; none: one style for all of it */
+	readonly runs?: TextRun[],
+	/** of the whole box */
+	get_css(font: TextToolFontOptions): Record<string, string>,
+	/** for the copy that is drawn */
+	get_content(): Node[],
+	destroy?(): void,
+}
 // declare let root_history_node: HistoryNode;
 // declare let current_history_node: HistoryNode;
 // declare let history_node_to_cancel_to: HistoryNode | null;
@@ -189,6 +215,7 @@ declare function make_monochrome_palette(rgba1?: number[], rgba2?: number[]): (s
  * @param {number=} options.selection_x - the x position of the selection, if any
  * @param {number=} options.selection_y - the y position of the selection, if any
  * @param {string=} options.textbox_text - the text in the textbox, if any
+ * @param {TextRun[]=} options.textbox_runs - the same text with its styles, in the Just UI (D-045)
  * @param {number=} options.textbox_x - the x position of the textbox, if any
  * @param {number=} options.textbox_y - the y position of the textbox, if any
  * @param {number=} options.textbox_width - the width of the textbox, if any
@@ -202,7 +229,7 @@ declare function make_monochrome_palette(rgba1?: number[], rgba2?: number[]): (s
  * @param {HTMLImageElement |HTMLCanvasElement | null=} options.icon - a visual representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png")
  * @returns {HistoryNode}
  */
-declare function make_history_node({ parent, futures, timestamp, soft, picture, selection_image, selection_x, selection_y, textbox_text, textbox_x, textbox_y, textbox_width, textbox_height, text_tool_font, tool_transparent_mode, foreground_color, background_color, ternary_color, name, icon, }: {
+declare function make_history_node({ parent, futures, timestamp, soft, picture, selection_image, selection_x, selection_y, textbox_text, textbox_runs, textbox_x, textbox_y, textbox_width, textbox_height, text_tool_font, tool_transparent_mode, foreground_color, background_color, ternary_color, name, icon, }: {
 	parent?: (HistoryNode | null) | undefined;
 	futures?: HistoryNode[] | undefined;
 	timestamp?: number | undefined;
@@ -212,6 +239,7 @@ declare function make_history_node({ parent, futures, timestamp, soft, picture, 
 	selection_x?: number | undefined;
 	selection_y?: number | undefined;
 	textbox_text?: string | undefined;
+	textbox_runs?: TextRun[] | undefined;
 	textbox_x?: number | undefined;
 	textbox_y?: number | undefined;
 	textbox_width?: number | undefined;
@@ -302,6 +330,7 @@ interface Window {
 	 * @param {number=} options.selection_x - the x position of the selection, if any
 	 * @param {number=} options.selection_y - the y position of the selection, if any
 	 * @param {string=} options.textbox_text - the text in the textbox, if any
+	 * @param {TextRun[]=} options.textbox_runs - the same text with its styles, in the Just UI (D-045)
 	 * @param {number=} options.textbox_x - the x position of the textbox, if any
 	 * @param {number=} options.textbox_y - the y position of the textbox, if any
 	 * @param {number=} options.textbox_width - the width of the textbox, if any
@@ -315,7 +344,7 @@ interface Window {
 	 * @param {HTMLImageElement |HTMLCanvasElement | null=} options.icon - a visual representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png")
 	 * @returns {HistoryNode}
 	 */
-	make_history_node({ parent, futures, timestamp, soft, picture, selection_image, selection_x, selection_y, textbox_text, textbox_x, textbox_y, textbox_width, textbox_height, text_tool_font, tool_transparent_mode, foreground_color, background_color, ternary_color, name, icon, }: {
+	make_history_node({ parent, futures, timestamp, soft, picture, selection_image, selection_x, selection_y, textbox_text, textbox_runs, textbox_x, textbox_y, textbox_width, textbox_height, text_tool_font, tool_transparent_mode, foreground_color, background_color, ternary_color, name, icon, }: {
 		parent?: (HistoryNode | null) | undefined;
 		futures?: HistoryNode[] | undefined;
 		timestamp?: number | undefined;
@@ -325,6 +354,7 @@ interface Window {
 		selection_x?: number | undefined;
 		selection_y?: number | undefined;
 		textbox_text?: string | undefined;
+		textbox_runs?: TextRun[] | undefined;
 		textbox_x?: number | undefined;
 		textbox_y?: number | undefined;
 		textbox_width?: number | undefined;
@@ -529,11 +559,13 @@ declare class OnCanvasSelection extends OnCanvasObject {
 	dragging: boolean;
 }
 declare class OnCanvasTextBox extends OnCanvasObject {
-	constructor(x: number, y: number, width: number, height: number, starting_text?: string);
+	constructor(x: number, y: number, width: number, height: number, starting_text?: string, starting_runs?: TextRun[]);
 	position(): void;
+	renew_editor(): void;
 	static $fontbox: OSGUI$Window | null;
 	canvas: PixelCanvas;
-	$editor: JQuery<HTMLTextAreaElement>;
+	editor: TextEditor;
+	$editor: JQuery<HTMLElement>;
 	dragging: boolean;
 }
 
@@ -773,6 +805,7 @@ interface HistoryNode {
 	selection_y: number;
 	/** the text in the textbox, if any */
 	textbox_text: string;
+	textbox_runs?: TextRun[];
 	/** the x position of the textbox, if any */
 	textbox_x: number;
 	/** the y position of the textbox, if any */

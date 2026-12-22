@@ -296,6 +296,7 @@ function build_text_bar() {
 			refresh();
 		},
 		background_fill: () => background_fill,
+		make_editor: () => null,
 	};
 
 	return {
