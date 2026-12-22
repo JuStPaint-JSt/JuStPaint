@@ -279,3 +279,23 @@ seconds, with Settings > "Animations" off and on; median.
 | Text bar shows after the click | 9 ms | 9 ms |
 
 (A frame is 16.7 ms: nothing waits for an animation.)
+
+### 3.7 2026-12-22: lighter animations (D-058)
+
+Just UI, CPU slowed down 6 times, `animation-trace.mjs`, 3 rounds, medians: work
+of the page's own thread per action (ms), before -> after D-058. The rest runs in
+the browser's compositor and GPU threads.
+
+| | Animations off | On, before | On, after |
+|---|---|---|---|
+| File menu opens and closes | 78 | 127 | 129 |
+| A list opens and closes | 47 | 80 | 77 |
+| Text, Fill, Pencil in turn | 124 | 307 | 281 |
+| A window opens and closes | 94 | 198 | 195 |
+| Settings and back | 125 | 167 | 165 |
+| Window 1180 -> 700 -> 1180 px, 49 sizes | 1,635 | 2,396 | 1,920 |
+| - late frames meanwhile | 15 % | 39 % | 28 % |
+
+Only the last one changed beyond the noise. Of the frames of a menu sliding out
+the page itself works in the first two and the last three; Chromium wakes it
+about 40 ms before the end of every animation.

@@ -146,17 +146,24 @@ function make_group(name, icon_id, controls) {
 
 /**
  * Lets the groups glide to their new places when one of them folds or unfolds
- * in a narrower or wider window, and the shapes to their new cells (D-056).
- * WHY by hand: a place in a row or grid has no transition of its own. Each part
+ * in a narrower or wider window (D-056); the shapes fade in, all as one, when
+ * they get another number of columns (D-058: each gliding to its new cell, they
+ * flew through each other, and 23 animations were most of the cost).
+ * WHY by hand: a place in a row or grid has no transition of its own. Each group
  * is put where it was, with a transform, and let go.
  * @param {HTMLElement} toolbar
- * @param {HTMLElement} gallery the shapes
+ * @param {HTMLElement} shapes their grid
  */
-function glide_on_resize(toolbar, gallery) {
-	const parts = /** @type {HTMLElement[]} */ ([...toolbar.children, ...gallery.children]);
-	const folded_shapes = /** @type {HTMLElement} */ (gallery.closest(".just-group")?.querySelector(".just-group-collapsed"));
-	/** Where each part was last. @type {({ x: number, y: number } | null)[] | null} */
+function glide_on_resize(toolbar, shapes) {
+	const groups = /** @type {HTMLElement[]} */ ([...toolbar.children]);
+	/** Where each group was last. @type {number[] | null} */
 	let places = null;
+	/** Width of the shapes' grid: tells the number of columns; 0 while folded away. */
+	let width = 0;
+	/** @type {(Animation | undefined)[]} */
+	const glides = [];
+	/** @type {Animation | undefined} */
+	let fade;
 	// (Called after the layout and before the painting: nothing is laid out
 	// twice, and no frame shows the jump.)
 	new ResizeObserver(() => {
@@ -165,27 +172,29 @@ function glide_on_resize(toolbar, gallery) {
 			return;
 		}
 		const before = places;
-		// (No place: shapes that are folded away, or below the visible rows.)
-		const rows_end = folded_shapes.offsetWidth ? 0 : gallery.offsetTop + gallery.offsetHeight;
-		places = parts.map((part) => (part.parentElement === toolbar || part.offsetTop < rows_end ? { x: part.offsetLeft, y: part.offsetTop } : null));
+		const width_before = width;
+		// WHY all is read before anything moves: each animation started makes
+		// the browser work out the styles again for the next question.
+		places = groups.map((group) => group.offsetLeft);
+		width = toolbar.contains(shapes) ? shapes.offsetWidth : 0;
 		if (!before || !animations_on()) {
 			return;
 		}
-		parts.forEach((part, i) => {
-			const from = before[i];
-			const to = places[i];
-			if (!from || !to || (from.x === to.x && from.y === to.y)) {
-				return;
-			}
-			let x = from.x - to.x;
-			let y = from.y - to.y;
-			if (part.getAnimations().length) { // still on its way: from where it shows
-				const { m41, m42 } = new DOMMatrixReadOnly(getComputedStyle(part).transform);
-				x += m41;
-				y += m42;
-			}
-			part.animate({ transform: [`translate(${x}px, ${y}px)`, "none"] }, { duration: 250, easing: "cubic-bezier(0, 0, 0, 1)" });
+		const shifts = groups.map((group, i) => {
+			const shift = before[i] - places[i];
+			// Still on its way: from where it shows.
+			return shift && glides[i]?.playState === "running" ? shift + new DOMMatrixReadOnly(getComputedStyle(group).transform).m41 : shift;
 		});
+		groups.forEach((group, i) => {
+			if (before[i] !== places[i]) {
+				glides[i]?.cancel();
+				glides[i] = group.animate({ transform: [`translate(${shifts[i]}px)`, "none"] }, { duration: 250, easing: "cubic-bezier(0, 0, 0, 1)" });
+			}
+		});
+		if (width && width_before && width !== width_before) {
+			fade?.cancel();
+			fade = shapes.animate({ opacity: [0, 1] }, { duration: 167 });
+		}
 	}).observe(toolbar);
 }
 
@@ -371,9 +380,10 @@ function build_toolbar() {
 	// #endregion
 
 	// #region Shapes
-	const gallery = el("div", "just-shapes-gallery");
-	gallery.setAttribute("role", "listbox");
-	gallery.setAttribute("aria-label", "Shapes");
+	const shapes_grid = el("div", "just-shapes-grid");
+	const gallery = el("div", "just-shapes-gallery", [shapes_grid]);
+	shapes_grid.setAttribute("role", "listbox");
+	shapes_grid.setAttribute("aria-label", "Shapes");
 	for (const shape of SHAPES) {
 		const b = button({ tooltip: shape.name, class_name: "just-shape" });
 		b.append(glyph("0 0 16 16", shape.d, { fill: "none", stroke: "currentColor", "stroke-width": "1.1", "stroke-linejoin": "round" }));
@@ -386,7 +396,7 @@ function build_toolbar() {
 		} else {
 			make_dummy(b, shape.name);
 		}
-		gallery.append(b);
+		shapes_grid.append(b);
 	}
 
 	/** The shape style ($options of the engine's shape tools), shared by all four as in Windows 11 Paint. */
@@ -546,7 +556,7 @@ function build_toolbar() {
 	]);
 	toolbar.setAttribute("role", "toolbar");
 	toolbar.setAttribute("aria-label", "Tools");
-	glide_on_resize(toolbar, gallery);
+	glide_on_resize(toolbar, shapes_grid);
 
 	const update = () => {
 		for (const fn of updates) {

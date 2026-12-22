@@ -1963,3 +1963,27 @@ gets an "Amendment" under it; numbers are never reused.
     big buttons' icons 24 px; a "+" on Edit colors.
 - A test compares the sprite with the code: no icon missing, none unused.
 - Date: 2026-12-22.
+
+## D-058 Lighter animations
+- Context: the owner's QA of D-056 (2026-12-22, `animation-bug.webm`): while the
+  window is resized the shapes tangle; and are the animations as light as they
+  can be, on all cores, on the GPU, or with WebGPU?
+- Measured (`scripts/bench/animation-trace.mjs`, `docs/MEASURE.md` 3.7): menus,
+  windows and bars were near the minimum already. The expensive one was the
+  toolbar in a window being resized: 23 shapes, each with an animation of its
+  own, and styles worked out again for every one of them.
+- Decision:
+  - **The shapes no longer fly to their new cells; they fade in there, all as one
+    element.** That also was the bug: they flew through each other, and
+    stretched the gallery, which got a horizontal scroll bar for a moment.
+  - **First everything is read, then everything moves** (`glide_on_resize`).
+  - **`display` and the like switch after a delay, not during a duration**: a
+    duration keeps the page's thread awake in every frame. A small gain.
+  - **No WebGPU, no threads of our own for animations:** `opacity` and
+    `transform` run in the browser's compositor thread and GPU process already,
+    while the page sleeps. WebGPU cannot draw HTML; the interface would have to
+    be rewritten as a picture, with more memory and a slower start.
+- Open, for the owner: threads would help **work on big pictures** (24 million
+  pixels on the development machine: Fill 1.3 s, Invert color 0.6 s, the window
+  frozen meanwhile). A separate task, not started.
+- Date: 2026-12-22.

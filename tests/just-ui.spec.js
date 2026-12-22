@@ -2427,8 +2427,9 @@ test("a zoom of a big picture averages it once, not in every frame (D-055)", asy
 test("animations: only opacity and transform, off with the setting (D-054)", async ({ page }) => {
 	await openJust(page, "just-light.css", { animation: "on" });
 	// The project's rule for slow computers, over every stylesheet in use.
-	const animated = await page.evaluate(() => {
+	const { animated, slow_switches } = await page.evaluate(() => {
 		const found = new Set();
+		const slow_switches = [];
 		const walk = (rules) => {
 			for (const rule of rules) {
 				if (rule instanceof CSSKeyframesRule) {
@@ -2438,15 +2439,26 @@ test("animations: only opacity and transform, off with the setting (D-054)", asy
 				} else if (rule instanceof CSSStyleRule) {
 					// WHY from the text: with a var() in it the browser gives no names.
 					const text = (rule.style.transition || rule.style.transitionProperty).replace(/\([^()]*\)/g, "");
-					text.split(",").filter((part) => part && part !== "none").forEach((part) => { found.add(part.trim().split(" ")[0]); });
+					text.split(",").filter((part) => part && part !== "none").forEach((part) => {
+						const [name, duration] = part.trim().split(" ");
+						found.add(name);
+						// (Chromium writes "0s 83ms" as "83ms" there: the longhand tells.)
+						const durations = rule.style.transitionDuration.split(", ");
+						const real = durations[rule.style.transitionProperty.split(", ").indexOf(name)] ?? duration;
+						if (!/^(opacity|transform)$/.test(name) && real !== "0s") {
+							slow_switches.push(`${rule.selectorText}: ${part.trim()}`);
+						}
+					});
 				}
 				walk(rule.styleSheet?.cssRules ?? rule.cssRules ?? []);
 			}
 		};
 		walk(document.querySelector("#theme-link").sheet.cssRules);
-		return [...found].sort();
+		return { animated: [...found].sort(), slow_switches };
 	});
-	// (All others only switch: nothing is painted for them on the way.)
+	// All others only switch, after a delay: during a duration the page would work
+	// out its styles in every frame for them (D-058).
+	expect(slow_switches).toEqual([]);
 	expect(animated).toEqual(["content-visibility", "display", "opacity", "overlay", "pointer-events", "transform", "visibility"]);
 
 	const running = () => page.evaluate(() => document.getAnimations().map((animation) => animation.animationName).filter((name) => name?.startsWith("just-")));
@@ -2660,9 +2672,12 @@ test("the text bar and the sliders come and go, but not at the start (D-056)", a
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
 	await page.waitForTimeout(400);
 	await page.locator(".just-toggle-card input").click();
+	await page.waitForTimeout(100); // (the events come with the next frame)
 	await moved();
 	await page.locator(".just-toggle-card input").click();
-	expect((await moved()).filter((name) => !/just-switch/.test(name))).toEqual([]);
+	await page.waitForTimeout(100);
+	// (The toolbar and the sliders get ready to fade in again, behind the page.)
+	expect((await moved()).filter((name) => !/just-switch|just-toolbar|just-side/.test(name))).toEqual([]);
 });
 
 test("the toolbar fits at every width, and its groups glide (D-056)", async ({ page }) => {
@@ -2674,7 +2689,7 @@ test("the toolbar fits at every width, and its groups glide (D-056)", async ({ p
 			const toolbar = document.querySelector(".just-toolbar");
 			const last = toolbar.lastElementChild;
 			const folded = [...toolbar.children].filter((group) => group.querySelector(".just-group-collapsed").offsetWidth > 0).map((group) => group.getAttribute("aria-label")).join();
-			return { room: toolbar.clientWidth - last.offsetLeft - last.offsetWidth, shape: folded || getComputedStyle(document.querySelector(".just-shapes-gallery")).gridTemplateColumns.split(" ").length };
+			return { room: toolbar.clientWidth - last.offsetLeft - last.offsetWidth, shape: folded || getComputedStyle(document.querySelector(".just-shape").parentElement).gridTemplateColumns.split(" ").length };
 		});
 		expect(state.room, `at ${width} px`).toBeGreaterThanOrEqual(0);
 		if (seen.at(-1) !== state.shape) {
@@ -2703,6 +2718,25 @@ test("the toolbar fits at every width, and its groups glide (D-056)", async ({ p
 	await page.setViewportSize({ width: 1000, height: 700 });
 	await page.waitForTimeout(200);
 	expect(await page.evaluate(() => window.glided)).toEqual([]);
+});
+
+test("the shapes fade into their new cells as one, and never stretch the gallery (D-058)", async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 700 });
+	await openJust(page, "just-light.css", { animation: "on" });
+	await expect(page.locator("html.just-animations")).toHaveCount(1);
+	const seen = [];
+	for (const width of [1120, 1100, 1075, 1050, 1075, 1100, 1120, 1180]) {
+		await page.setViewportSize({ width, height: 700 });
+		seen.push(await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
+			const gallery = document.querySelector(".just-shapes-gallery");
+			resolve({
+				moving: gallery.getAnimations({ subtree: true }).map((animation) => Object.keys(animation.effect.getKeyframes()[0]).filter((key) => /opacity|transform/.test(key)).join()),
+				stretched: gallery.scrollWidth > gallery.clientWidth,
+			});
+		})))));
+	}
+	// (They flew through each other, 23 at once, and brought a horizontal scroll bar.)
+	expect(seen).toEqual(seen.map(() => ({ moving: ["opacity"], stretched: false })));
 });
 
 test("Magnifier: 10 points per click, out with the right button, around the pointer (D-056)", async ({ page }) => {
