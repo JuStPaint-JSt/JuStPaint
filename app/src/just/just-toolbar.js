@@ -282,8 +282,8 @@ function build_toolbar() {
 	rotate_flyout.append(
 		flyout_item({ label: "Rotate right 90°", icon: "rotate", action: () => { rotate(TAU / 4); } }),
 		flyout_item({ label: "Rotate left 90°", icon: "rotate-left", action: () => { rotate(-TAU / 4); } }),
-		flyout_item({ label: "Rotate 180°", action: () => { rotate(TAU / 2); } }),
-		flyout_item({ label: "Custom rotation", action: () => { image_flip_and_rotate(); } }),
+		flyout_item({ label: "Rotate 180°", icon: "rotate-180", action: () => { rotate(TAU / 2); } }),
+		flyout_item({ label: "Custom rotation", icon: "rotate-custom", action: () => { image_flip_and_rotate(); } }),
 	);
 	const rotate_button = button({ icon: "rotate", tooltip: "Rotate", class_name: "just-dropdown" });
 	rotate_button.append(icon("chevron-down"));
@@ -297,7 +297,7 @@ function build_toolbar() {
 	flip_button.append(icon("chevron-down"));
 	attach_flyout(flip_button, flip_flyout);
 	const resize = button({ icon: "resize", tooltip: "Resize and skew", class_name: "just-big", action: () => { image_stretch_and_skew(); } });
-	const image_group = make_group("Image", "image", [
+	const image_group = make_group("Image", "resize", [
 		// Column by column: Crop over the empty place of Remove background (omitted, D-036).
 		el("div", "just-grid just-image-grid", [crop, el("span"), rotate_button, flip_button]),
 		resize,
@@ -522,7 +522,7 @@ function build_toolbar() {
 			});
 		},
 	});
-	edit_colors.append(el("span", "just-rainbow"));
+	edit_colors.append(el("span", "just-rainbow"), el("span", "just-rainbow-add", [icon("add")]));
 	const colors_group = make_group("Colors", "colors", [
 		el("div", "just-color-slots", [color_slot("foreground"), color_slot("background")]),
 		swatches,

@@ -13,7 +13,7 @@ import { follow_window_shortcuts } from "../menus.js";
 import { set_message_sounds } from "../msgbox.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, set_magnifier_zoom } from "../tools.js";
-import { CANVAS_MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
+import { CANVAS_MENU_ICONS, MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { close_just_dialog, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { build_guides } from "./just-guides.js";
@@ -220,14 +220,23 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	});
 	const menu_bar = MenuBar(just_menus);
 	menu_bar.setKeyboardScope(); // until set_active(true)
-	// View > Zoom has a magnifier icon in Windows 11 Paint (`4-view-menu.png`).
-	// The View menu has check marks, so only this item drops its empty box.
-	// (The Win98 menus have a View > Zoom of their own: look only in ours.)
-	const view_button = [...menu_bar.element.querySelectorAll(".menu-button")].find((button) => button.textContent?.trim() === "View");
-	const view_popup = document.getElementById(view_button?.getAttribute("aria-controls") ?? "");
-	for (const item of view_popup?.querySelectorAll(".menu-item[aria-label='Zoom']") ?? []) {
-		item.classList.add("just-menu-item-icon");
-		item.querySelector(".menu-item-checkbox-area")?.append(icon("magnifier"));
+	/**
+	 * Puts icons where a menu's check marks are, as Windows 11 Paint.
+	 * @param {Element | null} popup
+	 * @param {Record<string, string>} icons by item
+	 */
+	const add_menu_icons = (popup, icons) => {
+		for (const item of popup?.querySelectorAll(".menu-item") ?? []) {
+			const id = icons[item.getAttribute("aria-label") ?? ""];
+			if (id) {
+				item.classList.add("just-menu-item-icon");
+				item.querySelector(".menu-item-checkbox-area")?.append(icon(id));
+			}
+		}
+	};
+	for (const button of menu_bar.element.querySelectorAll(".menu-button")) {
+		// (Not their submenus: Windows 11 Paint has no icons there.)
+		add_menu_icons(document.getElementById(button.getAttribute("aria-controls") ?? ""), MENU_ICONS);
 	}
 	follow_window_shortcuts(menu_bar, just_menus);
 	// Dummy menu items (D-036) describe themselves as "Coming soon!".
@@ -267,12 +276,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// empty checkbox column), in the menu and its Rotate and Flip submenus.
 	for (const popup of [context_popup, ...[...context_popup.querySelectorAll(".menu-item[aria-controls]")].map((item) => document.getElementById(item.getAttribute("aria-controls") ?? ""))]) {
 		popup?.classList.add("just-context-menu");
-		for (const item of popup?.querySelectorAll(".menu-item") ?? []) {
-			const id = CANVAS_MENU_ICONS[item.getAttribute("aria-label") ?? ""];
-			if (id) {
-				item.querySelector(".menu-item-checkbox-area")?.append(icon(id));
-			}
-		}
+		add_menu_icons(popup, CANVAS_MENU_ICONS);
 	}
 	context_button.addEventListener("focus", () => {
 		if (context_button.getAttribute("aria-expanded") !== "true") {

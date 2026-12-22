@@ -2758,3 +2758,36 @@ test("the Magnifier zooms smoothly, and quick clicks add up (D-056)", async ({ p
 	await expect.poll(() => page.evaluate(() => Math.round(magnification * 1000) / 1000)).toBe(1.3);
 	expect(await page.evaluate(() => window.zooms.length)).toBeGreaterThan(5);
 });
+
+test("icons: every one exists, color only in the toolbar, menus have theirs (D-057)", async ({ page }) => {
+	const { readFileSync, readdirSync } = await import("node:fs");
+	const sprite = readFileSync("app/images/just/icons.svg", "utf8");
+	const ids = [...sprite.matchAll(/<symbol id="([^"]+)"/g)].map(([, id]) => id);
+	expect(new Set(ids).size).toBe(ids.length);
+	const code = readdirSync("app/src/just").map((file) => readFileSync(`app/src/just/${file}`, "utf8")).join("\n");
+	// (An icon nobody uses is dead weight; a name without an icon shows nothing.)
+	const used = (id) => code.includes(`"${id}"`) || code.includes(`#${id}`) || id.startsWith("align-"); // (`align-${align}`)
+	expect(ids.filter((id) => !used(id))).toEqual([]);
+
+	await openJust(page);
+	const missing = () => page.evaluate((ids) => [...document.querySelectorAll(".just-icon use")]
+		.map((use) => use.getAttribute("href").split("#")[1]).filter((id) => !ids.includes(id)), ids);
+	expect(await missing()).toEqual([]);
+	const ink = (locator) => locator.evaluate((element) => getComputedStyle(element).getPropertyValue("--just-ink-blue").trim());
+	const crop = page.locator('.just-group-image [data-tooltip="Crop"]');
+	await expect(crop).toBeDisabled();
+	expect(await ink(crop)).toBe("");
+	expect(await ink(page.locator('.just-group-image [data-tooltip="Rotate"]'))).not.toBe("");
+	expect(await ink(page.locator('.just-menu-row [data-tooltip="Settings"]'))).toBe("");
+	// File and Edit: every item; View: those without a check mark.
+	const without_icon = async (menu) => {
+		await page.locator(".just-menu-row .menu-button", { hasText: menu }).click();
+		const names = await page.locator(".menu-popup:visible .menu-item").evaluateAll((items) => items.filter((item) => !item.querySelector(".just-icon")).map((item) => item.getAttribute("aria-label")));
+		await page.keyboard.press("Escape");
+		await page.keyboard.press("Escape");
+		return names;
+	};
+	expect(await without_icon("File")).toEqual([]);
+	expect(await without_icon("Edit")).toEqual([]);
+	expect(await without_icon("View")).toEqual(["Rulers", "Gridlines", "Status bar", "Always show toolbar", "Automatically hide toolbar"]);
+});

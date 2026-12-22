@@ -5,63 +5,97 @@
 // <svg><use href="images/just/icons.svg#pencil"/></svg>. The symbols have no
 // fill of their own, so the icons take the text color (currentColor).
 // To add an icon: add a line below (our id -> Fluent file name), rerun.
+//
+// Color (D-057): as in Windows 11 Paint, the toolbar's icons are partly colored,
+// the same icons in menus are not. A colored part is filled with
+// var(--just-ink-..., <without color>); just.css sets those only in the toolbar.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const SRC = fileURLToPath(new URL("../node_modules/@fluentui/svg-icons/icons/", import.meta.url));
 const OUT = fileURLToPath(new URL("../app/images/just/icons.svg", import.meta.url));
 
-/** Our id -> Fluent icon (20 px, regular). */
+/** @param {string} name a Fluent icon's paths @param {string} [style] */
+const fluent = (name, style = "regular") => {
+	const svg = readFileSync(`${SRC}${name}_20_${style}.svg`, "utf8");
+	const match = svg.match(/<svg[^>]*viewBox="0 0 20 20"[^>]*>([\s\S]*)<\/svg>/);
+	if (!match) throw new Error(`unexpected SVG: ${name}`);
+	return match[1].trim();
+};
+/** A part under the outline: only color. */
+const under = (ink, d) => `<path fill="var(--just-ink-${ink}, none)" d="${d}"/>`;
+/** A part of the icon itself: in color, or in the text color. */
+const colored = (ink, d) => `<path fill="var(--just-ink-${ink}, currentColor)" d="${d}"/>`;
+/** Our own drawings, where Fluent has none: thin lines like its. */
+const lines = (d, more = "") => `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"${more} d="${d}"/>`;
+/** The `d` of a Fluent icon with a single path. */
+const path_of = (name, style) => fluent(name, style).match(/ d="([^"]+)"/)[1];
+/** Cuts a path where a subpath begins: `start` is that point, for its relative "m". */
+const cut = (d, move, start) => {
+	const at = d.indexOf(move);
+	if (at < 0) throw new Error(`no "${move}" in the path: Fluent changed the icon`);
+	return [d.slice(0, at), `M${start}${d.slice(at + move.length)}`];
+};
+const [resize_frame, resize_picture] = cut(path_of("resize_image"), "m-17 1", "1 12.5");
+const [flip_top, flip_bottom] = cut(path_of("flip_vertical"), "M16 17.5", "16 17.5");
+const [zoom_plus, zoom_glass] = cut(path_of("zoom_in"), "m0-3.5", "8.5 2");
+const [layer_top, layer_rest] = cut(path_of("layer"), "M3.06 9.65", "3.06 9.65");
+const [layer_middle, layer_bottom] = cut(layer_rest, "m0 2.45", "3.06 12.1l"); // ("l": lines follow a relative "m")
+const [shapes_circle, shapes_square] = cut(path_of("shapes"), "m3 5", "10.5 8");
+/** Four small squares in a dashed one: `full` of them filled. */
+const squares = (full) => fluent("square_hint") + [[6, 6], [11, 6], [6, 11], [11, 11]].map(([x, y], i) =>
+	`<rect x="${x + 0.5}" y="${y + 0.5}" width="2" height="2" rx=".5" stroke="currentColor" fill="${full.includes(i) ? "currentColor" : "none"}"/>`).join("");
+
+/** Our id -> Fluent icon (20 px, regular), or our own composition. */
 const ICONS = {
 	"save": "save",
 	"undo": "arrow_undo",
 	"redo": "arrow_redo",
 	"settings": "settings",
 	"back": "arrow_left",
-	"select": "select_object",
-	"free-form": "lasso",
+	"select": "square_hint",
+	"free-form": { body: lines("M9 3.3c3.2-.9 5.2.9 5.4 3.5.2 2.2 2.6 2.3 2.6 5.2 0 3.2-3 4.7-6.6 4.7-4.5 0-7.4-2.6-7.4-6.6 0-3.4 2.5-5.8 6-6.8z", ' stroke-dasharray="2.2 1.9"') },
 	"cut": "cut",
 	"copy": "copy",
 	"paste": "clipboard_paste",
 	"copy-layers": "image_copy",
 	"invert-colors": "dark_theme",
-	"select-all": "select_all_on",
-	"invert-selection": "select_all_off",
+	"select-all": { body: squares([]) },
+	"invert-selection": { body: squares([0, 3]) },
 	"delete": "delete",
 	"crop": "crop",
-	"rotate": "arrow_rotate_clockwise",
-	"rotate-left": "arrow_rotate_counterclockwise",
-	"flip": "flip_vertical",
+	"rotate": { body: under("blue", "M16 10.41V16H5.82z") + fluent("rotate_right") },
+	"rotate-left": "rotate_left",
+	"rotate-180": { body: '<path d="M3.5 3.5 8.5 16.5V7z"/>' + lines("M16.5 16.5 11.5 3.5V13z") },
+	"rotate-custom": "arrow_rotate_clockwise",
+	"flip": { body: `<path d="${flip_top}"/>` + colored("blue", flip_bottom) },
 	"flip-horizontal": "flip_horizontal",
-	"resize": "resize_image",
-	"image": "image_edit",
-	"pencil": "pen",
-	"fill": "paint_bucket",
-	"text": "text_t",
-	"eraser": "eraser",
-	"pick-color": "eyedropper",
-	"magnifier": "zoom_in",
-	"tools": "toolbox",
+	"resize": { body: `<path d="${resize_frame}"/>` + colored("blue", resize_picture) },
+	"pencil": { body: under("yellow", path_of("edit", "filled")) + fluent("edit") },
+	"fill": { body: under("blue", "M3.2 11h9.1l-4.2 4.19a.5.5 0 0 1-.7 0z") + under("orange", "M16.02 11.4a.6.6 0 0 0-1.04 0l-1.65 2.82a2.51 2.51 0 1 0 4.34 0z") + fluent("paint_bucket") },
+	"text": { body: lines("M4.5 16.5 10 3l5.5 13.5M6.5 11.5h7") },
+	"eraser": { body: under("pink", path_of("eraser", "filled")) + fluent("eraser") },
+	"pick-color": { body: under("blue", path_of("eyedropper", "filled")) + fluent("eyedropper") },
+	"magnifier": { body: colored("blue", zoom_plus) + `<path d="${zoom_glass}"/>` },
+	"tools": "wrench_screwdriver",
 	"brush": "paint_brush",
-	"shapes": "shapes",
+	"shapes": { body: colored("blue", shapes_circle) + `<path d="${shapes_square}"/>` },
 	"outline": "color_line",
 	"shape-fill": "color_fill",
 	"thickness": "line_thickness",
 	"colors": "color",
-	"layers": "layer",
+	"layers": { body: `<path d="${layer_top}"/>` + colored("blue", layer_middle) + `<path d="${layer_bottom}"/>` },
 	"chevron-down": "chevron_down",
-	"chevron-right": "chevron_right",
 	"size": "line_thickness",
 	"opacity": "drop",
 	"zoom-in": "zoom_in",
 	"zoom-out": "zoom_out",
-	"fit": "resize_large",
+	"fit": { body: fluent("full_screen_maximize") + '<circle cx="10" cy="10" r="3" fill="none" stroke="currentColor"/>' },
 	"pointer": "cursor",
 	"eye": "eye",
 	"eye-off": "eye_off",
 	"megaphone": "megaphone",
-	"canvas-size": "resize",
-	"checkmark": "checkmark",
+	"canvas-size": "frame",
 	"animation": "slide_transition",
 	"link": "link", // Resize and Skew: keep the aspect ratio (D8)
 	"add": "add", // Edit colors (E2)
@@ -73,19 +107,27 @@ const ICONS = {
 	"align-left": "text_align_left",
 	"align-center": "text_align_center",
 	"align-right": "text_align_right",
+	// Menus (D-057)
+	"new": "document",
+	"open": "folder_open",
+	"import": "image_add",
+	"recent": "clock",
+	"save-as": "save_edit",
+	"print": "print",
+	"storage": "storage",
+	"image-properties": "image_edit",
+	"exit": "dismiss",
+	"history": "history",
+	"full-screen": "arrow_maximize",
+	"thumbnail": "image_copy",
 };
 
-const symbols = Object.entries(ICONS).map(([id, name]) => {
-	const svg = readFileSync(`${SRC}${name}_20_regular.svg`, "utf8");
-	const match = svg.match(/<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>/);
-	if (!match) throw new Error(`unexpected SVG: ${name}`);
-	const [, view_box, body] = match;
-	return `<symbol id="${id}" viewBox="${view_box}">${body.trim()}</symbol>`;
-});
+const symbols = Object.entries(ICONS).map(([id, icon]) =>
+	`<symbol id="${id}" viewBox="0 0 20 20">${typeof icon === "string" ? fluent(icon) : icon.body}</symbol>`);
 
 const sprite = [
 	"<svg xmlns=\"http://www.w3.org/2000/svg\">",
-	"<!-- Generated by scripts/gen-just-icons.mjs from Fluent UI System Icons, (c) Microsoft Corporation, MIT License (see THIRD-PARTY-NOTICES.txt). -->",
+	"<!-- Generated by scripts/gen-just-icons.mjs from Fluent UI System Icons, (c) Microsoft Corporation, MIT License (see THIRD-PARTY-NOTICES.txt), and a few drawings of our own. -->",
 	...symbols,
 	"</svg>",
 	"",

@@ -1939,3 +1939,23 @@ gets an "Amendment" under it; numbers are never reused.
     old or tolerated gives no license (it is not in the public domain); the
     owner knows and accepts that for the Win98 themes.
 - Date: 2026-12-22.
+
+## D-057 v2.0 stage E5: icons
+- Context: icon review of D-044, next to the owner's screenshots of Windows 11
+  Paint. Its toolbar icons are partly colored; File, Edit and View have icons;
+  some of ours had another shape (Text a T, Select a box with handles, Rotate a
+  circle, canvas size a resize arrow).
+- Options: draw our own set; Fluent's "color" icons (none of the tools
+  exists in color); or Fluent's regular icons with colored parts.
+- Decision:
+  - **Fluent UI System Icons (MIT) with colored parts:** the script puts color
+    under an outline (pencil, eraser, bucket, eyedropper) or gives a part its
+    own fill (flip, resize, layers). No Microsoft artwork from Paint itself.
+  - **Color only in the toolbar**, by CSS variables; in lists and menus, and when
+    disabled, the same icons are plain, as in Windows 11. Blue is the accent.
+  - **Our own drawings** where Fluent has none: "A", the dashed free-form
+    shape, Rotate 180°, Select all, Invert selection, Fit to window.
+  - Icons in File, Edit and View; thin check marks and submenu arrows; the
+    big buttons' icons 24 px; a "+" on Edit colors.
+- A test compares the sprite with the code: no icon missing, none unused.
+- Date: 2026-12-22.

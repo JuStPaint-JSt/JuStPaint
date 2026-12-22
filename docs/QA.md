@@ -43,6 +43,12 @@ pointer, the tool stays picked. Classic Light: as always.
 "information"); File > Open a `.txt` file ("error"). -> Do you like them, and
 is the volume right?
 
+**Q89 Icons (D-057).** Just Light and Just Dark next to Paint in the VM: the
+toolbar (also narrow, folded), the lists under Selection, Rotate and Flip, File,
+Edit, View, the canvas menu, the status bar. -> The same shapes and colors as in
+Windows 11, or as close as free icons get; sharp at your screen's scale;
+disabled ones gray. Which one still looks wrong?
+
 ## Release run
 
 ### Installed app

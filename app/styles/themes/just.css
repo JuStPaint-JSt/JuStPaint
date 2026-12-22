@@ -39,9 +39,22 @@ body {
 	flex: 0 0 auto;
 	fill: currentColor;
 }
+/* The big buttons' (Selection, Resize, Brushes, Layers, folded groups). */
+:is(.just-big, .just-split-main) > .just-icon:first-child {
+	width: 24px;
+	height: 24px;
+}
 .just-icon-space {
 	display: inline-block;
 	width: 20px;
+}
+/* The colored parts of the toolbar's icons (D-057, scripts/gen-just-icons.mjs);
+   everywhere else, and when disabled, they are drawn without color. */
+:is(.just-toolbar, .just-group-flyout) .just-button:not(:disabled) {
+	--just-ink-blue: var(--just-accent);
+	--just-ink-yellow: #f7c65c;
+	--just-ink-pink: #f3a8a5;
+	--just-ink-orange: #e8562e;
 }
 
 /* #region Buttons */
@@ -241,7 +254,7 @@ body {
 .menu-item .menu-item-checkbox-area {
 	padding-right: 8px;
 }
-/* The check mark, the radio dot and the submenu arrow: OS-GUI's shapes. */
+/* The check mark, the radio dot and the submenu arrow: thin, as Fluent's. */
 .menu-item-checkbox-area::after,
 .menu-item-submenu-area::after {
 	content: "";
@@ -250,13 +263,13 @@ body {
 	height: 16px;
 }
 .menu-item-checkbox-area::after {
-	mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M5 7v3l2 2 5-5V4L7 9Z'/%3E%3C/svg%3E");
+	mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .menu-item-checkbox-area.radio::after {
 	mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='3'/%3E%3C/svg%3E");
 }
 .menu-item-submenu-area::after {
-	mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m6 4 4 4-4 4z'/%3E%3C/svg%3E");
+	mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m6 4 4 4-4 4' fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .menu-item-submenu-area.point-right::after {
 	transform: scaleX(-1);
@@ -499,6 +512,19 @@ body {
 	background:
 		radial-gradient(circle, #fff 0, transparent 70%),
 		conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+}
+.just-rainbow-add {
+	position: absolute;
+	top: 6px;
+	right: 2px;
+	display: grid;
+	border-radius: 50%;
+	background: var(--just-control-solid);
+	box-shadow: 0 0 0 1px var(--just-stroke-strong);
+}
+.just-rainbow-add .just-icon {
+	width: 12px;
+	height: 12px;
 }
 /* #endregion */
 

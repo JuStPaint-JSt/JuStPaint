@@ -326,6 +326,8 @@ const CANVAS_MENU_ICONS = {
 	"Rotate": "rotate",
 	"Rotate right 90°": "rotate",
 	"Rotate left 90°": "rotate-left",
+	"Rotate 180°": "rotate-180",
+	"Custom rotation": "rotate-custom",
 	"Flip": "flip",
 	"Flip vertical": "flip",
 	"Flip horizontal": "flip-horizontal",
@@ -333,4 +335,26 @@ const CANVAS_MENU_ICONS = {
 	"Invert color": "invert-colors",
 };
 
-export { CANVAS_MENU_ICONS, make_canvas_menu, make_just_menus };
+/** The same for File, Edit and View (D-057; `3-file-menu.png`, `4-*-menu.png`). */
+const MENU_ICONS = {
+	"New": "new",
+	"Open": "open",
+	"Import to canvas": "import",
+	"Recent": "recent",
+	"Save": "save",
+	"Save as": "save-as",
+	"Print": "print",
+	"Manage storage": "storage",
+	"Image properties": "image-properties",
+	"Exit": "exit",
+	"Cut": "cut",
+	"Copy": "copy",
+	"Paste": "paste",
+	"Copy visible layers": "copy-layers",
+	"History": "history",
+	"Zoom": "magnifier",
+	"Full screen": "full-screen",
+	"Thumbnail": "thumbnail",
+};
+
+export { CANVAS_MENU_ICONS, MENU_ICONS, make_canvas_menu, make_just_menus };
