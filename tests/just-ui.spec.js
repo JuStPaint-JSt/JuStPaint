@@ -2761,7 +2761,7 @@ test("Magnifier: 10 points per click, out with the right button, around the poin
 	const before = await point();
 	await page.mouse.click(...at);
 	const after = await point();
-	expect(await zoom()).toBe(4.1);
+	expect(await zoom()).toBe(4.25);
 	expect(Math.abs(after.x - before.x) * after.width).toBeLessThanOrEqual(1);
 	// Never past the ends.
 	await page.evaluate(async () => { (await import("./src/functions.js")).set_magnification(0.15); });
@@ -2824,6 +2824,25 @@ test("icons: every one exists, color only in the toolbar, menus have theirs (D-0
 	expect(await without_icon("File")).toEqual([]);
 	expect(await without_icon("Edit")).toEqual([]);
 	expect(await without_icon("View")).toEqual(["Rulers", "Gridlines", "Status bar", "Always show toolbar", "Automatically hide toolbar"]);
+});
+
+test("Magnifier: 25 points per click from 200 %, 50 from 600 %, and the same way back (D-056 Am. 1)", async ({ page }) => {
+	await openJust(page);
+	await toolButton(page, "Magnifier").click();
+	const box = await page.locator(".canvas-area").boundingBox();
+	const click = async (button) => {
+		await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button });
+		return page.evaluate(() => Math.round(magnification * 100));
+	};
+	for (const steps of [[180, 190, 200, 225, 250], [575, 600, 650, 700], [950, 1000]]) {
+		await page.evaluate(async (zoom) => { (await import("./src/functions.js")).set_magnification(zoom); }, steps[0] / 100);
+		for (const expected of steps.slice(1)) {
+			expect(await click("left")).toBe(expected);
+		}
+		for (const expected of steps.slice(0, -1).reverse()) {
+			expect(await click("right")).toBe(expected);
+		}
+	}
 });
 
 test("Magnifier steps land on whole percents (D-056)", async ({ page }) => {

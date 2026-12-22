@@ -132,14 +132,18 @@ function zoom_step(direction) {
 }
 
 /**
- * The Magnifier (D-056): 10 percentage points per click, as Windows 11 Paint.
- * Quick clicks add up, like wheel notches.
- * @param {boolean} out the right button
+ * The Magnifier (D-056): as Windows 11 Paint, 10 percentage points per click,
+ * 25 from 200 %, 50 from 600 %. Quick clicks add up, like wheel notches.
+ * @param {boolean} out the right button: the same steps back
  * @param {ClientPoint} [point] where it was pressed
  */
 function magnifier_step(out, point) {
+	const from = target_zoom();
+	/** @param {number} limit */
+	const past = (limit) => out ? from > limit + 1e-9 : from >= limit - 1e-9;
+	const step = past(6) ? 0.5 : past(2) ? 0.25 : 0.1;
 	// (Rounded: 0.5 + 5 x 0.1 is not quite 1, and 100 % is a zoom of its own.)
-	zoom_to(Math.round((target_zoom() + (out ? -0.1 : 0.1)) * 1000) / 1000, point);
+	zoom_to(Math.round((from + (out ? -step : step)) * 1000) / 1000, point);
 }
 
 /** The scale at which the whole picture fits the canvas area. */

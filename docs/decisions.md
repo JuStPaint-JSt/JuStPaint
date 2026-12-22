@@ -1943,6 +1943,12 @@ gets an "Amendment" under it; numbers are never reused.
   rounded (five from 50 % gave 0.9999999999999999, not 100 %); a wider window
   gives a folded group its controls back before the toolbar is laid out.
 - Date: 2026-12-22.
+- Amendment 1 (2026-12-22, owner's QA): Q86-Q89 passed.
+  - **Magnifier steps** (owner, VM): 100 % and three clicks give 130 %, so
+    points, as assumed; **from 200 % a click is 25 points, from 600 % it is 50.**
+    Assumption: on the way out the step of the range below applies (225 -> 200 ->
+    190 %).
+  - The Ocean sounds are the right direction, but the owner keeps looking.
 
 ## D-057 v2.0 stage E5: icons
 - Context: icon review of D-044, next to the owner's screenshots of Windows 11
