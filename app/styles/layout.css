@@ -165,8 +165,11 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 .component-ghost {
 	z-index: 5001; /* 50-5000 reserved for subwindows, which dynamically increase z-index */
 }
+.textbox-editor,
+.textbox-editor * {
+	color: transparent !important; /* (the drawn text shows, on the canvas under it) */
+}
 .textbox-editor {
-	color: transparent !important;
 	background: transparent !important;
 	caret-color: black;
 	z-index: 4; /* go above handles and .main-canvas */

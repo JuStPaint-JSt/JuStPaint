@@ -1029,6 +1029,11 @@ body {
 .disable-aa-for-things-at-main-canvas-scale .selection canvas {
 	image-rendering: pixelated;
 }
+/* The selected text while a field of the text bar has the focus (D-045). */
+::highlight(just-text-selection) {
+	background: Highlight;
+	color: HighlightText;
+}
 .selection::after,
 .textbox::after {
 	content: "";

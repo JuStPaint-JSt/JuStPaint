@@ -201,7 +201,7 @@ for (const family of ["win98", "just"]) {
 		await page.waitForTimeout(500);
 		const loaded = (name) => files.some((file) => file.includes(name));
 		expect(await page.evaluate(() => window.created)).toEqual([]);
-		for (const name of ["UPNG", "UTIF", "pako", "bmp.js", "anypalette", "chord", "98.custom-build.css"]) {
+		for (const name of ["UPNG", "UTIF", "pako", "bmp.js", "anypalette", "chord", "98.custom-build.css", "just-text-editor", "just-text-html"]) {
 			expect(loaded(name), name).toBe(false);
 		}
 		expect(loaded("/just/"), "the Just UI").toBe(family === "just");

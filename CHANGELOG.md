@@ -39,6 +39,10 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   are marked in the accent color; Outline and Fill show what they do.
 - Shapes start with 5 px; "No outline" and "No fill" work together. The Color
   picker sets the color that is selected, 1 or 2.
+- Text: font, size, color, bold, italic, underline and strikethrough belong to
+  the selected letters, or to what is typed next, and can be mixed in one text
+  box. Ctrl+Z takes back letter by letter. Pasted text keeps its formatting;
+  nothing else of the copied page gets in.
 - Message boxes have sounds of KDE's Ocean theme instead of the Windows 98 one.
 - Big pictures (over about 10 million pixels, 3600x3100) zoom below 100 % as
   smoothly as small ones; strokes there are smoother too.

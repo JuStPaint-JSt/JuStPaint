@@ -2493,6 +2493,21 @@ function edit_cut(execCommandFallback) {
  * @param {boolean} [execCommandFallback]
  */
 async function edit_paste(execCommandFallback) {
+	if (textbox?.editor.paste && textbox.$editor[0].contains(document.activeElement) && navigator.clipboard?.read) {
+		// An editor with styles (D-045) gets what a paste event would bring.
+		try {
+			const data = new DataTransfer();
+			for (const item of await navigator.clipboard.read()) {
+				for (const type of item.types.filter((type) => type.startsWith("text/"))) {
+					data.setData(type, await (await item.getType(type)).text());
+				}
+			}
+			textbox?.editor.paste?.(data);
+		} catch (error) {
+			show_error_message(localize("Error getting the Clipboard Data!"), error);
+		}
+		return;
+	}
 	if (
 		document.activeElement instanceof HTMLInputElement ||
 		document.activeElement instanceof HTMLTextAreaElement
@@ -3539,7 +3554,7 @@ function handle_keyshortcuts($container) {
 	// because _theoretically_ it's better for assistive technology to know that the shortcut isn't available.
 	// (Theoretically I should also remove aria-keyshortcuts when the window isn't focused...)
 	$container.on("focusin focusout", (event) => {
-		if ($(event.target).is('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="file"]):not([type="color"]):not([type="range"])')) {
+		if ($(event.target).is('[contenteditable], textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="file"]):not([type="color"]):not([type="range"])')) {
 			for (const control of $container.find("[aria-keyshortcuts]")) {
 				// @ts-ignore (could use a Map but that would be a little more complicated)
 				control._original_aria_keyshortcuts = control._original_aria_keyshortcuts ?? control.getAttribute("aria-keyshortcuts");

@@ -4,7 +4,7 @@
 import { $FontBox } from "./$FontBox.js";
 import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
-import { update_helper_layer } from "./functions.js";
+import { meld_textbox_into_canvas, update_helper_layer } from "./functions.js";
 import { $G, E, get_canvas_padding, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 
 /**
@@ -12,7 +12,7 @@ import { $G, E, get_canvas_padding, get_rgba_from_color, make_canvas, make_css_c
  * instead of the Win98 Fonts window while a text box exists; it may bring an
  * editor of its own too (null: not loaded yet).
  * @typedef {object} TextBarHook
- * @property {(textbox: OnCanvasTextBox) => void} show
+ * @property {(textbox: { $editor: JQuery<HTMLElement> }) => void} show
  * @property {() => void} hide
  * @property {() => boolean} background_fill
  * @property {(text: string, runs?: TextRun[]) => TextEditor | null} make_editor
@@ -74,24 +74,23 @@ function get_font_box() {
 
 /**
  * Called by a UI family as it turns on (its bar) or off (null). An open
- * text box moves to the new family's options at once.
+ * text box moves to the new family's options at once; the family's own styles
+ * mean nothing to the Win98 UI, so there it goes on the picture, as it looks (D-045).
  * @param {TextBarHook | null} hook
  */
 function set_text_bar_hook(hook) {
 	if (hook === text_bar_hook) {
 		return;
 	}
+	if (textbox && !hook) {
+		meld_textbox_into_canvas();
+	}
 	text_bar_hook?.hide();
 	text_bar_hook = hook;
 	if (textbox) {
-		if (hook) {
-			OnCanvasTextBox.$fontbox?.hide();
-			// (The global's declared type is not this module's class.)
-			hook.show(/** @type {OnCanvasTextBox} */ (/** @type {unknown} */ (textbox)));
-		} else {
-			get_font_box().toggle(show_font_box);
-		}
-		$G.trigger("option-changed");
+		OnCanvasTextBox.$fontbox?.hide();
+		textbox.renew_editor();
+		hook.show(textbox);
 	}
 }
 

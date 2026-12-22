@@ -1636,12 +1636,14 @@ gets an "Amendment" under it; numbers are never reused.
     and the page is drawn from that list: the browser never changes the editor
     itself, so nothing has to be cleaned up afterwards. Only composed text (dead
     keys, phone keyboards) is written by the browser and read back as a difference.
-    `contenteditable="plaintext-only"`: also a paste that got past us could bring
-    text only.
+    Not `contenteditable="plaintext-only"`: measured in Brave, there it does not
+    tell which letters a key is about to delete (`getTargetRanges()` is empty).
   - **Style of new text:** as the letter before it in the line; over a selection, as
     its first letter; a style set with nothing selected is for what is typed next.
   - A color picked in the toolbar colors the selection. Color 1 does not change by
     itself when the caret moves into text of another color (assumption, open to QA).
+  - Pasted HTML is parsed into a `<template>`, not with `DOMParser`: that one still
+    acts on `<base>`, and our CSP reported it.
   - Pasted fonts that are not installed: the font at the caret. Pasted colors lose
     their transparency.
   - Alignment is of the whole box, as before, and an undo step; Background fill is

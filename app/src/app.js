@@ -601,7 +601,8 @@ $G.on("keydown", (e) => {
 	const in_text_field =
 		e.target instanceof HTMLInputElement ||
 		e.target instanceof HTMLTextAreaElement ||
-		e.target instanceof HTMLSelectElement;
+		e.target instanceof HTMLSelectElement ||
+		target.isContentEditable;
 	if (in_text_field || keys_belong_to_a_window(target)) {
 		const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
 		const letter = e.key.toUpperCase();
@@ -936,6 +937,7 @@ $G.on("cut copy paste", (e) => {
 	if (
 		document.activeElement instanceof HTMLInputElement ||
 		document.activeElement instanceof HTMLTextAreaElement ||
+		(document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) ||
 		!window.getSelection().isCollapsed
 	) {
 		// Don't prevent cutting/copying/pasting within inputs or textareas, or if there's a selection
@@ -1434,6 +1436,7 @@ function prevent_selection($el) {
 		if (
 			e.target instanceof HTMLSelectElement ||
 			e.target instanceof HTMLTextAreaElement ||
+			(e.target instanceof HTMLElement && e.target.isContentEditable) ||
 			(e.target instanceof HTMLLabelElement && e.type !== "contextmenu") ||
 			(e.target instanceof HTMLInputElement && e.target.type !== "color")
 		) {

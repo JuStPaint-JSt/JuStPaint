@@ -110,7 +110,7 @@ selection.
 | Colours | Colour 1 / Colour 2 (large circles); 10 x 3 grid: row 1 black, gray, dark red, red, orange, yellow, green, blue, indigo, purple; row 2 white, light gray, brown, pink, gold, light yellow, lime, light turquoise, blue-gray, lavender; row 3 ten custom slots (dashed); Edit colours (rainbow + "+") | map | exact values: measured from the screenshots (facts, not assets) |
 | Copilot | - | omit | |
 | Layers | Layers panel button | dummy (v3) | |
-| Text (`6-text-tool*`) | floating bar over the top of the canvas area, shown with the tool: font, size, Bold, Italic, Underline, Strikethrough, align left/center/right, Background fill (checkbox); the text box has a rotate handle | map: font, size, B, I, U; Strikethrough, alignment: new, Just only; Background fill: Just's own setting, off at first (D-044, stage E1) | `src/just/just-text-bar.js`; per selection: stage E7 (D-045); rotate handle: v2.1 |
+| Text (`6-text-tool*`) | floating bar over the top of the canvas area, shown with the tool: font, size, Bold, Italic, Underline, Strikethrough, align left/center/right, Background fill (checkbox); the text box has a rotate handle | map: font, size, B, I, U; Strikethrough, alignment: new, Just only; Background fill: Just's own setting, off at first (D-044, stage E1) | `src/just/just-text-bar.js`; styles per selection: `just-text-editor.js`, formatted pasting: `just-text-html.js` (D-045); rotate handle: v2.1 |
 
 ## 4. Zoom
 

@@ -37,6 +37,26 @@ The new error and message sounds.
 Questions for the VM: with Color 2 selected, which color does the **right** button
 of the Color picker set? And a right click on a color of the palette?
 
+**Q95 Text styles per selection (E7, D-045).** Just next to the VM, Text tool.
+(1) Type two lines; select a word: Bold, another size, font, a color from the
+palette, one from Edit colors. (2) Nothing selected: Italic, type on. (3) Ctrl+A
+over mixed text: the bar. (4) Ctrl+Z to the very beginning, Ctrl+Y back, also with
+the arrows in the menu row. (5) Copy formatted text from LibreOffice Writer and from
+a web page, Ctrl+V; Ctrl+Shift+V. (6) Drag a selected word to another place. (7) Click
+beside the box; Ctrl+Z. (8) Phone: type with the keyboard's suggestions, choose a
+word, make it bold. (9) With a box open, change to a Windows 98 theme. -> (1, 2)
+Only that text changes; the line grows with its biggest letters. (3) A field with
+several values is empty. (4) Letter by letter. (5) Fonts that are installed, sizes,
+colors, bold...; no pictures, no links; the second one plain. (7) The picture shows
+exactly what the box showed. (8) Nothing doubled or lost. (9) The text goes on the
+picture as it looks.
+Questions for the VM:
+1. Black text, then a red word, Color 1 black again: put the caret into the red word.
+   Does Color 1 turn red by itself?
+2. Two lines (Enter between them), the caret in the second: Align right. Do both lines
+   move, or one?
+3. Type "abc", Ctrl+Z three times, and once more: does something before the text box go?
+
 ## Release run
 
 ### Installed app
@@ -58,8 +78,8 @@ of the Color picker set? And a right click on a color of the palette?
 8. (D) A photo of 3000x2000 or more: "Open with", fast strokes with a big
    brush and the eraser, at Fit and at 100 % -> shown at once, no lag, no
    pause between strokes; undo exact.
-9. (D) Text: several fonts, a long text, the box resized, commit -> the
-   picture shows what the box showed.
+9. (D) Text: several fonts, sizes and colors in one box (Just), a long text, the
+   box resized, commit -> the picture shows what the box showed.
 10. (D) Draw, close the window at once, reopen -> the last stroke is there.
     File > Manage Storage: newest first; Open and Remove work.
 11. (D) File > Print -> only the picture, on one page.

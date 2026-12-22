@@ -111,6 +111,8 @@ interface TextEditor {
 	get_css(font: TextToolFontOptions): Record<string, string>,
 	/** for the copy that is drawn */
 	get_content(): Node[],
+	/** in place of the selected text, with its styles; none: text only, by the browser */
+	paste?(data: DataTransfer): void,
 	destroy?(): void,
 }
 // declare let root_history_node: HistoryNode;

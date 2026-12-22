@@ -244,9 +244,10 @@ function split_button({ icon: icon_id, tooltip, flyout, action }) {
 
 /**
  * Builds the toolbar.
+ * @param {(color: string) => void} set_text_color of the text selected in an open text box
  * @returns {{ toolbar: HTMLElement, update: () => void, set_active: (active: boolean) => void }}
  */
-function build_toolbar() {
+function build_toolbar(set_text_color) {
 	/** Updates run on engine events; each control adds its own. */
 	const updates = [];
 	/** @param {() => void} fn */
@@ -523,6 +524,9 @@ function build_toolbar() {
 	};
 	/** @param {string} color */
 	const choose_color = (color) => {
+		if (active_slot === "foreground") {
+			set_text_color(color);
+		}
 		selected_colors[active_slot] = color;
 		$G.trigger("option-changed");
 	};

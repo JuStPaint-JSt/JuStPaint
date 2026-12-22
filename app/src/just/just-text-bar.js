@@ -1,13 +1,15 @@
 // @ts-check
-/* global selected_tool, text_tool_font */
+/* global selected_colors, selected_tool, text_tool_font, textbox */
 // The Just UI's text bar (D-044), as Windows 11 Paint's (`6-text-tool*`): a
 // floating bar over the top of the canvas area while the Text tool is on.
 // Font, size, Bold, Italic, Underline, Strikethrough, alignment and
 // Background fill. It replaces the Win98 Fonts window through the engine's
-// text bar hook (OnCanvasTextBox.js).
+// text bar hook (OnCanvasTextBox.js), and brings the editor with a style for
+// every character (D-045, just-text-editor.js). `text_tool_font` is what the bar
+// shows: the style at the caret, or of the next text box.
 import { eachFont } from "../$FontBox.js";
 import { set_text_bar_hook } from "../OnCanvasTextBox.js";
-import { $G } from "../helpers.js";
+import { $G, get_rgba_from_color } from "../helpers.js";
 import { TOOL_TEXT } from "../tools.js";
 import { button, close_flyout, el, flyout_item, make_flyout, toggle_flyout } from "./just-ui.js";
 
@@ -16,15 +18,27 @@ const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72, 96,
 /** The sizes it takes when typed (owner's check in the VM, D-044 Am. 2). */
 const SIZE_MIN = 5;
 const SIZE_MAX = 1638;
+/** @param {number} size */
+const fit_size = (size) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, size));
 
 /** @typedef {"bold" | "italic" | "underline" | "strikethrough"} TextStyle */
+const STYLES = /** @type {TextStyle[]} */ (["bold", "italic", "underline", "strikethrough"]);
 /** Ctrl+letter in the text box, as in Windows 11 Paint. */
 const STYLE_KEYS = /** @type {Record<string, TextStyle>} */ ({ B: "bold", I: "italic", U: "underline" });
 
+/** @param {string | CanvasPattern} color a palette color */
+const to_color = (color) => `rgb(${get_rgba_from_color(color).slice(0, 3).join(", ")})`;
+
 /**
- * @returns {{ element: HTMLElement, set_active: (active: boolean) => void }}
+ * @param {() => void} on_steps the open text box has other steps to undo or redo
+ * @returns {{
+ *   element: HTMLElement,
+ *   set_active: (active: boolean) => void,
+ *   set_color: (color: string) => void,
+ *   steps: () => { undo: () => boolean, redo: () => boolean, can_undo: () => boolean, can_redo: () => boolean } | null,
+ * }} `set_color`: of the selected text, before Color 1 becomes it; `steps`: of the open text box
  */
-function build_text_bar() {
+function build_text_bar(on_steps) {
 	const bar = el("div", "jspaint-just just-text-bar");
 	bar.hidden = true;
 	bar.setAttribute("role", "toolbar");
@@ -32,12 +46,27 @@ function build_text_bar() {
 
 	/** Windows 11 Paint starts with it off; for the session, as there. */
 	let background_fill = false;
-	/** The open text box's editor. @type {HTMLTextAreaElement | null} */
+	/** The open text box's editor: the element. @type {HTMLElement | null} */
 	let editor = null;
+	/** The same with a style for every character, once its code has loaded. @type {ReturnType<typeof import("./just-text-editor.js").make_text_editor> | null} */
+	let rich = null;
+	/** @type {typeof import("./just-text-editor.js").make_text_editor | null} */
+	let make_rich = null;
+	/** What the selected text has more than one of: "size", "bold"... @type {string[]} */
+	let mixed = [];
 	/** The Just UI is on. */
 	let active = false;
 
 	const changed = () => { $G.trigger("option-changed"); };
+	/**
+	 * Of the selected text, of what is typed next, or of the next text box.
+	 * @param {Partial<TextToolFontOptions>} style
+	 */
+	const set_style = (style) => {
+		Object.assign(text_tool_font, style);
+		rich?.apply(style);
+		changed();
+	};
 	// WHY: after a click on the bar the typing goes on in the text box
 	// (keyboard use; the mouse never takes the focus, below).
 	const back_to_text = () => { editor?.focus({ preventScroll: true }); };
@@ -56,9 +85,10 @@ function build_text_bar() {
 	 * An editable field with a dropdown list, like the status bar's zoom box.
 	 * @param {string} label
 	 * @param {string} class_name
+	 * @param {() => string} get_value of the list's current item; "": none
 	 * @param {(typed: string) => void} on_typed
 	 */
-	const combo = (label, class_name, on_typed) => {
+	const combo = (label, class_name, get_value, on_typed) => {
 		const input = el("input", "just-combo-input");
 		input.setAttribute("aria-label", label);
 		input.spellcheck = false;
@@ -88,6 +118,11 @@ function build_text_bar() {
 		// to the arrow).
 		more.addEventListener("click", (event) => {
 			flyout.style.minWidth = `${box.offsetWidth}px`;
+			// (Here, not with every letter typed: the fonts are many.)
+			const value = get_value();
+			for (const item of /** @type {NodeListOf<HTMLElement>} */ (flyout.querySelectorAll(".just-flyout-item"))) {
+				item.setAttribute("aria-checked", String(item.dataset.value === value));
+			}
 			toggle_flyout(box, flyout, undefined, event.detail === 0);
 			if (!flyout.hidden) {
 				flyout.querySelector("[aria-checked='true']")?.scrollIntoView({ block: "center" });
@@ -96,33 +131,21 @@ function build_text_bar() {
 		return { box, input, flyout };
 	};
 
-	/**
-	 * @param {HTMLElement} flyout
-	 * @param {string} value
-	 */
-	const mark_current = (flyout, value) => {
-		for (const item of /** @type {NodeListOf<HTMLElement>} */ (flyout.querySelectorAll(".just-flyout-item"))) {
-			item.setAttribute("aria-checked", String(item.dataset.value === value));
-		}
-	};
-
 	// #region Font
 	/** @type {{ name: string, value: string }[]} */
 	const fonts = [];
 	let fonts_asked = false;
 	/** @param {string} value */
-	const set_family = (value) => {
-		text_tool_font.family = value;
-		changed();
-	};
+	const set_family = (value) => { set_style({ family: value }); };
+	/** @param {string} name of an installed font */
+	const find_font = (name) => fonts.find((font) => font.name.toLowerCase() === name.toLowerCase())?.value;
 	/** @param {string} value e.g. '"Arial"' (the CSS value the engine keeps) */
 	const name_of = (value) => fonts.find((font) => font.value === value)?.name ?? value.replace(/^"(.*)"$/, "$1");
-	const font = combo("Font", "just-font", (typed) => {
-		const lower = typed.toLowerCase();
-		const match = fonts.find((f) => f.name.toLowerCase() === lower) ??
-			fonts.find((f) => f.name.toLowerCase().startsWith(lower));
+	const get_family = () => (mixed.includes("family") ? "" : text_tool_font.family);
+	const font = combo("Font", "just-font", get_family, (typed) => {
+		const match = find_font(typed) ?? fonts.find((f) => f.name.toLowerCase().startsWith(typed.toLowerCase()))?.value;
 		if (typed && match) {
-			set_family(match.value);
+			set_family(match);
 		}
 	});
 	// WHY on the first text box, not at start: listing the fonts costs time
@@ -159,15 +182,15 @@ function build_text_bar() {
 	// #endregion
 
 	// #region Size
-	const size = combo("Font size", "just-size", (typed) => {
+	const get_size = () => (mixed.includes("size") ? "" : String(text_tool_font.size));
+	const size = combo("Font size", "just-size", get_size, (typed) => {
 		const value = Math.round(parseFloat(typed));
 		if (isFinite(value)) {
-			text_tool_font.size = Math.min(SIZE_MAX, Math.max(SIZE_MIN, value));
-			changed();
+			set_style({ size: fit_size(value) });
 		}
 	});
 	for (const value of SIZES) {
-		const item = flyout_item({ label: String(value), action: () => { text_tool_font.size = value; changed(); back_to_text(); } });
+		const item = flyout_item({ label: String(value), action: () => { set_style({ size: value }); back_to_text(); } });
 		item.dataset.value = String(value);
 		size.flyout.append(item);
 	}
@@ -175,10 +198,7 @@ function build_text_bar() {
 
 	// #region Styles and alignment
 	/** @param {TextStyle} style */
-	const toggle_style = (style) => {
-		text_tool_font[style] = !text_tool_font[style];
-		changed();
-	};
+	const toggle_style = (style) => { set_style({ [style]: !text_tool_font[style] }); };
 	/**
 	 * @param {TextStyle} style
 	 * @param {string} label
@@ -198,7 +218,7 @@ function build_text_bar() {
 	/** @type {[TextToolFontOptions["align"], string][]} */
 	const ALIGNS = [["left", "Align left"], ["center", "Align center"], ["right", "Align right"]];
 	const align_buttons = ALIGNS.map(([align, label]) => {
-		const b = button({ icon: `align-${align}`, tooltip: label, action: () => { text_tool_font.align = align; changed(); back_to_text(); } });
+		const b = button({ icon: `align-${align}`, tooltip: label, action: () => { set_style({ align }); back_to_text(); } });
 		b.dataset.align = align;
 		return b;
 	});
@@ -226,19 +246,17 @@ function build_text_bar() {
 		fill_label,
 	);
 
-	/** Shows the text font's state in the bar. */
+	/** Shows the text font's state in the bar; a field is empty where the selected text has several. */
 	const show = () => {
 		if (bar.hidden) {
 			return;
 		}
 		if (document.activeElement !== font.input) {
-			font.input.value = name_of(text_tool_font.family);
+			font.input.value = name_of(get_family());
 		}
 		if (document.activeElement !== size.input) {
-			size.input.value = String(text_tool_font.size);
+			size.input.value = get_size();
 		}
-		mark_current(font.flyout, text_tool_font.family);
-		mark_current(size.flyout, String(text_tool_font.size));
 		for (const b of style_buttons) {
 			b.setAttribute("aria-pressed", String(Boolean(text_tool_font[/** @type {TextStyle} */ (b.dataset.style)])));
 		}
@@ -255,6 +273,9 @@ function build_text_bar() {
 	 */
 	const refresh = () => {
 		const visible = active && (editor !== null || selected_tool?.id === TOOL_TEXT);
+		if (visible) {
+			load_editor();
+		}
 		if (visible === !bar.hidden) {
 			return;
 		}
@@ -267,6 +288,25 @@ function build_text_bar() {
 		}
 	};
 	$G.on("selected-tools-changed", refresh);
+
+	let editor_asked = false;
+	/** With the Text tool, not at the start (D-048). A box open already gets the editor then. */
+	const load_editor = () => {
+		if (editor_asked) {
+			return;
+		}
+		editor_asked = true;
+		import("./just-text-editor.js").then((module) => {
+			make_rich = module.make_text_editor;
+			if (active && textbox) {
+				textbox.renew_editor();
+				hook.show(textbox);
+			}
+		}, (error) => {
+			editor_asked = false; // (until then: one style for the whole box)
+			console.log("Failed to load the text editor:", error);
+		});
+	};
 
 	/** @param {KeyboardEvent} event */
 	const on_key = (event) => {
@@ -285,18 +325,45 @@ function build_text_bar() {
 	const hook = {
 		show(textbox) {
 			editor?.removeEventListener("keydown", on_key);
-			editor = /** @type {HTMLTextAreaElement} */ (textbox.$editor[0]);
+			editor = textbox.$editor[0];
 			editor.addEventListener("keydown", on_key);
 			refresh();
-			show();
+			if (rich) {
+				rich.tell();
+			} else {
+				show();
+			}
 		},
 		hide() {
 			editor?.removeEventListener("keydown", on_key);
 			editor = null;
+			rich = null;
+			mixed = [];
 			refresh();
+			show();
+			on_steps();
 		},
 		background_fill: () => background_fill,
-		make_editor: () => null,
+		make_editor(text, runs) {
+			const { family, size, bold, italic, underline, strikethrough } = text_tool_font;
+			const style = { family, size, bold, italic, underline, strikethrough, color: to_color(selected_colors.foreground) };
+			rich = make_rich?.({
+				runs: runs ?? [{ ...style, text }],
+				style,
+				allowed: { font: (names) => names.map(find_font).find(Boolean), size: fit_size },
+				on_caret(at_caret, now_mixed, align) {
+					mixed = now_mixed;
+					const { family, size } = at_caret; // (Color 1 stays as it is)
+					Object.assign(text_tool_font, { family, size, align });
+					for (const part of STYLES) {
+						text_tool_font[part] = at_caret[part] && !mixed.includes(part); // on: all of it
+					}
+					show();
+					on_steps();
+				},
+			}) ?? null;
+			return rich;
+		},
 	};
 
 	return {
@@ -306,6 +373,8 @@ function build_text_bar() {
 			set_text_bar_hook(on ? hook : null);
 			refresh();
 		},
+		set_color(color) { rich?.apply({ color: to_color(color) }); },
+		steps: () => rich,
 	};
 }
 

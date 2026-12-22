@@ -1936,6 +1936,7 @@ test("text bar: font, size, styles, alignment, Background fill (D-044)", async (
 	}
 	// A mouse press on the bar leaves the focus in the text box (owner's QA
 	// Q73), checked between press and release.
+	await page.keyboard.press("Control+a");
 	const strike = await bar.locator("[data-style='strikethrough']").boundingBox();
 	await page.mouse.move(strike.x + strike.width / 2, strike.y + strike.height / 2);
 	await page.mouse.down();
@@ -1944,7 +1945,7 @@ test("text bar: font, size, styles, alignment, Background fill (D-044)", async (
 	// Strikethrough is real (D-044): the text changes; the typing goes on.
 	expect((await font()).strikethrough).toBe(true);
 	await expect.poll(rendered).not.toBe(plain);
-	expect(await page.evaluate(() => textbox.$editor.css("text-decoration-line"))).toContain("line-through");
+	expect(await page.evaluate(() => textbox.editor.runs.every((run) => run.strikethrough))).toBe(true);
 	await expect(page.locator(".textbox-editor")).toBeFocused();
 	await bar.locator("[data-style='strikethrough']").click();
 	// Alignment: one pressed at a time.
@@ -1964,8 +1965,10 @@ test("text bar: font, size, styles, alignment, Background fill (D-044)", async (
 	expect(await page.evaluate(() => tool_transparent_mode)).toBe(false);
 	await fill.uncheck();
 	// The focus stayed in the text box all along: the typing goes on.
+	await page.keyboard.press("ArrowRight");
 	await page.keyboard.type("!");
-	expect(await page.evaluate(() => textbox.$editor.val())).toBe("Hello!");
+	expect(await page.evaluate(() => textbox.editor.text)).toBe("Hello!");
+	await page.keyboard.press("Control+a");
 	// Size: typed (kept within Windows 11 Paint's 5-1638) and from the list.
 	const size_input = bar.getByLabel("Font size", { exact: true });
 	await size_input.fill("2");
@@ -1996,7 +1999,7 @@ test("text bar: font, size, styles, alignment, Background fill (D-044)", async (
 	await expect(bar).toBeHidden();
 });
 
-test("text bar options stay in Just; an open text box follows a family change (D-044)", async ({ page }) => {
+test("text bar options stay in Just; a text box follows a change to Just (D-044)", async ({ page }) => {
 	await openJust(page);
 	await page.keyboard.press("t");
 	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
@@ -2005,14 +2008,18 @@ test("text bar options stay in Just; an open text box follows a family change (D
 	await page.locator(".just-text-bar [data-align='center']").click();
 	await page.evaluate(() => import("/src/theme.js").then((m) => m.set_theme("classic.css")));
 	await expect(page.locator(".just-text-bar")).toBeHidden();
-	// The Win98 family draws as upstream, with its Fonts window.
+	// The Win98 family draws as upstream, with its Fonts window. (The open box went
+	// on the picture: D-045, just-text.spec.js.)
+	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
+	await page.keyboard.type("Hello");
 	await expect(page.locator(".window:visible", { hasText: "Fonts" })).toHaveCount(1);
 	expect(await page.evaluate(() => textbox.$editor.css("text-decoration-line"))).not.toContain("line-through");
 	expect(await page.evaluate(() => textbox.$editor.css("text-align"))).not.toBe("center");
 	await page.evaluate(() => import("/src/theme.js").then((m) => m.set_theme("just-light.css")));
 	await expect(page.locator(".just-text-bar")).toBeVisible();
 	await expect(page.locator(".window:visible", { hasText: "Fonts" })).toHaveCount(0);
-	expect(await page.evaluate(() => textbox.$editor.css("text-decoration-line"))).toContain("line-through");
+	expect(await page.evaluate(() => textbox.editor.runs.map((run) => [run.text, run.strikethrough]))).toEqual([["Hello", true]]);
+	expect(await page.evaluate(() => textbox.$editor.css("text-align"))).toBe("center");
 });
 
 test("Edit colors: spectrum, value, hex, RGB and HSV, basic colors (D-044 E2)", async ({ page }) => {

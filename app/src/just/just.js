@@ -364,8 +364,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// #endregion
 
 	const save = button({ icon: "save", tooltip: "Save", shortcut: "Ctrl+S", action: () => { file_save(); } });
-	const undo_button = button({ icon: "undo", tooltip: "Undo", shortcut: "Ctrl+Z", action: () => { undo(); } });
-	const redo_button = button({ icon: "redo", tooltip: "Redo", shortcut: "Ctrl+Y", action: () => { redo(); } });
+	/** Undo and Redo work on an open text box first, then on the picture (D-045). @param {"undo" | "redo"} step */
+	const step_text = (step) => text_bar.steps()?.[step]();
+	const undo_button = button({ icon: "undo", tooltip: "Undo", shortcut: "Ctrl+Z", action: () => { if (!step_text("undo")) { undo(); } } });
+	const redo_button = button({ icon: "redo", tooltip: "Redo", shortcut: "Ctrl+Y", action: () => { if (!step_text("redo")) { redo(); } } });
 	// Automatically hide toolbar: this button shows the toolbar over the
 	// canvas and hides it again (VM: `toolbar-hidden.png`, `hide-toolbar.png`,
 	// after Undo and Redo).
@@ -393,12 +395,21 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		settings_button,
 	]);
 	const update_history_buttons = () => {
-		undo_button.disabled = undos.length < 1;
-		redo_button.disabled = redos.length < 1;
+		undo_button.disabled = undos.length < 1 && !text_bar.steps()?.can_undo();
+		redo_button.disabled = redos.length < 1 && !text_bar.steps()?.can_redo();
 	};
+	const text_bar = build_text_bar(update_history_buttons);
 	// #endregion
 
-	const { toolbar, update: update_toolbar, set_active: set_toolbar_active } = build_toolbar();
+	const { toolbar, update: update_toolbar, set_active: set_toolbar_active } = build_toolbar(text_bar.set_color);
+	// The focus and the selection stay in an open text box (D-045), as with its bar.
+	for (const part of [toolbar, undo_button, redo_button]) {
+		part.addEventListener("mousedown", (event) => {
+			if (textbox) {
+				event.preventDefault();
+			}
+		});
+	}
 	const top = el("div", "jspaint-just just-top", [menu_row, toolbar]);
 	show_toolbar_mode = () => {
 		top.classList.toggle("just-toolbar-auto", toolbar_auto);
@@ -861,7 +872,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 
 	$V.prepend(top);
 	$V.append(status_bar);
-	const text_bar = build_text_bar();
 	horizontal.insertBefore(side, canvas_area);
 	horizontal.append(...guides.elements, text_bar.element);
 	app.append(settings, size_preview);
