@@ -1,3 +1,4 @@
+/* global get_tool_by_id */
 // Dev-only (D-047, D-051): memory after N brush strokes on a big picture. The
 // GPU buffers matter most: no process's PSS shows them.
 //   node scripts/bench/undo-memory.mjs jspaint=ref/jspaint-1.1.0 new=app --strokes=50

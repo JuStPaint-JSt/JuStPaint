@@ -1,3 +1,4 @@
+/* global selected_tool */
 // Dev-only: shared by the measurement scripts in this folder (D-051).
 // Each takes app folders to compare as `name=folder`, so an older version is
 // easy to put next to the current one:

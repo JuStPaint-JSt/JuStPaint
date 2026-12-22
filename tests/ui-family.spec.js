@@ -211,7 +211,7 @@ for (const family of ["win98", "just"]) {
 	});
 }
 
-/* global showMessageBox */
+/* global main_canvas, pointer, showMessageBox */
 test("the message box sound plays, and its audio context goes after it (D-048)", async ({ page }) => {
 	await page.goto("/");
 	await page.waitForFunction(() => document.querySelector(".tool.selected"));
@@ -264,3 +264,25 @@ for (const family of ["win98", "just"]) {
 		expect(await page.evaluate(() => window.bare_frames)).toBe(0);
 	});
 }
+
+test("the pointer is where the tools draw right after a Win98 start (D-048)", async ({ page }) => {
+	await page.goto("/");
+	await page.waitForFunction(() => document.querySelector(".tool.selected"));
+	const box = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.move(box.x + 100, box.y + 50);
+	await page.mouse.move(box.x + 120, box.y + 60, { steps: 3 });
+	const [x, y] = await page.evaluate(() => [pointer.x, pointer.y]);
+	expect(Math.abs(x - 120)).toBeLessThanOrEqual(1);
+	expect(Math.abs(y - 60)).toBeLessThanOrEqual(1);
+});
+
+test("a PNG is saved even if its encoder cannot load (D-048)", async ({ page, context, guard }) => {
+	guard.allowErrors.push(/UPNG|png-codec|Failed to load resource|browser's PNG encoder|Service Worker/);
+	await context.route(/UPNG|png-codec/, (route) => route.abort());
+	await page.goto("/");
+	await page.waitForFunction(() => document.querySelector(".tool.selected"));
+	expect(await page.evaluate(async () => {
+		const { write_image_file } = await import("/src/functions.js");
+		return new Promise((resolve) => { write_image_file(main_canvas, "image/png", (blob) => { resolve(blob.type || blob.size); }); });
+	})).toBe("image/png");
+});

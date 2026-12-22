@@ -85,6 +85,28 @@ for (let seed = 1; seed <= Number(process.env.SEEDS ?? 4); seed++) {
 				await clickOnCanvas(page, point());
 				await tool(page, "TOOL_PENCIL"); // completes it
 			},
+			unfinished: async () => {
+				await tool(page, pick(["TOOL_POLYGON", "TOOL_CURVE"]));
+				await dragOnCanvas(page, point(), point());
+				await clickOnCanvas(page, point());
+				await clickOnCanvas(page, point());
+				await page.keyboard.press(pick(["Control+Z", "Control+Y", "Escape"]));
+			},
+			"undo during a stroke": async () => {
+				await tool(page, pick([...STROKES, ...SHAPES, "TOOL_SELECT"]));
+				const box = await page.locator(".main-canvas").boundingBox();
+				await page.mouse.move(box.x + box.width * random(), box.y + box.height * random());
+				await page.mouse.down();
+				await page.mouse.move(box.x + box.width * random(), box.y + box.height * random(), { steps: 4 });
+				await page.keyboard.press("Control+Z");
+				await page.mouse.up();
+			},
+			"undo with a selection": async () => {
+				await tool(page, "TOOL_SELECT");
+				await dragOnCanvas(page, [0.1, 0.1], [0.5, 0.5]);
+				await dragOnCanvas(page, [0.3, 0.3], [random(), random()]);
+				await page.keyboard.press("Control+Z");
+			},
 			fill: async () => { await tool(page, "TOOL_FILL"); await clickOnCanvas(page, [random() * 0.9 + 0.05, random() * 0.9 + 0.05]); },
 			select: async () => {
 				await tool(page, pick(["TOOL_SELECT", "TOOL_FREE_FORM_SELECT"]));
@@ -116,7 +138,7 @@ for (let seed = 1; seed <= Number(process.env.SEEDS ?? 4); seed++) {
 				}, [300 + Math.floor(random() * 200), 200 + Math.floor(random() * 150)]);
 			},
 		};
-		const names = ["stroke", "stroke", "stroke", "stroke", "shape", "shape", "shape", "curve", "polygon", "select", "select", "select", "text", "fill", "undo", "undo", "redo", "image", "resize"];
+		const names = ["stroke", "stroke", "stroke", "stroke", "shape", "shape", "shape", "curve", "polygon", "select", "select", "select", "text", "fill", "undo", "undo", "redo", "image", "resize", "unfinished", "unfinished", "undo during a stroke", "undo with a selection"];
 		for (let step = 0; step < 45; step++) {
 			const name = pick(names);
 			await page.evaluate(([colors, size]) => {
@@ -127,6 +149,14 @@ for (let seed = 1; seed <= Number(process.env.SEEDS ?? 4); seed++) {
 		}
 		const result = await checkTruth(page);
 		expect(result.wrong).toEqual([]);
+		// What is on the canvas now is the current state (with no selection on it).
+		await page.keyboard.press("Escape");
+		expect(await page.evaluate(() => {
+			const a = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data;
+			const copy = window.truth.get(current_history_node);
+			const b = copy.getContext("2d").getImageData(0, 0, copy.width, copy.height).data;
+			return a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= 6);
+		}), "the current state is what the canvas shows").toBe(true);
 		expect(result.states).toBeGreaterThan(30);
 		expect(result.parts, "states kept as parts").toBeGreaterThan(result.states / 4);
 	});
@@ -175,4 +205,29 @@ test("moving a selection copies neither the picture nor its pixels", async ({ pa
 		current_history_node.picture === window.before.picture,
 		current_history_node.selection_image === window.before.selection_image,
 	])).toEqual(["Move Selection", true, true]);
+});
+
+test("undo with an unfinished polygon goes to the state before, and later states stay exact", async ({ page }) => {
+	await openApp(page);
+	await keepTruth(page);
+	await page.evaluate(() => { stroke_size = 5; });
+	await tool(page, "TOOL_BRUSH");
+	await dragOnCanvas(page, [0.1, 0.5], [0.9, 0.5]); // a stroke right across
+	await tool(page, "TOOL_POLYGON");
+	await dragOnCanvas(page, [0.3, 0.3], [0.6, 0.35]);
+	await clickOnCanvas(page, [0.5, 0.8]);
+	await clickOnCanvas(page, [0.4, 0.7]);
+	await page.keyboard.press("Control+Z");
+	const blank = () => page.evaluate(() => main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data.every((value) => value > 245));
+	expect(await blank()).toBe(true);
+	expect(await page.evaluate(() => undos.length)).toBe(0);
+	await tool(page, "TOOL_PENCIL");
+	await dragOnCanvas(page, [0.1, 0.1], [0.2, 0.15]);
+	const drawn = await page.evaluate(() => main_canvas.toDataURL().length);
+	await page.keyboard.press("Control+Z");
+	expect(await blank()).toBe(true);
+	await page.keyboard.press("Control+Y");
+	expect((await checkTruth(page)).wrong).toEqual([]);
+	expect(await page.evaluate(() => main_ctx.getImageData(main_canvas.width / 2, main_canvas.height / 2, 1, 1).data[0])).toBeGreaterThan(245);
+	expect(drawn).toBeGreaterThan(0);
 });

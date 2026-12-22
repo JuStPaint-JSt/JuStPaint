@@ -445,6 +445,9 @@ function show_ui_family(family) {
 		chrome.set_active(name === family);
 	}
 	document.documentElement.dataset.uiReady = ""; // (layout.css)
+	// The menu bar and the tool box moved the canvas: the pointer's place on
+	// the picture is counted from its cached position.
+	update_canvas_rect();
 	// The canvas handles: which of them resize depends on the family.
 	$canvas_area.trigger("update");
 }

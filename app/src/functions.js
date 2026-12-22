@@ -1732,12 +1732,21 @@ function go_to_history_node(target_history_node, canceling) {
 		}
 		return;
 	}
-	current_history_node = target_history_node;
 
-	deselect(true);
-	if (!canceling) {
-		cancel(true);
+	// WHY before the target becomes the current state: these can finish a
+	// polygon or a stroke, which is a new state after the one being left.
+	// And whole copies for it (D-047): a selection drawn back here is not in
+	// any state, so what a tool says it changed is not all that changed.
+	leaving_state = true;
+	try {
+		deselect(true);
+		if (!canceling) {
+			cancel(true);
+		}
+	} finally {
+		leaving_state = false;
 	}
+	current_history_node = target_history_node;
 	saved = false;
 	update_title();
 
@@ -1826,6 +1835,8 @@ function go_to_history_node(target_history_node, canceling) {
 }
 
 // Note: This function is part of the API.
+/** Whether go_to_history_node() is finishing what was in progress. */
+let leaving_state = false;
 /**
  * Creates an undo point.
  * @param {ActionMetadata} options
@@ -1847,7 +1858,7 @@ function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 		window.console?.log(`History node switched during undoable callback for ${name}, from`, before_callback_history_node, "to", current_history_node);
 	}
 
-	const picture = take_snapshot(current_history_node.picture, get_changed?.());
+	const picture = take_snapshot(current_history_node.picture, leaving_state ? undefined : get_changed?.());
 
 	redos.length = 0;
 	undos.push(current_history_node);
@@ -3666,6 +3677,16 @@ function write_image_file(canvas, mime_type, blob_callback) {
 			sanity_check_blob(blob, () => {
 				blob_callback(blob);
 			});
+		}, (error) => {
+			// WHY (D-048): the encoder loads on the first save. Without a Service
+			// Worker yet and with the server gone it cannot, and a picture must
+			// never be lost for that: the browser's own encoder, a bigger file.
+			window.console?.warn("Saving with the browser's PNG encoder:", error);
+			make_canvas(image_data).toBlob((blob) => {
+				sanity_check_blob(blob, () => {
+					blob_callback(blob);
+				});
+			}, "image/png");
 		});
 	} else if (mime_type === "image/tiff") {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
