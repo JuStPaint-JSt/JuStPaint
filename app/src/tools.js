@@ -150,6 +150,24 @@ function set_magnifier_zoom(zoom) {
 	magnifier_zoom = zoom;
 }
 
+/**
+ * Which color the Color picker sets, where a UI family lets the user select one
+ * (D-059: the Just UI's Color 1 and Color 2); null: by the mouse button.
+ * @type {((slot: ColorSelectionSlot) => ColorSelectionSlot) | null}
+ */
+let picked_color_slot = null;
+/** @param {((slot: ColorSelectionSlot) => ColorSelectionSlot) | null} get_slot */
+function set_picked_color_slot(get_slot) {
+	picked_color_slot = get_slot;
+}
+
+/**
+ * "No outline" with "No fill", which only the Just UI offers (D-059): the shape
+ * is empty. It leaves no step in the history either.
+ * @param {Tool} tool
+ */
+const draws_nothing = ({ $options }) => $options?.stroke === false && $options.fill === false;
+
 /** @type {Tool[]} */
 const tools = [{
 	id: TOOL_FREE_FORM_SELECT,
@@ -573,7 +591,7 @@ const tools = [{
 		this.display_current_color();
 	},
 	pointerup() {
-		selected_colors[pick_color_slot] = this.current_color;
+		selected_colors[picked_color_slot?.(pick_color_slot) ?? pick_color_slot] = this.current_color;
 		$G.trigger("option-changed");
 	},
 	$options: $(E("div")),
@@ -981,7 +999,7 @@ const tools = [{
 		this.points[i].y = y;
 
 		this.preview_canvas.ctx.clearRect(0, 0, this.preview_canvas.width, this.preview_canvas.height);
-		if (this.$options.fill && !this.$options.stroke) {
+		if (!this.$options.stroke) {
 			this.preview_canvas.ctx.drawImage(main_canvas, 0, 0);
 			this.preview_canvas.ctx.strokeStyle = "white";
 			this.preview_canvas.ctx.globalCompositeOperation = "difference";
@@ -1019,7 +1037,7 @@ const tools = [{
 		ctx.drawImage(this.preview_canvas, 0, 0);
 	},
 	complete(ctx) {
-		if (this.points.length >= 3) {
+		if (this.points.length >= 3 && !draws_nothing(this)) {
 			undoable({
 				name: localize("Polygon"),
 				icon: get_icon_for_tool(this),
@@ -1562,7 +1580,9 @@ tools.forEach((tool) => {
 			tool.shape_canvas.ctx.fillStyle = main_ctx.fillStyle;
 			tool.shape_canvas.ctx.strokeStyle = main_ctx.strokeStyle;
 			tool.shape_canvas.ctx.lineWidth = main_ctx.lineWidth;
-			tool.shape(tool.shape_canvas.ctx, pointer_start.x, pointer_start.y, pointer.x - pointer_start.x, pointer.y - pointer_start.y);
+			if (!draws_nothing(tool)) {
+				tool.shape(tool.shape_canvas.ctx, pointer_start.x, pointer_start.y, pointer.x - pointer_start.x, pointer.y - pointer_start.y);
+			}
 			shape_box = box_around([pointer_start, pointer], stroke_size * 2);
 			const signed_width = pointer.x - pointer_start.x || 1;
 			const signed_height = pointer.y - pointer_start.y || 1;
@@ -1571,6 +1591,10 @@ tools.forEach((tool) => {
 		tool.pointerup = () => {
 			$status_size.text(""); // also handles canceling with two mouse buttons or escape key
 			if (!tool.shape_canvas) { return; }
+			if (draws_nothing(tool)) {
+				tool.shape_canvas = null;
+				return;
+			}
 			undoable({
 				name: tool.name,
 				icon: get_icon_for_tool(tool),
@@ -1728,6 +1752,7 @@ tools.forEach((tool) => {
 
 export {
 	set_magnifier_zoom,
+	set_picked_color_slot,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,

@@ -44,6 +44,7 @@ const [zoom_plus, zoom_glass] = cut(path_of("zoom_in"), "m0-3.5", "8.5 2");
 const [layer_top, layer_rest] = cut(path_of("layer"), "M3.06 9.65", "3.06 9.65");
 const [layer_middle, layer_bottom] = cut(layer_rest, "m0 2.45", "3.06 12.1l"); // ("l": lines follow a relative "m")
 const [shapes_circle, shapes_square] = cut(path_of("shapes"), "m3 5", "10.5 8");
+const [, copy_front] = cut(path_of("copy"), "m8-5", "15 2");
 /** Four small squares in a dashed one: `full` of them filled. */
 const squares = (full) => fluent("square_hint") + [[6, 6], [11, 6], [6, 11], [11, 11]].map(([x, y], i) =>
 	`<rect x="${x + 0.5}" y="${y + 0.5}" width="2" height="2" rx=".5" stroke="currentColor" fill="${full.includes(i) ? "currentColor" : "none"}"/>`).join("");
@@ -60,7 +61,7 @@ const ICONS = {
 	"cut": "cut",
 	"copy": "copy",
 	"paste": "clipboard_paste",
-	"copy-layers": "image_copy",
+	"copy-layers": { body: `<path d="M7 6H5a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3h-1a4 4 0 0 1-4-4z"/><path d="${copy_front}"/>` },
 	"invert-colors": "dark_theme",
 	"select-all": { body: squares([]) },
 	"invert-selection": { body: squares([0, 3]) },
@@ -121,7 +122,7 @@ const ICONS = {
 	"exit": "dismiss",
 	"history": "history",
 	"full-screen": "arrow_maximize",
-	"thumbnail": "image_copy",
+	"thumbnail": { body: '<path fill-rule="evenodd" d="M3.5 2h5A1.5 1.5 0 0 1 10 3.5v5A1.5 1.5 0 0 1 8.5 10h-5A1.5 1.5 0 0 1 2 8.5v-5A1.5 1.5 0 0 1 3.5 2zM3.3 8.3l2.3-2.3a.6.6 0 0 1 .8 0l2.3 2.3-.6.5L6 6.9 3.9 8.8z"/><circle cx="13.5" cy="8" r="1"/>' + lines("M11.5 4.5h3a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-3M5.5 16.5l4.8-4.7a1 1 0 0 1 1.4 0l4.8 4.7") },
 };
 
 const symbols = Object.entries(ICONS).map(([id, icon]) =>

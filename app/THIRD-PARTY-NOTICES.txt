@@ -847,11 +847,11 @@ SOFTWARE.
 13. Ocean, the sound theme of KDE Plasma (two sounds: the message boxes of
     the Just interface)
 Version: 6.8.4
-Files:   audio/ocean/dialog-information.opus, audio/ocean/dialog-error.opus
+Files:   audio/ocean/dialog-question.opus, audio/ocean/dialog-warning-auth.opus
 Author:  Guilherme Marçal Silva
 Source:  https://invent.kde.org/plasma/ocean-sound-theme
 License: CC-BY-SA-4.0
-Changes: converted from Ogg Vorbis to Opus, 6 dB quieter, silence at the end
+Changes: converted from Ogg Vorbis to Opus, quieter, silence at the end
          cut off. The changed files are under the same license.
 ------------------------------------------------------------------------
 

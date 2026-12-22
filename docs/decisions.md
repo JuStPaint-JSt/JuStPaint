@@ -1949,6 +1949,11 @@ gets an "Amendment" under it; numbers are never reused.
     Assumption: on the way out the step of the range below applies (225 -> 200 ->
     190 %).
   - The Ocean sounds are the right direction, but the owner keeps looking.
+- Amendment 2 (2026-12-22, owner's QA): Q91 passed. Sounds chosen (Q93):
+  **`dialog-question` for a message, `dialog-warning-auth` for an error.** The
+  canvas menu slid out only the first time: a right click while it is open closes
+  and opens it within the 83 ms of its way out, so it never left. Now it leaves at
+  once then.
 
 ## D-057 v2.0 stage E5: icons
 - Context: icon review of D-044, next to the owner's screenshots of Windows 11
@@ -1969,6 +1974,12 @@ gets an "Amendment" under it; numbers are never reused.
     big buttons' icons 24 px; a "+" on Edit colors.
 - A test compares the sprite with the code: no icon missing, none unused.
 - Date: 2026-12-22.
+- Amendment 1 (2026-12-22, owner's QA): menu icons are 1-3 px smaller than in
+  Windows 11, and Thumbnail has another icon. Measured in `just/context-menu.png`:
+  14-15 px there, 12-13 px here (Fluent leaves a tenth of its box empty on each
+  side, Segoe Fluent Icons nothing). **Menu icons are drawn 18 px big instead of
+  16.** Thumbnail: a small filled picture over a bigger one; "Copy visible layers",
+  which had the same icon, gets Windows 11's (two sheets, the back one filled).
 
 ## D-058 Lighter animations
 - Context: the owner's QA of D-056 (2026-12-22, `animation-bug.webm`): while the
@@ -2017,3 +2028,17 @@ gets an "Amendment" under it; numbers are never reused.
   elsewhere). The last one would be new in the engine: proposed for v2.1, with
   the new shapes.
 - Date: 2026-12-22.
+- Amendment 1 (2026-12-22, owner's answers from the VM, Q92 passed):
+  - **Shapes start with 5 px**, after every start of Paint again: not kept. Ours
+    too, when the app starts in Just (Win98 keeps its 1 px).
+  - **"No outline" with "No fill" is allowed**; the shape is then empty. Ours
+    draws nothing and adds no Undo step; a polygon being drawn shows its line.
+    Changing to a Win98 theme turns the outline on again: it has no such style.
+  - **A new shape has a frame with handles:** move, resize, other color, outline,
+    size; Escape or Ctrl+Z take it away, a click outside or another tool puts it on
+    the picture, and from then on only Undo helps. **v2.1**, with the new shapes.
+  - **Color picker:** the tool before it comes back (so did ours). The left button
+    sets the color that is selected at the left of the palette, 1 or 2.
+    Assumption, open to QA: the right button sets the other one.
+- **Fill and Invert color on big pictures get a thread of their own** (owner's OK,
+  D-058 "Open"): a separate task, after E7.

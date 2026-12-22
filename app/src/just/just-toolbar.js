@@ -7,7 +7,7 @@
 import { crop_to_selection, delete_selection, get_tool_by_id, image_flip_and_rotate, image_stretch_and_skew, invert_selection, select_all, select_tool } from "../functions.js";
 import { $G, TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT, set_picked_color_slot } from "../tools.js";
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, toggle_flyout } from "./just-ui.js";
 
@@ -244,7 +244,7 @@ function split_button({ icon: icon_id, tooltip, flyout, action }) {
 
 /**
  * Builds the toolbar.
- * @returns {{ toolbar: HTMLElement, update: () => void }}
+ * @returns {{ toolbar: HTMLElement, update: () => void, set_active: (active: boolean) => void }}
  */
 function build_toolbar() {
 	/** Updates run on engine events; each control adds its own. */
@@ -448,16 +448,7 @@ function build_toolbar() {
 	 */
 	const style_flyout = (part, none_label, solid_label) => {
 		const flyout = make_flyout();
-		const other = part === "stroke" ? "fill" : "stroke";
-		const none = flyout_item({
-			label: none_label,
-			preview: el("span", "just-none-preview"),
-			action: () => {
-				// WHY: with neither outline nor fill a shape would draw nothing;
-				// the engine has no such style, so the other part turns solid.
-				set_shape_style({ [part]: false, [other]: true });
-			},
-		});
+		const none = flyout_item({ label: none_label, preview: el("span", "just-none-preview"), action: () => { set_shape_style({ [part]: false }); } });
 		const solid_preview = el("span", "just-thickness-line");
 		solid_preview.style.height = part === "stroke" ? "4px" : "14px";
 		const solid = flyout_item({ label: solid_label, preview: solid_preview, action: () => { set_shape_style({ [part]: true }); } });
@@ -600,7 +591,18 @@ function build_toolbar() {
 		}
 	};
 	update();
-	return { toolbar, update };
+	/** @param {boolean} active the Just UI comes or goes */
+	const set_active = (active) => {
+		// As in Windows 11 Paint: the left button sets the color selected here
+		// (D-059; the right one the other: assumed).
+		set_picked_color_slot(active ? (slot) => (active_slot === "foreground" || slot === "ternary" ? slot :
+			slot === "foreground" ? "background" : "foreground") : null);
+		const { stroke, fill } = shape_options();
+		if (!active && !stroke && !fill) {
+			set_shape_style({ stroke: true }); // the Win98 UI has no empty shapes
+		}
+	};
+	return { toolbar, update, set_active };
 }
 
 export { SHAPE_TOOLS, THICKNESSES, build_toolbar };

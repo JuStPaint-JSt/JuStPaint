@@ -33,9 +33,12 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - The toolbar folds only when there is no room, the shapes column by column.
 - The Magnifier zooms in by 10 points per click (25 from 200 %, 50 from 600 %),
   out with the right button, smoothly, around the pointer.
-- Icons as in Windows 11 Paint: colored tools, icons in File, Edit and View.
+- Icons as in Windows 11 Paint: colored tools, icons in File, Edit and View, as
+  big as there.
 - Tools in the order of Windows 11 Paint; the tool, shape and list item in use
   are marked in the accent color; Outline and Fill show what they do.
+- Shapes start with 5 px; "No outline" and "No fill" work together. The Color
+  picker sets the color that is selected, 1 or 2.
 - Message boxes have sounds of KDE's Ocean theme instead of the Windows 98 one.
 - Big pictures (over about 10 million pixels, 3600x3100) zoom below 100 % as
   smoothly as small ones; strokes there are smoother too.

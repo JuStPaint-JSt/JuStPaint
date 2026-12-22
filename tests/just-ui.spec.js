@@ -2548,10 +2548,10 @@ test("message boxes in Just have sounds of their own, errors another (D-056)", a
 	const sounds = () => files.filter((file) => file.startsWith("/audio/"));
 	await page.evaluate(() => { showMessageBox({ message: "Test" }); });
 	await played(1);
-	expect(sounds()).toEqual(["/audio/ocean/dialog-information.opus"]);
+	expect(sounds()).toEqual(["/audio/ocean/dialog-question.opus"]);
 	await page.evaluate(() => { showMessageBox({ message: "Test", iconID: "error" }); });
 	await played(2);
-	expect(sounds()).toEqual(["/audio/ocean/dialog-information.opus", "/audio/ocean/dialog-error.opus"]);
+	expect(sounds()).toEqual(["/audio/ocean/dialog-question.opus", "/audio/ocean/dialog-warning-auth.opus"]);
 	// Back in the Win98 UI: its own sound.
 	await page.evaluate(() => import("./src/theme.js").then((m) => { m.set_theme("classic.css"); }));
 	await expect(page.locator(".tool.selected")).toBeVisible();
@@ -2951,4 +2951,87 @@ test("a wider window takes a folded group's controls back at once (D-056)", asyn
 	await page.setViewportSize({ width: 1190, height: 700 });
 	await page.waitForTimeout(200);
 	expect(await page.evaluate(() => window.glided)).toEqual([]);
+});
+
+test("shapes start at 5 px; without outline and fill they are empty (D-059)", async ({ page }) => {
+	await openJust(page);
+	const steps = () => page.evaluate(() => undos.length);
+	/** @param {string} list @param {string} choice */
+	const choose = async (list, choice) => {
+		await shapeOption(page, list).click();
+		await page.locator(".just-flyout:visible .just-flyout-item", { hasText: choice }).click();
+	};
+	expect(await page.evaluate(() => stroke_size)).toBe(5);
+	await toolbar(page).locator('.just-shape[data-tooltip="Rectangle"]').click();
+	await choose("Fill", "No fill");
+	await choose("Outline", "No outline");
+	const style = () => page.evaluate(() => {
+		const { stroke, fill } = get_tool_by_id("TOOL_ELLIPSE").$options;
+		return { stroke, fill };
+	});
+	expect(await style()).toEqual({ stroke: false, fill: false });
+	const before = await canvasSample(page);
+	for (const shape of ["Rectangle", "Oval", "Rounded rectangle"]) {
+		await toolbar(page).locator(`.just-shape[data-tooltip="${shape}"]`).click();
+		await dragOnCanvas(page);
+	}
+	// A polygon shows its line while it is drawn, and leaves nothing either.
+	await toolbar(page).locator('.just-shape[data-tooltip="Polygon"]').click();
+	await dragOnCanvas(page);
+	await clickOnCanvas(page, [0.2, 0.8]);
+	expect(await page.evaluate(() => selected_tool.points.length)).toBeGreaterThan(2);
+	await toolbar(page).locator('.just-shape[data-tooltip="Rectangle"]').click();
+	expect(maxDifference(await canvasSample(page), before)).toBeLessThanOrEqual(2);
+	expect(await steps()).toBe(0);
+	// The Win98 UI has no such style: the outline is back there.
+	await page.evaluate(() => import("./src/theme.js").then((m) => { m.set_theme("classic.css"); }));
+	await expect(page.locator(".tool.selected")).toBeVisible();
+	expect(await style()).toEqual({ stroke: true, fill: false });
+});
+
+test("the Color picker sets the selected color, and the tool before it comes back (D-059)", async ({ page }) => {
+	await openJust(page);
+	await page.evaluate(() => {
+		main_ctx.fillStyle = "#ff0000";
+		main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+	});
+	const colors = () => page.evaluate(() => [selected_colors.foreground, selected_colors.background].map((color) => {
+		// (Brave's noise in what is read from a canvas: a channel may be off by one.)
+		const [r, g, b] = color.startsWith("#") ? color.slice(1).match(/../g).map((hex) => parseInt(hex, 16)) : color.match(/\d+/g).map(Number);
+		return r > 250 && g < 5 && b < 5 ? "red" : "other";
+	}));
+	const reset = () => page.evaluate(() => { selected_colors.foreground = "#0000ff"; selected_colors.background = "#00ff00"; });
+	for (const [selected, mouse, expected] of [
+		["Color 1", "left", ["red", "other"]], ["Color 1", "right", ["other", "red"]],
+		["Color 2", "left", ["other", "red"]], ["Color 2", "right", ["red", "other"]],
+	]) {
+		await reset();
+		await page.locator(".just-group-brushes .just-split-main").click();
+		await toolbar(page).locator(`.just-color-slot[data-tooltip="${selected}"]`).click();
+		await toolButton(page, "Color picker").click();
+		await clickOnCanvas(page, [0.5, 0.5], { button: mouse });
+		expect(await colors(), `${selected}, ${mouse} button`).toEqual(expected);
+		expect(await toolId(page)).toBe("TOOL_BRUSH");
+	}
+});
+
+test("the canvas menu slides in every time (D-056)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	await expect(page.locator("html.just-animations")).toHaveCount(1);
+	await page.locator(".just-group-selection .just-split-main").click();
+	await page.evaluate(() => {
+		window.slid = 0;
+		document.addEventListener("animationstart", (event) => {
+			if (event.animationName === "just-from-above" && event.target.closest(".just-context-menu")) {
+				window.slid += 1;
+			}
+		});
+	});
+	for (let i = 1; i <= 3; i++) {
+		// (Beside the menu that is open.)
+		await clickOnCanvas(page, [0.8 - 0.2 * i, 0.4 - 0.1 * i], { button: "right" });
+		await expect.poll(() => page.evaluate(() => window.slid)).toBe(i);
+		await expect(page.locator(".just-context-menu:visible")).toHaveCount(1);
+		await page.waitForTimeout(400);
+	}
 });

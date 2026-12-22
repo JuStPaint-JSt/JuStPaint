@@ -1,7 +1,7 @@
 // @ts-check
 /* global MenuBar */
 /* global airbrush_size:writable, brush_size:writable, eraser_size:writable, pencil_size:writable, stroke_size:writable */
-/* global $canvas_area, magnification, main_canvas, pointer, pointer_active, redos, selected_colors, selected_tool, selected_tools, selection, textbox, tool_go, undos */
+/* global $canvas_area, default_stroke_size, magnification, main_canvas, pointer, pointer_active, redos, selected_colors, selected_tool, selected_tools, selection, textbox, tool_go, undos */
 // The "Just" UI: Windows 11 Paint chrome for the Just Light / Just Dark themes
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
@@ -78,6 +78,8 @@ const TOOL_CURSORS = {
 };
 /** Where a tool letter is typed into something else (D-037). */
 const NOT_FOR_TOOL_KEYS = ".menus, .menu-popup, .window, .just-flyout";
+/** Line and outline thickness at every start, as Windows 11 Paint (D-059). */
+const SHAPE_SIZE = 5;
 /** The smallest margin around the centered canvas (px). */
 const CANVAS_MARGIN = 16;
 
@@ -296,6 +298,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const open_context_menu = (x, y, from_keyboard) => {
 		menu_bar.closeMenus();
 		close_flyout();
+		// WHY: open already, it closed with this same click, and is still on its
+		// way out: shown again before it is gone, it would not slide in (D-056).
+		for (const animation of context_popup.getAnimations()) {
+			animation.finish();
+		}
+		context_popup.getBoundingClientRect(); // (the page notices that it is gone)
 		context_anchor.style.left = `${x}px`;
 		context_anchor.style.top = `${y}px`;
 		context_button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -390,7 +398,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	// #endregion
 
-	const { toolbar, update: update_toolbar } = build_toolbar();
+	const { toolbar, update: update_toolbar, set_active: set_toolbar_active } = build_toolbar();
 	const top = el("div", "jspaint-just just-top", [menu_row, toolbar]);
 	show_toolbar_mode = () => {
 		top.classList.toggle("just-toolbar-auto", toolbar_auto);
@@ -1076,10 +1084,11 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_canvas_layout_hook({ place: place_canvas, follow: follow_canvas });
 				set_dialog_hooks({ image_properties: show_image_properties, resize_and_skew: show_resize_and_skew });
 				set_magnifier_zoom((out) => { magnifier_step(out, last_press); });
-				set_message_sounds({ error: "audio/ocean/dialog-error.opus", other: "audio/ocean/dialog-information.opus" });
+				set_message_sounds({ error: "audio/ocean/dialog-warning-auth.opus", other: "audio/ocean/dialog-question.opus" });
 				window.$Window.leave = leave;
 				set_animations_active(true);
 				text_bar.set_active(true);
+				set_toolbar_active(true);
 				set_canvas_view_active(true);
 				// The first time (at start) as for an opened picture; later
 				// (back from Win98) the zoom stays, within Just's range.
@@ -1087,6 +1096,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					set_magnification(clamp_zoom(magnification));
 				} else {
 					reset_zoom();
+					if (stroke_size === default_stroke_size) {
+						stroke_size = SHAPE_SIZE;
+					}
 				}
 				activated_before = true;
 				show_tolerance();
@@ -1107,6 +1119,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				window.$Window.leave = null;
 				set_animations_active(false);
 				text_bar.set_active(false);
+				set_toolbar_active(false);
 				close_just_dialog();
 				set_canvas_view_active(false);
 				show_tolerance(); // 0: the Win98 family fills as upstream
