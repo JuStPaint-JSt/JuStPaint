@@ -205,7 +205,8 @@ let open_flyout = null;
  */
 const flyout_clip = el("div", "just-flyout-clip");
 flyout_clip.addEventListener("animationend", (event) => {
-	if (event.target === open_flyout?.flyout) {
+	// (The slide's own end: "just-no-clicks" is over long before.)
+	if (event.target === open_flyout?.flyout && event.animationName.startsWith("just-from-")) {
 		flyout_clip.style.clipPath = ""; // (it would cut off the shadow)
 	}
 });

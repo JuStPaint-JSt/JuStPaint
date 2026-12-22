@@ -2544,3 +2544,42 @@ test("message boxes in Just have a sound of their own, no file (D-054)", async (
 	await page.evaluate(() => { showMessageBox({ message: "Test" }); });
 	await expect.poll(() => files.filter((file) => file.includes("chord")).length).toBe(1);
 });
+
+test("while things move: lists stay cut off, windows land in the middle (D-054)", async ({ page, guard }) => {
+	guard.allowErrors.push(/Not a real error\./);
+	await openJust(page, "just-light.css", { animation: "on" });
+	// WHY in real time: the end of a shorter animation must not end the clipping.
+	const early = await page.evaluate(() => new Promise((done) => {
+		document.querySelectorAll(".just-split-more")[1].click();
+		const flyout = document.querySelector(".just-flyout:not([hidden])");
+		const clip = flyout.parentElement;
+		const slide = flyout.getAnimations().find((animation) => animation.animationName === "just-from-above");
+		const lost = [];
+		const tick = () => {
+			if (slide.playState === "running") {
+				if (!clip.style.clipPath) {
+					lost.push(Math.round(slide.currentTime));
+				}
+				requestAnimationFrame(tick);
+			} else {
+				done(lost);
+			}
+		};
+		tick();
+	}));
+	expect(early).toEqual([]);
+	await expect.poll(() => page.evaluate(() => document.querySelector(".just-flyout-clip").style.clipPath)).toBe("");
+	await page.keyboard.press("Escape");
+
+	for (const [name, file, code] of [["News", "functions", "m.show_news()"], ["message", "functions", "m.show_error_message('Not a real error.')"], ["storage", "manage-storage", "m.manage_storage()"]]) {
+		await page.evaluate(`import("./src/${file}.js").then((m) => { ${code}; })`);
+		const win = page.locator(".window:visible").last();
+		await expect(win).toBeVisible();
+		await page.waitForTimeout(600);
+		const box = await win.boundingBox();
+		const size = page.viewportSize();
+		expect(Math.abs(box.x + box.width / 2 - size.width / 2), `${name}, across`).toBeLessThanOrEqual(2);
+		expect(Math.abs(box.y + box.height / 2 - size.height / 2), `${name}, down`).toBeLessThanOrEqual(2);
+		await page.evaluate(() => { [...document.querySelectorAll(".window")].at(-1).$window.close(); });
+	}
+});

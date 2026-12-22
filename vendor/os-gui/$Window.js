@@ -1282,13 +1282,24 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 		}
 	});
 
+	/**
+	 * Where the window is placed in the page.
+	 * WHY not $w.position() (JuStPaint, D-054): that is where it shows on screen,
+	 * so a window that is just being animated (scaled) was placed off-center.
+	 * @returns {{ left: number, top: number }}
+	 */
+	const get_position = () => {
+		const { left, top } = $w[0].style;
+		return left.endsWith("px") && top.endsWith("px") ? { left: parseFloat(left), top: parseFloat(top) } : $w.position();
+	};
+
 	$w.applyBounds = () => {
 		// TODO: outerWidth vs width? not sure
 		const bound_width = Math.max(document.body.scrollWidth, innerWidth);
 		const bound_height = Math.max(document.body.scrollHeight, innerHeight);
 		$w.css({
-			left: Math.max(0, Math.min(bound_width - $w.width(), $w.position().left)),
-			top: Math.max(0, Math.min(bound_height - $w.height(), $w.position().top)),
+			left: Math.max(0, Math.min(bound_width - $w.width(), get_position().left)),
+			top: Math.max(0, Math.min(bound_height - $w.height(), get_position().top)),
 		});
 	};
 
@@ -1302,12 +1313,12 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 				min_horizontal_pixels_on_screen - $w.outerWidth(),
 				Math.min(
 					bound_width - min_horizontal_pixels_on_screen,
-					$w.position().left
+					get_position().left
 				)
 			),
 			top: Math.max(0, Math.min(
 				bound_height - $w.$titlebar.outerHeight() - 5,
-				$w.position().top
+				get_position().top
 			)),
 		});
 	};
@@ -1399,8 +1410,8 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 		if (customEvent.isDefaultPrevented()) {
 			return; // allow custom drag behavior of component windows in jspaint (Tools / Colors)
 		}
-		drag_offset_x = e.clientX + scrollX - $w.position().left;
-		drag_offset_y = e.clientY + scrollY - $w.position().top;
+		drag_offset_x = e.clientX + scrollX - get_position().left;
+		drag_offset_y = e.clientY + scrollY - get_position().top;
 		drag_pointer_x = e.clientX;
 		drag_pointer_y = e.clientY;
 		drag_pointer_id = (e.pointerId ?? e.originalEvent?.pointerId); // originalEvent doesn't exist for triggerHandler()
@@ -1499,8 +1510,8 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 				$G.on("pointerup pointercancel", end_resize);
 
 				rect = {
-					x: $w.position().left,
-					y: $w.position().top,
+					x: get_position().left,
+					y: get_position().top,
 					width: $w.outerWidth(),
 					height: $w.outerHeight(),
 				};

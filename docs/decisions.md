@@ -1902,4 +1902,8 @@ gets an "Amendment" under it; numbers are never reused.
   of our own in that manner), and check where the message icons come from.
 - Cost: nothing at the start; opening menus on a CPU 6 times slower drops no
   more frames than before.
+- Found in the code review: the cut at the button's edge ended with a shorter
+  animation, after 100 of 250 ms; windows landed up to 14 px off the middle,
+  because the window library (`vendor/os-gui/`) read their place on screen
+  while they were still scaled. It reads the place it gave them now.
 - Date: 2026-12-22.
