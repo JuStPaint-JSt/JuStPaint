@@ -734,9 +734,6 @@ const tools = [{
 	description: localize("Inserts text into the picture."),
 	cursor: ["precise", [16, 16], "crosshair"],
 	preload() {
-		if (window.queryLocalFonts) {
-			return; // the browser lists the fonts itself (eachFont in $FontBox.js)
-		}
 		setTimeout(() => {
 			load_script("lib/font-detective.js").then(() => FontDetective.preload());
 		}, 10);
