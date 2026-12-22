@@ -37,7 +37,7 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 | Rulers | top + left, pixels, 0 at the canvas edge, negative to the left; labels every 100 px at 82.5 %, every 10 px at 800 % (`8-rulers-gridlines`, `8-zoom800`) | new | |
 | Gridlines | visible at **any** zoom, spacing adapts: cells of 100 px at 21.5 %, 20 at 50 %, 10 at 100 %, 5 at 200 %, 1 from 400 %; dashed 2 px gray / 2 px half as strong (`grid*.png`, D-037 D7) | new | upstream draws the grid only at >= 400 % |
 | Status bar | pointer position; selection size "116 x 28px"; canvas size "768 x 480px"; file size "Size: 2.9KB" (after save); Fit to window button; zoom dropdown "82.5%"; zoom out; slider; zoom in | map + new | |
-| Selection | dashed frame, 8 handles, **rotate handle** above; floating mini-bar under it (Generative erase, Remove background) | map; rotate handle: v2.1 (no button, so no dummy); mini-bar: omit (AI only) | `12-hoover-pencil`, `11-context-menu-with-selection` |
+| Selection | dashed frame, 8 handles, **rotate handle** above; floating mini-bar under it (Generative erase, Remove background) | map; rotate handle: v2.1 (no button, so no dummy); mini-bar: omit (AI only) | `selection-rotate`, `12-hoover-pencil`, `11-context-menu-with-selection` |
 | Tooltips | dark rounded box, "Pencil (P)", "Fill (B)" (`12-hoover-*`) | new | letters for the other tools: section 9 |
 
 ## 2. Menus
@@ -82,7 +82,7 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 
 ### Canvas context menu (`11-context-menu*`)
 Cut, Copy, Paste, Copy visible layers (dummy), Crop (Ctrl+Shift+X), Select
-all (Ctrl+A), Invert selection, Delete (Delete), Remove background (omit),
+all (Ctrl+A), Invert selection, Delete (Delete), Remove background (v3.1),
 Generative erase (omit), Rotate >, Flip >, Resize (Ctrl+W), Invert colour
 (Ctrl+Shift+I). Crop/Invert selection/Delete are disabled without a
 selection.
@@ -102,8 +102,8 @@ selection.
 | Group | Items (VM) | Status | Engine |
 |---|---|---|---|
 | Selection (`5-selection`) | split button; menu: Rectangle, Free-form, Select all (Ctrl+A), Invert selection, Transparent selection (toggle), Delete (Delete) | map; Invert selection: new | select tools, `tool_transparent_mode` |
-| Image (`5-rotate`, `5-flip`) | Crop; Rotate > Rotate right 90°, Rotate left 90°, Rotate 180°, Rotate customised; Remove background; Flip > Flip vertical, Flip horizontal; Resize and skew (large button) | map; Crop: new; Remove background: omit | Rotate customised = upstream rotate by angle |
-| Tools (`6-text-tool`) | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | Row 1: Pencil, Fill, Text; row 2: Eraser, Color picker, Magnifier (D-059). Magnifier: 10 points per click, 25 from 200 %, 50 from 600 %, right button out (D-056) |
+| Image (`5-rotate`, `5-flip`) | Crop; Rotate > Rotate right 90°, Rotate left 90°, Rotate 180°, Rotate customised; Remove background; Flip > Flip vertical, Flip horizontal; Resize and skew (large button) | map; Crop: new; Remove background: v3.1, without AI (D-062) | Rotate customised = upstream rotate by angle |
+| Tools (`6-text-tool`) | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | Row 1: Pencil, Fill, Text; row 2: Eraser, Color picker, Magnifier (D-059). Magnifier: there 10 points per click, 25 from 200 %, 50 from 600 %, right button out (D-056); JSt: 1-5, 10-25, 50, 75 ... 600, 650 ... 1000 % (D-061) |
 | Brushes (`5-brushes-L/D`) | Brush, Calligraphy brush, Calligraphy pen, Airbrush, Oil brush, Crayon, Marker, Natural pencil, Watercolour brush (each with a stroke preview) | Brush, Calligraphy brush, Calligraphy pen, Airbrush: map; the other 5: dummy | calligraphy = upstream diagonal brush shapes |
 | Shapes (`5-shapes*`) | scrolling gallery, 23: Line, Curve, Oval, Rectangle, Rounded rectangle, Polygon, Triangle, Right triangle, Diamond, Pentagon, Hexagon, Right/Left/Up/Down arrow, 4-, 5-, 6-point star, Rounded rectangular callout, Oval callout, Cloud callout, Heart, Lightning | first 6: map; other 17: dummy | |
 | Shapes options | Outline: No outline, Solid outline, Crayon, Marker, Oil brush, Natural pencil, Watercolour brush; Fill: No fill, Solid fill, same 5; Thickness: 1, 3, 5, 8 px (enabled once a shape is chosen) | none/solid: map; textured: dummy | upstream fill styles + stroke sizes; previews in the lists (D-059); "none" for both: empty; 5 px at every start |
@@ -125,7 +125,7 @@ selection.
 
 | Dialog | Windows 11 Paint (VM) | Status |
 |---|---|---|
-| Image Properties (`7-image-properties`) | File Attributes: Last saved, Size on disk, Resolution (96 DPI); Units: Inches / Centimetres / Pixels; Image size: Width, Height, Default; OK / Cancel | map (upstream Attributes has the same data), new layout |
+| Image Properties (`7-image-properties`) | File Attributes: Last saved, Size on disk, Resolution (96 DPI); Units: Inches / Centimetres / Pixels; Image size: Width, Height, Default; OK / Cancel | map (upstream Attributes has the same data), new layout; a wrong value: red frame, OK gray (`invalid-selection`, D-060) |
 | Resize and Skew (`7-resize-and-skew`) | Resize: Percentage / Pixels, Horizontal, Vertical, aspect-ratio lock toggle; Skew: Horizontal, Vertical (degrees); OK / Cancel | map (`image_stretch_and_skew`); Pixels mode + lock: new |
 | Edit colours (`7-edit-colours`) | spectrum square (hue, saturation), preview, value slider, hex field, RGB/HSV dropdown, three value fields; Basic colours 4 x 12; Customised colours 4 x 6 + "+"; OK / Cancel | done (E2, `just-edit-colors.js`): own window; custom colors are kept across sessions (D-044) |
 | Save changes (`7-save-changes`) | "Do you want to save your work?" / "There are unsaved changes in "<path>"." / Save, Don't save, Cancel | done (E3, D-052): upstream's prompt in these words, styled in `just.css` |
@@ -165,8 +165,8 @@ Layers button; Edit > Copy visible layers (and its context menu item);
 1. Zoom (`9-zoom-expanded`, `9-minimal-zoom`, `9-maximum-zoom`): range
    **10 % to 1000 %**; the dropdown is an editable field with a scrolling
    preset list 1000 %, 900 % ... 200 %, 100 %, and more below 100 % (not
-   captured; JSt uses 75, 50, 25, 12.5, 10 %). The slider ends exactly at
-   10 % and 1000 %.
+   captured; JSt uses 75, 50, 25, 12.5, 10, 5, 1 %). The slider ends exactly at
+   10 % and 1000 %. JSt goes down to 1 % everywhere (D-061).
 2. Narrow windows (`9-less-width*`, `9-shorter-toolbar*`,
    `9-shortest-toolbar`): the Shapes gallery shrinks first (fewer columns),
    then groups fold into one button each (icon + chevron, label below), in

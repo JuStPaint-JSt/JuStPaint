@@ -98,9 +98,11 @@ In this order (D-029, D-037, D-041):
   Microsoft assets.
 - **v2.1 - drawing features behind the dummies:** new brush types, the
   remaining shapes, outline and fill styles, opacity, smooth edges; a new shape
-  stays open to changes until a click elsewhere (D-059).
+  stays open to changes until a click elsewhere (D-059); a rotate handle on
+  selections and text boxes.
 - **v2.5 - mobile:** a touch UI for phones.
 - **v3 - layers** (upstream has a single canvas).
+- **v3.1 - Remove background:** a small local algorithm, no AI (D-062).
 - **Publishing:** at the end, or when the owner says so (`RELEASE.md`).
 - **Home server** deploy, and moving the owner's autosaves off the old Lite.
 

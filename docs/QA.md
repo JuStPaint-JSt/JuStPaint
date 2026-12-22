@@ -9,11 +9,12 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q93) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q95) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
-Q86-Q89: `git show 9acaf54:docs/QA.md`, Q90-Q93: `git show 51d65d8:docs/QA.md`.
+Q86-Q89: `git show 9acaf54:docs/QA.md`, Q90-Q93: `git show 51d65d8:docs/QA.md`,
+Q94-Q95: `git show ef6ffea:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -25,37 +26,22 @@ Light.
 
 ## Open
 
-**Q94 After Q90-Q93 (D-056, D-057, D-059).** Just next to the VM. (1) File, Edit,
-View and the canvas menu: the icons, "Thumbnail" and "Copy visible layers" above
-all. (2) Right click on the canvas several times, with the menu open too. (3) A
-shape right after a start; then "No outline" and "No fill" together, draw it,
-Ctrl+Z. (4) Select Color 2, Color picker, left button. (5) File > Open a `.txt`
-file; File > New after drawing. -> (1) As big as in Windows 11. (2) It slides in
-every time. (3) 5 px; empty, and Ctrl+Z takes back what was before it (the frame
-with handles comes in v2.1). (4) Color 2 changes, the tool before comes back. (5)
-The new error and message sounds.
-Questions for the VM: with Color 2 selected, which color does the **right** button
-of the Color picker set? And a right click on a color of the palette?
+**Q96 A wrong value (D-060).** Just next to the VM. (1) Image properties: Height 0,
+then empty, `abc`, 480. (2) Width 70000. (3) The x in the field. (4) Resize and skew:
+Horizontal 0, then 50. (5) Just Dark, the same. -> (1, 2) A red frame and a gray OK
+at once, both fading; back to normal with a good value; no bubble. (3) The field is
+empty, the focus stays. (4) With the lock both fields turn red, then OK works.
 
-**Q95 Text styles per selection (E7, D-045).** Just next to the VM, Text tool.
-(1) Type two lines; select a word: Bold, another size, font, a color from the
-palette, one from Edit colors. (2) Nothing selected: Italic, type on. (3) Ctrl+A
-over mixed text: the bar. (4) Ctrl+Z to the very beginning, Ctrl+Y back, also with
-the arrows in the menu row. (5) Copy formatted text from LibreOffice Writer and from
-a web page, Ctrl+V; Ctrl+Shift+V. (6) Drag a selected word to another place. (7) Click
-beside the box; Ctrl+Z. (8) Phone: type with the keyboard's suggestions, choose a
-word, make it bold. (9) With a box open, change to a Windows 98 theme. -> (1, 2)
-Only that text changes; the line grows with its biggest letters. (3) A field with
-several values is empty. (4) Letter by letter. (5) Fonts that are installed, sizes,
-colors, bold...; no pictures, no links; the second one plain. (7) The picture shows
-exactly what the box showed. (8) Nothing doubled or lost. (9) The text goes on the
-picture as it looks.
-Questions for the VM:
-1. Black text, then a red word, Color 1 black again: put the caret into the red word.
-   Does Color 1 turn red by itself?
-2. Two lines (Enter between them), the caret in the second: Align right. Do both lines
-   move, or one?
-3. Type "abc", Ctrl+Z three times, and once more: does something before the text box go?
+**Q97 The Magnifier (D-061).** Just. (1) From 100 %: right clicks down to 1 %, left clicks
+back to 1000 %. (2) At 1 % click on the picture and next to it. (3) A big photo that
+opens fitted (e.g. 37 %): one click. -> (1) 75, 50, 25, 20, 15, 10, 5, 4, 3, 2, 1; up by
+25 from 25 %, by 50 from 600 %. (2) Both zoom in. (3) The next level: 50 %.
+
+**Q98 Small ones (D-045, D-059).** Just. (1) A right click on a color of the palette, with
+Color 1 and with Color 2 selected. (2) Text tool: black text, then red with nothing
+selected; move the caret between red and black letters. -> (1) The other color changes,
+the selected one stays selected (please compare with the VM). (2) The caret has the
+color of the letter.
 
 ## Release run
 

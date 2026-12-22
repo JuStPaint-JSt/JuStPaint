@@ -1656,6 +1656,10 @@ gets an "Amendment" under it; numbers are never reused.
     pasted text; table cells with paragraphs; pasted fonts before the list of fonts
     is complete; the focus lost to a folded Colors group; a click into the text
     with a new size still in its field.
+- Amendment 3 (2026-12-22, owner's answers from the VM; Q95 passed): Color 1 does not
+  follow the caret, alignment moves all lines, one more Ctrl+Z leaves the empty box:
+  all as built. **The caret has the color of what is typed next**; ours was always
+  black (upstream's `caret-color`). Changed in Just.
 
 ## D-046 Documents: short and current
 - Context: owner's request (2026-12-22): review every Markdown file; they
@@ -1980,6 +1984,7 @@ gets an "Amendment" under it; numbers are never reused.
   canvas menu slid out only the first time: a right click while it is open closes
   and opens it within the 83 ms of its way out, so it never left. Now it leaves at
   once then.
+- Amendment 3 (2026-12-22): the Magnifier's steps are replaced by D-061.
 
 ## D-057 v2.0 stage E5: icons
 - Context: icon review of D-044, next to the owner's screenshots of Windows 11
@@ -2068,3 +2073,54 @@ gets an "Amendment" under it; numbers are never reused.
     Assumption, open to QA: the right button sets the other one.
 - **Fill and Invert color on big pictures get a thread of their own** (owner's OK,
   D-058 "Open"): a separate task, after E7.
+- Amendment 2 (2026-12-22, owner's answers from the VM; Q94 passed): **with Color 2
+  selected the right button sets Color 1**, and Color 2 stays selected: the other
+  one, as assumed. The answer covers the Color picker; it names a click "on the green
+  circle", so a right click on a color of the palette does the same now (it did
+  nothing). Open to QA.
+
+## D-060 Just: a value that cannot be used
+- Context: OK in Image Properties with a height of 0 showed the browser's own bubble
+  ("Please enter a positive integer."), nothing like Windows 11 (owner,
+  `bug-imgproperties-*.png`). Windows 11 Paint: `invalid-selection.png`.
+- Decision, in Image Properties and in Resize and Skew: **checked while typing; the
+  field gets a red frame, OK turns gray and waits**; no message. Colors measured, the
+  same as WinUI's (`#c42b1c`, dark `#ff99a4`). Both fade (167 ms): the accent color of
+  OK is a layer over the gray, so only `opacity` moves. The field with the focus has
+  Windows 11's button that empties it.
+- **Too big counts as wrong too:** over 65535 px on a side or 16384 x 16384 in all a
+  canvas stays empty. Before, OK took 70000 px and the picture was gone, with
+  upstream's "Woah! The canvas became empty"; a skew close to 90 degrees did the same.
+  Opening a file refuses the same sizes
+  now (only the number of pixels was checked, D-049).
+- Date: 2026-12-22.
+
+## D-061 Just: the Magnifier's levels, zoom from 1 %
+- Context: 10 points per click, as in Windows 11 Paint (D-056), is too slow to be
+  useful (owner). A difference from Windows 11 on purpose.
+- Decision (owner): **1-5 % in steps of 1, to 25 % in steps of 5, then of 25.** From
+  600 % a step stays 50, as in Windows 11 (assumption: 25 there would be slower than
+  before, 16 clicks instead of 8 to 1000 %).
+- **Levels, not additions:** from between two (a fitted picture at 82.5 %) a click goes
+  to the next level, so 100 % is always on the way.
+- **The lowest zoom in Just is 1 %** (was 10 %, Windows 11's) for everything: slider,
+  field, wheel, pinch, Fit to window (a 16384 px wide picture fits now). The buttons
+  and presets get 5 % and 1 %.
+- At 1 % a picture is a few pixels big, under its own handles: **the Magnifier works
+  beside the picture too**, and through the handles of a picture under 48 px.
+- Date: 2026-12-22.
+
+## D-062 Later: Remove background, rotating a selection; the name of 2.0.0
+- **Remove background** (owner): not AI and no model, but a small algorithm of our
+  own: from the edges inwards, what is like the background goes (with a tolerance and
+  a soft edge). Good for drawings, logos, screenshots, products on a plain
+  background; not for hair or a busy photo - that needs a model of 5-170 MB, against
+  "lightness first". Same work as Fill with a tolerance, so it shares its code.
+  Loaded on first use, no cost before. Stage: **after layers (v3.1)**; Windows 11's
+  place for the button: Image group, under Crop. Replaces "omit" in the inventory.
+- **Rotating a selection** with a handle above it (`selection-rotate.png`): was in the
+  inventory for v2.1 already; now also in SPEC. The text box's too.
+- **2.0.0 is "JuStPaint 2.0.0 - Paint++"** (owner). First in its news: custom colors
+  that stay, then the Magnifier. (1.8.0 mentioned custom colors only as a preview
+  behind the flag; 2.0.0 is the first release that users see them in.)
+- Date: 2026-12-22.

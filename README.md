@@ -156,9 +156,9 @@ To try Just (desktop browsers only; on Android it cannot be turned on):
 To go back: **Settings** (the gear) > **Classic interface**. To hide Just
 again: in the Console `delete localStorage["jspaint dev just"]`, then reload.
 
-Two things Windows 11 Paint does not do: custom colors stay after you close
-the app, and the Size slider also sets the thickness of lines and shapes,
-1-248 px.
+Three things Windows 11 Paint does not do: custom colors stay after you close
+the app, the Magnifier takes you from 1 % to 1000 % in quick steps, and the Size
+slider also sets the thickness of lines and shapes, 1-248 px.
 
 <p align="center">
   <img src="docs/images/just-light.webp" width="390" alt="JuStPaint with the Just interface, light theme (preview)">

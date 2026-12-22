@@ -6,6 +6,16 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+Planned as **2.0.0 - Paint++** (D-062).
+
+### Highlights
+What Windows 11 Paint cannot do (in Just, the Windows 11 style interface):
+- **Custom colors stay.** The colors you make in Edit colors are still there after
+  you close the app; Windows 11 Paint forgets them.
+- **A Magnifier that gets there.** 1 to 5 % by 1, to 25 % by 5, then by 25: from
+  100 % to 200 % in 4 clicks instead of 10. Down to 1 % (Windows 11: 10 %), and a
+  click beside the picture works too.
+
 ### Changed
 - The links in About and the Privacy Policy lead to the project's new home on
   GitHub, `JuStPaint-JSt/JuStPaint`.
@@ -31,8 +41,12 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   Settings > "Animations" turns them off. They cost little: the page sleeps
   while the graphics card moves things.
 - The toolbar folds only when there is no room, the shapes column by column.
-- The Magnifier zooms in by 10 points per click (25 from 200 %, 50 from 600 %),
-  out with the right button, smoothly, around the pointer.
+- The Magnifier zooms out with the right button, smoothly, around the pointer.
+- Image Properties and Resize and Skew check what is typed at once, as Windows 11:
+  a red frame around a wrong value, a gray OK. A size no picture can have (over
+  65535 px on a side) no longer empties it. A button empties the field.
+- A right click on a color of the palette sets the other color (Color 2, or Color 1
+  while Color 2 is selected).
 - Icons as in Windows 11 Paint: colored tools, icons in File, Edit and View, as
   big as there.
 - Tools in the order of Windows 11 Paint; the tool, shape and list item in use
@@ -42,7 +56,7 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - Text: font, size, color, bold, italic, underline and strikethrough belong to
   the selected letters, or to what is typed next, and can be mixed in one text
   box. Ctrl+Z takes back letter by letter. Pasted text keeps its formatting;
-  nothing else of the copied page gets in.
+  nothing else of the copied page gets in. The caret has the text's color.
 - Message boxes have sounds of KDE's Ocean theme instead of the Windows 98 one.
 - Big pictures (over about 10 million pixels, 3600x3100) zoom below 100 % as
   smoothly as small ones; strokes there are smoother too.
