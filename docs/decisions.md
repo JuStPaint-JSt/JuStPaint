@@ -1847,3 +1847,27 @@ gets an "Amendment" under it; numbers are never reused.
   and text box after 240 zoom steps in both interfaces: Win98 the same; Just
   the same, and without animations now exactly as with them.
 - Date: 2026-12-22.
+
+## D-055 The picture's own half-size copy below 50 %
+- Context: the owner found that in Just a zoom stutters on canvases over about
+  3600x3100 px, also at full CPU speed (2026-12-22). Measured: an edge between
+  10.0 and 10.5 million pixels, only below 100 %; at 24 million a frame took up
+  to 183 ms. To shrink a picture below 50 % smoothly the browser makes
+  averaged levels of it, a copy a third bigger than the picture. The two
+  together (9.3 bytes per pixel) no longer fit its 96 MB graphics cache, so
+  the copy was thrown away and made again in every frame. The same after every
+  piece of a stroke, at any size.
+- Options: coarser scaling for big pictures (thin lines vanish, D-037);
+  redraw less often while zooming (a blurred picture); or keep the first level
+  ourselves.
+- Decision: the last one. `just-preview.js` keeps the picture at half its size
+  (a quarter of the memory; the browser's levels start from there) and
+  averages again only what changed, when it is drawn. What lies on the picture
+  (a stroke in progress, a selection) goes the same way, so nothing changes
+  its look when it is let go.
+- Checked: even sizes look the same as before at every zoom (at most 4 of 255
+  apart); odd sizes are closer to the exact average than before, because the
+  copy is rounded up with its edge repeated (the browser stretched them). Parts
+  drawn on their own now match the whole (they were up to 38 of 255 off).
+- Result: `docs/MEASURE.md` 3.5. No edge up to 24 million pixels.
+- Date: 2026-12-22.

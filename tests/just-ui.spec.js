@@ -445,18 +445,32 @@ const previewPixels = (page) => page.evaluate(() => {
 	return [preview.width, preview.height, ...preview.getContext("2d").getImageData(0, 0, preview.width, preview.height).data];
 });
 /**
- * A fresh downscale of the whole canvas, as the preview draws it when the
- * picture fits the view.
+ * What the preview should show at 25 % for a picture that fits the view: the
+ * exact average of each 4 x 4 block of the (opaque) picture, its last column
+ * and row repeated past the edge. WHY not a drawImage() of the browser: it
+ * stretches the averaged levels of an odd size (683 px) a little, by up to 15
+ * of 255; the preview does not since D-055.
  */
 const freshPixels = (page) => page.evaluate(() => {
-	const dots = magnification * devicePixelRatio;
-	const copy = document.createElement("canvas");
-	copy.width = Math.ceil(main_canvas.width * dots);
-	copy.height = Math.ceil(main_canvas.height * dots);
-	const ctx = copy.getContext("2d");
-	ctx.imageSmoothingQuality = dots < 0.5 ? "high" : "low";
-	ctx.drawImage(main_canvas, 0, 0, main_canvas.width * dots, main_canvas.height * dots);
-	return [copy.width, copy.height, ...ctx.getImageData(0, 0, copy.width, copy.height).data];
+	const { width, height } = main_canvas;
+	const { data } = main_ctx.getImageData(0, 0, width, height);
+	const columns = Math.ceil(width / 4);
+	const rows = Math.ceil(height / 4);
+	const pixels = [columns, rows];
+	for (let row = 0; row < rows; row++) {
+		for (let column = 0; column < columns; column++) {
+			for (let channel = 0; channel < 4; channel++) {
+				let sum = 0;
+				for (let i = 0; i < 16; i++) {
+					const x = Math.min(width - 1, column * 4 + i % 4);
+					const y = Math.min(height - 1, row * 4 + (i >> 2));
+					sum += data[(y * width + x) * 4 + channel];
+				}
+				pixels.push(Math.round(sum / 16));
+			}
+		}
+	}
+	return pixels;
 });
 const view = (page) => page.evaluate(() => {
 	const area = document.querySelector(".canvas-area");
@@ -500,7 +514,7 @@ test("below 100 % thin lines stay visible (D-037)", async ({ page }) => {
 	expect(Math.max(...inner)).toBeLessThan(230);
 	expect(Math.min(...inner)).toBeGreaterThan(120);
 
-	// The preview follows painting and undo (a fresh downscale of the
+	// The preview follows painting and undo (the exact average of the
 	// canvas). WHY poll: it is redrawn in the next animation frame, which a
 	// busy machine may not have drawn yet when the stroke ends.
 	const preview_matches = async () => maxDifference(await previewPixels(page), await freshPixels(page));
@@ -550,14 +564,9 @@ test("below 100 % strokes look the same while drawn and after (D-037)", async ({
 		await expect(helper_layer).toHaveCount(0);
 		await page.mouse.up();
 		await expect.poll(async () => maxDifference(await previewPixels(page), await freshPixels(page))).toBeLessThanOrEqual(2);
-		// After: the committed picture looks as it did while drawn. (Nearly:
-		// this picture's width is odd, and the browser averages the levels
-		// of odd-sized images a little differently: up to ~15 of 255 on a few
-		// edge pixels. And the browser filters the small canvas of the tool
-		// previews a little differently from the whole picture: a 1 px edge
-		// lands about a quarter of a preview pixel aside, up to 42 of 255 on
-		// the rectangle's left edge. Nearest neighbor would differ by 255.)
-		expect(maxDifference(drawing, await previewPixels(page))).toBeLessThanOrEqual(64);
+		// After: the committed picture looks exactly as it did while drawn
+		// (up to 42 of 255 apart before D-055).
+		expect(maxDifference(drawing, await previewPixels(page))).toBeLessThanOrEqual(3);
 		const row = await previewRow(page, y + 0.05);
 		expect(Math.min(...row)).toBeLessThan(250);
 	}
@@ -2301,4 +2310,114 @@ test("a disabled button in an engine's window looks disabled (D-052)", async ({ 
 	expect(disabled).not.toBe(enabled);
 	await page.locator("#off").hover({ force: true });
 	expect(await page.locator("#off").evaluate((b) => getComputedStyle(b).backgroundColor)).toBe(hovered);
+});
+
+for (const zoom of [0.42, 0.21]) {
+	test(`at ${zoom * 100} % the view never keeps an old part of the picture (D-055)`, async ({ page }) => {
+		await openJust(page);
+		// Odd sizes: the last column and row have no neighbor to average with.
+		await page.evaluate(async (zoom) => {
+			const f = await import("./src/functions.js");
+			f.resize_canvas_and_save_dimensions(2001, 1301);
+			f.undoable({ name: "Lines" }, () => {
+				for (let i = 0; i < 200; i++) {
+					main_ctx.fillStyle = `hsl(${i * 37} 80% 50%)`;
+					main_ctx.fillRect((i * 97) % 1990, (i * 57) % 1290, 3 + i % 20, 2 + i % 7);
+				}
+			});
+			f.set_magnification(zoom);
+		}, zoom);
+		await page.waitForTimeout(200);
+		/** How far the view is from one drawn anew, and whether its edge is opaque. */
+		const check = (label) => page.evaluate(async (label) => {
+			const frames = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))); });
+			const read = () => {
+				const canvas = document.querySelector(".just-canvas-preview");
+				return canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+			};
+			await frames();
+			const shown = read();
+			$(window).triggerHandler("session-update"); // (draws all of it again)
+			await frames();
+			const anew = read();
+			let worst = 0;
+			for (let i = 0; i < shown.data.length; i++) {
+				worst = Math.max(worst, Math.abs(shown.data[i] - anew.data[i]));
+			}
+			let edge = 255;
+			for (let y = 0; y < anew.height - 1; y++) {
+				edge = Math.min(edge, shown.data[(y * anew.width + anew.width - 2) * 4 + 3]);
+			}
+			return { label, worst: worst > 6 ? worst : 0, edge: edge > 250 ? 255 : edge };
+		}, label);
+		const good = (label) => ({ label, worst: 0, edge: 255 });
+		const box = await page.locator(".main-canvas").boundingBox();
+		const drag = async (from, to) => {
+			await page.mouse.move(box.x + box.width * from[0], box.y + box.height * from[1]);
+			await page.mouse.down();
+			await page.mouse.move(box.x + box.width * to[0], box.y + box.height * to[1], { steps: 6 });
+			await page.mouse.up();
+		};
+		expect(await check("opened")).toEqual(good("opened"));
+		for (const [name, from, to] of [["Pencil", [0.1, 0.1], [0.995, 0.6]], ["Eraser", [0.2, 0.3], [0.7, 0.35]]]) {
+			await toolButton(page, name).click();
+			await drag(from, to);
+			expect(await check(name)).toEqual(good(name));
+		}
+		await toolButton(page, "Fill").click();
+		await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.9);
+		expect(await check("Fill")).toEqual(good("Fill"));
+		// A selection moved, stamped (Ctrl) and smeared (Shift), at the right edge too.
+		await page.evaluate(async () => {
+			const { select_tool, get_tool_by_id } = await import("./src/functions.js");
+			select_tool(get_tool_by_id("TOOL_SELECT"));
+		});
+		await drag([0.3, 0.3], [0.5, 0.5]);
+		await drag([0.4, 0.4], [0.7, 0.45]);
+		expect(await check("moved")).toEqual(good("moved"));
+		for (const [key, to] of [["Control", [0.5, 0.7]], ["Shift", [0.9, 0.7]]]) {
+			await page.keyboard.down(key);
+			await drag(key === "Control" ? [0.7, 0.45] : [0.5, 0.7], to);
+			await page.keyboard.up(key);
+			expect(await check(key)).toEqual(good(key));
+		}
+		for (let i = 0; i < 4; i++) {
+			await page.keyboard.press("Control+z");
+			expect(await check(`undo ${i}`)).toEqual(good(`undo ${i}`));
+		}
+		// Zoomed with a change in between.
+		await page.evaluate(async (zoom) => { (await import("./src/functions.js")).set_magnification(zoom * 0.9); }, zoom);
+		expect(await check("zoomed")).toEqual(good("zoomed"));
+	});
+}
+
+test("a zoom of a big picture averages it once, not in every frame (D-055)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	await page.evaluate(async () => {
+		const f = await import("./src/functions.js");
+		f.resize_canvas_and_save_dimensions(3700, 3200);
+		f.set_magnification(0.6);
+	});
+	await page.waitForTimeout(400);
+	const draws = await page.evaluate(async () => {
+		const count = { whole: 0, with_levels: 0, frames: 0 };
+		const { drawImage } = CanvasRenderingContext2D.prototype;
+		CanvasRenderingContext2D.prototype.drawImage = function (source, ...rest) {
+			if (source === main_canvas) {
+				if (rest[2] >= 3700 && rest[3] >= 3200) {
+					count.whole++; // (into its half)
+				} else if (this.imageSmoothingQuality === "high") {
+					count.with_levels++; // the browser makes all levels for this
+				}
+			}
+			return drawImage.call(this, source, ...rest);
+		};
+		$(window).on("magnification-changed", () => { count.frames++; });
+		(await import("./src/just/just-zoom.js")).zoom_to(0.15);
+		await new Promise((done) => { setTimeout(done, 600); });
+		return count;
+	});
+	expect(draws.frames).toBeGreaterThan(4);
+	expect(draws.whole).toBeLessThanOrEqual(2);
+	expect(draws.with_levels).toBe(0);
 });

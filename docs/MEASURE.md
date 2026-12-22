@@ -34,6 +34,7 @@ folders as `name=folder` and run them in turn. An older version:
 | `start.mjs` | start time, JS heap, memory of all browser processes |
 | `undo-memory.mjs` | memory after 50 strokes on 3072x2048, GPU buffers included |
 | `frames.mjs` | frame times and page layouts on a CPU slowed down 4x |
+| `big-picture.mjs` | frame times by picture size, up to 24 million pixels |
 | `film-start.mjs` | every frame painted during a start (flashes) |
 | `start-coverage.mjs` | what a start downloads and how much of it runs |
 | `compare-libs.mjs` | `app/lib/` against `vendor/` (D-050) |
@@ -248,3 +249,14 @@ be about 85), and the longest one:
 | 6 times | 63-65, 33-50 ms | 76-85 (mostly 82-83), 33-50 ms |
 
 Layouts in one zoom step: 6 -> 3 (in the animation 7 -> 2 a frame).
+
+### 3.5 2026-12-22: big pictures (D-055)
+
+Just UI, full CPU speed, `big-picture.mjs`, 1.8.0 -> after D-055: 95 % of the
+frames were under (ms).
+
+| Picture | Zoom out from 90 % | Zoom in from 20 % | Stroke at 20 % | Zoom out, all selected |
+|---|---|---|---|---|
+| 3000x3000 (9 MP) | 50 -> 17 | 17 -> 17 | 17 -> 17 | 33 -> 33 |
+| 3700x3200 (11.8 MP) | 67-83 -> 17 | 50-67 -> 17 | 33 -> 17 | 50-83 -> 33 |
+| 6000x4000 (24 MP) | 133-183 -> 17 | 100 -> 17 | 67 -> 17 | 117-183 -> 50 |

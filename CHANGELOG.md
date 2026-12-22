@@ -24,6 +24,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - Just Dark: black instead of dark green around the picture in full screen.
 - Zoom animation: about half the work per frame, much smoother on slow or
   power-saving computers; the same look.
+- Big pictures (over about 10 million pixels, 3600x3100) zoom below 100 % as
+  smoothly as small ones; strokes there are smoother too.
 - With a text box open, a zoom keeps the point under the cursor instead of
   jumping back to the text; without animations also at the picture's corner.
 

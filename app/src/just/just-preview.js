@@ -16,9 +16,7 @@
 // WHY redrawn in parts: drawing the visible picture with a stroke in progress
 // at 1:1 and downscaling it takes about 20 ms a frame for a 3072x2048
 // picture on an Intel UHD 620; redrawing only what changed (the new part of
-// the stroke, the cursor) takes about 0.3 ms. The picture itself is drawn
-// straight from the canvas, whose downscaled levels the browser keeps while
-// it does not change.
+// the stroke, the cursor) takes about 0.3 ms.
 import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../functions.js";
 import { $G } from "../helpers.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "../tools.js";
@@ -101,6 +99,24 @@ const preview_ctx = /** @type {CanvasRenderingContext2D} */ (preview.getContext(
 /** The tool previews of the part being redrawn, at 1:1. */
 const scratch = document.createElement("canvas");
 const scratch_ctx = /** @type {CanvasRenderingContext2D} */ (scratch.getContext("2d"));
+/** The same at half the size: averaged like the picture's half. */
+const scratch_half = document.createElement("canvas");
+const scratch_half_ctx = /** @type {CanvasRenderingContext2D} */ (scratch_half.getContext("2d"));
+
+/**
+ * The picture at half its size, for the zooms with averaged levels (D-055).
+ * WHY our own first level: from the canvas itself the browser makes all of
+ * them, a copy bigger than the picture. Over about 10 million pixels that
+ * does not fit its graphics cache (96 MB with the canvas) and was made anew in
+ * every frame of a zoom, 60 to 180 ms each. From here on it is a quarter of
+ * that, and only what changed is averaged again.
+ */
+const half = document.createElement("canvas");
+const half_ctx = /** @type {CanvasRenderingContext2D} */ (half.getContext("2d"));
+/** Whether it holds the picture, but for what changed since. */
+let half_valid = false;
+/** What changed since: averaged again only when the half is drawn. */
+let half_changed = /** @type {Box | null} */ (null);
 
 /** Whether the Just UI is shown. */
 let active = false;
@@ -198,6 +214,83 @@ function visible_part(margin) {
 	return { x, y, width, height };
 }
 
+/**
+ * Repeats the last column and row of a picture up to the end of its half.
+ * WHY: its edge would be averaged with nothing (an odd size), and let the
+ * checkerboard through.
+ * @param {CanvasRenderingContext2D} ctx the half's
+ * @param {HTMLCanvasElement} full
+ * @param {number} columns where the picture ends in `full`
+ * @param {number} rows
+ */
+function repeat_edge(ctx, full, columns, rows) {
+	const { width, height } = ctx.canvas;
+	const x = Math.floor(columns / 2);
+	const y = Math.floor(rows / 2);
+	/**
+	 * @param {number} from_x
+	 * @param {number} from_y
+	 * @param {number} w
+	 * @param {number} h
+	 * @param {number} to_x
+	 * @param {number} to_y
+	 * @param {number} to_w
+	 * @param {number} to_h
+	 */
+	const fill = (from_x, from_y, w, h, to_x, to_y, to_w, to_h) => {
+		if (to_w > 0 && to_h > 0) {
+			ctx.clearRect(to_x, to_y, to_w, to_h);
+			ctx.drawImage(full, from_x, from_y, w, h, to_x, to_y, to_w, to_h);
+		}
+	};
+	fill(columns - 1, 0, 1, y * 2, x, 0, width - x, y);
+	fill(0, rows - 1, x * 2, 1, 0, y, x, height - y);
+	fill(columns - 1, rows - 1, 1, 1, x, y, width - x, height - y);
+}
+
+/** Averages what changed of the picture into its half (at first all of it). */
+function update_half() {
+	const { width, height } = main_canvas;
+	// WHY rounded up: the browser stretches the levels of an odd size a little,
+	// and a part drawn on its own would not quite match (4 more levels: 10 %).
+	const half_width = Math.ceil(width / 32) * 16;
+	const half_height = Math.ceil(height / 32) * 16;
+	if (half.width !== half_width || half.height !== half_height) {
+		half.width = half_width;
+		half.height = half_height;
+		half_valid = false;
+	}
+	const box = half_valid ? half_changed : { x1: 0, y1: 0, x2: width, y2: height };
+	half_valid = true;
+	half_changed = null;
+	if (!box) {
+		return;
+	}
+	// Whole blocks of 2 x 2 picture pixels.
+	const x1 = Math.max(0, Math.floor(box.x1 / 2)) * 2;
+	const y1 = Math.max(0, Math.floor(box.y1 / 2)) * 2;
+	const x2 = Math.min(Math.floor(width / 2), Math.ceil(box.x2 / 2)) * 2;
+	const y2 = Math.min(Math.floor(height / 2), Math.ceil(box.y2 / 2)) * 2;
+	if (x2 > x1 && y2 > y1) {
+		// (Smoothed at exactly 1/2: the average of each block.)
+		half_ctx.clearRect(x1 / 2, y1 / 2, (x2 - x1) / 2, (y2 - y1) / 2);
+		half_ctx.drawImage(main_canvas, x1, y1, x2 - x1, y2 - y1, x1 / 2, y1 / 2, (x2 - x1) / 2, (y2 - y1) / 2);
+	}
+	if (box.x2 >= width - 1 || box.y2 >= height - 1) {
+		repeat_edge(half_ctx, main_canvas, width, height);
+	}
+}
+
+/** Gives its memory back. */
+function drop_half() {
+	half.width = 0;
+	half.height = 0;
+	scratch_half.width = 0;
+	scratch_half.height = 0;
+	half_valid = false;
+	half_changed = null;
+}
+
 function covers_view() {
 	const view = visible_part(0);
 	return view.x >= crop.x && view.y >= crop.y &&
@@ -209,13 +302,17 @@ function covers_view() {
  * Redraws the preview pixels that show part of the picture.
  * @param {Box | null} box picture px
  * @param {boolean} with_previews whether to draw the tool previews too
+ * @param {boolean} [changed] whether the picture may have changed there
  */
-function draw_part(box, with_previews) {
+function draw_part(box, with_previews, changed = true) {
 	if (!box) {
 		return;
 	}
 	const dots = drawn_dots;
 	const high = dots < HIGH_QUALITY_BELOW;
+	if (changed) {
+		half_changed = union(half_changed, box);
+	}
 	const composed = with_previews ? objects() : [];
 	// How far (picture px) the scaling filter reaches: an averaged level
 	// holds blocks of 2^level picture pixels, and "high" filtering mixes in
@@ -245,7 +342,6 @@ function draw_part(box, with_previews) {
 	preview_ctx.clip();
 	preview_ctx.clearRect(dx1, dy1, dx2 - dx1, dy2 - dy1);
 	preview_ctx.imageSmoothingEnabled = smooth;
-	preview_ctx.imageSmoothingQuality = high ? "high" : "low";
 	const px1 = Math.max(0, sx1);
 	const py1 = Math.max(0, sy1);
 	const px2 = Math.min(main_canvas.width, sx2);
@@ -254,13 +350,46 @@ function draw_part(box, with_previews) {
 	 * @param {HTMLCanvasElement} source
 	 * @param {number} x the picture point at the source's origin
 	 * @param {number} y
+	 * @param {number} scale source pixels per picture pixel
 	 */
-	const draw_scaled = (source, x, y) => {
-		preview_ctx.drawImage(source, px1 - x, py1 - y, px2 - px1, py2 - py1,
+	const draw_scaled = (source, x, y, scale) => {
+		preview_ctx.drawImage(source, (px1 - x) * scale, (py1 - y) * scale, (px2 - px1) * scale, (py2 - py1) * scale,
 			(px1 - crop.x) * dots, (py1 - crop.y) * dots, (px2 - px1) * dots, (py2 - py1) * dots);
 	};
-	if (!composed.length) {
-		draw_scaled(main_canvas, 0, 0);
+	/**
+	 * @param {HTMLCanvasElement} full
+	 * @param {HTMLCanvasElement} at_half the same at half the size
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	const draw_levels = (full, at_half, x, y) => {
+		if (!high) {
+			preview_ctx.imageSmoothingQuality = "low";
+			draw_scaled(full, x, y, 1);
+			return;
+		}
+		// Between 35 and 50 % the browser would mix the picture itself in, half a
+		// level sharper than the plain average: the same here. ("lighter" adds up
+		// the two shares, also of transparent pixels.)
+		const share = Math.min(1, Math.log2(1 / dots) - 0.5);
+		if (share < 1) {
+			preview_ctx.globalAlpha = 1 - share;
+			preview_ctx.imageSmoothingQuality = "low";
+			draw_scaled(full, x, y, 1);
+			preview_ctx.globalCompositeOperation = "lighter";
+			preview_ctx.globalAlpha = share;
+		}
+		preview_ctx.imageSmoothingQuality = "high";
+		draw_scaled(at_half, x, y, 0.5);
+	};
+	// WHY what lies on the picture together with the picture under it: scaled
+	// apart, their edges and the letters' would blend twice.
+	const together = with_previews && (high || composed.length > 0);
+	if (!together) {
+		if (high) {
+			update_half();
+		}
+		draw_levels(main_canvas, half, 0, 0);
 	}
 	if (with_previews) {
 		const width = sx2 - sx1;
@@ -272,16 +401,23 @@ function draw_part(box, with_previews) {
 		} else {
 			scratch_ctx.clearRect(0, 0, width, height);
 		}
-		// WHY the selection and the text box together with the picture under
-		// them: scaled apart, their edges and the letters' would blend twice.
-		if (composed.length) {
+		if (together) {
 			scratch_ctx.drawImage(main_canvas, -sx1, -sy1);
 			for (const { canvas, x, y } of composed) {
 				scratch_ctx.drawImage(canvas, x - sx1, y - sy1);
 			}
 		}
 		draw_tool_previews(scratch_ctx, sx1, sy1);
-		draw_scaled(scratch, sx1, sy1);
+		if (high) {
+			// (width and height are multiples of `step`; this clears it too.)
+			scratch_half.width = width / 2;
+			scratch_half.height = height / 2;
+			scratch_half_ctx.drawImage(scratch, 0, 0, width / 2, height / 2);
+			if (sx2 > px2 || sy2 > py2) {
+				repeat_edge(scratch_half_ctx, scratch, px2 - sx1, py2 - sy1);
+			}
+		}
+		draw_levels(scratch, scratch_half, sx1, sy1);
 	}
 	preview_ctx.restore();
 }
@@ -305,9 +441,15 @@ function draw_all(extent) {
 		preview.width = width;
 		preview.height = height;
 	}
-	draw_part({ x1: crop.x, y1: crop.y, x2: crop.x + crop.width, y2: crop.y + crop.height }, false);
+	if (drawn_dots < HIGH_QUALITY_BELOW) {
+		half_valid &&= !redraw_all;
+		half_changed = union(half_changed, union(painted, objects_dirty ? union(last_objects, objects_box()) : null));
+	} else {
+		drop_half();
+	}
+	draw_part({ x1: crop.x, y1: crop.y, x2: crop.x + crop.width, y2: crop.y + crop.height }, false, false);
 	last_objects = objects_box();
-	draw_part(union(union(stroke, extent), last_objects), true);
+	draw_part(union(union(stroke, extent), last_objects), true, false);
 	redraw_all = false;
 	objects_dirty = false;
 }
@@ -351,6 +493,7 @@ function refresh_canvas_view(frame) {
 			preview.height = 0;
 			scratch.width = 0;
 			scratch.height = 0;
+			drop_half();
 		}
 		shown = false;
 		painted = null;
