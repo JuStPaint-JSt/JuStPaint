@@ -15,6 +15,9 @@ the app, because that is what an installed copy stores on the device.
 | Installed (precache) | the sum of the files in the `PRECACHE` list of `app/sw.js`: all of `app/` except `sw.js` itself |
 | Download | the live GitHub Pages copy, a fresh browser profile, DevTools > Network with "Disable cache" off, first visit, wait until the Service Worker has installed; the sum of the transferred (compressed) bytes, `sw.js` included |
 
+2026-12-22 (after 1.7.0): on disk 1,757,705 B in 181 files; precache
+1,739,883 B in 180 files; gzip -9 of each file 605,189 B.
+
 1.7.0 (2026-12-20): on disk 2,448,823 B in 178 files; precache
 2,441,256 B in 177 files. Estimate for the download, not for the README:
 gzip -9 of the precache files 762,962 B, Brotli 667,781 B.
@@ -177,12 +180,57 @@ Files loaded at start only in one UI (from the same run setup):
   98.css, the theme CSS); only its DOM is not built. The Just code loads
   only when the Just UI is on (dynamic `import()`).
 
-### 3.2 Interface files on disk (1.7.0, `du -sb` / `wc -c`)
+### 3.2 2026-12-22: after the optimization (D-047 - D-050)
+
+The same machine and script, `ref/jspaint-1.1.0:8702 app:8703
+app:8704:just-light.css --no-bench --rounds=4`, commit `55c425e`, Brave Origin
+159.0.8154.107. Median (min-max).
+
+| | JS Paint 1.1.0 | Win98 UI | Just UI |
+|---|---|---|---|
+| Cold start, no cache (ms) | 534 (525-574) | 270 (261-289) | 286 (277-306) |
+| Warm start, installed (ms) | - | 142 (138-156) | 148 (141-203) |
+| JS heap after load (KiB) | 4,431 (4,431-4,431) | 3,120 (3,097-3,123) | 3,230 (3,225-3,233) |
+| JS heap after 50 strokes (KiB) | 5,600 (5,599-5,601) | 4,482 (4,457-4,485) | 4,551 (4,546-4,554) |
+| Renderer PSS (KiB) | 146,210 (144,938-149,200) | 79,318 (78,408-82,050) | 79,839 (78,963-81,786) |
+| Requests at start (ready / +3 s) | 113 | 57 / 59 | 64 / 65 |
+| Bytes received at start | 4,069,325 | 819,818 | 974,291 |
+| Requests outside the origin (aborted) | 23 | 0 | 0 |
+
+All processes of the browser, with the GPU on (`scripts/bench/start.mjs`, 9
+rounds; other numbers than above: another way to start the browser):
+
+| | Start (ms) | All processes (MB) | Processes |
+|---|---|---|---|
+| JS Paint 1.1.0 | 722 (697-897) | 369 (360-375) | 11 |
+| 1.7.0, Win98 UI | 413 (396-426) | 347 (342-351) | 11 |
+| now, Win98 UI | 275 (268-290) | 316 (312-321) | 10 |
+| 1.7.0, Just UI | 372 (361-401) | 350 (347-353) | 11 |
+| now, Just UI | 280 (273-297) | 326 (318-326) | 10 |
+
+A 3072x2048 picture (`undo-memory.mjs`), the page's process + GPU buffers
+(MB; a single run, the buffers include the browser's own caches):
+
+| Strokes | JS Paint 1.1.0 | 1.7.0, Win98 UI | now, Win98 UI | now, Just UI |
+|---|---|---|---|---|
+| 0 | 178 + 280 | 109 + 281 | 102 + 317 | 101 + 411 |
+| 50 | 1,382 + 676 | 114 + 1,745 | 111 + 373 | 116 + 689 |
+
+Just UI on a CPU slowed down 4x (`frames.mjs`, 2 rounds): dragging the whole
+3072x2048 picture as a selection, 95 % of the frames under 333-350 ms in
+1.7.0, under 17 ms now; page layouts per zoom step 11 -> 6.
+
+An empty tab alone takes about 57 MB of the page's process: that part no
+change here can reduce.
+
+### 3.3 Interface files on disk (1.7.0, `du -sb` / `wc -c`)
 
 | | Files | Bytes |
 |---|---|---|
 | Win98 UI only | `win98-chrome.js`, `$ToolBox.js`, `$ColorBox.js`, `menus.js` (\*), `classic`, `dark`, `modern`, `modern-dark`, `vista-esque` theme CSS, `images/new.gif`, `images/classic`, `images/dark`, `images/modern`, `images/cursors` | 536,387 |
 | Just UI only | `src/just/` (8 files), `just.css`, `just-light.css`, `just-dark.css`, `images/just/` (13 files) | 189,109 |
+
+(Since D-048 the Win98 code loads only with a Win98 theme, too.)
 
 (\*) `menus.js` (27.6 KB) is partly shared: the Just UI uses its
 `follow_window_shortcuts`. Both sets are in every installed copy, so the

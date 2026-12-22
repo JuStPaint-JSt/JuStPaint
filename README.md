@@ -54,7 +54,7 @@
 
 - **One Paint everywhere:** Linux, Windows, macOS, ChromeOS and Android, in
   any modern Chromium browser.
-- **Installs from a link.** No store, no installer, no account. 2.4 MB in
+- **Installs from a link.** No store, no installer, no account. 1.7 MB in
   total.
 - **100 % offline after install.** Starting, drawing and saving need no
   network.
@@ -112,7 +112,7 @@ versions quickly.
   BMP (monochrome to 24-bit), WebP and TIFF. Paste a screenshot with
   Ctrl+V, or drag and drop a file.
 - **Colors:** Edit Colors, and Get Colors / Save Colors for palette files.
-- **Undo without limit,** plus **Edit > History**, which goes back to any
+- **Undo without limit** and without filling the memory, plus **Edit > History**, which goes back to any
   earlier state, even one Undo cannot reach.
 - **Autosave:** every picture you open, paste or draw is kept on your
   device. **File > Manage Storage** shows and deletes these copies.
@@ -234,17 +234,19 @@ issue. Anything else: [issues](https://github.com/WszystkoiNic/JuStPaint/issues)
 ## Performance
 
 Measured, never estimated; the method, the machine and the ranges are in
-[`docs/MEASURE.md`](docs/MEASURE.md). JuStPaint 1.7.0 takes **2.4 MB** on
-your device, both interfaces included. Next to JS Paint 1.1.0, the version
-it is based on (2026-12-20, Intel i5-8250U, Linux, Brave):
+[`docs/MEASURE.md`](docs/MEASURE.md). JuStPaint takes **1.7 MB** on your
+device, both interfaces included (JS Paint's desktop downloads:
+[84-117 MB](https://github.com/1j01/jspaint/releases/tag/v1.1.0)). Next to JS
+Paint 1.1.0, the version it is based on (2026-12-22, Intel i5-8250U, Linux,
+Brave; JuStPaint as in this repository, after 1.7.0):
 
-|  | JS Paint 1.1.0 | JuStPaint 1.7.0, Windows 98 interface | JuStPaint 1.7.0, Just (preview) |
+|  | JS Paint 1.1.0 | JuStPaint, Windows 98 interface | JuStPaint, Just (preview) |
 |---|---|---|---|
-| Start, nothing cached | 525 ms | 351 ms | 317 ms |
-| Start, installed app | - (no Service Worker) | 217 ms | 164 ms |
-| Renderer memory (PSS) | 151 MiB | 127 MiB | 112 MiB |
-| JS heap after 50 strokes | 5.5 MiB | 4.5 MiB | 4.5 MiB |
-| Received at start (no compression) | 4.1 MB in 113 requests, plus 23 to other sites (blocked) | 1.0 MB in 61 requests | 1.2 MB in 70 requests |
+| Start, nothing cached | 534 ms | 270 ms | 286 ms |
+| Start, installed app | - (no Service Worker) | 142 ms | 148 ms |
+| Memory of the page (PSS) | 143 MiB | 77 MiB | 78 MiB |
+| Memory after 50 strokes on a 3072x2048 picture, graphics memory included | 2.1 GB | 0.5 GB | 0.8 GB |
+| Received at start (no compression) | 4.1 MB in 113 requests, plus 23 to other sites (blocked) | 0.8 MB in 59 requests | 1.0 MB in 65 requests |
 
 The same next to Windows 11 Paint follows after measurements in a virtual
 machine.
