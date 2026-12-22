@@ -16,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="https://wszystkoinic.github.io/JuStPaint/"><b>Open JuStPaint</b></a>
+  <a href="https://wszystkoinic.github.io/JuStPaint/"><b>▶ Try JuStPaint</b></a>
   <br>
-  <sub>Runs in your browser, installs from there - no store, no account.</sub>
+  <sub>Runs in your browser. Like it? Install it from there and keep it offline - no store, no account.</sub>
 </p>
 
 <p align="center">

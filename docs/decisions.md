@@ -1744,11 +1744,22 @@ gets an "Amendment" under it; numbers are never reused.
   readable.
   - AnyPalette.js also loses the Node.js polyfills and an XML converter from
     its bundle, which no palette format reaches in a browser: 379 -> 84 KB.
-    Checked in Brave: 345 cases (every format written, read, and read
-    damaged) give the same results.
+    Checked in Brave: 340 cases (every format written, read, and read
+    damaged; `scripts/bench/compare-libs.mjs`) give the same results.
   - CSS files lose only white space and Opera 12's prefix: the browser reads
     the same 152 rules.
   - jQuery 3.8.0 slim: the same version without Ajax and effects, which
     neither we nor OS-GUI use.
 - Result: `app/lib/` 897 -> 419 KB, `app/` 2 233 706 -> 1 756 215 B (-21 %).
+- Date: 2026-12-22.
+
+## D-051 Measurement scripts for memory, start and frames
+- Context: this optimization found its biggest gains where the old script
+  did not look: GPU buffers, processes other than the renderer, slow CPUs.
+- Decision: `scripts/bench/` (dev-only), each comparing app folders side by
+  side and interleaved: `start.mjs` (time, heap, all processes),
+  `undo-memory.mjs`, `frames.mjs` (CPU slowed down 4x, layouts per zoom
+  step), `film-start.mjs` (every frame painted at a start),
+  `start-coverage.mjs` (what a start loads and uses), `compare-libs.mjs`.
+  `measure-runtime.mjs` stays for the README's table.
 - Date: 2026-12-22.

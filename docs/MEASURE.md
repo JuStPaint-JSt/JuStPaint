@@ -20,10 +20,20 @@ the app, because that is what an installed copy stores on the device.
 gzip -9 of the precache files 762,962 B, Brotli 667,781 B.
 
 **Memory of pictures** is not in any process's PSS: canvases live in GPU
-buffers (on an integrated GPU: ordinary RAM). Read `MemAvailable` in
-`/proc/meminfo` before and after, or the sum of `drm-total-system*` in
-`/proc/<pid>/fdinfo/*` of the browser's processes, each `drm-client-id`
-once; run the browser with the GPU on.
+buffers (on an integrated GPU: ordinary RAM).
+
+**Comparing two versions** (D-051): the scripts in `scripts/bench/` take app
+folders as `name=folder` and run them in turn. An older version:
+`git archive v1.7.0 app | tar x -C /tmp/v170`.
+
+| Script | Measures |
+|---|---|
+| `start.mjs` | start time, JS heap, memory of all browser processes |
+| `undo-memory.mjs` | memory after 50 strokes on 3072x2048, GPU buffers included |
+| `frames.mjs` | frame times and page layouts on a CPU slowed down 4x |
+| `film-start.mjs` | every frame painted during a start (flashes) |
+| `start-coverage.mjs` | what a start downloads and how much of it runs |
+| `compare-libs.mjs` | `app/lib/` against `vendor/` (D-050) |
 
 ## 2. Memory, CPU and start time (Windows 11 virtual machine)
 
