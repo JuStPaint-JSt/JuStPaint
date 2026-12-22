@@ -138,7 +138,8 @@ test.describe("update and stopped server", () => {
 		expect(refused.waiting).toBe(false);
 		expect(refused.caches.some((key) => key.endsWith(` ${oldVersion}`))).toBe(true);
 		writeFileSync(file, `${original}\nNew version.`);
-		expect((await update()).waiting).toBe(true);
+		// (Asked again: on a busy machine the install takes longer than update() waits.)
+		await expect.poll(async () => (await update()).waiting, { timeout: 15_000 }).toBe(true);
 	});
 
 	test("a new version waits for the next launch, then the app starts with the server stopped", async ({ page, context }) => {
