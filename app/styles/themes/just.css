@@ -61,9 +61,24 @@ body {
 	font: inherit;
 	outline: none;
 	cursor: default;
+	position: relative;
 }
-.just-button:hover:not(:disabled) {
+/* WHY a layer of its own: it fades in (D-054), and lies on any background. */
+.just-button::before {
+	content: "";
+	position: absolute;
+	inset: -1px; /* over the border */
+	border-radius: inherit;
 	background: var(--just-subtle-hover);
+	opacity: 0;
+}
+.just-button:hover:not(:disabled)::before {
+	opacity: 1;
+}
+.just-button:active:not(:disabled)::before,
+.just-button.just-open::before,
+.just-button.just-accent-button::before {
+	opacity: 0;
 }
 .just-button:active:not(:disabled),
 .just-button.just-open {
@@ -87,9 +102,6 @@ body {
 }
 /* What's new: a dot on the megaphone until News is opened (D-042),
    like Windows 11 Paint. */
-.just-button.just-news-unseen {
-	position: relative;
-}
 .just-button.just-news-unseen::after {
 	content: "";
 	position: absolute;
@@ -186,18 +198,22 @@ body {
 .menu-item {
 	outline: 0;
 }
+/* WHY the look is on the table inside: it slides out from under the popup's top
+   edge (D-054), which cuts it off. Room for the shadow on the other sides. */
 .menu-popup {
-	padding: 4px;
-	border: 1px solid var(--just-flyout-stroke);
-	border-radius: var(--just-radius-large);
-	background: var(--just-flyout);
+	clip-path: inset(0 -24px -32px);
 	color: var(--just-text);
-	box-shadow: var(--just-shadow);
 	font-family: var(--just-font);
 	font-size: 14px;
 }
 .menu-popup-table {
+	border: 1px solid var(--just-flyout-stroke);
+	border-collapse: separate;
 	border-spacing: 0;
+	border-radius: var(--just-radius-large);
+	padding: 4px;
+	background: var(--just-flyout);
+	box-shadow: var(--just-shadow);
 }
 .menu-item td {
 	height: 32px;
@@ -308,6 +324,11 @@ body {
 	z-index: 7; /* over the sliders (6) */
 	box-shadow: var(--just-shadow);
 }
+.just-toolbar-over > .just-menu-row {
+	position: relative;
+	z-index: 8; /* the toolbar (7) slides out from under it */
+	background: var(--just-window);
+}
 .just-show-toolbar {
 	margin-left: 8px;
 }
@@ -387,9 +408,6 @@ body {
 	width: 12px;
 	height: 12px;
 	color: var(--just-text-secondary);
-}
-.just-split .just-button:hover {
-	background: var(--just-subtle-hover);
 }
 .just-split.just-selected {
 	border-color: var(--just-accent);
@@ -533,9 +551,16 @@ body {
 /* #endregion */
 
 /* #region Flyouts and tooltips */
+/* Cuts off a flyout that slides out from under its button (just-ui.js). */
+.just-flyout-clip {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	pointer-events: none;
+}
 .just-flyout {
 	position: fixed;
-	z-index: 100000;
+	pointer-events: auto;
 	display: flex;
 	flex-flow: column;
 	min-width: 160px;
@@ -1185,15 +1210,18 @@ html[data-just-cursor="text"] .main-canvas {
 }
 .just-expander {
 	padding: 0;
+	overflow: clip;
 }
 .just-expander summary {
+	position: relative;
+	z-index: 1; /* the choices slide out from under it */
 	display: flex;
 	align-items: center;
 	gap: 12px;
 	height: 48px;
 	padding: 0 16px;
 	list-style: none;
-	background: none;
+	background: var(--just-card);
 	border: 0;
 	border-radius: var(--just-radius-large);
 	color: inherit;
@@ -1204,7 +1232,7 @@ html[data-just-cursor="text"] .main-canvas {
 	border-radius: var(--just-radius-large) var(--just-radius-large) 0 0;
 }
 .just-expander summary:hover {
-	background: var(--just-subtle-hover);
+	background: linear-gradient(var(--just-subtle-hover) 0 0) var(--just-card);
 }
 .just-expander summary::-webkit-details-marker {
 	display: none;
@@ -1313,7 +1341,7 @@ html[data-just-cursor="text"] .main-canvas {
 	background: var(--just-accent);
 }
 .just-switch:checked::before {
-	left: 22px;
+	transform: translateX(19px);
 	background: var(--just-text-on-accent);
 }
 .just-switch:focus-visible {
@@ -1989,5 +2017,87 @@ input:invalid {
 /* Thumbnail */
 .thumbnail-window .window-content {
 	padding: 0;
+}
+/* #endregion */
+
+/* #region Animations (D-054)
+   Times and curves of WinUI's own controls (MIT), checked frame by frame in a
+   recording of Windows 11 Paint: things come in fast and brake, and go at once.
+   Only `opacity` and `transform`. An animation starts when its element gets
+   displayed, so nothing here needs code; what goes away with one is in
+   just.js. The class is on <html> while Settings > "Animations" is on. */
+@keyframes just-from-above {
+	from {
+		transform: translateY(-50%);
+	}
+}
+@keyframes just-from-below {
+	from {
+		transform: translateY(50%);
+	}
+}
+@keyframes just-from-under {
+	from {
+		transform: translateY(-100%);
+	}
+}
+@keyframes just-settle {
+	from {
+		transform: scale(1.05);
+	}
+}
+@keyframes just-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+/* The items pass under a pointer that has just opened the menu. */
+@keyframes just-no-clicks {
+	from, to {
+		pointer-events: none;
+	}
+}
+.just-animations {
+	--just-brake: cubic-bezier(0, 0, 0, 1);
+}
+.just-animations .menu-popup-table,
+.just-animations .just-flyout {
+	animation: just-from-above 250ms var(--just-brake), just-no-clicks 100ms;
+}
+.just-animations .just-flyout.just-flyout-up {
+	animation-name: just-from-below, just-no-clicks;
+}
+.just-animations .just-tooltip {
+	animation: just-fade-in 167ms linear;
+}
+.just-animations .just-dialog,
+.just-animations .window:not(.tool-window) {
+	animation: just-settle 250ms var(--just-brake), just-fade-in 83ms linear;
+}
+.just-animations .just-settings {
+	animation: just-fade-in 83ms linear;
+}
+/* The app stays behind the page until that covers it. Afterwards the picture
+   is back at once, and the tools fade in. */
+.just-animations .just-settings-open :is(.just-top, .horizontal, .just-status-bar) {
+	transition: visibility 0s 83ms;
+}
+.just-animations :is(.just-toolbar, .just-side) {
+	transition: opacity 83ms linear;
+}
+.just-animations .just-settings-open :is(.just-toolbar, .just-side) {
+	opacity: 0;
+}
+.just-animations .just-expander[open] > .just-radios {
+	animation: just-from-under 333ms var(--just-brake);
+}
+.just-animations .just-toolbar-over > .just-toolbar {
+	animation: just-from-under 250ms var(--just-brake);
+}
+.just-animations .just-switch::before {
+	transition: transform 167ms var(--just-brake);
+}
+.just-animations .just-button::before {
+	transition: opacity 83ms linear;
 }
 /* #endregion */

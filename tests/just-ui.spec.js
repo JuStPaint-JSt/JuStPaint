@@ -1,7 +1,7 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
 // and Settings wired to the engine; dummies only say "Coming soon!".
 // App globals, read inside page.evaluate():
-/* global $G, main_ctx, text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
+/* global $G, $canvas_area, main_ctx, text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, showMessageBox, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, canvasSample, clickOnCanvas, dragOnCanvas, maxDifference, waitForAutosave } from "./helpers.js";
 
@@ -2420,4 +2420,127 @@ test("a zoom of a big picture averages it once, not in every frame (D-055)", asy
 	expect(draws.frames).toBeGreaterThan(4);
 	expect(draws.whole).toBeLessThanOrEqual(2);
 	expect(draws.with_levels).toBe(0);
+});
+
+test("animations: only opacity and transform, off with the setting (D-054)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	// The project's rule for slow computers, over every stylesheet in use.
+	const animated = await page.evaluate(() => {
+		const found = new Set();
+		const walk = (rules) => {
+			for (const rule of rules) {
+				if (rule instanceof CSSKeyframesRule) {
+					for (const frame of rule.cssRules) {
+						[...frame.style].forEach((name) => { found.add(name); });
+					}
+				} else if (rule instanceof CSSStyleRule && rule.style.transitionProperty) {
+					rule.style.transitionProperty.split(", ").forEach((name) => { found.add(name); });
+				}
+				walk(rule.styleSheet?.cssRules ?? rule.cssRules ?? []);
+			}
+		};
+		walk(document.querySelector("#theme-link").sheet.cssRules);
+		return [...found].sort();
+	});
+	// (pointer-events and visibility only switch: nothing is painted for them)
+	expect(animated).toEqual(["opacity", "pointer-events", "transform", "visibility"]);
+
+	const running = () => page.evaluate(() => document.getAnimations().map((animation) => animation.animationName).filter((name) => name?.startsWith("just-")));
+	const open = async () => {
+		await page.locator(".just-split-more").nth(1).click();
+		const names = await running();
+		await page.keyboard.press("Escape");
+		return names;
+	};
+	expect(await open()).toContain("just-from-above");
+	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	await page.locator(".just-toggle-card input").click();
+	await page.locator('.just-settings [data-tooltip="Back"]').click();
+	expect(await open()).toEqual([]);
+});
+
+test("a list slides out from under its button, cut off there (D-054)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	/** Stops the list at a moment of its way: where it shows, and its box. */
+	const at = (ms) => page.evaluate((ms) => {
+		const flyout = document.querySelector(".just-flyout:not([hidden])");
+		for (const animation of flyout.getAnimations()) {
+			animation.pause();
+			animation.currentTime = ms;
+		}
+		const box = flyout.getBoundingClientRect();
+		const shows = (y) => flyout.contains(document.elementFromPoint(box.left + box.width / 2, y));
+		return { top: box.top, bottom: box.bottom, height: box.height, up: flyout.classList.contains("just-flyout-up"), shows_at_top: shows(box.top + 6), shows_at_bottom: shows(box.bottom - 8), clip: flyout.parentElement.style.clipPath };
+	}, ms);
+	// Down, under the toolbar's button.
+	await page.locator(".just-split-more").nth(1).click();
+	const start = await at(0);
+	expect(start.up).toBe(false);
+	expect(start.shows_at_top).toBe(false); // (over the toolbar: cut off)
+	const middle = await at(150);
+	expect(middle.top).toBeGreaterThan(start.top + start.height * 0.4);
+	expect(middle.shows_at_bottom).toBe(true);
+	await page.evaluate(() => { document.getAnimations().forEach((animation) => { animation.finish(); }); });
+	await expect.poll(async () => (await at(1000)).clip).toBe(""); // the shadow is whole again
+	expect((await at(1000)).shows_at_top).toBe(true);
+	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Airbrush" }).click();
+	expect(await toolId(page)).toBe("TOOL_AIRBRUSH");
+	// Up, over the status bar.
+	await page.locator(".just-zoom-more").click();
+	const zoom = await at(0);
+	expect(zoom.up).toBe(true);
+	expect(zoom.shows_at_bottom).toBe(false);
+});
+
+test("the toolbar over the canvas slides away, also when asked back on its way (D-054)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	await page.locator(".just-menu-row .menu-button", { hasText: "View" }).click();
+	await page.locator(".menu-item:visible", { hasText: "Automatically hide toolbar" }).click();
+	const button = page.locator(".just-show-toolbar");
+	await expect(toolbar(page)).toBeHidden();
+	await button.click();
+	await expect(toolbar(page)).toBeVisible();
+	await expect(button).toHaveText("Hide toolbar");
+	// Hidden and shown again before it is gone: it stays.
+	await page.evaluate(() => {
+		const button = document.querySelector(".just-show-toolbar");
+		button.click();
+		button.click();
+	});
+	await page.waitForTimeout(400);
+	await expect(toolbar(page)).toBeVisible();
+	await button.click();
+	await expect(button).toHaveText("Show toolbar");
+	await expect(toolbar(page)).toBeHidden();
+});
+
+test("message boxes in Just have a sound of their own, no file (D-054)", async ({ page }) => {
+	await openJust(page);
+	const files = [];
+	page.on("request", (request) => { files.push(new URL(request.url()).pathname); });
+	const played = await page.evaluate(async () => {
+		window.contexts = [];
+		window.AudioContext = class extends AudioContext {
+			constructor() {
+				super();
+				window.contexts.push(this);
+				this.tones = 0;
+			}
+			createOscillator() {
+				this.tones++;
+				return super.createOscillator();
+			}
+		};
+		showMessageBox({ message: "Test" });
+		await new Promise((done) => { setTimeout(done, 500); });
+		return window.contexts.map(({ tones }) => tones);
+	});
+	expect(played).toEqual([6]);
+	expect(files.filter((file) => file.includes("chord"))).toEqual([]);
+	await expect.poll(() => page.evaluate(() => window.contexts.map(({ state }) => state)), { timeout: 8000 }).toEqual(["closed"]);
+	// Back in the Win98 UI: its own sound.
+	await page.evaluate(() => import("./src/theme.js").then((m) => { m.set_theme("classic.css"); }));
+	await expect(page.locator(".tool.selected")).toBeVisible();
+	await page.evaluate(() => { showMessageBox({ message: "Test" }); });
+	await expect.poll(() => files.filter((file) => file.includes("chord")).length).toBe(1);
 });

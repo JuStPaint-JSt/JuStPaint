@@ -1,6 +1,6 @@
 # Windows 11 Paint inventory for the "Just" UI (v2.0, D-031, D-036)
 
-Status: stages A-D and E1-E3 are built (D-036, D-037, D-044, D-052). Confirmed in the
+Status: stages A-D and E1-E4 are built (D-036, D-037, D-044, D-052, D-054). Confirmed in the
 owner's VM: Windows 11 26H2, **Paint 11.2609.441.0**, display language
 en-GB (so the VM says "Colours", "Centre"; JSt keeps US English like
 upstream: "Colors", "Center"). Reference screenshots: git-ignored

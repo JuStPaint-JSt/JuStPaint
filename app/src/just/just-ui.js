@@ -26,11 +26,19 @@ function animations_on() {
 	return !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** For just.css: its animations run while <html> has the class (D-054). */
+function mark_animations() {
+	document.documentElement.classList.toggle("just-animations", animations_on());
+}
+mark_animations();
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", mark_animations);
+
 /** @param {boolean} on */
 function set_animations(on) {
 	try {
 		localStorage[ANIMATIONS_KEY] = on ? "on" : "off";
 	} catch (_error) { /* ignore */ }
+	mark_animations();
 }
 
 /**
@@ -191,6 +199,16 @@ function make_dummy(element, name = element.dataset.tooltip ?? element.getAttrib
 // #region Flyouts
 /** @type {{ flyout: HTMLElement, anchor: HTMLElement, on_close?: () => void } | null} */
 let open_flyout = null;
+/**
+ * Holds the flyouts. WHY: they slide out from under their button (D-054), and
+ * only a box around them can cut them off there while they move.
+ */
+const flyout_clip = el("div", "just-flyout-clip");
+flyout_clip.addEventListener("animationend", (event) => {
+	if (event.target === open_flyout?.flyout) {
+		flyout_clip.style.clipPath = ""; // (it would cut off the shadow)
+	}
+});
 
 function close_flyout() {
 	if (!open_flyout) {
@@ -206,7 +224,7 @@ function close_flyout() {
 
 /**
  * Opens a popup under its button (dropdowns, collapsed toolbar groups).
- * The flyout lives in <body> so that the toolbar's overflow cannot clip it.
+ * The flyout lives outside the toolbar, whose overflow would cut it off.
  * @param {HTMLElement} anchor
  * @param {HTMLElement} flyout
  * @param {() => void} [on_close]
@@ -220,7 +238,8 @@ function toggle_flyout(anchor, flyout, on_close, focus_first = false) {
 	close_flyout();
 	hide_tooltip();
 	if (!flyout.isConnected) {
-		document.body.append(flyout);
+		document.body.append(flyout_clip);
+		flyout_clip.append(flyout);
 	}
 	flyout.hidden = false;
 	anchor.setAttribute("aria-expanded", "true");
@@ -228,13 +247,17 @@ function toggle_flyout(anchor, flyout, on_close, focus_first = false) {
 	open_flyout = { flyout, anchor, on_close };
 	const rect = anchor.getBoundingClientRect();
 	const box = flyout.getBoundingClientRect();
-	let top = rect.bottom + 4;
-	if (top + box.height > innerHeight - 4 && rect.top - box.height - 4 >= 4) {
+	let top = Math.max(4, rect.bottom + 4);
+	const up = top + box.height > innerHeight - 4 && rect.top - box.height - 4 >= 4;
+	if (up) {
 		top = rect.top - box.height - 4;
 	}
 	const left = Math.min(Math.max(4, rect.left), innerWidth - box.width - 4);
 	flyout.style.left = `${left}px`;
-	flyout.style.top = `${Math.max(4, top)}px`;
+	flyout.style.top = `${top}px`;
+	flyout.classList.toggle("just-flyout-up", up);
+	flyout_clip.style.clipPath = !animations_on() ? "" :
+		up ? `inset(0 0 ${innerHeight - top - box.height}px)` : `inset(${top}px 0 0)`;
 	if (focus_first) {
 		/** @type {HTMLButtonElement | null} */ (flyout.querySelector("button:not(:disabled)"))?.focus({ preventScroll: true });
 	}

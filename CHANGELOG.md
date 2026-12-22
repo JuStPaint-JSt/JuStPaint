@@ -24,6 +24,10 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - Just Dark: black instead of dark green around the picture in full screen.
 - Zoom animation: about half the work per frame, much smoother on slow or
   power-saving computers; the same look.
+- Animations as in Windows 11: menus and lists slide out from under their
+  button, windows settle in, Settings and the hidden toolbar move, hover fades.
+  Settings > "Animations" turns them off.
+- Message boxes have a soft sound of their own instead of the Windows 98 one.
 - Big pictures (over about 10 million pixels, 3600x3100) zoom below 100 % as
   smoothly as small ones; strokes there are smoother too.
 - With a text box open, a zoom keeps the point under the cursor instead of

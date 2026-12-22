@@ -9,9 +9,10 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q79) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q82) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
-`git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`.
+`git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
+Q80-Q82: `git show 3d02729:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -23,30 +24,27 @@ Light.
 
 ## Open
 
-**Q80 (E3) Windows in Just (D-052).** Flag on, Just Light, then Just Dark.
-(1) Draw something, File > New. (2) Save, Don't save, Cancel, Escape - each
-once. (3) File > Open a `.txt` file; open its details. (4) File > Save as >
-Other format. (5) Image > Rotate > Custom rotation: 45 degrees. (6) Edit >
-History: click entries, arrow keys, "Tree". (7) File > Manage Storage. (8) The
-megaphone. (9) View > Thumbnail, zoom in. (10) F11 on a small picture.
--> Every window looks like it belongs to Windows 11: rounded, right colors in
-both themes, nothing cut off; the main button is blue. (1) as
-`7-save-changes.png`. (2) Escape and Cancel keep the picture. (10) Black
-around the picture. To decide: message boxes have no icon in Just and keep
-the Windows 98 sound - right?
+**Q83 Big pictures (D-055).** Balanced profile, Just. (1) Canvases of
+3600x3100, 5000x4000 and 6000x4000 with something drawn: Ctrl+wheel between
+10 % and 100 %, quickly, several times. (2) At Fit: a pencil line, a big brush,
+the eraser. (3) The same on Power Saver. -> (1) As smooth as a small picture;
+no size where it starts to stutter. (2) The stroke follows the pointer, and
+looks the same before and after the button is let go. (3) Better than before.
 
-**Q81 Zoom on a slow computer (D-053).** ThinkPad, KDE power profile Power
-Saver, Just, Settings > Animations on. (1) A small picture, then a photo of
-3000x2000: Ctrl+wheel in and out quickly, over different places. (2) The zoom
-slider, +/-, Fit. (3) The same with a selection, with a text box open, with
-rulers and gridlines. (4) Classic Light: zoom with Ctrl+wheel, View > Zoom.
--> (1) (2) Clearly smoother than 1.8.0, the same look; the point under the
-cursor stays, also in the picture's corner. (3) Everything moves with the
-picture, nothing lags; the view no longer jumps back to the text.
-(4) As always.
+**Q84 Animations (D-054).** Just Light, Settings > Animations on, next to
+Paint in the VM. (1) File, Edit, View and their submenus; the canvas menu.
+(2) Brushes, Rotate, Shapes options; the zoom list at the bottom. (3) Settings
+(gear) and back; open and close "App theme". (4) Image properties, Edit colors,
+File > New with a drawing. (5) View > Automatically hide toolbar, then "Show
+toolbar" and "Hide toolbar", also quickly in turn. (6) The pointer along the
+toolbar. (7) Animations off. -> (1) (2) They slide out from under the button,
+fast, then brake; the zoom list upwards; closing is instant. (3) - (6) As
+Windows 11. Nothing flickers, no click is lost. (7) Everything at once.
 
-**Q82 Classic Dark.** Help > About Paint, Extras > Project News -> the links
-can be read (light blue).
+**Q85 The message sound (D-054).** Just: File > New with a drawing. -> Two soft
+notes, no louder than other programs. Do you like them? (Pitch, length and
+volume are three numbers in `just-sound.js`.) Classic Light: the Windows 98
+sound as before.
 
 ## Release run
 
@@ -74,8 +72,8 @@ can be read (light blue).
 10. (D) Draw, close the window at once, reopen -> the last stroke is there.
     File > Manage Storage: newest first; Open and Remove work.
 11. (D) File > Print -> only the picture, on one page.
-12. (D) File > Open a `.txt` file -> the message with its icon and the
-    Windows 98 sound.
+12. (D) File > Open a `.txt` file -> Win98: the message with its icon and the
+    Windows 98 sound; Just: no icon, its own soft sound.
 
 ### Look and feel
 13. (D) Every theme, light and dark, one minute each: menus, tools, dialogs

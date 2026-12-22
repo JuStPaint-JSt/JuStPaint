@@ -50,6 +50,16 @@ async function play_chord() {
 	}
 }
 
+/** @type {() => Promise<void>} */
+let play_sound = play_chord;
+/**
+ * A UI family's own sound for its message boxes (D-054: the Just UI's).
+ * @param {(() => Promise<void>) | null} play null: the Windows 98 chord
+ */
+function set_message_sound(play) {
+	play_sound = play ?? play_chord;
+}
+
 /**
  * @typedef {Object} MessageBoxOptions
  * @property {string} [title]
@@ -145,8 +155,8 @@ function showMessageBox_implementation({
 	promise.$window = $window;
 	promise.$message = $message;
 	promise.promise = promise; // for easy destructuring
-	play_chord().catch((error) => {
-		console.log(`Failed to play ${CHORD_URL}: `, error);
+	play_sound().catch((error) => {
+		console.log("Failed to play the message sound:", error);
 	});
 	return promise;
 }
@@ -171,6 +181,6 @@ window.defaultMessageBoxTitle = localize("Paint");
 // };
 
 const { showMessageBox } = exports;
-export { showMessageBox };
+export { set_message_sound, showMessageBox };
 // Temporary globals until all dependent code is converted to ES Modules
 window.showMessageBox = showMessageBox; // used by app-localization.js

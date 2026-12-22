@@ -1815,8 +1815,9 @@ gets an "Amendment" under it; numbers are never reused.
     (checkerboard, selection frame, menu marks) move to `just.css`. Evidence:
     15 states of the interface, light and dark, compared pixel by pixel with
     1.8.0.
-- Open to the owner's QA: no icons in message boxes; the Windows 98 sound
-  stays in Just; the windows still do not block the picture behind them.
+- Open to the owner's QA: no icons in message boxes and the Windows 98 sound
+  in Just (answered in D-054); the windows still do not block the picture
+  behind them.
 - Date: 2026-12-22.
 
 ## D-053 A zoom step: change, look once, change
@@ -1870,4 +1871,35 @@ gets an "Amendment" under it; numbers are never reused.
   copy is rounded up with its edge repeated (the browser stretched them). Parts
   drawn on their own now match the whole (they were up to 38 of 255 off).
 - Result: `docs/MEASURE.md` 3.5. No edge up to 24 million pixels.
+- Date: 2026-12-22.
+
+## D-054 v2.0 stage E4: animations and the message sound
+- Context: stage E4 of D-044, "only `opacity` and `transform`", for a 2nd
+  generation i7. Reference: the owner's recording of Windows 11 Paint
+  (`captures/reference/just/animations.webm`), read frame by frame, and WinUI's
+  source (MIT) for the exact times and curves; the two agree.
+- Decision, what moves in Just:
+  - **Menus and lists slide out from under their button:** from half their
+    height, cut off at its edge, 250 ms, fast in and a hard brake
+    (`cubic-bezier(0, 0, 0, 1)`); near the bottom of the window upwards. They
+    **close at once**: the recording shows no fade.
+  - **Windows** settle from 105 % in 250 ms and fade in within 83 ms.
+  - **Settings:** the page fades in, the choices of "App theme" slide out from
+    under their header (333 ms); on the way back the tools fade in (83 ms).
+  - **The hidden toolbar** slides out from under the menu row and back.
+  - Hover on toolbar buttons fades (83 ms), tooltips 167 ms, the switch slides.
+  - All of it is CSS that starts when an element is displayed; Settings >
+    "Animations" and the system's reduced motion turn it off (a class on
+    `<html>`). A test reads the stylesheet: nothing but `opacity` and
+    `transform` may be animated.
+- **Message boxes in Just** (owner's answers to D-052): no icons, as Windows
+  11; the sound is a new one in the manner of Windows 11, two soft bell notes
+  made in code (`just-sound.js`, no file).
+- **The Windows 98 sound has no license for us:** `chord.wav`, which JS Paint
+  ships and our Opus was made from, says "1998 Microsoft Corporation" inside;
+  JS Paint's MIT license cannot cover it. Open for the owner, before the
+  repository goes public: replace it in the Win98 UI too (recommended, a sound
+  of our own in that manner), and check where the message icons come from.
+- Cost: nothing at the start; opening menus on a CPU 6 times slower drops no
+  more frames than before.
 - Date: 2026-12-22.

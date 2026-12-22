@@ -10,6 +10,7 @@ import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_to
 import { $G } from "../helpers.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
+import { set_message_sound } from "../msgbox.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { CANVAS_MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
@@ -181,13 +182,25 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		close_flyout();
 		show_toolbar_mode();
 	};
+	/** The toolbar sliding back under the menu row. @type {Animation | null} */
+	let toolbar_leaving = null;
 	/** @param {boolean} over */
 	const show_toolbar_over = (over) => {
-		if (toolbar_over !== over) {
-			toolbar_over = over;
-			close_flyout();
-			show_toolbar_mode();
+		if (toolbar_over === over) {
+			return;
 		}
+		toolbar_over = over;
+		close_flyout();
+		toolbar_leaving?.cancel();
+		toolbar_leaving = null;
+		if (!over && animations_on()) {
+			toolbar_leaving = toolbar.animate({ transform: ["none", "translateY(-100%)"] }, { duration: 167, easing: "cubic-bezier(1, 1, 0, 1)" });
+			toolbar_leaving.onfinish = () => {
+				toolbar_leaving = null;
+				show_toolbar_mode();
+			};
+		}
+		show_toolbar_mode();
 	};
 	// #endregion
 
@@ -374,7 +387,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const top = el("div", "jspaint-just just-top", [menu_row, toolbar]);
 	show_toolbar_mode = () => {
 		top.classList.toggle("just-toolbar-auto", toolbar_auto);
-		top.classList.toggle("just-toolbar-over", toolbar_auto && toolbar_over);
+		top.classList.toggle("just-toolbar-over", toolbar_auto && (toolbar_over || toolbar_leaving !== null));
 		show_toolbar_button.hidden = !toolbar_auto;
 		show_toolbar_button.querySelector("use")?.setAttribute("href", `images/just/icons.svg#${toolbar_over ? "eye-off" : "eye"}`);
 		show_toolbar_button.querySelector(".just-button-label").textContent = toolbar_over ? "Hide toolbar" : "Show toolbar";
@@ -1055,6 +1068,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				canvas_observer.observe(main_canvas);
 				set_canvas_layout_hook({ place: place_canvas, follow: follow_canvas });
 				set_dialog_hooks({ image_properties: show_image_properties, resize_and_skew: show_resize_and_skew });
+				set_message_sound(() => import("./just-sound.js").then(({ play_message_sound }) => play_message_sound()));
 				text_bar.set_active(true);
 				set_canvas_view_active(true);
 				// The first time (at start) as for an opened picture; later
@@ -1078,6 +1092,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				stop_zoom_animation();
 				set_canvas_layout_hook(null);
 				set_dialog_hooks(null);
+				set_message_sound(null);
 				text_bar.set_active(false);
 				close_just_dialog();
 				set_canvas_view_active(false);
