@@ -8,7 +8,7 @@
 // Just could not make a transparent canvas (owner, D-037 2026-12-17).
 // WHY a native <dialog>: showModal() gives the modal behavior, the focus kept
 // inside, Escape and Enter with no code of ours.
-import { file_info, has_any_transparency, make_opaque, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
+import { can_be_picture, file_info, has_any_transparency, make_opaque, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
 import { TAU } from "../helpers.js";
 import { stretch_and_skew } from "../image-manipulation.js";
 import { el, icon, leave } from "./just-ui.js";
@@ -32,14 +32,16 @@ function close_just_dialog() {
 
 /**
  * A Windows 11 content dialog: title, sections, then OK and Cancel in a
- * footer. OK runs on_ok; the window closes when it returns true.
+ * footer. While a field has a value that cannot be used, it has a red frame and
+ * OK waits (`invalid-selection.png`, D-060).
  * @param {string} title
  * @param {string} class_name
  * @param {Node[]} sections
- * @param {() => boolean} on_ok
+ * @param {() => void} on_ok
+ * @param {() => HTMLInputElement[]} [get_wrong] the fields that OK waits for
  * @returns {HTMLDialogElement}
  */
-function make_dialog(title, class_name, sections, on_ok) {
+function make_dialog(title, class_name, sections, on_ok, get_wrong = () => []) {
 	close_just_dialog();
 	const form = el("form", "just-dialog-form");
 	form.method = "dialog";
@@ -55,18 +57,18 @@ function make_dialog(title, class_name, sections, on_ok) {
 	);
 	const dialog = el("dialog", `jspaint-just just-dialog ${class_name}`, [form]);
 	dialog.setAttribute("aria-labelledby", heading.id);
-	// WHY: our own checks (on_ok) decide; a field refused before and then
-	// set by the code (Default, units, the lock), not typed in, would keep
-	// its custom validity and the browser would block OK for good.
-	form.noValidate = true;
-	form.addEventListener("submit", (event) => {
+	const check = () => {
+		const wrong = get_wrong();
 		for (const input of form.querySelectorAll("input")) {
-			input.setCustomValidity("");
+			input.setAttribute("aria-invalid", String(wrong.includes(input)));
 		}
-		if (!on_ok()) {
-			event.preventDefault();
-		}
-	});
+		ok.disabled = wrong.length > 0; // (Enter does nothing then either)
+	};
+	// (Clicks and changes too: Default, the units and the lock set fields by code.)
+	for (const type of ["input", "change", "click"]) {
+		form.addEventListener(type, check);
+	}
+	form.addEventListener("submit", () => { on_ok(); });
 	cancel.addEventListener("click", () => { dialog.close(); });
 	// WHY: the app's keys (tool letters, Delete, arrows) listen on the
 	// window; keys in the window are its own (Escape and Enter stay native).
@@ -90,20 +92,6 @@ function make_dialog(title, class_name, sections, on_ok) {
 }
 
 /**
- * Marks a field as wrong, with the browser's own bubble. WHY not upstream's
- * message box: an app window cannot show above a modal <dialog> (the top
- * layer), so its OK could not be clicked.
- * @param {HTMLInputElement} input
- * @param {string} message
- */
-const refuse = (input, message) => {
-	input.setCustomValidity(message);
-	input.reportValidity();
-	input.select();
-	input.addEventListener("input", () => { input.setCustomValidity(""); }, { once: true });
-};
-
-/**
  * @param {string} heading
  * @param {Node[]} children
  */
@@ -113,7 +101,8 @@ const section = (heading, children) => el("section", "just-dialog-section", [
 ]);
 
 /**
- * A labeled text field above its box, as Windows 11's.
+ * A labeled text field above its box, as Windows 11's: with a button that
+ * empties it, while it has the focus.
  * @param {string} label
  * @param {string} value
  * @returns {[HTMLLabelElement, HTMLInputElement]}
@@ -124,7 +113,19 @@ const field = (label, value) => {
 	input.inputMode = "decimal";
 	input.value = value;
 	input.setAttribute("autocomplete", "off");
-	return [el("label", "just-field", [el("span", "", [label]), input]), input];
+	input.placeholder = " "; // (:placeholder-shown = empty, in just.css)
+	const clear = el("button", "just-button just-clear", [icon("exit")]);
+	clear.type = "button";
+	// As in Windows 11, for the mouse only: keys have Ctrl+A and Delete.
+	clear.tabIndex = -1;
+	clear.setAttribute("aria-hidden", "true");
+	clear.addEventListener("pointerdown", (event) => { event.preventDefault(); }); // the focus stays in the field
+	clear.addEventListener("mousedown", (event) => { event.preventDefault(); });
+	clear.addEventListener("click", () => {
+		input.value = "";
+		input.dispatchEvent(new Event("input", { bubbles: true }));
+	});
+	return [el("label", "just-field", [el("span", "", [label]), el("span", "just-input-frame", [input, clear])]), input];
 };
 
 /**
@@ -164,6 +165,19 @@ const show_size = (bytes) => {
 	return kb < 1024 ? `${show_number(Math.round(kb * 10) / 10)}KB` : `${show_number(Math.round(kb / 1024 * 10) / 10)}MB`;
 };
 
+/**
+ * Which of two fields ask for a size that no picture can have: each on its own
+ * (the other side as it is), or both, when they are too big only together.
+ * @param {[HTMLInputElement, HTMLInputElement]} fields
+ * @param {number[]} size
+ * @param {number[]} [now]
+ */
+const wrong_sides = (fields, [width, height], [width_now, height_now] = [1, 1]) => {
+	const wrong = [!can_be_picture(width, height_now), !can_be_picture(width_now, height)];
+	const together = !wrong[0] && !wrong[1] && !can_be_picture(width, height);
+	return fields.filter((_, i) => wrong[i] || together);
+};
+
 /** File > Image properties (Ctrl+E). */
 function show_image_properties() {
 	const not_available = "Not Available";
@@ -199,6 +213,10 @@ function show_image_properties() {
 	});
 	show_size_in_unit();
 	const transparency_radios = radios("just-transparency", [["transparent", "Transparent"], ["opaque", "Opaque"]], transparency ? "transparent" : "opaque");
+	// Whole pixels. WHY the tracked size, not the fields: in inches or cm they
+	// show it rounded (512 px = 5.33 in), and reading that back would lose a
+	// pixel on an OK with nothing typed.
+	const get_size = () => [Math.round(width_px), Math.round(height_px)];
 
 	make_dialog("Image Properties", "just-image-properties", [
 		attributes,
@@ -206,15 +224,7 @@ function show_image_properties() {
 		section("Image size", [el("div", "just-dialog-fields", [width_label, height_label, default_button])]),
 		section("Transparency", [transparency_radios]),
 	], () => {
-		// Whole pixels, at least 1. WHY the tracked size, not the fields: in
-		// inches or cm they show it rounded (512 px = 5.33 in), and reading
-		// that back would lose a pixel on an OK with nothing typed.
-		const new_width = Math.round(width_px);
-		const new_height = Math.round(height_px);
-		if (!(new_width >= 1 && new_height >= 1)) {
-			refuse(new_width >= 1 ? height : width, "Please enter a positive integer.");
-			return false;
-		}
+		const [new_width, new_height] = get_size();
 		transparency = checked_value(transparency_radios, "just-transparency") === "transparent";
 		if (new_width !== main_canvas.width || new_height !== main_canvas.height) {
 			resize_canvas_and_save_dimensions(new_width, new_height);
@@ -222,8 +232,7 @@ function show_image_properties() {
 		if (!transparency && has_any_transparency(main_ctx)) {
 			make_opaque();
 		}
-		return true;
-	});
+	}, () => wrong_sides([width, height], get_size()));
 	width.select();
 }
 
@@ -271,21 +280,19 @@ function show_resize_and_skew() {
 	const [skew_x_label, skew_x] = field("Horizontal", "0°");
 	const [skew_y_label, skew_y] = field("Vertical", "0°");
 
+	// (parseFloat reads "15°" as 15.)
+	const get_values = () => ({
+		x_scale: parseFloat(horizontal.value) / (mode === "percent" ? 100 : target_width),
+		y_scale: parseFloat(vertical.value) / (mode === "percent" ? 100 : target_height),
+		h_skew: parseFloat(skew_x.value) / 360 * TAU,
+		v_skew: parseFloat(skew_y.value) / 360 * TAU,
+	});
+
 	const dialog = make_dialog("Resize and Skew", "just-resize-and-skew", [
 		section("Resize", [modes, el("div", "just-dialog-fields", [horizontal_label, lock, vertical_label])]),
 		section("Skew", [el("div", "just-dialog-fields", [skew_x_label, skew_y_label])]),
 	], () => {
-		// (parseFloat reads "15°" as 15.)
-		const x_scale = parseFloat(horizontal.value) / (mode === "percent" ? 100 : target_width);
-		const y_scale = parseFloat(vertical.value) / (mode === "percent" ? 100 : target_height);
-		const h_skew = parseFloat(skew_x.value) / 360 * TAU;
-		const v_skew = parseFloat(skew_y.value) / 360 * TAU;
-		const wrong = [[horizontal, x_scale > 0], [vertical, y_scale > 0], [skew_x, isFinite(h_skew)], [skew_y, isFinite(v_skew)]]
-			.find(([, ok]) => !ok)?.[0];
-		if (wrong) {
-			refuse(/** @type {HTMLInputElement} */ (wrong), "Please enter a number.");
-			return false;
-		}
+		const { x_scale, y_scale, h_skew, v_skew } = get_values();
 		try {
 			stretch_and_skew(x_scale, y_scale, h_skew, v_skew);
 		} catch (error) {
@@ -293,7 +300,15 @@ function show_resize_and_skew() {
 			dialog.close();
 			show_error_message("An unknown error has occurred.", error);
 		}
-		return true;
+	}, () => {
+		const { x_scale, y_scale, h_skew, v_skew } = get_values();
+		// (The picture is never less than 1 px, however small the scale.)
+		const size = [x_scale > 0 ? Math.max(1, x_scale * target_width) : 0, y_scale > 0 ? Math.max(1, y_scale * target_height) : 0];
+		const wrong = wrong_sides([horizontal, vertical], size);
+		// Skewed, the picture gets wider and higher: endlessly towards 90°.
+		const [width, height] = wrong.length ? [1, 1] : size;
+		const skewed = [width + Math.abs(Math.tan(h_skew)) * height, height + Math.abs(Math.tan(v_skew)) * width];
+		return [...wrong, ...wrong_sides([skew_x, skew_y], skewed, [width, height])];
 	});
 	dialog.classList.toggle("just-dialog-selection", !!selection);
 	horizontal.select();

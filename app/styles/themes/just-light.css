@@ -29,6 +29,9 @@
 	--just-text-disabled: rgba(0, 0, 0, 0.361);
 	--just-accent: #0067c0;
 	--just-text-on-accent: #ffffff;
+	--just-accent-disabled: rgba(0, 0, 0, 0.2169);
+	--just-text-on-accent-disabled: #ffffff;
+	--just-critical: #c42b1c; /* Windows 11 SystemFillColorCritical */
 	--just-accent-text: #003e92; /* hyperlinks (Windows 11 AccentTextFillColorPrimary) */
 	--just-focus: rgba(0, 0, 0, 0.896);
 	--just-slider-track: #8a8a8a;

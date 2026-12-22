@@ -812,11 +812,10 @@ test("Image Properties and Resize and Skew, Windows 11 style (D-037 D8)", async 
 	await page.locator('.just-button[aria-label="Resize and skew"]').click();
 	await expect(dialog.locator(".just-dialog-title")).toHaveText("Resize and Skew");
 	await expect(dialog.getByRole("button", { name: "Maintain aspect ratio" })).toHaveAttribute("aria-pressed", "true");
-	// A refused value, then the lock sets it from the other field: OK
-	// works (review).
+	// A wrong value, then the lock sets it from the other field: OK works
+	// again (review).
 	await dialog.getByLabel("Horizontal").first().fill("x");
-	await dialog.getByRole("button", { name: "OK" }).click();
-	await expect(dialog).toHaveCount(1);
+	await expect(dialog.getByRole("button", { name: "OK" })).toBeDisabled();
 	await dialog.getByLabel("Vertical").first().fill("50");
 	await expect(dialog.getByLabel("Horizontal").first()).toHaveValue("50");
 	// Pixels: the same size in pixels.
@@ -846,6 +845,91 @@ test("Image Properties and Resize and Skew, Windows 11 style (D-037 D8)", async 
 	await page.keyboard.press("Control+e");
 	await expect(page.locator(".window:visible .window-title")).toHaveText("Attributes");
 	await expect(dialog).toHaveCount(0);
+});
+
+test("a value that cannot be used: a red frame, and OK waits (D-060)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	const dialog = page.locator("dialog.just-dialog[open]");
+	const ok = dialog.getByRole("button", { name: "OK" });
+	/** The labels of the fields with a red frame that is seen. */
+	const wrong = () => dialog.evaluate((element) => [...element.querySelectorAll(".just-input-frame")]
+		.filter((frame) => getComputedStyle(frame, "::after").opacity === "1").map((frame) => frame.parentElement.textContent));
+	/** @param {string[]} labels */
+	const expectWrong = async (...labels) => {
+		await expect.poll(wrong).toEqual(labels);
+		await expect(ok).toBeEnabled({ enabled: labels.length === 0 });
+		// The blue is a layer that fades.
+		await expect.poll(() => ok.evaluate((button) => getComputedStyle(button, "::before").opacity)).toBe(labels.length ? "0" : "1");
+	};
+	const size = () => page.evaluate(() => [main_canvas.width, main_canvas.height]);
+	const before = await size();
+
+	await page.keyboard.press("Control+e");
+	const width = dialog.getByLabel("Width:");
+	const height = dialog.getByLabel("Height:");
+	await page.mouse.move(5, 5); // (hover makes OK a little lighter)
+	await expectWrong();
+	// While typing, not after OK; Enter does nothing.
+	for (const value of ["0", "", "-5", "12a", "0.2"]) {
+		await height.fill(value);
+		await expectWrong("Height:");
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(1);
+	}
+	await width.fill("0");
+	await expectWrong("Width:", "Height:");
+	await dialog.getByRole("button", { name: "Default" }).click();
+	await page.mouse.move(5, 5);
+	await expectWrong();
+	// More than a canvas can hold: it would stay empty, the picture lost.
+	await width.fill("70000");
+	await expectWrong("Width:");
+	await width.fill("20000");
+	await expectWrong();
+	await height.fill("20000");
+	await expectWrong("Width:", "Height:");
+	// The units count.
+	await width.fill("0.01");
+	await height.fill("5");
+	await expectWrong("Width:");
+	await dialog.getByLabel("Inches").check();
+	await width.fill("0.01"); // 0.96 px
+	await page.mouse.move(5, 5);
+	await expectWrong();
+	await dialog.getByLabel("Pixels").check();
+	// The button that empties a field: only in the one with the focus, not when empty.
+	const clear = dialog.locator(".just-clear:visible");
+	await expect(clear).toHaveCount(0);
+	await width.click();
+	await expect(clear).toHaveCount(1);
+	await clear.click();
+	await expect(width).toHaveValue("");
+	await expect(width).toBeFocused();
+	await expect(clear).toHaveCount(0);
+	await expectWrong("Width:");
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+	expect(await size()).toEqual(before);
+
+	await page.keyboard.press("Control+w");
+	const horizontal = dialog.getByLabel("Horizontal");
+	const vertical = dialog.getByLabel("Vertical");
+	await horizontal.first().fill("0"); // (the lock: both)
+	await expectWrong("Horizontal", "Vertical");
+	await horizontal.first().fill("100");
+	await expectWrong();
+	await vertical.nth(1).fill("");
+	await expectWrong("Vertical");
+	await vertical.nth(1).fill("89.95°"); // over 700 000 px high
+	await expectWrong("Vertical");
+	await vertical.nth(1).fill("10°");
+	await expectWrong();
+	await horizontal.first().fill("100000");
+	await expectWrong("Horizontal", "Vertical");
+	await horizontal.first().fill("50");
+	await ok.click();
+	await expect(dialog).toHaveCount(0);
+	expect((await size())[0]).toBeLessThan(before[0]);
 });
 
 test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)", async ({ page }) => {

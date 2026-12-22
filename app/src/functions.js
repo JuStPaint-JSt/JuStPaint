@@ -3787,14 +3787,26 @@ function write_image_file(canvas, mime_type, blob_callback) {
 }
 
 /**
+ * A canvas bigger than this stays empty (Chromium: 16384 x 16384 pixels, 65535
+ * on a side), with everything drawn on it lost.
+ * @param {number} width
+ * @param {number} height
+ * @returns {boolean}
+ */
+function can_be_picture(width, height) {
+	return width >= 1 && height >= 1 && Math.max(width, height) <= 65535 && width * height <= 16384 * 16384;
+}
+
+/**
  * WHY before decoding (D-049): a file of a few KB can claim a picture that
- * takes gigabytes to unpack. More pixels than this no canvas can hold
- * (Chromium: 16384 x 16384), so nothing that could be opened is refused.
+ * takes gigabytes to unpack. More pixels than this no canvas can hold, so
+ * nothing that could be opened is refused.
  * @param {number} width
  * @param {number} height
  */
 function check_picture_size(width, height) {
-	if (width * height > 16384 * 16384) {
+	// (Without a size it is broken in another way, which decoding tells.)
+	if (!can_be_picture(Math.max(1, width), Math.max(1, height))) {
 		throw new Error(`the picture is too big: ${width} x ${height}`);
 	}
 }
@@ -4131,7 +4143,7 @@ export {
 	$this_version_news,
 	is_latest_news_unseen,
 	latest_news_version,
-	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
+	apply_file_format_and_palette_info, are_you_sure, can_be_picture, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,

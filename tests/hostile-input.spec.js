@@ -84,11 +84,12 @@ test("a header that claims a giant picture is refused at once, before any memory
 	const u32 = (n) => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 	const u32le = (n) => u32(n).reverse();
 	const ascii = (s) => [...s].map((c) => c.charCodeAt(0));
-	const png = [0x89, ...ascii("PNG\r\n\x1a\n"), ...u32(13), ...ascii("IHDR"), ...u32(30000), ...u32(30000), 8, 6, 0, 0, 0, 0, 0, 0, 0, ...u32(20), ...ascii("IDAT"), ...new Array(24).fill(0), ...u32(0), ...ascii("IEND"), 0, 0, 0, 0];
+	const make_png = (width, height) => [0x89, ...ascii("PNG\r\n\x1a\n"), ...u32(13), ...ascii("IHDR"), ...u32(width), ...u32(height), 8, 6, 0, 0, 0, 0, 0, 0, 0, ...u32(20), ...ascii("IDAT"), ...new Array(24).fill(0), ...u32(0), ...ascii("IEND"), 0, 0, 0, 0];
 	const bmp = [...ascii("BM"), ...u32le(100), 0, 0, 0, 0, ...u32le(54), ...u32le(40), ...u32le(30000), ...u32le(30000), 1, 0, 24, 0, ...new Array(24 + 40).fill(0)];
 	const files = [];
 	page.on("request", (request) => { files.push(request.url()); });
-	for (const bytes of [png, bmp]) {
+	// (70000 x 100: few pixels, but no canvas is that wide.)
+	for (const bytes of [make_png(30000, 30000), make_png(70000, 100), bmp]) {
 		const { result, ms } = await readFile(page, bytes);
 		expect(result).toBe("error");
 		expect(ms).toBeLessThan(1500);

@@ -324,7 +324,6 @@ function show_edit_colors(initial_color, on_ok) {
 		swatches,
 	], () => {
 		on_ok(to_hex(rgb()));
-		return true;
 	});
 	hex_input.select();
 }

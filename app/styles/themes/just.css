@@ -89,8 +89,7 @@ body {
 	opacity: 1;
 }
 .just-button:active:not(:disabled)::before,
-.just-button.just-open::before,
-.just-button.just-accent-button::before {
+.just-button.just-open::before {
 	opacity: 0;
 }
 .just-button:active:not(:disabled),
@@ -1630,6 +1629,51 @@ under black dashes, so it shows on any picture, as the box's outline. */
 .just-text-input:focus {
 	border-bottom: 2px solid var(--just-accent);
 }
+/* A field of a window: the button that empties it, the red frame of a value
+   that cannot be used (invalid-selection.png, D-060). WHY a layer: it fades in. */
+.just-input-frame {
+	display: grid;
+	position: relative;
+}
+.just-input-frame > .just-text-input {
+	width: 100%;
+	min-width: 0;
+}
+.just-input-frame::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 1px solid var(--just-critical);
+	border-radius: var(--just-radius);
+	opacity: 0;
+	pointer-events: none;
+}
+.just-input-frame:focus-within::after {
+	border-bottom-width: 2px;
+}
+.just-input-frame:has([aria-invalid="true"])::after {
+	opacity: 1;
+}
+.just-button.just-clear {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	min-width: 24px;
+	height: 24px;
+	padding: 0;
+	color: var(--just-text-secondary);
+}
+.just-clear .just-icon {
+	width: 12px;
+	height: 12px;
+}
+.just-text-input:not(:focus) + .just-clear,
+.just-text-input:placeholder-shown + .just-clear {
+	display: none;
+}
+.just-text-input:focus:not(:placeholder-shown):has(+ .just-clear) {
+	padding-right: 30px;
+}
 .just-radios-row {
 	flex-flow: row;
 	gap: 24px;
@@ -1653,14 +1697,30 @@ under black dashes, so it shows on any picture, as the box's outline. */
 .just-dialog-footer .just-button {
 	flex: 1;
 }
+/* Gray (disabled), with the accent color as a layer on it, under the text: so
+   going gray and back is a fade (D-060). */
 .just-button.just-accent-button {
+	isolation: isolate;
 	padding: 0 12px;
-	border-color: var(--just-accent);
-	background: var(--just-accent);
+	background: var(--just-accent-disabled);
 	color: var(--just-text-on-accent);
 }
-.just-button.just-accent-button:hover {
-	background: color-mix(in srgb, var(--just-accent) 90%, var(--just-dialog));
+.just-button.just-accent-button:disabled {
+	color: var(--just-text-on-accent-disabled);
+}
+.just-button.just-accent-button::before {
+	z-index: -1;
+	background: var(--just-accent);
+	opacity: 1;
+}
+.just-button.just-accent-button:hover:not(:disabled)::before {
+	opacity: 0.9;
+}
+.just-button.just-accent-button:active:not(:disabled)::before {
+	opacity: 0.8;
+}
+.just-button.just-accent-button:disabled::before {
+	opacity: 0;
 }
 /* #endregion */
 
@@ -2319,5 +2379,9 @@ input:invalid {
 
 .just-animations .just-button::before {
 	transition: opacity 83ms linear;
+}
+.just-animations .just-accent-button::before,
+.just-animations .just-input-frame::after {
+	transition: opacity 167ms linear;
 }
 /* #endregion */
