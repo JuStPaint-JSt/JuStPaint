@@ -1685,3 +1685,30 @@ gets an "Amendment" under it; numbers are never reused.
   later: installs and autosaves belong to the address.
 - Such an audit is repeated before every release (`RELEASE.md`).
 - Date: 2026-12-22.
+
+## D-050 Libraries: small files made from readable sources
+- Context: the owner asked for the newest, fastest and smallest libraries
+  (2026-12-22). Review of all of them against npm and GitHub: no newer
+  version is worth it, none has a known vulnerability (OSV). pako 3
+  compresses worse by default (28.5 KB instead of 15.8 KB for a test
+  picture); jQuery 4 is bigger than what we now ship; native replacements
+  (CompressionStream, Path2D, createImageBitmap for BMP and TIFF) would change
+  results or have to be asynchronous where the code is not. What was heavy is
+  the files themselves.
+- Options: leave them readable in `app/lib/`; or minify, as jQuery, pako and
+  libtess always were.
+- Decision: `vendor/` holds the readable sources with JS Paint's patches;
+  `npm run libs` (`scripts/build-libs.mjs`, esbuild, dev-only) writes
+  `app/lib/`; a test compares the two. Not a build step of the app (D-004):
+  `app/` is still served as it lies in the repository. Our own code stays
+  readable.
+  - AnyPalette.js also loses the Node.js polyfills and an XML converter from
+    its bundle, which no palette format reaches in a browser: 379 -> 84 KB.
+    Checked in Brave: 345 cases (every format written, read, and read
+    damaged) give the same results.
+  - CSS files lose only white space and Opera 12's prefix: the browser reads
+    the same 152 rules.
+  - jQuery 3.8.0 slim: the same version without Ajax and effects, which
+    neither we nor OS-GUI use.
+- Result: `app/lib/` 897 -> 419 KB, `app/` 2 233 706 -> 1 756 215 B (-21 %).
+- Date: 2026-12-22.

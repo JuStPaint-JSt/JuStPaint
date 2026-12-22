@@ -17,8 +17,9 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - Undo takes far less memory: only what each step changed is kept, not the
   whole picture. 50 strokes on a 3072x2048 picture: 0.26 GB instead of
   1.6 GB (D-047). Moving a big selection no longer stutters.
-- Smaller: the tool icons without their editor data (-274 KB, 11 % of the
-  app); they look the same (D-033).
+- Much smaller: 1.8 MB instead of 2.5 MB. The tool icons lost their editor
+  data (D-033), the libraries are minified and without parts nobody used
+  (D-050). Everything looks and works the same.
 - Just: smoother zoom on slow computers; less memory below 100 %.
 - Project News: every entry lists all changes of its version, short,
   each point with an emoji and a bold lead (D-043).

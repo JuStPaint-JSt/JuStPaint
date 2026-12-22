@@ -315,6 +315,7 @@ npm install
 npm run typecheck
 npm run lint
 npm run orphans   # every file in app/ must be used
+npm run libs      # app/lib/ from its readable sources in vendor/
 npm run sw        # regenerate app/sw.js after any change in app/
 npm test          # Playwright; drives an installed Chromium browser, see playwright.config.js
 FUZZ=1 npx playwright test tests/fuzz.spec.js   # malformed files, ~25 s

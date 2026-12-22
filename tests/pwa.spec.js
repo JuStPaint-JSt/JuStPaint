@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect } from "./fixtures.js";
 import { openApp, waitForAutosave } from "./helpers.js";
+import { build } from "../scripts/build-libs.mjs";
 import { generate } from "../scripts/gen-sw.mjs";
 
 const APP = fileURLToPath(new URL("../app/", import.meta.url));
@@ -24,6 +25,12 @@ async function waitForOffline(page) {
 test("app/sw.js is current (run `npm run sw` after changing app/)", () => {
 	const { current, next } = generate();
 	expect(current === next, "app/sw.js is stale").toBe(true);
+});
+
+test("app/lib/ is what vendor/ gives (run `npm run libs` after changing vendor/)", () => {
+	for (const [path, content] of Object.entries(build())) {
+		expect(readFileSync(join(APP, "lib", path), "utf8") === content, path).toBe(true);
+	}
 });
 
 test("the Service Worker precaches the whole app, the app runs offline", async ({ page, context }) => {

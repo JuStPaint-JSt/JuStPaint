@@ -11,6 +11,7 @@ export default [
 			"ref/", // read-only references
 			"oldjspaint/",
 			"captures/",
+			"vendor/", // sources of app/lib/ (D-050)
 			"test-results/",
 			"playwright-report/",
 			"**/node_modules/",
