@@ -15,8 +15,8 @@ the app, because that is what an installed copy stores on the device.
 | Installed (precache) | the sum of the files in the `PRECACHE` list of `app/sw.js`: all of `app/` except `sw.js` itself |
 | Download | the live GitHub Pages copy, a fresh browser profile, DevTools > Network with "Disable cache" off, first visit, wait until the Service Worker has installed; the sum of the transferred (compressed) bytes, `sw.js` included |
 
-2026-12-22 (after 1.7.0): on disk 1,757,705 B in 181 files; precache
-1,739,883 B in 180 files; gzip -9 of each file 605,189 B.
+1.8.0 (2026-12-22): on disk 1,758,881 B in 181 files; precache
+1,741,059 B in 180 files; gzip -9 of each file 605,551 B.
 
 1.7.0 (2026-12-20): on disk 2,448,823 B in 178 files; precache
 2,441,256 B in 177 files. Estimate for the download, not for the README:
@@ -180,7 +180,7 @@ Files loaded at start only in one UI (from the same run setup):
   98.css, the theme CSS); only its DOM is not built. The Just code loads
   only when the Just UI is on (dynamic `import()`).
 
-### 3.2 2026-12-22: after the optimization (D-047 - D-050)
+### 3.2 2026-12-22: 1.8.0, after the optimization (D-047 - D-050)
 
 The same machine and script, `ref/jspaint-1.1.0:8702 app:8703
 app:8704:just-light.css --no-bench --rounds=4`, commit `55c425e`, Brave Origin

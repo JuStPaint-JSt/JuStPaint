@@ -208,7 +208,7 @@ Paint > Privacy Policy).
   the origin.
 - **No remote code:** no CDNs, analytics, error reporting or remote fonts.
   The libraries in `app/lib/` are local copies, checked against the OSV
-  vulnerability database at each audit (none known in 1.7.0).
+  vulnerability database at each audit (none known in 1.8.0).
 - **External links** open only on a click, in a new tab, without a referrer.
 - **Malformed files:** a fuzz test feeds truncated and corrupted pictures and
   palettes to the decoders; none may hang the tab or throw an uncaught error.
@@ -238,7 +238,7 @@ Measured, never estimated; the method, the machine and the ranges are in
 device, both interfaces included (JS Paint's desktop downloads:
 [84-117 MB](https://github.com/1j01/jspaint/releases/tag/v1.1.0)). Next to JS
 Paint 1.1.0, the version it is based on (2026-12-22, Intel i5-8250U, Linux,
-Brave; JuStPaint as in this repository, after 1.7.0):
+Brave; JuStPaint 1.8.0):
 
 |  | JS Paint 1.1.0 | JuStPaint, Windows 98 interface | JuStPaint, Just (preview) |
 |---|---|---|---|

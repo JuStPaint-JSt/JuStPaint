@@ -6,26 +6,23 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
-### Added
-- Just: a text bar (font, size 5-1638, bold, italic, underline,
-  strikethrough, alignment, Background fill), shown with the Text tool
-  (D-044).
-- Just: Edit colors with a spectrum, hex, RGB and HSV fields, basic and
-  custom colors. Custom colors are kept after the app is closed (D-044).
+## 1.8.0 - 2026-12-22
+
+Optimization and a security audit (D-047 - D-050): less memory, a faster
+start, a smaller app, the same behavior.
 
 ### Changed
 - Undo takes far less memory: only what each step changed is kept, not the
   whole picture. 50 strokes on a 3072x2048 picture: 0.26 GB instead of
   1.6 GB (D-047). Moving a big selection no longer stutters.
+- Faster start (about a third; about a quarter in Just) and about 30 MB
+  less memory: the sound, the polygon engine and the PNG writer load when
+  they are first needed (D-048).
 - Much smaller: 1.8 MB instead of 2.5 MB. The tool icons lost their editor
   data (D-033), the libraries are minified and without parts nobody used
   (D-050). Everything looks and works the same.
-- Just: smoother zoom on slow computers; less memory below 100 %.
 - Project News: every entry lists all changes of its version, short,
   each point with an emoji and a bold lead (D-043).
-
-- Faster start (about 25 % in Just) and 28 MB less memory: the sound, the
-  polygon engine and the PNG writer load when they are first needed (D-048).
 
 ### Security
 - A damaged TIFF no longer freezes the tab; a file that claims a giant
@@ -38,9 +35,18 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   link.
 - With Brave's fingerprinting protection on, fills, text and saved palettes
   could get a color one or two steps off the chosen one.
-- Just: selecting and typing no longer change how the picture looks at
-  zooms like 21 % or 130 % (D-037), and the dashed line stays clear.
-- Just: tooltips show in dialogs too.
+
+### In progress
+"Just", the Windows 11 style interface, still behind its developer flag
+until 2.0.0:
+- A text bar (font, size 5-1638, bold, italic, underline, strikethrough,
+  alignment, Background fill), shown with the Text tool (D-044).
+- Edit colors with a spectrum, hex, RGB and HSV fields, basic and custom
+  colors. Custom colors are kept after the app is closed (D-044).
+- Smoother zoom on slow computers; less memory below 100 %.
+- Selecting and typing no longer change how the picture looks at zooms
+  like 21 % or 130 % (D-037), and the dashed line stays clear.
+- Tooltips show in dialogs too.
 
 ## 1.7.0 - 2026-12-21
 
