@@ -64,15 +64,21 @@ const get_ui_family = () => shown_family;
 // For CSS ([data-ui-family="just"]) and tests.
 document.documentElement.dataset.uiFamily = get_ui_family();
 
-// WHY: the Just UI is imported only when it is used (D-036); when it is the
-// saved choice, start fetching it now, in parallel with the app's scripts.
-if (get_ui_family() === "just") {
+// WHY: each UI family is imported only when it is used (D-036, D-048); start
+// fetching the one to show now, in parallel with the app's scripts.
+const FAMILY_MODULES = {
+	just: ["src/just/just.js"],
+	win98: ["src/win98-chrome.js", "src/$ToolBox.js", "src/$ColorBox.js", "src/$Component.js", "src/edit-colors.js"],
+};
+for (const href of FAMILY_MODULES[get_ui_family()]) {
 	const preload = document.createElement("link");
 	preload.rel = "modulepreload";
-	preload.href = "src/just/just.js";
+	preload.href = href;
 	document.head.appendChild(preload);
 }
 
+/** @type {HTMLLinkElement | undefined} */
+let classic_controls_link;
 let theme_link = document.createElement("link");
 theme_link.rel = "stylesheet";
 theme_link.type = "text/css";
@@ -182,11 +188,27 @@ system_dark.addEventListener("change", () => {
 	}
 });
 
+/**
+ * lib/98.css/98.custom-build.css: a custom build of 98.css
+ * https://github.com/jdan/98.css for checkboxes, radio buttons, sliders, and
+ * fieldsets, excluding e.g. scrollbars, buttons, and windows (already in
+ * OS-GUI), and integrating with the theme CSS vars used by OS-GUI. Text
+ * inputs and dropdowns are styled in classic.css. Only for the Classic
+ * themes: Modern and Just have their own controls.
+ * WHY a link made here, not in index.html (D-048): there the browser fetches
+ * it even when it is disabled.
+ */
 function update_not_for_modern_theme() {
-	const not_for_modern = /** @type {NodeListOf<HTMLLinkElement>} */(document.querySelectorAll("link.not-for-modern"));
-	for (const link of not_for_modern) {
-		// The Just themes have their own controls, like the Modern themes.
-		link.disabled = current_stylesheet === "modern.css" || current_stylesheet === "modern-dark.css" || get_ui_family() === "just";
+	const needed = current_stylesheet === "classic.css" || current_stylesheet === "dark.css";
+	if (needed && !classic_controls_link) {
+		classic_controls_link = document.createElement("link");
+		classic_controls_link.rel = "stylesheet";
+		classic_controls_link.type = "text/css";
+		classic_controls_link.href = "lib/98.css/98.custom-build.css";
+		theme_link.before(classic_controls_link); // (the theme overrides it)
+	}
+	if (classic_controls_link) {
+		classic_controls_link.disabled = !needed;
 	}
 }
 

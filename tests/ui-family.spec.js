@@ -170,3 +170,67 @@ test.describe("theme changes", () => {
 		expect(await page.evaluate(() => window.mixed_frames)).toBe(0);
 	});
 });
+
+// D-048: what a start loads and creates.
+for (const family of ["win98", "just"]) {
+	test(`the ${family} start loads only what it uses`, async ({ page }) => {
+		await page.addInitScript((family) => {
+			if (family === "just") {
+				localStorage["jspaint dev just"] = "true";
+				localStorage["jspaint theme"] = "just-light.css";
+			}
+			window.created = [];
+			window.AudioContext = class extends AudioContext {
+				constructor() {
+					super();
+					window.created.push("AudioContext");
+				}
+			};
+			const { getContext } = HTMLCanvasElement.prototype;
+			HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+				if (type.startsWith("webgl")) {
+					window.created.push(type);
+				}
+				return getContext.call(this, type, ...rest);
+			};
+		}, family);
+		const files = [];
+		page.on("request", (request) => { files.push(new URL(request.url()).pathname); });
+		await page.goto("/");
+		await page.waitForFunction((family) => document.querySelector(family === "just" ? ".just-toolbar" : ".tool.selected"), family);
+		await page.waitForTimeout(500);
+		const loaded = (name) => files.some((file) => file.includes(name));
+		expect(await page.evaluate(() => window.created)).toEqual([]);
+		for (const name of ["UPNG", "UTIF", "pako", "bmp.js", "anypalette", "chord", "98.custom-build.css"]) {
+			expect(loaded(name), name).toBe(false);
+		}
+		expect(loaded("/just/"), "the Just UI").toBe(family === "just");
+		for (const name of ["win98-chrome.js", "$ToolBox.js", "$ColorBox.js", "edit-colors.js"]) {
+			expect(files.some((file) => file === `/src/${name}`), name).toBe(family === "win98");
+		}
+	});
+}
+
+/* global showMessageBox */
+test("the message box sound plays, and its audio context goes after it (D-048)", async ({ page }) => {
+	await page.goto("/");
+	await page.waitForFunction(() => document.querySelector(".tool.selected"));
+	await page.evaluate(() => {
+		window.contexts = [];
+		window.AudioContext = class extends AudioContext {
+			constructor() {
+				super();
+				window.contexts.push(this);
+			}
+			createBufferSource() {
+				const source = super.createBufferSource();
+				window.source = source;
+				return source;
+			}
+		};
+	});
+	await page.locator(".canvas-area").click({ position: { x: 20, y: 20 } }); // a user gesture
+	await page.evaluate(() => { showMessageBox({ message: "Test" }); });
+	await expect.poll(() => page.evaluate(() => window.source?.buffer?.duration ?? 0)).toBeGreaterThan(1);
+	await expect.poll(() => page.evaluate(() => window.contexts.map(({ state }) => state)), { timeout: 8000 }).toEqual(["closed"]);
+});

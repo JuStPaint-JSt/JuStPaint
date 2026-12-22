@@ -4,7 +4,7 @@
 /* global $canvas_area, aliasing, localize, main_canvas, main_ctx, palette, selected_colors, selection, stroke_color, transparency */
 // import { localize } from "./app-localization.js";
 import { cancel, deselect, detect_monochrome, show_error_message, undoable, update_title } from "./functions.js";
-import { $G, TAU, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function } from "./helpers.js";
+import { $G, TAU, debounce, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function } from "./helpers.js";
 
 const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
 
@@ -1490,10 +1490,20 @@ let gl;
 let positionLoc;
 /** @type {HTMLCanvasElement} */
 let op_canvas_webgl;
-/** @type {HTMLCanvasElement} */
-let op_canvas_2d;
-/** @type {CanvasRenderingContext2D} */
-let op_ctx_2d;
+const op_canvas_2d = document.createElement("canvas");
+const op_ctx_2d = op_canvas_2d.getContext("2d");
+/**
+ * A shape as big as the picture leaves these as big as the picture (twice
+ * 25 MB for 3072x2048): their memory goes when no shape is drawn any more.
+ */
+const release_op_canvases = debounce(() => {
+	for (const canvas of [op_canvas_webgl, op_canvas_2d]) {
+		if (canvas) {
+			canvas.width = 1;
+			canvas.height = 1;
+		}
+	}
+}, 10000);
 
 
 function initTesselator() {
@@ -1560,7 +1570,7 @@ function triangulate(contours) {
 
 function initWebGL(canvas) {
 	try {
-		gl = canvas.getContext("webgl", { antialias: false });
+		gl = canvas.getContext("webgl", { antialias: false, depth: false });
 	} catch (error) {
 		// TODO: reload button for Electron app
 		show_error_message("Failed to get WebGL context. You may need to refresh the web page, or restart your computer.", error);
@@ -1639,13 +1649,18 @@ function createShaderProgram() {
 	return program;
 }
 
-export function init_webgl_stuff() {
-
+/**
+ * WHY on the first polygon, not at start (D-048): a WebGL context, its
+ * shaders and the tesselator cost start time and memory, and pixels drawn
+ * with the pencil need none of them.
+ */
+function init_webgl_stuff() {
+	if (tessy) {
+		return;
+	}
 	tessy = initTesselator();
 
 	op_canvas_webgl = document.createElement("canvas");
-	op_canvas_2d = document.createElement("canvas");
-	op_ctx_2d = op_canvas_2d.getContext("2d");
 
 	initWebGL(op_canvas_webgl);
 
@@ -1719,6 +1734,8 @@ export function draw_polygon(ctx, points, stroke, fill) {
  * @param {boolean} close_path - Whether to join the start and end points, forming a closed polygon.
  */
 function draw_polygon_or_line_strip(ctx, points, stroke, fill, close_path) {
+	init_webgl_stuff();
+	release_op_canvases();
 	if (!gl) {
 		// TODO: reload button for Electron app
 		show_error_message("Failed to get WebGL context. You may need to refresh the web page, or restart your computer.");
@@ -1865,6 +1882,7 @@ export function copy_contents_within_polygon(canvas, points, x_min, y_min, x_max
  * @param {(ctx: CanvasRenderingContext2D) => void} callback
  */
 export function draw_with_swatch(ctx, x_min, y_min, x_max, y_max, swatch, callback) {
+	release_op_canvases();
 	const stroke_margin = ~~(stroke_size * 1.1);
 
 	x_max = Math.max(x_max, x_min + 1);

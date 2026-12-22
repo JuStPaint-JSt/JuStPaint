@@ -17,30 +17,35 @@ const exports = {};
 // decodeAudioData decodes Ogg Opus in every browser the app targets.
 const CHORD_URL = "audio/chord.opus";
 
-try {
-	// <audio> element is simpler for sound effects,
-	// but in iOS/iPad it shows up in the Control Center, as if it's music you'd want to play/pause/etc.
-	// It's very silly. Also, on subsequent plays, it only plays part of the sound.
-	// And Web Audio API is better for playing SFX anyway because it can play a sound overlapping with itself.
-	const audioContext = window.audioContext = window.audioContext || new AudioContext();
-	const audio_buffer_promise =
-		fetch(CHORD_URL)
-			.then((response) => response.arrayBuffer())
-			.then((array_buffer) => audioContext.decodeAudioData(array_buffer));
-	var play_chord = async function () {
-		audioContext.resume(); // in case it was not allowed to start until a user interaction
+/** The decoded sound, once a message box has played it. @type {AudioBuffer | undefined} */
+let chord;
+/**
+ * <audio> element is simpler for sound effects,
+ * but in iOS/iPad it shows up in the Control Center, as if it's music you'd want to play/pause/etc.
+ * It's very silly. Also, on subsequent plays, it only plays part of the sound.
+ * And Web Audio API is better for playing SFX anyway because it can play a sound overlapping with itself.
+ * WHY a context per sound, closed after it (D-048): an open one keeps the
+ * browser's audio process running, 26 MB for a sound that is rarely heard.
+ */
+async function play_chord() {
+	const context = new AudioContext();
+	try {
+		context.resume(); // in case it was not allowed to start until a user interaction
 		// Note that this should be before waiting for the audio buffer,
 		// so that it works the first time.
 		// (This only works if the message box is opened during a user gesture.)
 
-		const audio_buffer = await audio_buffer_promise;
-		const source = audioContext.createBufferSource();
-		source.buffer = audio_buffer;
-		source.connect(audioContext.destination);
+		chord ??= await fetch(CHORD_URL)
+			.then((response) => response.arrayBuffer())
+			.then((array_buffer) => context.decodeAudioData(array_buffer));
+		const source = context.createBufferSource();
+		source.buffer = chord;
+		source.connect(context.destination);
 		source.start();
-	};
-} catch (error) {
-	console.log("AudioContext not supported", error);
+	} finally {
+		// (By time, not when the sound ends: without a user gesture it never starts.)
+		setTimeout(() => { context.close(); }, 5000);
+	}
 }
 
 /**
@@ -138,11 +143,9 @@ function showMessageBox_implementation({
 	promise.$window = $window;
 	promise.$message = $message;
 	promise.promise = promise; // for easy destructuring
-	try {
-		play_chord();
-	} catch (error) {
+	play_chord().catch((error) => {
 		console.log(`Failed to play ${CHORD_URL}: `, error);
-	}
+	});
 	return promise;
 }
 

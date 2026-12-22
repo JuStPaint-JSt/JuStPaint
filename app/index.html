@@ -28,18 +28,6 @@
 	<link href="styles/print.css" rel="stylesheet" type="text/css" media="print">
 	<link href="lib/os-gui/build/layout.css" class="flippable-layout-stylesheet" rel="stylesheet" type="text/css">
 	<!-- <link href="lib/os-gui/build/windows-98.css" rel="stylesheet" type="text/css"> -->
-	<!--
-		@TODO: bring these styles into OS-GUI.
-		This is a custom build of 98.css https://github.com/jdan/98.css
-		for checkboxes, radio buttons, sliders, and fieldsets,
-		excluding e.g. scrollbars, buttons, and windows (already in OS-GUI),
-		and integrating with the theme CSS vars used by OS-GUI.
-		Text inputs and dropdowns are styled in classic.css, but should also be included in OS-GUI at some point.
-		This is not an @import in classic.css; .not-for-modern logic in theme.js excludes these styles depending on the theme.
-	-->
-	<link href="lib/98.css/98.custom-build.css" class="flippable-layout-stylesheet not-for-modern" rel="stylesheet"
-		type="text/css">
-
 	<!-- Chrome will pick the largest image for some reason, instead of the most appropriate one. -->
 	<!-- <link rel="icon" type="image/png" sizes="192x192" href="images/icons/192x192.png">
 		<link rel="icon" type="image/png" sizes="32x32" href="images/icons/32x32.png">
@@ -216,11 +204,9 @@
 
 	<!-- Note: no CDNs, even with fallback, as the fallback is too complicated to handle with CSP. -->
 	<script src="lib/jquery-3.8.0.min.js"></script>
-	<!-- pako is used by UPNG.js and UTIF.js -->
-	<script src="lib/pako-2.2.0.min.js"></script>
-	<script src="lib/UPNG.js"></script>
-	<!-- UTIF.js, bmp.js, anypalette, FileSaver.js and font-detective.js load
-	on first use: load_script() in src/helpers.js (D-033). -->
+	<!-- UPNG.js, UTIF.js, pako, bmp.js, anypalette, FileSaver.js and
+	font-detective.js load on first use: load_script() in src/helpers.js
+	(D-033, D-048). -->
 	<script src="lib/libtess.min.js"></script>
 	<script src="lib/os-gui/parse-theme.js"></script>
 	<script src="lib/os-gui/$Window.js"></script>
@@ -237,15 +223,15 @@
 	<script type="module" src="src/functions.js"></script>
 	<script type="module" src="src/helpers.js"></script>
 	<script type="module" src="src/storage.js"></script>
-	<script type="module" src="src/$Component.js"></script>
 	<script type="module" src="src/$ToolWindow.js"></script>
 
 	<!-- After show_error_message, showMessageBox, make_window_supporting_scale, and localize are defined,
 	set up better global error handling. -->
 	<script type="module" src="src/error-handling-enhanced.js"></script>
 
-	<script type="module" src="src/$ToolBox.js"></script>
-	<script type="module" src="src/$ColorBox.js"></script>
+	<!-- The Win98 UI (win98-chrome.js, $ToolBox.js, $ColorBox.js,
+	$Component.js, edit-colors.js) and the Just UI (just/) load when they are
+	used: theme.js and app.js (D-036, D-048). -->
 	<script type="module" src="src/$FontBox.js"></script>
 	<script type="module" src="src/Handles.js"></script>
 	<script type="module" src="src/OnCanvasObject.js"></script>
@@ -256,7 +242,6 @@
 	<script type="module" src="src/tool-options.js"></script>
 	<script type="module" src="src/tools.js"></script>
 	<script type="module" src="src/color-data.js"></script>
-	<script type="module" src="src/edit-colors.js"></script>
 	<script type="module" src="src/file-format-data.js"></script>
 	<script type="module" src="src/manage-storage.js"></script>
 	<script type="module" src="src/menus.js"></script>

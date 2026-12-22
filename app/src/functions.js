@@ -1,7 +1,7 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global $thumbnail_window:writable, canvas_bounding_client_rect:writable, current_history_node:writable, file_format:writable, file_name:writable, helper_layer:writable, history_node_to_cancel_to:writable, magnification:writable, monochrome:writable, palette:writable, pointer:writable, return_to_magnification:writable, return_to_tools:writable, root_history_node:writable, saved:writable, selected_colors:writable, selected_tool:writable, selected_tools:writable, selection:writable, show_grid:writable, show_thumbnail:writable, system_file_handle:writable, textbox:writable, thumbnail_canvas:writable, tool_transparent_mode:writable, transparency:writable, undos:writable */
-/* global $canvas, $canvas_area, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, pako, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth, UPNG, UTIF */
+/* global $canvas, $canvas_area, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth, UTIF */
 
 import { $DialogWindow } from "./$ToolWindow.js";
 import { OnCanvasHelperLayer } from "./OnCanvasHelperLayer.js";
@@ -3657,10 +3657,11 @@ function write_image_file(canvas, mime_type, blob_callback) {
 		// UPNG.js gives better compressed PNGs than the built-in browser PNG encoder
 		// In fact you can use it as a minifier! http://upng.photopea.com/
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-		const array_buffer = UPNG.encode([image_data.data.buffer], image_data.width, image_data.height);
-		const blob = new Blob([array_buffer]);
-		sanity_check_blob(blob, () => {
-			blob_callback(blob);
+		import("./png-codec.js").then(({ encode_png }) => encode_png(image_data)).then((array_buffer) => {
+			const blob = new Blob([array_buffer]);
+			sanity_check_blob(blob, () => {
+				blob_callback(blob);
+			});
 		});
 	} else if (mime_type === "image/tiff") {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -3684,91 +3685,6 @@ function write_image_file(canvas, mime_type, blob_callback) {
 		}, mime_type);
 	}
 }
-
-// WHY: UPNG.js's own inflater loops forever on a broken deflate stream, so a
-// truncated or corrupt PNG froze the tab for good (D-030, audit A1). pako,
-// loaded at start for UPNG.js, throws instead. Raw inflate like UPNG's (zlib
-// header and Adler-32 unchecked). Overriding from here keeps lib/UPNG.js
-// unedited.
-// The output is capped, like UPNG's fixed-size buffer was: bytes past
-// max_length are ignored, so a deflate bomb (a few MB inflating to GBs)
-// cannot run the tab out of memory.
-const PNG_INFLATE_LIMIT_REACHED = new Error("limit reached");
-/**
- * @param {Uint8Array} data - raw deflate data
- * @param {number} max_length
- * @returns {Uint8Array}
- */
-function inflate_png_data(data, max_length) {
-	const inflator = new pako.Inflate({ raw: true });
-	/** @type {Uint8Array[]} */
-	const chunks = [];
-	let length = 0;
-	inflator.onData = (/** @type {Uint8Array} */ chunk) => { // pako allocates a new buffer per chunk
-		const kept = chunk.subarray(0, max_length - length);
-		chunks.push(kept);
-		length += kept.length;
-		if (length >= max_length) {
-			throw PNG_INFLATE_LIMIT_REACHED; // stops pako; caught below
-		}
-	};
-	try {
-		inflator.push(data, true);
-	} catch (error) {
-		if (error !== PNG_INFLATE_LIMIT_REACHED) {
-			throw error;
-		}
-	}
-	if (length < max_length) {
-		if (inflator.err) {
-			throw new Error(`PNG image data is damaged (${inflator.msg})`);
-		}
-		if (!inflator.ended) {
-			throw new Error("PNG image data is truncated");
-		}
-	}
-	const inflated = new Uint8Array(length);
-	let offset = 0;
-	for (const chunk of chunks) {
-		inflated.set(chunk, offset);
-		offset += chunk.length;
-	}
-	return inflated;
-}
-// Used by UPNG for compressed metadata (iCCP, zTXt, iTXt); never more than 16 MiB.
-UPNG.inflateRaw = (/** @type {Uint8Array} */ data) => inflate_png_data(data, 16 * 1024 * 1024);
-// WHY: a PNG whose header claims a huge size (a damaged IHDR) but holds a
-// few bytes of data made UPNG unfilter billions of missing pixels for
-// minutes. A valid PNG always holds the full image data, so less data than
-// the header needs is reported as a broken file before any of that work.
-// Same steps as UPNG.decode._decompress, plus that check and the cap.
-const ADAM7_PASSES = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]]; // [x, y, x step, y step]
-UPNG.decode._decompress = (/** @type {any} */ out, /** @type {Uint8Array} */ dd, /** @type {number} */ w, /** @type {number} */ h) => {
-	const bpp = UPNG.decode._getBPP(out); // bits per pixel
-	const row_bytes = (/** @type {number} */ width) => Math.ceil(width * bpp / 8) + 1; // + 1 filter-type byte
-	let needed = row_bytes(w) * h;
-	if (out.interlace == 1) {
-		needed = 0;
-		for (const [x, y, x_step, y_step] of ADAM7_PASSES) {
-			const pass_w = Math.ceil((w - x) / x_step);
-			const pass_h = Math.ceil((h - y) / y_step);
-			if (pass_w > 0 && pass_h > 0) needed += row_bytes(pass_w) * pass_h;
-		}
-	}
-	// NaN: no IHDR, or a color type / bit depth that does not exist.
-	if (!Number.isFinite(needed)) {
-		throw new Error("PNG header is damaged");
-	}
-	// The zlib stream without its 2-byte header and 4-byte Adler-32, as UPNG.decode._inflate does.
-	const raw = out.tabs["CgBI"] ? dd : new Uint8Array(dd.buffer, 2, dd.length - 6);
-	const data = inflate_png_data(raw, needed);
-	if (data.length < needed) {
-		throw new Error("PNG image data is truncated");
-	}
-	if (out.interlace == 0) return UPNG.decode._filterZero(data, out, 0, w, h);
-	if (out.interlace == 1) return UPNG.decode._readInterlace(data, out);
-	return data;
-};
 
 /**
  * Walks the chunks of a PNG file and returns what the Colors box needs.
@@ -3820,9 +3736,8 @@ async function decode_png(blob, arrayBuffer) {
 	} catch (native_error) {
 		window.console?.log("Native PNG decoding failed, trying UPNG.js:", native_error);
 	}
-	const decoded = UPNG.decode(arrayBuffer);
-	const rgba = UPNG.toRGBA8(decoded)[0];
-	return new ImageData(new Uint8ClampedArray(rgba), decoded.width, decoded.height);
+	const { decode_with_upng } = await import("./png-codec.js");
+	return decode_with_upng(arrayBuffer);
 }
 
 /**

@@ -1490,7 +1490,7 @@ test("the message box chord (Opus) decodes (D-033)", async ({ page }) => {
 	await openApp(page);
 	const seconds = await page.evaluate(async () => {
 		const bytes = await (await fetch("audio/chord.opus")).arrayBuffer();
-		return (await window.audioContext.decodeAudioData(bytes)).duration;
+		return (await new AudioContext().decodeAudioData(bytes)).duration;
 	});
 	// the WAV it replaces lasted 1.10 s
 	expect(seconds).toBeGreaterThan(1.05);

@@ -1623,3 +1623,30 @@ gets an "Amendment" under it; numbers are never reused.
 - Tested by restoring every state of a random session and comparing it with
   a full copy taken at the time.
 - Date: 2026-12-22.
+
+## D-048 The start loads and creates only what it uses
+- Context: the owner asked for the least memory, disk and start time without
+  touching what the app does (2026-12-22), above all in the Just UI. Coverage
+  of a start in Just: UPNG.js and pako 7-11 % used, the Win98 chrome's modules
+  5-10 %, 98.css 0 %. An `AudioContext` for the message box sound and a WebGL
+  context for polygons were created at every start.
+- Rule: D-033 (only measured gains). Each measured apart, 7 interleaved
+  starts, all of the browser's processes:
+
+  | Without | Memory | |
+  |---|---|---|
+  | the AudioContext | -26 MB | the browser's audio process does not start |
+  | the WebGL context | -2.5 MB | |
+  | UPNG.js, pako | -2.7 MB | |
+  | the Win98 code (in Just) | -2 MB | |
+  | all four | -28 MB | start 365 -> 275 ms |
+
+- Decision: the sound gets a context for as long as it plays; WebGL starts
+  with the first polygon, ellipse or brush, and its canvases give their
+  memory back 10 s after the last one; UPNG.js with its guards (D-030) moves
+  to `src/png-codec.js`, loaded when a PNG is saved or the browser cannot
+  open one; the Win98 chrome loads like the Just one, when its family is
+  shown (planned for stage F, D-036); 98.css is fetched only by the themes
+  that use it. Everything stays in the Service Worker's cache, so it works
+  offline as before.
+- Date: 2026-12-22.

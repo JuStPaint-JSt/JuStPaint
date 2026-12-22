@@ -291,7 +291,7 @@ function load_image_simple(src) {
 const script_loads = {};
 /**
  * Loads a classic script (a library that defines globals) once, on first use.
- * WHY (D-033): UTIF.js, bmp.js, anypalette, FileSaver.js and font-detective.js
+ * WHY (D-033): UPNG.js, UTIF.js, bmp.js, anypalette, FileSaver.js and font-detective.js
  * serve only rare actions (TIFF/BMP, palette files, some saves, the font
  * list); loading them at start cost ~310 KiB of heap in every session. They
  * stay in the Service Worker precache, so this works offline.
@@ -299,13 +299,25 @@ const script_loads = {};
  * @returns {Promise<void>}
  */
 function load_script(src) {
-	script_loads[src] ??= new Promise((resolve, reject) => {
+	script_loads[src] ??= append_script(src).catch((error) => {
+		// Forget the failure: a later attempt may work (e.g. server back up).
+		delete script_loads[src];
+		throw error;
+	});
+	return script_loads[src];
+}
+/** Libraries that expect another one to be there already. */
+const SCRIPT_NEEDS = { "lib/UPNG.js": "lib/pako-2.2.0.min.js", "lib/UTIF.js": "lib/pako-2.2.0.min.js" };
+/** @param {string} src */
+async function append_script(src) {
+	if (src in SCRIPT_NEEDS) {
+		await load_script(SCRIPT_NEEDS[src]);
+	}
+	await new Promise((resolve, reject) => {
 		const script = document.createElement("script");
 		script.src = src;
-		script.onload = () => { resolve(); };
+		script.onload = resolve;
 		script.onerror = () => {
-			// Forget the failure: a later attempt may work (e.g. server back up).
-			delete script_loads[src];
 			script.remove();
 			const error = new Error(`failed to load ${src}`);
 			// @ts-ignore
@@ -314,7 +326,6 @@ function load_script(src) {
 		};
 		document.head.append(script);
 	});
-	return script_loads[src];
 }
 
 /**

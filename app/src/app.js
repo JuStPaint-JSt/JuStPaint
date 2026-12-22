@@ -10,11 +10,10 @@ import { image_formats } from "./file-format-data.js";
 import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
 import { $G, E, TAU, get_file_extension, get_help_folder_icon, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
 import { is_app_window } from "./menus.js";
-import { init_webgl_stuff, rotate } from "./image-manipulation.js";
+import { rotate } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
 import { get_ui_family, set_theme, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
-import { build_win98_chrome } from "./win98-chrome.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "./tools.js";
 
 // #region Exports
@@ -386,45 +385,60 @@ window.$status_size = $status_size;
 const chromes = {};
 /** The chrome of the UI family in use, once built. */
 const active_chrome = () => chromes[get_ui_family()];
-/** @type {Promise<void>} */
-let just_chrome_loading;
-/** Imports and builds the Just chrome (hidden), once. */
-function load_just_chrome() {
-	just_chrome_loading ??= import("./just/just.js").then(({ build_just_chrome }) => {
-		chromes.just = build_just_chrome({ $V, $status_position, $status_size });
-	});
-	return just_chrome_loading;
-}
-// A theme change shows the Just UI only once it is built (theme.js).
-set_ui_family_preparer((family) => family === "just" ? load_just_chrome() : undefined);
+/** @type {typeof import("./win98-chrome.js").build_win98_chrome | undefined} */
+let build_win98_chrome;
 /**
- * Shows the chrome of a UI family (D-031), building it on first use; the
- * other family's chrome stays built, but hidden.
+ * Imports the code of a UI family. (The Just chrome is built hidden right
+ * away; the Win98 one shows as it is built, so only show_ui_family does it.)
+ */
+const chrome_loaders = {
+	just: async () => {
+		const { build_just_chrome } = await import("./just/just.js");
+		chromes.just = build_just_chrome({ $V, $status_position, $status_size });
+	},
+	win98: async () => {
+		({ build_win98_chrome } = await import("./win98-chrome.js"));
+	},
+};
+/** @type {{ win98?: Promise<void>, just?: Promise<void> }} */
+const chrome_loads = {};
+/** @param {"win98" | "just"} family */
+const load_chrome = (family) => {
+	chrome_loads[family] ??= chrome_loaders[family]().catch((error) => {
+		chrome_loads[family] = undefined; // a later try may work
+		throw error;
+	});
+	return chrome_loads[family];
+};
+// A theme change shows the new family only once its code is there (theme.js).
+set_ui_family_preparer(load_chrome);
+/**
+ * Shows the chrome of a UI family (D-031), loading and building it on first
+ * use; the other family's chrome stays built, but hidden.
  * WHY lazy: building the Win98 chrome takes ~24 ms of a ~266 ms start
- * (measured for D-036), and the Just UI is a module of its own.
+ * (measured for D-036), and neither family needs the other's code (D-048).
  * @param {"win98" | "just"} family
  */
 function show_ui_family(family) {
-	if (family === "just" && !chromes.just) {
-		load_just_chrome().then(() => {
+	if (family === "win98" && build_win98_chrome) {
+		chromes.win98 ??= build_win98_chrome({ $V, $status_position, $status_size, prevent_selection });
+	}
+	if (!chromes[family]) {
+		load_chrome(family).then(() => {
 			// The family may have changed again while the module was loading.
-			if (get_ui_family() === "just") {
-				show_ui_family("just");
+			if (get_ui_family() === family) {
+				show_ui_family(family);
 			}
 		}, (error) => {
+			show_error_message(family === "just" ? "Failed to load the Just interface. Using the classic one for now." : "Failed to load the interface.", error);
 			// WHY: without any chrome there would be no menu to choose another
 			// theme. Fall back to the Win98 UI for this session (the saved
 			// choice stays, so a later start tries the Just UI again).
-			just_chrome_loading = undefined;
-			show_error_message("Failed to load the Just interface. Using the classic one for now.", error);
-			if (get_ui_family() === "just") {
+			if (family === "just" && get_ui_family() === "just") {
 				use_win98_for_now();
 			}
 		});
 		return;
-	}
-	if (family === "win98" && !chromes.win98) {
-		chromes.win98 = build_win98_chrome({ $V, $status_position, $status_size, prevent_selection });
 	}
 	for (const [name, chrome] of Object.entries(chromes)) {
 		chrome.set_active(name === family);
@@ -1482,5 +1496,3 @@ window.api_for_cypress_tests = {
 	$,
 };
 // #endregion
-
-init_webgl_stuff();

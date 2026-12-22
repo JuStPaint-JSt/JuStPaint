@@ -430,7 +430,6 @@ interface Window {
 	// msgbox.js
 	showMessageBox: (options: MessageBoxOptions) => Promise<string>;
 	defaultMessageBoxTitle: string;
-	audioContext: AudioContext;
 	// color-data.js
 	default_palette: (string | CanvasPattern)[];
 	// file-format-data.js
