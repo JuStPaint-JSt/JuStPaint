@@ -1520,3 +1520,26 @@ test("the message box chord (Opus) decodes (D-033)", async ({ page }) => {
 	expect(seconds).toBeGreaterThan(1.05);
 	expect(seconds).toBeLessThan(1.15);
 });
+
+test("links can be read in every Win98 theme", async ({ page }) => {
+	await openApp(page);
+	for (const theme of ["classic.css", "dark.css", "modern.css", "modern-dark.css"]) {
+		await page.evaluate((theme) => import("./src/theme.js").then((m) => { m.set_theme(theme); }), theme);
+		await page.waitForFunction((theme) => getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded").includes(`"${theme}"`), theme);
+		await page.evaluate(() => import("./src/functions.js").then((m) => { m.show_about_paint(); }));
+		const contrast = await page.locator("#about-paint a").first().evaluate((link) => {
+			const rgb = (color) => color.match(/[\d.]+/g).map(Number);
+			const luminance = (color) => rgb(color).slice(0, 3)
+				.map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4))
+				.reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+			let behind = link;
+			while (rgb(getComputedStyle(behind).backgroundColor)[3] === 0) {
+				behind = behind.parentElement;
+			}
+			const [a, b] = [link, behind].map((e, i) => luminance(getComputedStyle(e)[i ? "backgroundColor" : "color"])).sort((x, y) => y - x);
+			return (a + 0.05) / (b + 0.05);
+		});
+		expect(contrast, theme).toBeGreaterThan(4.5); // WCAG AA
+		await page.locator("#close-about-paint").click();
+	}
+});

@@ -5,6 +5,13 @@
 	--theme-loaded: "dark.css";
 }
 
+/* WHY: the browser's (and classic.css's) dark blue cannot be read on black. */
+a,
+.history-entry:hover:hover:hover,
+summary:hover > span {
+	color: #8cb4ff;
+}
+
 .tool-icon {
 	background-image: url("../../images/dark/tools.png");
 	background-repeat: no-repeat;

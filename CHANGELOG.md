@@ -6,6 +6,10 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### Fixed
+- Classic Dark: links (About, Project News, the news indicator) can be read;
+  they were dark blue on black.
+
 ### In progress
 "Just", the Windows 11 style interface, still behind its developer flag:
 - Message boxes, Save As, Custom rotation, History, Manage Storage, Project
