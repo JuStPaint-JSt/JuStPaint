@@ -2845,6 +2845,50 @@ test("Magnifier: 25 points per click from 200 %, 50 from 600 %, and the same way
 	}
 });
 
+test("Tools in Windows 11's order, what is picked is marked (D-059)", async ({ page }) => {
+	await openJust(page);
+	// By place, not by the order in the code.
+	const rows = await page.locator(".just-tools-grid .just-button").evaluateAll((buttons) => {
+		const rows = {};
+		for (const button of buttons) {
+			(rows[button.offsetTop] ??= []).push([button.offsetLeft, button.getAttribute("aria-label")]);
+		}
+		return Object.values(rows).map((row) => row.sort((a, b) => a[0] - b[0]).map(([, name]) => name));
+	});
+	expect(rows).toEqual([["Pencil", "Fill", "Text"], ["Eraser", "Color picker", "Magnifier"]]);
+	const accent = await page.evaluate(() => {
+		const probe = document.body.appendChild(document.createElement("i"));
+		probe.style.color = getComputedStyle(document.querySelector(".just-toolbar")).getPropertyValue("--just-accent");
+		const color = getComputedStyle(probe).color;
+		probe.remove();
+		return color;
+	});
+	for (const picked of [toolButton(page, "Fill"), page.locator('.just-shape[data-tooltip="Oval"]')]) {
+		await picked.click();
+		await expect(picked).toHaveCSS("border-top-color", accent);
+	}
+	// The Selection list tells which kind is on.
+	const checked = async () => {
+		await page.locator(".just-split-more").first().click();
+		const names = await page.locator(".just-flyout:visible [role=menuitemradio][aria-checked=true] .just-flyout-label").allTextContents();
+		await page.keyboard.press("Escape");
+		return names;
+	};
+	expect(await checked()).toEqual(["Rectangle"]);
+	await page.locator(".just-split-more").first().click();
+	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Free-form" }).click();
+	expect(await checked()).toEqual(["Free-form"]);
+	// Outline, Fill and Size: a picture of every choice, and no empty place for icons.
+	await page.locator('.just-shape[data-tooltip="Rectangle"]').click();
+	for (const [name, count] of [["Outline", 7], ["Fill", 7], ["Size", 4]]) {
+		await page.locator(`.just-group-shapes [data-tooltip="${name}"]`).click();
+		const list = page.locator(".just-flyout:visible");
+		await expect(list.locator(".just-with-preview")).toHaveCount(count);
+		await expect(list.locator(".just-icon-space")).toHaveCount(0);
+		await page.keyboard.press("Escape");
+	}
+});
+
 test("Magnifier steps land on whole percents (D-056)", async ({ page }) => {
 	await openJust(page);
 	await page.evaluate(async () => { (await import("./src/functions.js")).set_magnification(0.5); });

@@ -28,6 +28,8 @@ const under = (ink, d) => `<path fill="var(--just-ink-${ink}, none)" d="${d}"/>`
 const colored = (ink, d) => `<path fill="var(--just-ink-${ink}, currentColor)" d="${d}"/>`;
 /** Our own drawings, where Fluent has none: thin lines like its. */
 const lines = (d, more = "") => `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"${more} d="${d}"/>`;
+/** The same in color. */
+const colored_lines = (ink, d) => lines(d).replace('"currentColor"', `"var(--just-ink-${ink}, currentColor)"`);
 /** The `d` of a Fluent icon with a single path. */
 const path_of = (name, style) => fluent(name, style).match(/ d="([^"]+)"/)[1];
 /** Cuts a path where a subpath begins: `start` is that point, for its relative "m". */
@@ -78,11 +80,11 @@ const ICONS = {
 	"pick-color": { body: under("blue", path_of("eyedropper", "filled")) + fluent("eyedropper") },
 	"magnifier": { body: colored("blue", zoom_plus) + `<path d="${zoom_glass}"/>` },
 	"tools": "wrench_screwdriver",
-	"brush": "paint_brush",
+	"brush": { body: '<path opacity=".55" d="M6.7 11.5h6.6c-.4 2.3-1.6 4.2-3.3 5.7-1.7-1.5-2.9-3.4-3.3-5.7z"/>' + lines("M5.5 2.8h9M6 2.8l.4 7c.2 3 1.6 5.5 3.6 7.4 2-1.9 3.4-4.4 3.6-7.4l.4-7M6.2 5.6h7.6M8.2 5.6v2.6M10.2 5.6v1.5") },
 	"shapes": { body: colored("blue", shapes_circle) + `<path d="${shapes_square}"/>` },
-	"outline": "color_line",
-	"shape-fill": "color_fill",
-	"thickness": "line_thickness",
+	"outline": { body: colored_lines("blue", "M11 5H5a2 2 0 0 0-2 2v6.5a2 2 0 0 0 2 2h2.5") + lines("M9.5 15.5l.6-2.7 6-7a1.4 1.4 0 0 1 2.1 1.8l-6 7z") },
+	"shape-fill": { body: colored_lines("blue", "M11.5 5H15a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V12") + lines("M6.5 1.8v1.7l3.7 3.7-3.5 3.5a.8.8 0 0 1-1.1 0L3.2 8.3a.8.8 0 0 1 0-1.1zM3.2 7.2h7M12.5 8.8c.8 1 1.2 1.7 1.2 2.3a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.3 1.2-2.3z") },
+	"thickness": { body: colored_lines("blue", "M9.5 4.5H16a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2H4.5A2 2 0 0 1 2.5 14") + lines("M2.5 5.5c3.5 0 5 1.5 9 1.5", ' stroke-width=".8"') + lines("M2.5 8c3.5 0 5 1.5 9 1.5", ' stroke-width="1.3"') + lines("M2.5 10.8c3.5 0 5 1.5 9 1.5", ' stroke-width="1.9"') },
 	"colors": "color",
 	"layers": { body: `<path d="${layer_top}"/>` + colored("blue", layer_middle) + `<path d="${layer_bottom}"/>` },
 	"chevron-down": "chevron_down",
@@ -114,7 +116,7 @@ const ICONS = {
 	"recent": "clock",
 	"save-as": "save_edit",
 	"print": "print",
-	"storage": "storage",
+	"storage": "hard_drive", // (as Windows 11's Settings > Storage)
 	"image-properties": "image_edit",
 	"exit": "dismiss",
 	"history": "history",

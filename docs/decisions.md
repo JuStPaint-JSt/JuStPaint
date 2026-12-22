@@ -1993,3 +1993,25 @@ gets an "Amendment" under it; numbers are never reused.
   pixels on the development machine: Fill 1.3 s, Invert color 0.6 s, the window
   frozen meanwhile). A separate task, not started.
 - Date: 2026-12-22.
+
+## D-059 v2.0 stage E6: tool options
+- Context: stage E6 of D-044. Compared: every list and state of the toolbar with
+  the owner's screenshots of Windows 11 Paint.
+- Found and changed, all from the screenshots:
+  - **Tools were in the wrong order:** Pencil, Fill, Text over Eraser, Color
+    picker, Magnifier (ours ran down the columns).
+  - **What is picked has an accent border** (tools, shapes), a split button also
+    a line over its chevron; in lists a short accent bar on the left. The
+    Selection list shows which kind is on.
+  - **Outline and Fill lists have previews** (none: a crossed out box; a line, a
+    block, the brushes' strokes); lists with previews have no room for icons and
+    higher rows.
+  - Icons of Outline, Fill, Size and Brushes drawn by us after Windows 11's idea
+    (Fluent has none like them); "Manage storage" is a hard drive, as Windows
+    11's own Storage (owner: change it). The Line and Polygon glyphs.
+- Not visible in screenshots, asked in the VM (`docs/QA.md`, Q92): the sizes at
+  the first start and whether they are kept, "No outline" with "No fill", and
+  whether a drawn shape stays open to changes (a frame with handles until a click
+  elsewhere). The last one would be new in the engine: proposed for v2.1, with
+  the new shapes.
+- Date: 2026-12-22.

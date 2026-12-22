@@ -9,10 +9,11 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q85) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q89) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
-Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`.
+Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
+Q86-Q89: `git show 9acaf54:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -24,30 +25,40 @@ Light.
 
 ## Open
 
-**Q86 More animations (D-056).** Just, Settings > Animations on. (1) Text tool,
-then Pencil, Fill, Select, quickly in turn: the text bar and the sliders.
-(2) Close menus, lists, dialogs, News, a message box; also with Escape and a
-click outside. (3) Pull the window from wide to very narrow and back, slowly
-and quickly; maximize and restore it. (4) Open "Tools" or "Colors" while they
-are folded, use them, close them. (5) Print with Fill picked -> (1) They come
-from their edges and go the same way, nothing stays behind. (2) Everything fades
-quickly; a click right after works. (3) Groups glide, shapes find their new
-places, nothing is cut off at any width. (5) Only the picture on the paper.
+**Q90 Lighter animations (D-058).** Just, Settings > Animations on. (1) Pull the
+window from wide to narrow and back, slowly and quickly. (2) The same on the old
+laptop, with menus, tools and dialogs too. There also open `brave://gpu`: the
+first list, "Graphics Feature Status". -> (1) The shapes stay in their places and
+fade; nothing flies, no scroll bar flashes under them. (2) No stutter. The lines
+"Compositing" and "Rasterization" say "Hardware accelerated"; if not, tell me.
 
-**Q87 Magnifier (D-056).** Just: click the picture several times with the left,
-then with the right button; quickly too; near an edge at 300 %. Compare with
-the VM: from 100 %, three clicks: **130 %, or 133 %?** -> Smooth, around the
-pointer, the tool stays picked. Classic Light: as always.
+**Q91 Magnifier steps (D-056).** Just: click with the Magnifier from 100 % up to
+1000 %, then back with the right button; the same in the VM. -> 10 points up to
+200 %, then 25 (225, 250...), from 600 % 50; the same way back. Does the VM go
+back in the same steps (225 -> 200 -> 190)?
 
-**Q88 The message sounds (D-056).** Just: File > New with a drawing (KDE Ocean
-"information"); File > Open a `.txt` file ("error"). -> Do you like them, and
-is the volume right?
+**Q92 Tool options (D-059).** Just Light and Dark next to the VM: the order of
+Tools, the tool or shape in use, the lists Selection, Brushes, Outline, Fill, Size,
+their icons, the Brushes icon, File > Manage storage. -> The same as in Windows
+11, or as close as free icons get.
+Questions for the VM (Paint opened anew):
+1. A shape, before touching Size: which size is marked, 1, 3, 5 or 8 px?
+2. Set Size to 8 px, close Paint, open it, pick a shape: 8 px, or the first one?
+   And the brush size, after the same?
+3. Outline "No outline" **and** Fill "No fill": is it possible? What does
+   dragging a rectangle do then?
+4. Draw a rectangle and let go. Is there a frame with handles around it? Can you
+   still move it, resize it, change its color, outline and size? What ends that:
+   a click outside, Escape, another tool? How many Ctrl+Z take it away?
+5. Pick a color with the Color picker, left and right button: which tool is on
+   afterwards?
 
-**Q89 Icons (D-057).** Just Light and Just Dark next to Paint in the VM: the
-toolbar (also narrow, folded), the lists under Selection, Rotate and Flip, File,
-Edit, View, the canvas menu, the status bar. -> The same shapes and colors as in
-Windows 11, or as close as free icons get; sharp at your screen's scale;
-disabled ones gray. Which one still looks wrong?
+**Q93 Message sounds, next try (D-056).** Listen (KDE's own files, the license
+fits), and tell me one for a message and one for an error. Now in use:
+`dialog-information` and `dialog-error`.
+`for s in completion-partial bell-window-system message-new-instant dialog-question outcome-success; echo $s; pw-play /usr/share/sounds/ocean/stereo/$s.oga; sleep 1; end`
+and for errors:
+`for s in dialog-warning-auth completion-fail outcome-failure dialog-error-serious; echo $s; pw-play /usr/share/sounds/ocean/stereo/$s.oga; sleep 1; end`
 
 ## Release run
 

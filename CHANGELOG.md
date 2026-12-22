@@ -28,11 +28,14 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   button and fade away, windows settle in and leave, Settings, the text bar,
   the sliders and the hidden toolbar move, hover fades. In a narrower window
   the toolbar's groups glide and melt into their buttons (Windows 11 jumps).
-  Settings > "Animations" turns them off.
+  Settings > "Animations" turns them off. They cost little: the page sleeps
+  while the graphics card moves things.
 - The toolbar folds only when there is no room, the shapes column by column.
-- The Magnifier zooms in by 10 points per click, out with the right button,
-  smoothly, around the pointer.
+- The Magnifier zooms in by 10 points per click (25 from 200 %, 50 from 600 %),
+  out with the right button, smoothly, around the pointer.
 - Icons as in Windows 11 Paint: colored tools, icons in File, Edit and View.
+- Tools in the order of Windows 11 Paint; the tool, shape and list item in use
+  are marked in the accent color; Outline and Fill show what they do.
 - Message boxes have sounds of KDE's Ocean theme instead of the Windows 98 one.
 - Big pictures (over about 10 million pixels, 3600x3100) zoom below 100 % as
   smoothly as small ones; strokes there are smoother too.

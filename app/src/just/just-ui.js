@@ -355,18 +355,24 @@ function attach_flyout(anchor, flyout) {
  * @param {string} options.label
  * @param {string} [options.icon]
  * @param {string} [options.shortcut]
- * @param {Node} [options.preview] e.g. a brush stroke
+ * @param {Node} [options.preview] e.g. a brush stroke; such lists have no icons (D-059)
  * @param {() => void} [options.action] closes the flyout first
  * @returns {HTMLButtonElement}
  */
 function flyout_item({ label, icon: icon_id, shortcut, preview, action }) {
 	const item = el("button", "just-flyout-item");
 	item.type = "button";
-	item.append(icon_id ? icon(icon_id) : el("span", "just-icon-space"), el("span", "just-flyout-label", [label]));
+	if (icon_id) {
+		item.append(icon(icon_id));
+	} else if (!preview) {
+		item.append(el("span", "just-icon-space"));
+	}
+	item.append(el("span", "just-flyout-label", [label]));
 	if (shortcut) {
 		item.append(el("span", "just-flyout-shortcut", [shortcut]));
 	}
 	if (preview) {
+		item.classList.add("just-with-preview");
 		item.append(preview);
 	}
 	if (action) {

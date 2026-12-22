@@ -113,6 +113,10 @@ body {
 	background: var(--just-subtle-selected);
 	border-color: var(--just-stroke-strong);
 }
+/* The tool or shape in use, as in Windows 11 Paint (D-059). */
+:is(.just-toolbar, .just-group-flyout) :is(.just-button[aria-pressed="true"], .just-split.just-selected) {
+	border-color: var(--just-accent);
+}
 /* What's new: a dot on the megaphone until News is opened (D-042),
    like Windows 11 Paint. */
 .just-button.just-news-unseen::after {
@@ -389,6 +393,7 @@ body {
 	grid-template-columns: var(--just-control) auto;
 }
 .just-tools-grid {
+	grid-auto-flow: row;
 	grid-template-columns: repeat(3, var(--just-control));
 }
 .just-split {
@@ -419,8 +424,8 @@ body {
 	height: 12px;
 	color: var(--just-text-secondary);
 }
-.just-split.just-selected {
-	border-color: var(--just-accent);
+.just-split.just-selected .just-split-more {
+	box-shadow: 0 -1px var(--just-stroke);
 }
 
 /* Shapes */
@@ -667,6 +672,7 @@ body {
 	border-top: 1px solid var(--just-flyout-stroke);
 }
 .just-flyout-item {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -693,6 +699,20 @@ body {
 .just-flyout-item[aria-checked="true"] {
 	background: var(--just-subtle-selected);
 }
+.just-flyout-item[role="menuitemradio"][aria-checked="true"]::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	width: 3px;
+	height: 14px;
+	border-radius: 2px;
+	background: var(--just-accent-text);
+}
+/* Lists with previews (brushes, outline, fill, size). */
+.just-flyout-item.just-with-preview {
+	min-height: 37px;
+	gap: 16px;
+}
 .just-flyout-item[role="menuitemcheckbox"][aria-checked="true"]::after {
 	content: "\2713";
 	margin-left: auto;
@@ -706,16 +726,25 @@ body {
 	font-size: 12px;
 }
 .just-stroke-preview {
-	width: 56px;
-	height: 14px;
+	width: 72px;
+	height: 18px;
 }
-.just-brushes-flyout .just-icon-space {
-	display: none;
-}
-.just-thickness-line {
-	width: 56px;
+.just-thickness-line,
+.just-none-preview {
+	width: 58px;
+	margin: 0 7px; /* in the middle under the strokes */
 	background: currentColor;
 	border-radius: 1px;
+}
+.just-none-preview {
+	height: 18px;
+	border: 1px solid currentColor;
+	border-radius: 3px;
+	background: linear-gradient(to bottom right, transparent calc(50% - 0.6px), #d1808a 50%, transparent calc(50% + 0.6px));
+}
+.just-thickness-flyout .just-thickness-line {
+	width: 74px;
+	margin: 0;
 }
 .just-group-flyout {
 	flex-flow: row;

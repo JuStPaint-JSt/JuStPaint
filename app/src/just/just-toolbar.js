@@ -14,22 +14,29 @@ import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
- * A small inline SVG drawn by us (shape glyphs, brush strokes).
- * @param {string} view_box
  * @param {string} d path data
- * @param {Record<string, string>} [attributes] for the path
- * @returns {SVGSVGElement}
+ * @param {Record<string, string>} attributes
  */
-function glyph(view_box, d, attributes = {}) {
-	const svg = document.createElementNS(SVG_NS, "svg");
-	svg.setAttribute("viewBox", view_box);
-	svg.setAttribute("aria-hidden", "true");
+function svg_path(d, attributes) {
 	const path = document.createElementNS(SVG_NS, "path");
 	path.setAttribute("d", d);
 	for (const [name, value] of Object.entries(attributes)) {
 		path.setAttribute(name, value);
 	}
-	svg.append(path);
+	return path;
+}
+
+/**
+ * A small inline SVG drawn by us (shape glyphs, brush strokes).
+ * @param {string} view_box
+ * @param {SVGPathElement[]} paths
+ * @returns {SVGSVGElement}
+ */
+function glyph(view_box, paths) {
+	const svg = document.createElementNS(SVG_NS, "svg");
+	svg.setAttribute("viewBox", view_box);
+	svg.setAttribute("aria-hidden", "true");
+	svg.append(...paths);
 	return svg;
 }
 
@@ -53,12 +60,12 @@ function star(points, inner) {
  * @type {{ name: string, tool?: ToolID, d: string }[]}
  */
 const SHAPES = [
-	{ name: "Line", tool: TOOL_LINE, d: "M2 14L14 2" },
+	{ name: "Line", tool: TOOL_LINE, d: "M2 2l12 12" },
 	{ name: "Curve", tool: TOOL_CURVE, d: "M2 12C5 1 9 17 14 4" },
 	{ name: "Oval", tool: TOOL_ELLIPSE, d: "M2 8a6 5 0 1 0 12 0a6 5 0 1 0-12 0" },
 	{ name: "Rectangle", tool: TOOL_RECTANGLE, d: "M2 3h12v10H2z" },
 	{ name: "Rounded rectangle", tool: TOOL_ROUNDED_RECTANGLE, d: "M4.5 3h7a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 10.5v-5A2.5 2.5 0 0 1 4.5 3z" },
-	{ name: "Polygon", tool: TOOL_POLYGON, d: "M3 14L5 2l5 4 4-2-1 10z" },
+	{ name: "Polygon", tool: TOOL_POLYGON, d: "M5.5 2H12l-1.5 6.5L14 10v4H2z" },
 	{ name: "Triangle", d: "M8 2l6 12H2z" },
 	{ name: "Right triangle", d: "M2 2v12h12z" },
 	{ name: "Diamond", d: "M8 1.5L14.5 8 8 14.5 1.5 8z" },
@@ -91,20 +98,39 @@ const TEXTURES = ["Crayon", "Marker", "Oil brush", "Natural pencil", "Watercolor
 /** The Size list of the shapes; other sizes come from the Size slider (D-037). */
 const THICKNESSES = [1, 3, 5, 8];
 
-/** A wavy stroke for the brush list; the look of each brush is a sketch. */
-const STROKE = "M3 10C13 1 23 15 35 7s15-3 18-1";
-/** @type {{ name: string, tool?: ToolID, shape?: BrushShape, stroke: Record<string, string> }[]} */
+/** A wavy stroke for the lists of brushes and textures. */
+const STROKE = "M4 9C13 2 21 4 29 7s16 4 23-3";
+/**
+ * The look of each is a sketch: lines over each other, [thickness, opacity,
+ * shift down, distance of dots (0: a line)], or a filled outline of its own.
+ * @type {{ name: string, tool?: ToolID, shape?: BrushShape, d?: string, lines?: number[][] }[]}
+ */
 const BRUSHES = [
-	{ name: "Brush", tool: TOOL_BRUSH, shape: "circle", stroke: { "stroke-width": "3.5" } },
-	{ name: "Calligraphy brush", tool: TOOL_BRUSH, shape: "reverse_diagonal", stroke: { "stroke-width": "2.5" } },
-	{ name: "Calligraphy pen", tool: TOOL_BRUSH, shape: "diagonal", stroke: { "stroke-width": "3" } },
-	{ name: "Airbrush", tool: TOOL_AIRBRUSH, stroke: { "stroke-width": "3", "stroke-dasharray": "0.8 1.2", opacity: "0.7" } },
-	{ name: "Oil brush", stroke: { "stroke-width": "5" } },
-	{ name: "Crayon", stroke: { "stroke-width": "4", "stroke-dasharray": "2 0.6" } },
-	{ name: "Marker", stroke: { "stroke-width": "5", opacity: "0.65" } },
-	{ name: "Natural pencil", stroke: { "stroke-width": "1.5", opacity: "0.6" } },
-	{ name: "Watercolor brush", stroke: { "stroke-width": "5", opacity: "0.45" } },
+	{ name: "Brush", tool: TOOL_BRUSH, shape: "circle", lines: [[3.8, 1, 0, 0]] },
+	{ name: "Calligraphy brush", tool: TOOL_BRUSH, shape: "reverse_diagonal", d: "M3 9.5C13 2.5 21 3 30 6s16 2 23-4C46 11 37 10.5 29 8.5S13 5 3 9.5z" },
+	{ name: "Calligraphy pen", tool: TOOL_BRUSH, shape: "diagonal", d: "M2.5 7.5C13 0 21 2.5 30 5.5s15 3 21-4l2 2.5C45 11.5 37 10.5 29 8.5S14 5 5 11z" },
+	{ name: "Airbrush", tool: TOOL_AIRBRUSH, lines: [[0.7, 0.8, -2, 1.7], [0.8, 0.9, -1, 1.3], [0.8, 0.9, 0, 1.1], [0.8, 0.9, 1, 1.4], [0.7, 0.8, 2, 1.9]] },
+	{ name: "Oil brush", lines: [[4.6, 0.7, 0, 0], [0.7, 0.8, -1.2, 0], [0.9, 0.8, 1, 0]] },
+	{ name: "Crayon", lines: [[2.6, 0.9, 0, 0], [1.1, 1, -1.7, 1.6], [1.3, 1, 1.6, 1.9]] },
+	{ name: "Marker", lines: [[5.4, 0.9, 0, 0]] },
+	{ name: "Natural pencil", lines: [[2.4, 0.5, 0, 0], [0.6, 0.6, -0.7, 0.9], [0.6, 0.6, 0.6, 1.1]] },
+	{ name: "Watercolor brush", lines: [[5, 0.4, 0, 0], [2.4, 0.4, 0.6, 0]] },
 ];
+/** @param {string} name a brush, or the texture of an outline or fill */
+function stroke_preview(name) {
+	const { d, lines = [] } = BRUSHES.find((brush) => brush.name === name);
+	const preview = glyph("0 0 56 14", d ? [svg_path(d, { fill: "currentColor" })] : lines.map(([thickness, opacity, shift, dots]) => svg_path(STROKE, {
+		fill: "none",
+		stroke: "currentColor",
+		"stroke-width": String(thickness),
+		"stroke-dasharray": dots ? `0 ${dots}` : "none",
+		"stroke-linecap": dots || name === "Brush" ? "round" : "butt",
+		opacity: String(opacity),
+		transform: `translate(0 ${shift})`,
+	})));
+	preview.classList.add("just-stroke-preview");
+	return preview;
+}
 
 /** Windows 11 Paint's two fixed color rows (measured from the reference screenshots). */
 const COLORS = [
@@ -252,9 +278,14 @@ function build_toolbar() {
 	});
 	const delete_item = flyout_item({ label: "Delete", icon: "delete", shortcut: "Delete", action: () => { delete_selection(); } });
 	const invert_item = flyout_item({ label: "Invert selection", icon: "invert-selection", action: () => { invert_selection(); } });
+	const rectangle_item = flyout_item({ label: "Rectangle", icon: "select", action: () => { select_tool(get_tool_by_id(TOOL_SELECT)); } });
+	const free_form_item = flyout_item({ label: "Free-form", icon: "free-form", action: () => { select_tool(get_tool_by_id(TOOL_FREE_FORM_SELECT)); } });
+	for (const item of [rectangle_item, free_form_item]) {
+		item.setAttribute("role", "menuitemradio");
+	}
 	selection_flyout.append(
-		flyout_item({ label: "Rectangle", icon: "select", action: () => { select_tool(get_tool_by_id(TOOL_SELECT)); } }),
-		flyout_item({ label: "Free-form", icon: "free-form", action: () => { select_tool(get_tool_by_id(TOOL_FREE_FORM_SELECT)); } }),
+		rectangle_item,
+		free_form_item,
 		el("hr"),
 		flyout_item({ label: "Select all", icon: "select-all", shortcut: "Ctrl+A", action: () => { select_all(); } }),
 		invert_item,
@@ -276,6 +307,8 @@ function build_toolbar() {
 		selection_split.main.setAttribute("aria-pressed", String(is_select));
 		selection_split.split.classList.toggle("just-selected", is_select);
 		selection_split.main.querySelector("use")?.setAttribute("href", `images/just/icons.svg#${select_tool_id === TOOL_SELECT ? "select" : "free-form"}`);
+		rectangle_item.setAttribute("aria-checked", String(select_tool_id === TOOL_SELECT));
+		free_form_item.setAttribute("aria-checked", String(select_tool_id === TOOL_FREE_FORM_SELECT));
 		transparent_item.setAttribute("aria-checked", String(tool_transparent_mode));
 		transparent_item.setAttribute("role", "menuitemcheckbox");
 		delete_item.disabled = !selection;
@@ -330,11 +363,9 @@ function build_toolbar() {
 	let last_brush = BRUSHES[0];
 	const brushes_flyout = make_flyout("just-brushes-flyout");
 	for (const brush of BRUSHES) {
-		const preview = glyph("0 0 56 14", STROKE, { fill: "none", stroke: "currentColor", "stroke-linecap": "round", ...brush.stroke });
-		preview.classList.add("just-stroke-preview");
 		const item = flyout_item({
 			label: brush.name,
-			preview,
+			preview: stroke_preview(brush.name),
 			action: brush.tool ? () => { choose_brush(brush); } : undefined,
 		});
 		if (!brush.tool) {
@@ -386,7 +417,7 @@ function build_toolbar() {
 	shapes_grid.setAttribute("aria-label", "Shapes");
 	for (const shape of SHAPES) {
 		const b = button({ tooltip: shape.name, class_name: "just-shape" });
-		b.append(glyph("0 0 16 16", shape.d, { fill: "none", stroke: "currentColor", "stroke-width": "1.1", "stroke-linejoin": "round" }));
+		b.append(glyph("0 0 16 16", [svg_path(shape.d, { fill: "none", stroke: "currentColor", "stroke-width": "1.1", "stroke-linejoin": "round" })]));
 		if (shape.tool) {
 			b.addEventListener("click", () => { select_tool(get_tool_by_id(shape.tool)); });
 			b.setAttribute("aria-pressed", "false");
@@ -418,13 +449,16 @@ function build_toolbar() {
 		const other = part === "stroke" ? "fill" : "stroke";
 		const none = flyout_item({
 			label: none_label,
+			preview: el("span", "just-none-preview"),
 			action: () => {
 				// WHY: with neither outline nor fill a shape would draw nothing;
 				// the engine has no such style, so the other part turns solid.
 				set_shape_style({ [part]: false, [other]: true });
 			},
 		});
-		const solid = flyout_item({ label: solid_label, action: () => { set_shape_style({ [part]: true }); } });
+		const solid_preview = el("span", "just-thickness-line");
+		solid_preview.style.height = part === "stroke" ? "4px" : "14px";
+		const solid = flyout_item({ label: solid_label, preview: solid_preview, action: () => { set_shape_style({ [part]: true }); } });
 		for (const item of [none, solid]) {
 			item.setAttribute("role", "menuitemradio");
 		}
@@ -434,7 +468,7 @@ function build_toolbar() {
 		});
 		flyout.append(none, solid);
 		for (const texture of TEXTURES) {
-			flyout.append(make_dummy(flyout_item({ label: texture }), texture));
+			flyout.append(make_dummy(flyout_item({ label: texture, preview: stroke_preview(texture) }), texture));
 		}
 		return flyout;
 	};
@@ -445,7 +479,7 @@ function build_toolbar() {
 	fill_button.append(icon("chevron-down"));
 	attach_flyout(fill_button, style_flyout("fill", "No fill", "Solid fill"));
 
-	const thickness_flyout = make_flyout();
+	const thickness_flyout = make_flyout("just-thickness-flyout");
 	for (const size of THICKNESSES) {
 		const line = el("span", "just-thickness-line");
 		line.style.height = `${size}px`;
