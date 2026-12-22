@@ -350,8 +350,11 @@ class OnCanvasTextBox extends OnCanvasObject {
 		// or perhaps a handwriting input for pen tablet users, or *partially* for mobile browsers.
 		// Mobile browsers generally scroll the view for a textbox well enough, but
 		// don't include the custom behavior of moving the font box out of the way.
-		$(window).on("resize", this._on_window_resize = (_event, { moving = false } = {}) => {
-			if (moving) { // (a zoom goes on; its last step comes here too)
+		$(window).on("resize", this._on_window_resize = (event) => {
+			// WHY only a real one in the Just UI: the engine triggers "resize" for
+			// zooms too, and the zoom keeps the point under the cursor (D-037),
+			// not the text box in view.
+			if (text_bar_hook && !event.originalEvent) {
 				return;
 			}
 			this.$editor[0].scrollIntoView({ block: "nearest", inline: "nearest" });

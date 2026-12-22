@@ -1693,10 +1693,10 @@ under black dashes, so it shows on any picture, as the box's outline. */
 	font: inherit;
 	outline: none;
 }
-.window-content button:hover {
+.window-content button:hover:enabled {
 	background: var(--just-subtle-hover);
 }
-.window-content button:active {
+.window-content button:active:enabled {
 	background: var(--just-subtle-pressed);
 }
 .window-content button[type="submit"],
@@ -1705,9 +1705,15 @@ under black dashes, so it shows on any picture, as the box's outline. */
 	background: var(--just-accent);
 	color: var(--just-text-on-accent);
 }
-.window-content button[type="submit"]:hover,
-.message-box .window-content > button:first-of-type:hover {
+.window-content button[type="submit"]:hover:enabled,
+.message-box .window-content > button:first-of-type:hover:enabled {
 	background: color-mix(in srgb, var(--just-accent) 90%, var(--just-dialog));
+}
+.window-content button:disabled,
+.message-box .window-content > button:first-of-type:disabled {
+	border-color: var(--just-stroke);
+	background: var(--just-control-fill);
+	color: var(--just-text-disabled);
 }
 .window-content :is(button, select, input[type="radio"], input[type="checkbox"], a, summary):focus-visible {
 	outline: 2px solid var(--just-focus);

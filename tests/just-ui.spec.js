@@ -2236,3 +2236,69 @@ test("a zoom frame lays out the page twice at most, and a text box is only scale
 	expect(Math.abs(box.width - editor.width)).toBeLessThan(1.5);
 	expect(Math.abs(box.x - editor.x)).toBeLessThan(1.5);
 });
+
+for (const animation of ["on", "off"]) test(`a zoom keeps its point at the picture's corner and with a text box open, animations ${animation} (D-053)`, async ({ page }) => {
+	await openJust(page, "just-light.css", { animation });
+	await page.evaluate(async () => {
+		const f = await import("./src/functions.js");
+		f.resize_canvas_and_save_dimensions(2400, 1500);
+		f.set_magnification(1);
+	});
+	await page.waitForTimeout(300);
+	/** Zooms in once with the wheel: how far the point under the cursor moved (px). */
+	const drift = async (x, y) => {
+		const point = () => page.evaluate(([x, y]) => {
+			const rect = main_canvas.getBoundingClientRect();
+			return { x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height, width: rect.width, height: rect.height };
+		}, [x, y]);
+		await page.mouse.move(x, y);
+		const before = await point();
+		const target = await page.evaluate(() => magnification * 1.5);
+		await page.keyboard.down("Control");
+		await page.mouse.wheel(0, -100);
+		await page.keyboard.up("Control");
+		await expect.poll(() => page.evaluate(() => magnification)).toBeCloseTo(target, 6);
+		await page.waitForTimeout(200);
+		const after = await point();
+		return Math.max(Math.abs(after.x - before.x) * after.width, Math.abs(after.y - before.y) * after.height);
+	};
+	// Scrolled to the end: the handles there reach past the picture.
+	const corner = await page.evaluate(() => {
+		$canvas_area[0].scrollTo(1e5, 1e5);
+		const rect = main_canvas.getBoundingClientRect();
+		return [Math.floor(rect.right) - 2, Math.floor(rect.bottom) - 2];
+	});
+	await page.waitForTimeout(200);
+	expect(await drift(...corner)).toBeLessThanOrEqual(1);
+
+	// A text box that leaves the view does not pull the view back to itself.
+	await page.evaluate(async () => {
+		(await import("./src/functions.js")).set_magnification(1);
+		$canvas_area[0].scrollTo(0, 0);
+	});
+	await toolButton(page, "Text").click();
+	const area = await page.locator(".canvas-area").boundingBox();
+	await page.mouse.move(area.x + 150, area.y + 120);
+	await page.mouse.down();
+	await page.mouse.move(area.x + 300, area.y + 200, { steps: 3 });
+	await page.mouse.up();
+	await expect(page.locator(".textbox")).toHaveCount(1);
+	await page.waitForTimeout(300);
+	expect(await drift(Math.round(area.x + area.width - 80), Math.round(area.y + area.height - 80))).toBeLessThanOrEqual(1);
+	expect(await drift(Math.round(area.x + area.width - 80), Math.round(area.y + area.height - 80))).toBeLessThanOrEqual(1);
+});
+
+test("a disabled button in an engine's window looks disabled (D-052)", async ({ page }) => {
+	await openJust(page);
+	const [enabled, disabled, hovered] = await page.evaluate(async () => {
+		const { showMessageBox } = await import("./src/msgbox.js");
+		const { $window } = showMessageBox({ message: "?", buttons: [{ label: "Undo", value: "undo" }, { label: "Again", value: "again" }, { label: "Redo", value: "redo" }] });
+		const buttons = $window[0].querySelectorAll(".window-content > button");
+		buttons[2].disabled = true;
+		buttons[2].id = "off";
+		return [...[buttons[1], buttons[2]].map((b) => getComputedStyle(b).color), getComputedStyle(buttons[2]).backgroundColor];
+	});
+	expect(disabled).not.toBe(enabled);
+	await page.locator("#off").hover({ force: true });
+	expect(await page.locator("#off").evaluate((b) => getComputedStyle(b).backgroundColor)).toBe(hovered);
+});

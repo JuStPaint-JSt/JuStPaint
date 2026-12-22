@@ -19,7 +19,9 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   stand on one line.
 - Just Dark: black instead of dark green around the picture in full screen.
 - Zoom animation: about half the work per frame, much smoother on slow or
-  power-saving computers; the same look. No stutter with a text box open.
+  power-saving computers; the same look.
+- With a text box open, a zoom keeps the point under the cursor instead of
+  jumping back to the text; without animations also at the picture's corner.
 
 ## 1.8.0 - 2026-12-22
 

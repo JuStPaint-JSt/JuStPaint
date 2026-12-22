@@ -245,6 +245,6 @@ be about 85), and the longest one:
 | CPU slowed down | 1.8.0 | after D-053 |
 |---|---|---|
 | 4 times | 77-79, 33 ms | 85-86, 17 ms |
-| 6 times | 63-65, 33-50 ms | 83-85, 33 ms |
+| 6 times | 63-65, 33-50 ms | 76-85 (mostly 82-83), 33-50 ms |
 
 Layouts in one zoom step: 6 -> 3 (in the animation 7 -> 2 a frame).

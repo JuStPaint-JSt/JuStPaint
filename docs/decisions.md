@@ -1826,6 +1826,12 @@ gets an "Amendment" under it; numbers are never reused.
   - What does not show the zoom (toolbar, text rendering) waits for the last
     step (`moving`). A text box is only scaled meanwhile.
   - Handle sizes are read once per theme.
+  - Found in the code review: next to the picture's right and bottom edge the
+    view is scrolled once more, after the handles moved (up to 16 px off
+    without animations); an open text box no longer pulls the view back to
+    itself in Just (375 px off; both already in 1.8.0). Upstream brings it
+    into view at every "resize", meant for the on-screen keyboard: in Just
+    now only when the window's size really changes.
 - Result (`docs/MEASURE.md` 3.4). Positions of the canvas, handles, selection
   and text box after 240 zoom steps in both interfaces: Win98 the same; Just
   the same, and without animations now exactly as with them.

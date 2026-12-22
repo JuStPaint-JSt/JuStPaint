@@ -41,7 +41,8 @@ Saver, Just, Settings > Animations on. (1) A small picture, then a photo of
 slider, +/-, Fit. (3) The same with a selection, with a text box open, with
 rulers and gridlines. (4) Classic Light: zoom with Ctrl+wheel, View > Zoom.
 -> (1) (2) Clearly smoother than 1.8.0, the same look; the point under the
-cursor stays. (3) Everything moves with the picture, nothing lags or jumps.
+cursor stays, also in the picture's corner. (3) Everything moves with the
+picture, nothing lags; the view no longer jumps back to the text.
 (4) As always.
 
 **Q82 Classic Dark.** Help > About Paint, Extras > Project News -> the links

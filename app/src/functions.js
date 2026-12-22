@@ -544,13 +544,18 @@ function set_magnification(new_scale, anchor_point, { client, moving = false } =
 	size_canvas();
 	window.canvas_bounding_client_rect = main_canvas.getBoundingClientRect(); // used by from_canvas_coords()
 
+	// WHY not from_canvas_coords(): it cuts off fractions, and over a dozen
+	// steps the anchor would drift.
+	const off_client = () => {
+		const rect = window.canvas_bounding_client_rect;
+		return {
+			left: Math.round(rect.left + anchor_point.x / main_canvas.width * rect.width - client.clientX),
+			top: Math.round(rect.top + anchor_point.y / main_canvas.height * rect.height - client.clientY),
+		};
+	};
 	let left, top;
 	if (client) {
-		// WHY not from_canvas_coords(): it cuts off fractions, and over a dozen
-		// steps the anchor would drift.
-		const rect = window.canvas_bounding_client_rect;
-		left = Math.round(rect.left + anchor_point.x / main_canvas.width * rect.width - client.clientX);
-		top = Math.round(rect.top + anchor_point.y / main_canvas.height * rect.height - client.clientY);
+		({ left, top } = off_client());
 	} else {
 		const anchor_after_zoom = from_canvas_coords(anchor_point);
 		left = anchor_after_zoom.clientX - anchor_on_page.clientX;
@@ -563,7 +568,20 @@ function set_magnification(new_scale, anchor_point, { client, moving = false } =
 	update_canvas_rect();
 	canvas_layout_hook?.follow();
 
-	$G.triggerHandler("resize", [{ zoomed: true, moving }]); // updates handles & grid
+	$G.triggerHandler("resize", [{ zoomed: true }]); // updates handles & grid
+	if (client && !moving) {
+		// WHY again: next to the picture's right and bottom edge the view can
+		// scroll far enough only now, with the handles in their new place.
+		// (In an animation they are one small step behind, which is enough.)
+		const { width, height } = window.canvas_bounding_client_rect;
+		const off = off_client();
+		left = width > room.width ? off.left : 0;
+		top = height > room.height ? off.top : 0;
+		if (left || top) {
+			$canvas_area[0].scrollBy({ left, top, behavior: "instant" });
+			update_canvas_rect();
+		}
+	}
 	if (!moving) {
 		$G.trigger("option-changed"); // updates options area
 	}
