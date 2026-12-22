@@ -1938,6 +1938,10 @@ gets an "Amendment" under it; numbers are never reused.
   - **The Win98 UI keeps the Windows 98 sound**, as upstream (owner). That it is
     old or tolerated gives no license (it is not in the public domain); the
     owner knows and accepts that for the Win98 themes.
+- Found while testing with animations on: what leaves would still have been
+  printed (no transitions in print now). In the code review: Magnifier steps are
+  rounded (five from 50 % gave 0.9999999999999999, not 100 %); a wider window
+  gives a folded group its controls back before the toolbar is laid out.
 - Date: 2026-12-22.
 
 ## D-057 v2.0 stage E5: icons

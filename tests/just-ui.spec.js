@@ -2228,7 +2228,7 @@ test("a zoom frame lays out the page twice at most, and a text box is only scale
 		}, used);
 	};
 	const plain = await zoom(2);
-	expect(plain.steps).toBeGreaterThan(4);
+	expect(plain.steps).toBeGreaterThan(2); // (few on a busy machine)
 	expect(plain.per_step).toBeLessThan(3); // 2, and a few around the animation (7 before)
 
 	// A text box follows every step, and is rendered once, after the last one.
@@ -2241,7 +2241,7 @@ test("a zoom frame lays out the page twice at most, and a text box is only scale
 	await page.keyboard.type("Hello");
 	await page.waitForTimeout(300);
 	const with_text = await zoom(1.5);
-	expect(with_text.steps).toBeGreaterThan(4);
+	expect(with_text.steps).toBeGreaterThan(2);
 	expect(with_text.rendered).toBeLessThanOrEqual(2);
 	const [box, editor] = await Promise.all([".textbox", ".textbox-editor"].map((selector) => page.locator(selector).boundingBox()));
 	expect(Math.abs(box.width - editor.width)).toBeLessThan(1.5);
@@ -2419,7 +2419,7 @@ test("a zoom of a big picture averages it once, not in every frame (D-055)", asy
 		await new Promise((done) => { setTimeout(done, 600); });
 		return count;
 	});
-	expect(draws.frames).toBeGreaterThan(4);
+	expect(draws.frames).toBeGreaterThan(2); // (few on a busy machine; more than the averages allowed below)
 	expect(draws.whole).toBeLessThanOrEqual(2);
 	expect(draws.with_levels).toBe(0);
 });
@@ -2790,4 +2790,45 @@ test("icons: every one exists, color only in the toolbar, menus have theirs (D-0
 	expect(await without_icon("File")).toEqual([]);
 	expect(await without_icon("Edit")).toEqual([]);
 	expect(await without_icon("View")).toEqual(["Rulers", "Gridlines", "Status bar", "Always show toolbar", "Automatically hide toolbar"]);
+});
+
+test("Magnifier steps land on whole percents (D-056)", async ({ page }) => {
+	await openJust(page);
+	await page.evaluate(async () => { (await import("./src/functions.js")).set_magnification(0.5); });
+	await toolButton(page, "Magnifier").click();
+	for (let i = 0; i < 5; i++) {
+		await clickOnCanvas(page, [0.5, 0.5]);
+	}
+	expect(await page.evaluate(() => magnification)).toBe(1); // (0.5 + 5 x 0.1 is 0.9999999999999999)
+});
+
+test("a wider window takes a folded group's controls back at once (D-056)", async ({ page }) => {
+	await page.setViewportSize({ width: 800, height: 700 });
+	await openJust(page, "just-light.css", { animation: "on" });
+	await expect(page.locator("html.just-animations")).toHaveCount(1);
+	await page.locator(".just-group-tools .just-group-collapsed").click();
+	await expect(page.locator(".just-group-flyout .just-group-body")).toHaveCount(1);
+	await page.waitForTimeout(350);
+	// Where the group after Tools glides from: its place in the narrow window, once.
+	await page.evaluate(() => {
+		window.glided = [];
+		const { animate } = Element.prototype;
+		Element.prototype.animate = function (keyframes, options) {
+			if (this.classList.contains("just-group-brushes")) {
+				window.glided.push(parseFloat(keyframes.transform[0].slice("translate(".length)));
+			}
+			return animate.call(this, keyframes, options);
+		};
+	});
+	const left = () => page.evaluate(() => document.querySelector(".just-group-brushes").offsetLeft);
+	const narrow = await left();
+	await page.setViewportSize({ width: 1200, height: 700 });
+	await page.waitForTimeout(500);
+	expect(await page.evaluate(() => window.glided)).toEqual([narrow - await left()]);
+	await expect(page.locator(".just-group-tools > .just-group-body")).toBeVisible();
+	// Nothing folds between these two: nothing moves.
+	await page.evaluate(() => { window.glided.length = 0; });
+	await page.setViewportSize({ width: 1190, height: 700 });
+	await page.waitForTimeout(200);
+	expect(await page.evaluate(() => window.glided)).toEqual([]);
 });

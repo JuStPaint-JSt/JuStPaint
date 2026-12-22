@@ -138,7 +138,8 @@ function zoom_step(direction) {
  * @param {ClientPoint} [point] where it was pressed
  */
 function magnifier_step(out, point) {
-	zoom_to(target_zoom() + (out ? -0.1 : 0.1), point);
+	// (Rounded: 0.5 + 5 x 0.1 is not quite 1, and 100 % is a zoom of its own.)
+	zoom_to(Math.round((target_zoom() + (out ? -0.1 : 0.1)) * 1000) / 1000, point);
 }
 
 /** The scale at which the whole picture fits the canvas area. */

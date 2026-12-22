@@ -243,7 +243,8 @@ flyout_clip.addEventListener("animationend", (event) => {
 	}
 });
 
-function close_flyout() {
+/** @param {boolean} [at_once] without its way out */
+function close_flyout(at_once = false) {
 	if (!open_flyout) {
 		return;
 	}
@@ -252,7 +253,10 @@ function close_flyout() {
 	flyout.hidden = true;
 	anchor.setAttribute("aria-expanded", "false");
 	anchor.classList.remove("just-open");
-	if (on_close) {
+	if (at_once) {
+		flyout.getAnimations().forEach((animation) => { animation.finish(); });
+		on_close?.();
+	} else if (on_close) {
 		// WHY when it is gone: on_close takes the content back, and it would
 		// fade out empty. (Opened again meanwhile: it still has it.)
 		Promise.allSettled(flyout.getAnimations().map((animation) => animation.finished)).then(() => {
@@ -328,8 +332,10 @@ document.addEventListener("keydown", (event) => {
 		event.stopPropagation();
 	}
 }, true);
-window.addEventListener("blur", close_flyout);
-window.addEventListener("resize", close_flyout);
+window.addEventListener("blur", () => { close_flyout(); });
+// WHY at once: a folded group may unfold now, and needs its controls back before
+// the toolbar is laid out (D-056).
+window.addEventListener("resize", () => { close_flyout(true); });
 
 /**
  * A button that opens a flyout (dropdown).
