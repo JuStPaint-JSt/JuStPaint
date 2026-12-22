@@ -1,6 +1,6 @@
 // @ts-check
 
-/* global AccessKeys, main_canvas */
+/* global $canvas_area, AccessKeys, main_canvas */
 /* eslint-disable @stylistic/space-unary-ops */
 
 const TAU =
@@ -421,6 +421,19 @@ function from_canvas_coords({ x, y }) {
 		clientY: ~~(y / main_canvas.height * rect.height + rect.top),
 	};
 }
+/**
+ * The canvas area's padding (CSS px): where the canvas starts in it.
+ * WHY the style attribute first (D-053): the Just UI centers the canvas with
+ * it in every frame of a zoom, and a computed style makes the browser work
+ * out the styles of the page at once.
+ */
+function get_canvas_padding() {
+	const { paddingLeft, paddingTop } = $canvas_area[0].style;
+	return {
+		left: parseFloat(paddingLeft || $canvas_area.css("padding-left")),
+		top: parseFloat(paddingTop || $canvas_area.css("padding-top")),
+	};
+}
 // #endregion
 
 
@@ -459,6 +472,7 @@ export {
 	TAU,
 	debounce,
 	from_canvas_coords,
+	get_canvas_padding,
 	get_file_extension,
 	get_help_folder_icon,
 	get_icon_for_tool,

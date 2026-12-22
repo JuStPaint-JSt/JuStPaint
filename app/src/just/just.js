@@ -19,7 +19,7 @@ import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
-import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
+import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The size slider's range (px), as in Windows 11 Paint (D-037). */
 const SIZE_MIN = 1;
@@ -606,7 +606,11 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const size_field = el("span", "just-status-field just-status-selection", [icon("select")]);
 	status_fields.append(position_field, size_field);
 	const update_status = () => {
-		canvas_size.textContent = `${main_canvas.width} × ${main_canvas.height}px`;
+		const size = `${main_canvas.width} × ${main_canvas.height}px`;
+		// (Also in every frame of a zoom: the same text again would lay out the bar.)
+		if (canvas_size.textContent !== size) {
+			canvas_size.textContent = size;
+		}
 		if (document.activeElement !== zoom_input) {
 			zoom_input.value = percent(magnification);
 		}
@@ -620,12 +624,16 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// Windows 11 Paint centers the picture in the canvas area. The engine
 	// places the canvas at the area's padding (handles read it), so the
 	// padding does the centering.
-	/** @returns {boolean} whether the padding changed */
-	const place_canvas = () => {
+	/**
+	 * @param {number} room_width the canvas area without its scroll bars
+	 * @param {number} room_height
+	 * @returns {boolean} whether the padding changed
+	 */
+	const place_canvas = (room_width, room_height) => {
 		const width = main_canvas.width * magnification;
 		const height = main_canvas.height * magnification;
-		const left = Math.max(CANVAS_MARGIN, Math.floor((canvas_area.clientWidth - width) / 2));
-		const top = Math.max(CANVAS_MARGIN, Math.floor((canvas_area.clientHeight - height) / 2));
+		const left = Math.max(CANVAS_MARGIN, Math.floor((room_width - width) / 2));
+		const top = Math.max(CANVAS_MARGIN, Math.floor((room_height - height) / 2));
 		const padding = `${top}px ${left}px`;
 		if (canvas_area.style.padding === padding) {
 			return false;
@@ -635,16 +643,21 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	// WHY the preview here: it must follow the canvas in the same frame, or
 	// it lags one frame behind each zoom step.
-	const layout_canvas = () => {
-		const moved = place_canvas();
+	const follow_canvas = () => {
 		refresh_canvas_view(false);
 		guides.update();
+	};
+	const layout_canvas = () => {
+		const moved = place_canvas(canvas_area.clientWidth, canvas_area.clientHeight);
+		follow_canvas();
 		return moved;
 	};
 	// For a window or picture size change (zoom places the canvas itself,
 	// through set_canvas_layout_hook).
 	const center_canvas = () => {
-		if (!is_active) {
+		// (A zoom places the canvas in each of its frames; after the last one
+		// this runs once more.)
+		if (!is_active || is_zooming()) {
 			return;
 		}
 		if (layout_canvas()) {
@@ -1040,7 +1053,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				menu_bar.setKeyboardScope(window);
 				canvas_observer.observe(canvas_area);
 				canvas_observer.observe(main_canvas);
-				set_canvas_layout_hook(layout_canvas);
+				set_canvas_layout_hook({ place: place_canvas, follow: follow_canvas });
 				set_dialog_hooks({ image_properties: show_image_properties, resize_and_skew: show_resize_and_skew });
 				text_bar.set_active(true);
 				set_canvas_view_active(true);

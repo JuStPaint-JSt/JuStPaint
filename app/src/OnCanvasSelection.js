@@ -3,7 +3,7 @@
 import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
-import { $G, get_icon_for_tool, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
+import { $G, get_canvas_padding, get_icon_for_tool, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 import { replace_colors_with_swatch } from "./image-manipulation.js";
 import { box_of } from "./picture-snapshots.js";
 import { TOOL_SELECT } from "./tools.js";
@@ -97,8 +97,8 @@ class OnCanvasSelection extends OnCanvasObject {
 						this.resize();
 					}, () => null);
 				},
-				get_ghost_offset_left: () => parseFloat($canvas_area.css("padding-left")) + 1,
-				get_ghost_offset_top: () => parseFloat($canvas_area.css("padding-top")) + 1,
+				get_ghost_offset_left: () => get_canvas_padding().left + 1,
+				get_ghost_offset_top: () => get_canvas_padding().top + 1,
 			});
 			let mox, moy;
 			const pointermove = (e) => {

@@ -2182,3 +2182,57 @@ test("the engine's windows look like Windows 11's (D-052)", async ({ page, guard
 		await expect(page.locator(".window:visible")).toHaveCount(0);
 	}
 });
+
+test("a zoom frame lays out the page twice at most, and a text box is only scaled (D-053)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	await page.evaluate(async () => {
+		const f = await import("./src/functions.js");
+		f.resize_canvas_and_save_dimensions(1920, 1080);
+		f.set_magnification(1);
+		window.rendered = 0;
+		const serialize = XMLSerializer.prototype.serializeToString;
+		XMLSerializer.prototype.serializeToString = function (...args) {
+			window.rendered++;
+			return serialize.apply(this, args);
+		};
+	});
+	await page.waitForTimeout(500);
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send("Performance.enable");
+	const layouts = async () => (await cdp.send("Performance.getMetrics")).metrics.find((metric) => metric.name === "LayoutCount").value;
+	/** One animated zoom: layouts per step, and what was rendered. */
+	const zoom = async (scale) => {
+		await page.evaluate(() => {
+			window.steps = 0;
+			window.rendered = 0;
+			$(window).on("magnification-changed.test", () => { window.steps++; });
+		});
+		const before = await layouts();
+		await page.evaluate(async (scale) => { (await import("./src/just/just-zoom.js")).zoom_to(scale); }, scale);
+		await expect.poll(() => page.evaluate(() => magnification)).toBe(scale);
+		const used = await layouts() - before;
+		return page.evaluate((used) => {
+			$(window).off("magnification-changed.test");
+			return { per_step: used / window.steps, steps: window.steps, rendered: window.rendered };
+		}, used);
+	};
+	const plain = await zoom(2);
+	expect(plain.steps).toBeGreaterThan(4);
+	expect(plain.per_step).toBeLessThan(3); // 2, and a few around the animation (7 before)
+
+	// A text box follows every step, and is rendered once, after the last one.
+	await toolButton(page, "Text").click();
+	await page.mouse.move(500, 380); // (the picture fills the view)
+	await page.mouse.down();
+	await page.mouse.move(800, 500, { steps: 3 });
+	await page.mouse.up();
+	await expect(page.locator(".textbox")).toHaveCount(1);
+	await page.keyboard.type("Hello");
+	await page.waitForTimeout(300);
+	const with_text = await zoom(1.5);
+	expect(with_text.steps).toBeGreaterThan(4);
+	expect(with_text.rendered).toBeLessThanOrEqual(2);
+	const [box, editor] = await Promise.all([".textbox", ".textbox-editor"].map((selector) => page.locator(selector).boundingBox()));
+	expect(Math.abs(box.width - editor.width)).toBeLessThan(1.5);
+	expect(Math.abs(box.x - editor.x)).toBeLessThan(1.5);
+});

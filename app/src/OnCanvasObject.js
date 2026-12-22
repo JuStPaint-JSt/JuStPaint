@@ -1,6 +1,6 @@
 // @ts-check
 /* global $canvas_area, $status_position, $status_size, canvas_handles, magnification */
-import { $G, E } from "./helpers.js";
+import { $G, E, get_canvas_padding } from "./helpers.js";
 
 class OnCanvasObject {
 	/**
@@ -25,8 +25,7 @@ class OnCanvasObject {
 		});
 	}
 	position(updateStatus) {
-		const offset_left = parseFloat($canvas_area.css("padding-left"));
-		const offset_top = parseFloat($canvas_area.css("padding-top"));
+		const { left: offset_left, top: offset_top } = get_canvas_padding();
 		this.$el.css({
 			position: "absolute",
 			left: magnification * this.x + offset_left,

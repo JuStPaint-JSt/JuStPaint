@@ -203,6 +203,15 @@ function Handles(options) {
 		 * @param {number} y
 		 */
 		const place = (hs, x, y) => {
+			// (Not jQuery's css(): this runs for 8 handles in every frame of a zoom.)
+			/**
+			 * @param {HTMLElement} element
+			 * @param {string} key
+			 * @param {number} px
+			 */
+			const set = (element, key, px) => {
+				element.style[key] = `${px}px`;
+			};
 			const rect = options.get_rect();
 			const grab_size = 32;
 			for (const { len_key, pos_key, region, offset } of [
@@ -236,23 +245,17 @@ function Handles(options) {
 					middle_start = Math.max(-offset, Math.min(middle_start, middle_end - grab_size));
 				}
 				if (region === HANDLE_START) {
-					$h.css({ [pos_key]: offset - outset });
-					$grab_region.css({
-						[pos_key]: offset + start_start,
-						[len_key]: start_end - start_start,
-					});
+					set($h[0], pos_key, offset - outset);
+					set($grab_region[0], pos_key, offset + start_start);
+					set($grab_region[0], len_key, start_end - start_start);
 				} else if (region === HANDLE_MIDDLE) {
-					$h.css({ [pos_key]: offset + (rect[len_key] * magnification - hs) / 2 });
-					$grab_region.css({
-						[pos_key]: offset + middle_start,
-						[len_key]: middle_end - middle_start,
-					});
+					set($h[0], pos_key, offset + (rect[len_key] * magnification - hs) / 2);
+					set($grab_region[0], pos_key, offset + middle_start);
+					set($grab_region[0], len_key, middle_end - middle_start);
 				} else if (region === HANDLE_END) {
-					$h.css({ [pos_key]: offset + (rect[len_key] * magnification - hs / 2) });
-					$grab_region.css({
-						[pos_key]: offset + end_start,
-						[len_key]: end_end - end_start,
-					});
+					set($h[0], pos_key, offset + (rect[len_key] * magnification - hs / 2));
+					set($grab_region[0], pos_key, offset + end_start);
+					set($grab_region[0], len_key, end_end - end_start);
 				}
 			}
 		};
@@ -264,17 +267,26 @@ function Handles(options) {
 	// WHY everything measured first, then everything placed: reading a size
 	// after a change makes the browser lay out the page at once. Handle by
 	// handle that was 6 layouts per zoom step, now 1.
+	// And the sizes only once (D-053): the theme's CSS sets them.
+	/** @type {number[] | null} */
+	let sizes = null;
 	const update_handles = () => {
 		for (const { show_use } of parts) {
 			show_use();
 		}
-		const sizes = parts.map(({ get_size }) => get_size());
+		if (!sizes?.every(Boolean)) {
+			sizes = parts.map(({ get_size }) => get_size());
+		}
 		const x = get_handles_offset_left();
 		const y = get_handles_offset_top();
 		parts.forEach(({ place }, i) => { place(sizes[i], x, y); });
 	};
 	$handles_container.on("update resize scroll", update_handles);
-	$G.on("resize theme-load", update_handles);
+	$G.on("resize", update_handles);
+	$G.on("theme-load", () => {
+		sizes = null;
+		update_handles();
+	});
 	setTimeout(update_handles, 50);
 
 	this.handles = handles;

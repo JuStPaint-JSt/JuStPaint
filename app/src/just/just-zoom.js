@@ -6,7 +6,7 @@
 // the cursor (or the middle of the view) in place, animating each change
 // unless Settings > "Animations" is off. The Win98 family keeps
 // upstream's zoom (app.js, menus.js).
-import { set_magnification, update_canvas_rect } from "../functions.js";
+import { set_magnification } from "../functions.js";
 import { animations_on } from "./just-ui.js";
 
 const ZOOM_MIN = 0.1;
@@ -61,6 +61,8 @@ function stop_zoom_animation() {
 	animation_frame = 0;
 }
 
+const is_zooming = () => animation !== null;
+
 /** The zoom being reached: the end of a running animation, else the current zoom. */
 const target_zoom = () => animation ? animation.to : magnification;
 
@@ -79,7 +81,7 @@ function zoom_to(scale, anchor, animate = true) {
 	scale = clamp_zoom(scale);
 	if (!animate || !animations_on()) {
 		stop_zoom_animation();
-		set_magnification(scale, point);
+		set_magnification(scale, point, { client });
 		return;
 	}
 	if (Math.abs(scale - magnification) < 1e-9) {
@@ -110,31 +112,12 @@ function animation_step() {
 	const eased = 1 - (1 - t) ** 3;
 	// WHY geometric: equal times give equal zoom ratios, so 10 % -> 20 %
 	// moves as fast as 500 % -> 1000 %.
-	set_magnification(t < 1 ? step.from * (step.to / step.from) ** eased : step.to, step.point);
-	hold_anchor(step.point, step.client);
+	set_magnification(t < 1 ? step.from * (step.to / step.from) ** eased : step.to, step.point, { client: step.client, moving: t < 1 });
 	step.shown = magnification;
 	if (t < 1) {
 		animation_frame = requestAnimationFrame(animation_step);
 	} else {
 		animation = null;
-	}
-}
-
-/**
- * Puts a canvas point back at its client point.
- * WHY: the browser rounds scroll offsets, and set_magnification() moves the
- * view by differences, so over a dozen frames the rounding would add up and
- * the point under the cursor would drift.
- * @param {{ x: number, y: number }} point
- * @param {ClientPoint} client
- */
-function hold_anchor(point, client) {
-	const rect = window.canvas_bounding_client_rect;
-	const dx = Math.round(rect.left + point.x / main_canvas.width * rect.width - client.clientX);
-	const dy = Math.round(rect.top + point.y / main_canvas.height * rect.height - client.clientY);
-	if (dx || dy) {
-		$canvas_area[0].scrollBy({ left: dx, top: dy, behavior: "instant" });
-		update_canvas_rect();
 	}
 }
 
@@ -204,4 +187,4 @@ function zoom_by_wheel(event) {
 	zoom_to(event.deltaY < 0 ? from * factor : from / factor, event, notch);
 }
 
-export { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit };
+export { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit };

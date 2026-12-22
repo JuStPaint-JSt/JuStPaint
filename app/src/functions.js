@@ -10,7 +10,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
 import { image_formats } from "./file-format-data.js";
-import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
+import { $G, E, TAU, debounce, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { box_of, draw_snapshot, extend_snapshot, take_snapshot, whole_picture } from "./picture-snapshots.js";
@@ -134,15 +134,18 @@ function set_all_url_params(params, { replace_history_state = false } = {}) {
 	$G.triggerHandler("change-url-params");
 }
 
-/** @type {(() => void) | null} */
-let canvas_layout_hook = null;
 /**
  * Lets a UI family place the canvas whenever its displayed size changes.
  * WHY synchronous (D-037): the Just UI centers the canvas with padding; done
  * a frame later, set_magnification() would anchor the zoom to the old
  * position and each zoom frame would jump.
- * @param {(() => void) | null} hook
+ * WHY two steps (D-053): `place` only writes styles, for the room it is told
+ * (CSS px); `follow` may read the layout, once the canvas is in its place.
+ * @typedef {{ place: (room_width: number, room_height: number) => void, follow: () => void }} CanvasLayoutHook
+ * @type {CanvasLayoutHook | null}
  */
+let canvas_layout_hook = null;
+/** @param {CanvasLayoutHook | null} hook */
 function set_canvas_layout_hook(hook) {
 	canvas_layout_hook = hook;
 }
@@ -207,11 +210,30 @@ function tool_painted(tool) {
 	canvas_view?.painted(tool);
 }
 
-function update_magnified_canvas_size() {
-	$canvas.css("width", main_canvas.width * magnification);
-	$canvas.css("height", main_canvas.height * magnification);
-	canvas_layout_hook?.();
+/** The canvas area without its scroll bars, when last measured (CSS px). */
+const room = { width: 0, height: 0 };
+/** Shows the canvas at the current zoom, in its place. */
+function size_canvas() {
+	main_canvas.style.width = `${main_canvas.width * magnification}px`;
+	main_canvas.style.height = `${main_canvas.height * magnification}px`;
+	if (!canvas_layout_hook) {
+		return;
+	}
+	// WHY placed for the room as it was, then checked (D-053): each look at the
+	// layout after a change makes the browser lay out the page at once, and the
+	// room rarely changes (the window's size, scroll bars that come or go).
+	canvas_layout_hook.place(room.width, room.height);
+	const { clientWidth, clientHeight } = $canvas_area[0];
+	if (clientWidth !== room.width || clientHeight !== room.height) {
+		room.width = clientWidth;
+		room.height = clientHeight;
+		canvas_layout_hook.place(clientWidth, clientHeight);
+	}
+}
 
+function update_magnified_canvas_size() {
+	size_canvas();
+	canvas_layout_hook?.follow();
 	update_canvas_rect();
 }
 
@@ -329,8 +351,7 @@ function draw_thumbnail() {
 
 		// These padding terms are negligible in comparison to the margin reserved for canvas handles,
 		// which I'm not accounting for (except for clamping below).
-		const padding_left = parseFloat($canvas_area.css("padding-left"));
-		const padding_top = parseFloat($canvas_area.css("padding-top"));
+		const { left: padding_left, top: padding_top } = get_canvas_padding();
 		const scroll_width = main_canvas.clientWidth + padding_left - $canvas_area[0].clientWidth;
 		const scroll_height = main_canvas.clientHeight + padding_top - $canvas_area[0].clientHeight;
 		// Don't divide by less than one, or the thumbnail with disappear off to the top/left (or completely for NaN).
@@ -498,8 +519,11 @@ function update_disable_aa() {
 /**
  * @param {number} new_scale
  * @param {{x: number, y: number}} [anchor_point] - uses canvas coordinates; default is the top-left of the $canvas_area viewport
+ * @param {object} [options] for the Just UI's animated zoom (D-053)
+ * @param {{ clientX: number, clientY: number }} [options.client] - where the anchor belongs; default: where it is now
+ * @param {boolean} [options.moving] - one of many steps: what does not show the zoom is updated after the last one
  */
-function set_magnification(new_scale, anchor_point) {
+function set_magnification(new_scale, anchor_point, { client, moving = false } = {}) {
 	// How this works is, you imagine "what if it was zoomed, where would the anchor point be?"
 	// Then to make it end up where it started, you simply shift the viewport by the difference.
 	// And actually you don't have to "imagine" zooming, you can just do the zoom.
@@ -514,18 +538,35 @@ function set_magnification(new_scale, anchor_point) {
 	if (new_scale !== 1) {
 		return_to_magnification = new_scale;
 	}
-	update_magnified_canvas_size(); // also updates canvas_bounding_client_rect used by from_canvas_coords()
+	// WHY this order (D-053): changes, one look at the layout, the scroll, then
+	// everything that follows the canvas. Changes and looks in turn made the
+	// browser lay out the page 7 times in every frame of an animated zoom.
+	size_canvas();
+	window.canvas_bounding_client_rect = main_canvas.getBoundingClientRect(); // used by from_canvas_coords()
 
-	const anchor_after_zoom = from_canvas_coords(anchor_point);
-	// Note: scrollBy() not scrollTo()
-	$canvas_area[0].scrollBy({
-		left: anchor_after_zoom.clientX - anchor_on_page.clientX,
-		top: anchor_after_zoom.clientY - anchor_on_page.clientY,
-		behavior: "instant",
-	});
+	let left, top;
+	if (client) {
+		// WHY not from_canvas_coords(): it cuts off fractions, and over a dozen
+		// steps the anchor would drift.
+		const rect = window.canvas_bounding_client_rect;
+		left = Math.round(rect.left + anchor_point.x / main_canvas.width * rect.width - client.clientX);
+		top = Math.round(rect.top + anchor_point.y / main_canvas.height * rect.height - client.clientY);
+	} else {
+		const anchor_after_zoom = from_canvas_coords(anchor_point);
+		left = anchor_after_zoom.clientX - anchor_on_page.clientX;
+		top = anchor_after_zoom.clientY - anchor_on_page.clientY;
+	}
+	if (left || top) {
+		// Note: scrollBy() not scrollTo()
+		$canvas_area[0].scrollBy({ left, top, behavior: "instant" });
+	}
+	update_canvas_rect();
+	canvas_layout_hook?.follow();
 
-	$G.triggerHandler("resize"); // updates handles & grid
-	$G.trigger("option-changed"); // updates options area
+	$G.triggerHandler("resize", [{ zoomed: true, moving }]); // updates handles & grid
+	if (!moving) {
+		$G.trigger("option-changed"); // updates options area
+	}
 	$G.trigger("magnification-changed"); // updates custom zoom window
 }
 

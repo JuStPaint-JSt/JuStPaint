@@ -18,6 +18,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - The canvas menu opens exactly at the pointer; the status bar's numbers
   stand on one line.
 - Just Dark: black instead of dark green around the picture in full screen.
+- Zoom animation: about half the work per frame, much smoother on slow or
+  power-saving computers; the same look. No stutter with a text box open.
 
 ## 1.8.0 - 2026-12-22
 

@@ -5,7 +5,7 @@ import { $FontBox } from "./$FontBox.js";
 import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
 import { update_helper_layer } from "./functions.js";
-import { $G, E, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
+import { $G, E, get_canvas_padding, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 
 /**
  * A UI family's own text options bar (D-044: the Just UI's text bar), shown
@@ -156,10 +156,6 @@ class OnCanvasTextBox extends OnCanvasObject {
 			const opaque = just ? text_bar_hook.background_fill() : !tool_transparent_mode;
 			font.background = opaque ? get_solid_color(selected_colors.background) : "transparent";
 			const decorations = [font.underline && "underline", just && font.strikethrough && "line-through"].filter(Boolean);
-			this.$editor.add(this.canvas).css({
-				transform: `scale(${magnification})`,
-				transformOrigin: "left top",
-			});
 			this.$editor.add(render_textarea).css({
 				width: this.width,
 				height: this.height,
@@ -279,8 +275,8 @@ class OnCanvasTextBox extends OnCanvasObject {
 
 				return { x, y, width, height };
 			},
-			get_ghost_offset_left: () => parseFloat($canvas_area.css("padding-left")) + 1,
-			get_ghost_offset_top: () => parseFloat($canvas_area.css("padding-top")) + 1,
+			get_ghost_offset_left: () => get_canvas_padding().left + 1,
+			get_ghost_offset_top: () => get_canvas_padding().top + 1,
 		});
 		let mox, moy; // mouse offset
 		const pointermove = (e) => {
@@ -354,13 +350,22 @@ class OnCanvasTextBox extends OnCanvasObject {
 		// or perhaps a handwriting input for pen tablet users, or *partially* for mobile browsers.
 		// Mobile browsers generally scroll the view for a textbox well enough, but
 		// don't include the custom behavior of moving the font box out of the way.
-		$(window).on("resize", this._on_window_resize = () => {
+		$(window).on("resize", this._on_window_resize = (_event, { moving = false } = {}) => {
+			if (moving) { // (a zoom goes on; its last step comes here too)
+				return;
+			}
 			this.$editor[0].scrollIntoView({ block: "nearest", inline: "nearest" });
 			displace_font_box();
 		});
 	}
 	position() {
 		super.position(true);
+		// The text is laid out in picture pixels: a zoom only scales it (D-053;
+		// it was rendered anew in every frame of an animated zoom).
+		this.$editor.add(this.canvas).css({
+			transform: `scale(${magnification})`,
+			transformOrigin: "left top",
+		});
 		update_helper_layer(); // @TODO: under-grid specific helper layer?
 	}
 	destroy() {

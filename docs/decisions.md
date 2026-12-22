@@ -1795,3 +1795,26 @@ gets an "Amendment" under it; numbers are never reused.
 - Open to the owner's QA: no icons in message boxes; the Windows 98 sound
   stays in Just; the windows still do not block the picture behind them.
 - Date: 2026-12-22.
+
+## D-053 A zoom step: change, look once, change
+- Context: the owner's laptop in the Power Saver profile (KDE) shows the
+  animated zoom of the Just UI with stutter (2026-12-22). Profile, CPU 4 times
+  slower: about 12 ms of a 16.7 ms frame went to our own code, half of it to
+  page layouts, 7 in every frame; drawing the picture hardly counted, at any
+  size. With a text box open its text was rendered anew in every frame.
+- Options: a coarser zoom (fewer frames, a blurred picture while it moves);
+  the whole zoom as one CSS transform (the scroll bars, rulers, gridlines and
+  handles would have to be rebuilt for it); or the same picture with less
+  work.
+- Decision: the last one, nothing looks different.
+  - `set_magnification()` writes the canvas's size and place, looks at the
+    layout once, scrolls once, then moves everything that follows the canvas.
+  - The canvas is placed for the room as it was last time; only when that
+    changed (scroll bars, the window) it is placed again.
+  - What does not show the zoom (toolbar, text rendering) waits for the last
+    step (`moving`). A text box is only scaled meanwhile.
+  - Handle sizes are read once per theme.
+- Result (`docs/MEASURE.md` 3.4). Positions of the canvas, handles, selection
+  and text box after 240 zoom steps in both interfaces: Win98 the same; Just
+  the same, and without animations now exactly as with them.
+- Date: 2026-12-22.

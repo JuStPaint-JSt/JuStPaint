@@ -235,3 +235,16 @@ change here can reduce.
 (\*) `menus.js` (27.6 KB) is partly shared: the Just UI uses its
 `follow_window_shortcuts`. Both sets are in every installed copy, so the
 Just UI does not make the installed app smaller.
+
+### 3.4 2026-12-22: the zoom animation (D-053)
+
+Just UI, a 3072x2048 picture, `frames.mjs`, 2 rounds, 1.8.0 next to the
+version after D-053. Frames shown during the same zooms (60 per second would
+be about 85), and the longest one:
+
+| CPU slowed down | 1.8.0 | after D-053 |
+|---|---|---|
+| 4 times | 77-79, 33 ms | 85-86, 17 ms |
+| 6 times | 63-65, 33-50 ms | 83-85, 33 ms |
+
+Layouts in one zoom step: 6 -> 3 (in the animation 7 -> 2 a frame).
