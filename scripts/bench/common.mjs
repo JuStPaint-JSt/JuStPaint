@@ -46,8 +46,8 @@ export const launch = ({ gpu = true, args = [] } = {}) => chromium.launch({ exec
  * Opens the app: `theme` "" is the default Win98 UI. Works for JS Paint 1.1.0
  * too (requests to other hosts are cut off).
  */
-export async function open_app(browser, url, { theme = "", viewport = { width: 1600, height: 900 }, init, animations = "off", go = true } = {}) {
-	const context = await browser.newContext({ viewport, serviceWorkers: "block", colorScheme: "light" });
+export async function open_app(browser, url, { theme = "", viewport = { width: 1600, height: 900 }, init, animations = "off", go = true, scale = 1 } = {}) {
+	const context = await browser.newContext({ viewport, serviceWorkers: "block", colorScheme: "light", deviceScaleFactor: scale });
 	const page = await context.newPage();
 	const host = new URL(url).host;
 	await context.route((address) => address.protocol.startsWith("http") && address.host !== host, (route) => route.abort());

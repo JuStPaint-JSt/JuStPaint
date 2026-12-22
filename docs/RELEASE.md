@@ -50,17 +50,26 @@ on the owner's explicit OK for that release.
    The tag starts `.github/workflows/pages.yml`, which publishes `app/`
    to GitHub Pages. Pushing `main` alone publishes nothing. While the
    repository is private the workflow skips its jobs (D-041 Am. 1).
-   Then create the GitHub release from the tag: `gh release create vX.Y.Z
-   --verify-tag --title "JuStPaint X.Y.Z" --notes-file <file>` (marked
-   Latest). The notes have two parts (owner, 2026-12-22):
+   Then make the pictures and create the GitHub release from the tag, marked
+   Latest (owner, 2026-12-22):
+   ```sh
+   node scripts/release-shot.mjs app <picture> <folder>
+   gh release create vX.Y.Z <folder>/*.webp --verify-tag \
+     --title "JuStPaint X.Y.Z - <a short, nice name>" --notes-file <file>
+   ```
+   The picture is the owner's logo (local, never in the repository: hard
+   rule 7); the results are files of the release. The notes, without our
+   internal numbers (D-xxx, Q-xx):
+   - **Header:** the picture (light and dark) and four badges - version,
+     date, size, telemetry. Copy it from the last release:
+     `gh release view vA.B.C --json body --jq .body`;
    - **What's new**, for everyone: the version's Project News entry as it is
      (emoji, bold lead, one short sentence each);
    - **Details**, as JS Paint's releases: the CHANGELOG entry under "Just",
      "App" and "Internal", each with Added / Changed / Fixed, every point
      linked to its commits: `([⟜](https://github.com/WszystkoiNic/JuStPaint/commit/<sha>))`.
      Last line: what an update needs (nothing: installed copies update
-     themselves), the size, and a link to the full diff
-     (`compare/vA.B.C...vX.Y.Z`).
+     themselves) and a link to the full diff (`compare/vA.B.C...vX.Y.Z`).
 10. **Check the live copy** (`https://wszystkoinic.github.io/JuStPaint/`):
    the workflow is green; Help > About Paint shows the new version; an
    installed copy gets it at the second launch after the release (the

@@ -1,0 +1,50 @@
+// Dev-only: the picture at the top of a GitHub release (docs/RELEASE.md): a
+// picture open in the app and About, which shows the version, next to it. Once
+// for GitHub's light theme, once for its dark one.
+//   node scripts/release-shot.mjs <app folder> <picture> <output folder> [light theme] [dark theme]
+// An older version: git archive v1.7.0 app | tar x -C /tmp/v170
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { launch, open_app, serve } from "./bench/common.mjs";
+
+const [dir, picture, out, light = "classic.css", dark = "dark.css"] = process.argv.slice(2);
+const SIZE = { width: 1200, height: 740 };
+/** Room for the shadow around the window. */
+const MARGIN = 24;
+
+const variants = [{ name: "app", dir }];
+await serve(variants, 8870);
+mkdirSync(out, { recursive: true });
+const browser = await launch({ gpu: false });
+for (const [name, theme] of [["light", light], ["dark", dark]]) {
+	const { context, page } = await open_app(browser, variants[0].url, { theme, viewport: SIZE, scale: 2 });
+	const version = await page.evaluate(async (data) => {
+		const app = await import("./src/functions.js");
+		const blob = await (await fetch(data)).blob();
+		app.open_from_file(new File([blob], "JuStPaint.png", { type: "image/png" }));
+		return document.querySelector("#jspaint-version").textContent.replace("Version ", "");
+	}, `data:image/png;base64,${readFileSync(picture, "base64")}`);
+	await page.waitForTimeout(1000);
+	await page.evaluate(async () => {
+		(await import("./src/functions.js")).show_about_paint();
+		const about = document.querySelector(".window.about-paint, .about-paint");
+		// Beside the picture, as if dragged there.
+		about.style.left = `${innerWidth - about.offsetWidth - 40}px`;
+		about.style.top = `${Math.round((innerHeight - about.offsetHeight) / 2)}px`;
+	});
+	await page.waitForTimeout(500);
+	const shot = (await page.screenshot({ type: "png" })).toString("base64");
+	// Round corners and a shadow on a transparent ground, as a window has.
+	const frame = await context.newPage();
+	await frame.setViewportSize({ width: SIZE.width + 2 * MARGIN, height: SIZE.height + 2 * MARGIN });
+	await frame.setContent(`<body style="margin: ${MARGIN}px"><img src="data:image/png;base64,${shot}" style="display: block; width: ${SIZE.width}px; border-radius: 10px; box-shadow: 0 0 0 1px rgb(128 128 128 / 0.35), 0 6px 18px rgb(0 0 0 / 0.28)">`);
+	await frame.locator("img").evaluate((img) => img.decode());
+	const cdp = await context.newCDPSession(frame);
+	await cdp.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
+	const { data } = await cdp.send("Page.captureScreenshot", { format: "webp", quality: 90 });
+	const file = `${out}/JuStPaint-${version}-${name}.webp`;
+	writeFileSync(file, Buffer.from(data, "base64"));
+	console.log(file, statSync(file).size);
+	await context.close();
+}
+await browser.close();
+process.exit(0);
