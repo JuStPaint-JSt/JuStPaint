@@ -1,7 +1,7 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global $thumbnail_window:writable, canvas_bounding_client_rect:writable, current_history_node:writable, file_format:writable, file_name:writable, helper_layer:writable, history_node_to_cancel_to:writable, magnification:writable, monochrome:writable, palette:writable, pointer:writable, return_to_magnification:writable, return_to_tools:writable, root_history_node:writable, saved:writable, selected_colors:writable, selected_tool:writable, selected_tools:writable, selection:writable, show_grid:writable, show_thumbnail:writable, system_file_handle:writable, textbox:writable, thumbnail_canvas:writable, tool_transparent_mode:writable, transparency:writable, undos:writable */
-/* global $canvas, $canvas_area, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth, UTIF */
+/* global $canvas, $canvas_area, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth */
 
 import { $DialogWindow } from "./$ToolWindow.js";
 import { OnCanvasHelperLayer } from "./OnCanvasHelperLayer.js";
@@ -55,7 +55,11 @@ function get_all_url_params() {
 		} else {
 			const param_name = param_decl.slice(0, colon_index);
 			const param_value = param_decl.slice(colon_index + 1);
-			params[param_name] = decodeURIComponent(param_value);
+			try {
+				params[param_name] = decodeURIComponent(param_value);
+			} catch {
+				params[param_name] = param_value; // e.g. a lone "%" in a malformed link
+			}
 		}
 	});
 	for (const [param_name, param_type] of Object.entries(param_types)) {
@@ -3665,11 +3669,7 @@ function write_image_file(canvas, mime_type, blob_callback) {
 		});
 	} else if (mime_type === "image/tiff") {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-		load_script("lib/UTIF.js").then(() => {
-			const metadata = {
-				t305: ["JuStPaint (UTIF.js)"],
-			};
-			const array_buffer = UTIF.encodeImage(image_data.data.buffer, image_data.width, image_data.height, metadata);
+		import("./tiff-codec.js").then(({ encode_tiff }) => encode_tiff(image_data)).then((array_buffer) => {
 			const blob = new Blob([array_buffer]);
 			sanity_check_blob(blob, () => {
 				blob_callback(blob);
@@ -3683,6 +3683,19 @@ function write_image_file(canvas, mime_type, blob_callback) {
 				blob_callback(blob);
 			}, png_magic_bytes, mime_type === "image/png");
 		}, mime_type);
+	}
+}
+
+/**
+ * WHY before decoding (D-049): a file of a few KB can claim a picture that
+ * takes gigabytes to unpack. More pixels than this no canvas can hold
+ * (Chromium: 16384 x 16384), so nothing that could be opened is refused.
+ * @param {number} width
+ * @param {number} height
+ */
+function check_picture_size(width, height) {
+	if (width * height > 16384 * 16384) {
+		throw new Error(`the picture is too big: ${width} x ${height}`);
 	}
 }
 
@@ -3708,6 +3721,7 @@ function read_png_chunks(bytes) {
 		}
 		const data = bytes.subarray(offset + 8, offset + 8 + length);
 		if (type === "IHDR" && length >= 10) {
+			check_picture_size(view.getUint32(offset + 8), view.getUint32(offset + 12));
 			info.ctype = data[9]; // after width (4), height (4), bit depth (1)
 		} else if (type === "PLTE" || type === "tRNS") {
 			info[type] = data;
@@ -3750,6 +3764,17 @@ function make_decoding_error(error) {
 	decoding_error.code = "decoding-failure";
 	return decoding_error;
 }
+
+/**
+ * @param {Blob} blob
+ * @returns {Promise<string>}
+ */
+const read_as_data_uri = (blob) => new Promise((resolve, reject) => {
+	const reader = new FileReader();
+	reader.onload = () => { resolve(/** @type {string} */ (reader.result)); };
+	reader.onerror = () => { reject(reader.error); };
+	reader.readAsDataURL(blob);
+});
 
 /**
  * @param {Blob} blob
@@ -3796,6 +3821,8 @@ function read_image_file(blob, callback) {
 				}
 			}
 			if (detected_type_id === "bmp") {
+				const header = new DataView(arrayBuffer);
+				check_picture_size(Math.abs(header.getInt32(18, true)), Math.abs(header.getInt32(22, true)));
 				await load_script("lib/bmp.js");
 				const { colorTable, bitsPerPixel, imageData } = decodeBMP(arrayBuffer);
 				file_format = bitsPerPixel === 24 ? "image/bmp" : `image/bmp;bpp=${bitsPerPixel}`;
@@ -3851,26 +3878,8 @@ function read_image_file(blob, callback) {
 					reply(make_decoding_error(error));
 				});
 			} else if (detected_type_id === "tiff_be" || detected_type_id === "tiff_le") {
-				// IFDs = image file directories
-				// VSNs = ???
-				// This code is based on UTIF.bufferToURI
-				await load_script("lib/UTIF.js");
-				var ifds = UTIF.decode(arrayBuffer);
-				//console.log(ifds);
-				var vsns = ifds, ma = 0, page = vsns[0];
-				if (ifds[0].subIFD) {
-					vsns = vsns.concat(ifds[0].subIFD);
-				}
-				for (var i = 0; i < vsns.length; i++) {
-					var img = vsns[i];
-					if (img["t258"] == null || img["t258"].length < 3) continue;
-					var ar = img["t256"] * img["t257"];
-					if (ar > ma) { ma = ar; page = img; }
-				}
-				UTIF.decodeImage(arrayBuffer, page, ifds);
-				var rgba = UTIF.toRGBA8(page);
-
-				var image_data = new ImageData(new Uint8ClampedArray(rgba.buffer), page.width, page.height);
+				const { decode_tiff } = await import("./tiff-codec.js");
+				const image_data = await decode_tiff(arrayBuffer, check_picture_size);
 
 				file_format = "image/tiff";
 				reply(null, { file_format, monochrome, palette, image_data, source_blob: blob });
@@ -3889,7 +3898,11 @@ function read_image_file(blob, callback) {
 					icns: "image/icns",
 				}[detected_type_id] || blob.type;
 
-				const blob_uri = URL.createObjectURL(blob);
+				// WHY a data: URI for SVG (D-049): from a blob: URI Chromium
+				// counts one with a <foreignObject> (draw.io, Mermaid) as
+				// foreign, and a picture it was pasted into can never be
+				// read again: no saving, no copying, no autosave.
+				const blob_uri = blob.type === "image/svg+xml" ? await read_as_data_uri(blob) : URL.createObjectURL(blob);
 				const img = new Image();
 				// img.crossOrigin = "Anonymous";
 				const handle_decode_fail = () => {

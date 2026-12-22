@@ -96,9 +96,11 @@ function encode_unless_blank(canvas, still_wanted = () => true) {
 	const result = new Promise((resolve) => {
 		worker_jobs.set(id, { resolve, canvas, still_wanted });
 	});
+	// WHY one catch for both steps: a throw in the second one used to
+	// leave the job waiting for ever, and every later autosave behind it (D-049).
 	createImageBitmap(canvas).then((bitmap) => {
 		worker.postMessage({ id, bitmap, threshold: match_threshold }, [bitmap]);
-	}, (error) => {
+	}).catch((error) => {
 		// (e.g. no memory for the copy): this one on the main thread.
 		log("Autosave copy failed:", error);
 		const job = worker_jobs.get(id);
@@ -129,10 +131,12 @@ function give_up_worker(reason) {
  * @returns {Promise<Blob | null>} null when the canvas is blank
  */
 function encode_on_main_thread(canvas) {
-	if (!canvas_has_any_apparent_image_data(canvas)) {
-		return Promise.resolve(null);
-	}
 	return new Promise((resolve, reject) => {
+		// (Inside the promise: reading the pixels can throw, see D-049 above.)
+		if (!canvas_has_any_apparent_image_data(canvas)) {
+			resolve(null);
+			return;
+		}
 		canvas.toBlob((blob) => {
 			if (blob) {
 				resolve(blob);
@@ -458,16 +462,12 @@ const update_session_from_location_hash = () => {
 	// R01/R02: only local sessions remain. An old multi-user link (#session:...)
 	// no longer matches, so it falls through to a new local session below;
 	// change_url_param() drops "session" because it is an exclusive param.
-	const session_match = location.hash.match(/^#?(?:.*,)?local:(.*)$/i);
-	if (session_match) {
-		const session_id = session_match[1];
-		if (session_id === "") {
-			log("Invalid session ID; session ID cannot be empty");
-			end_current_session();
-		} else if (!session_id.match(/[-0-9A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02af\u1d00-\u1d25\u1d62-\u1d65\u1d6b-\u1d77\u1d79-\u1d9a\u1e00-\u1eff\u2090-\u2094\u2184-\u2184\u2488-\u2490\u271d-\u271d\u2c60-\u2c7c\u2c7e-\u2c7f\ua722-\ua76f\ua771-\ua787\ua78b-\ua78c\ua7fb-\ua7ff\ufb00-\ufb06]+/)) {
-			log("Invalid session ID; it must consist of 'alphanumeric-esque' characters");
-			end_current_session();
-		} else if (current_session && current_session.id === session_id) {
+	const session_id = location.hash.match(/^#?(?:.*,)?local:(.*)$/i)?.[1];
+	// At least one 'alphanumeric-esque' character; an empty or malformed ID (a
+	// mangled link) gets a new session like no ID at all. (It used to get
+	// none, so nothing was autosaved: D-049.)
+	if (session_id?.match(/[-0-9A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02af\u1d00-\u1d25\u1d62-\u1d65\u1d6b-\u1d77\u1d79-\u1d9a\u1e00-\u1eff\u2090-\u2094\u2184-\u2184\u2488-\u2490\u271d-\u271d\u2c60-\u2c7c\u2c7e-\u2c7f\ua722-\ua76f\ua771-\ua787\ua78b-\ua78c\ua7fb-\ua7ff\ufb00-\ufb06]+/)) {
+		if (current_session && current_session.id === session_id) {
 			log("Hash changed but the session ID is the same");
 		} else {
 			// @TODO: Ask if you want to save before starting a new session
@@ -476,7 +476,7 @@ const update_session_from_location_hash = () => {
 			current_session = new LocalSession(session_id);
 		}
 	} else {
-		log("No session ID in hash");
+		log("No valid session ID in hash");
 		const old_hash = location.hash;
 		end_current_session();
 		change_url_param("local", generate_session_id(), { replace_history_state: true });

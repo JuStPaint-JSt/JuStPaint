@@ -306,8 +306,8 @@ function load_script(src) {
 	});
 	return script_loads[src];
 }
-/** Libraries that expect another one to be there already. */
-const SCRIPT_NEEDS = { "lib/UPNG.js": "lib/pako-2.2.0.min.js", "lib/UTIF.js": "lib/pako-2.2.0.min.js" };
+/** Libraries that expect another one to be there already (bmp.js: UPNG.quantize, for bitmaps with a palette). */
+const SCRIPT_NEEDS = { "lib/UPNG.js": "lib/pako-2.2.0.min.js", "lib/UTIF.js": "lib/pako-2.2.0.min.js", "lib/bmp.js": "lib/UPNG.js" };
 /** @param {string} src */
 async function append_script(src) {
 	if (src in SCRIPT_NEEDS) {

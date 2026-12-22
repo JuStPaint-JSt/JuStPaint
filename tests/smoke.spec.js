@@ -1184,6 +1184,30 @@ test("a PNG with a bad CRC opens through the UPNG fallback", async ({ page }) =>
 	expect(outcome).toBe("ImageData 7x5");
 });
 
+// Each in a fresh page: a library one format needs must not come from the
+// format before it (D-048: saving a 256 color bitmap had lost UPNG.js).
+for (const mime of ["image/png", "image/webp", "image/jpeg", "image/tiff", "image/bmp", "image/x-bmp-1bpp", "image/x-bmp-4bpp", "image/x-bmp-8bpp"]) {
+	test(`a picture saved as ${mime} opens again`, async ({ page }) => {
+		await openApp(page);
+		const result = await page.evaluate(async (mime) => {
+			const { read_image_file, write_image_file } = await import("/src/functions.js");
+			const { make_canvas } = await import("/src/helpers.js");
+			const picture = make_canvas(40, 30);
+			picture.ctx.fillStyle = "white";
+			picture.ctx.fillRect(0, 0, 40, 30);
+			picture.ctx.fillStyle = "black";
+			picture.ctx.fillRect(0, 0, 20, 30);
+			const blob = await new Promise((resolve) => { write_image_file(picture, mime, resolve); });
+			const info = await new Promise((resolve, reject) => {
+				read_image_file(blob, (error, info) => (error ? reject(error) : resolve(info)));
+			});
+			const copy = make_canvas(info.image ?? info.image_data);
+			return [copy.width, copy.height, copy.ctx.getImageData(5, 5, 1, 1).data[0] < 10, copy.ctx.getImageData(35, 5, 1, 1).data[0] > 245];
+		}, mime);
+		expect(result).toEqual([40, 30, true, true]);
+	});
+}
+
 // D-034: autosaves live in IndexedDB.
 test("a big image is autosaved, with no Storage Error", async ({ page }) => {
 	await openApp(page);

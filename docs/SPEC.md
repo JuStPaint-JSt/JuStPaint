@@ -34,8 +34,8 @@ Paint.
 - All tools, menus and dialogs of MS Paint; History, Manage Storage, Get /
   Save Colors, Print, text toolbar, vertical text; touch pan and pinch zoom.
 - Files: PNG, JPEG, GIF, BMP, WebP, TIFF; palette files; open, drag and drop,
-  paste, "Open with". Saving works without Brave's File System Access flag
-  (download fallback, D-010).
+  paste, "Open with". Saving is a download
+  (D-010).
 - Two UI families on one engine (D-036), switched live:
   - **Win98:** Classic and Modern, light and dark, and "System" (Modern by
     the system setting; the default until v2.0, D-032). Changes are fixes

@@ -50,6 +50,7 @@ test("the Service Worker precaches the whole app, the app runs offline", async (
 });
 
 test.describe("update and stopped server", () => {
+	test.describe.configure({ mode: "default" }); // one after another: one port
 	const PORT = 8711;
 	let dir;
 	let server;
@@ -66,6 +67,30 @@ test.describe("update and stopped server", () => {
 	test.afterEach(() => {
 		server?.kill();
 		rmSync(dir, { recursive: true, force: true });
+	});
+
+	test("an update with a file of another version is not installed; the next try is (D-049)", async ({ page }) => {
+		await openApp(page);
+		const oldVersion = generate(dir).version;
+		await waitForOffline(page);
+		const file = join(dir, "PRIVACY.txt");
+		const original = readFileSync(file, "utf8");
+		writeFileSync(file, `${original}\nNew version.`);
+		const next = generate(dir);
+		next.write();
+		// The server still hands out the old file for a while.
+		writeFileSync(file, original);
+		const update = () => page.evaluate(async () => {
+			const registration = await navigator.serviceWorker.getRegistration();
+			await registration.update().catch(() => { });
+			await new Promise((resolve) => { setTimeout(resolve, 1500); });
+			return { waiting: Boolean(registration.waiting), caches: await caches.keys() };
+		});
+		const refused = await update();
+		expect(refused.waiting).toBe(false);
+		expect(refused.caches.some((key) => key.endsWith(` ${oldVersion}`))).toBe(true);
+		writeFileSync(file, `${original}\nNew version.`);
+		expect((await update()).waiting).toBe(true);
 	});
 
 	test("a new version waits for the next launch, then the app starts with the server stopped", async ({ page, context }) => {

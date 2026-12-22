@@ -31,13 +31,18 @@ on the owner's explicit OK for that release.
    `tests/known-external.js` must be empty (no request leaves the origin).
 5. **Size:** `du -sb app` and `find app -type f | wc -l`; note the change
    in the CHANGELOG entry if it is notable.
-6. **Owner QA:** the release run in `docs/QA.md`; nothing left in "Open".
-7. **Commit and tag** (after the owner's OK):
+6. **Optimization, code review, security audit** of what changed since the
+   last release: measure against it (`MEASURE.md`); `/code-review`; an audit
+   that reports only confirmed problems (location, scenario, severity, fix)
+   and marks the rest "needs verification". A fix gets a test that fails
+   without it.
+7. **Owner QA:** the release run in `docs/QA.md`; nothing left in "Open".
+8. **Commit and tag** (after the owner's OK):
    ```sh
    git commit -m "chore: version X.Y.Z"
    git tag -a vX.Y.Z -m "JuStPaint X.Y.Z"
    ```
-8. **Push** (after the owner's OK for this release):
+9. **Push** (after the owner's OK for this release):
    ```sh
    git push origin main
    git push origin vX.Y.Z
@@ -45,10 +50,18 @@ on the owner's explicit OK for that release.
    The tag starts `.github/workflows/pages.yml`, which publishes `app/`
    to GitHub Pages. Pushing `main` alone publishes nothing. While the
    repository is private the workflow skips its jobs (D-041 Am. 1).
-   Then create the GitHub release from the tag, notes from the CHANGELOG
-   entry: `gh release create vX.Y.Z --verify-tag --title "JuStPaint X.Y.Z"
-   --notes-file <entry>` (marked Latest).
-9. **Check the live copy** (`https://wszystkoinic.github.io/JuStPaint/`):
+   Then create the GitHub release from the tag: `gh release create vX.Y.Z
+   --verify-tag --title "JuStPaint X.Y.Z" --notes-file <file>` (marked
+   Latest). The notes have two parts (owner, 2026-12-22):
+   - **What's new**, for everyone: the version's Project News entry as it is
+     (emoji, bold lead, one short sentence each);
+   - **Details**, as JS Paint's releases: the CHANGELOG entry under "Just",
+     "App" and "Internal", each with Added / Changed / Fixed, every point
+     linked to its commits: `([⟜](https://github.com/WszystkoiNic/JuStPaint/commit/<sha>))`.
+     Last line: what an update needs (nothing: installed copies update
+     themselves), the size, and a link to the full diff
+     (`compare/vA.B.C...vX.Y.Z`).
+10. **Check the live copy** (`https://wszystkoinic.github.io/JuStPaint/`):
    the workflow is green; Help > About Paint shows the new version; an
    installed copy gets it at the second launch after the release (the
    first launch downloads it); DevTools > Network shows no request to

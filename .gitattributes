@@ -1,0 +1,3 @@
+# The Service Worker checks the hash of every file of the app (D-049): no
+# line ending changes when somebody clones the repository on Windows.
+app/** -text

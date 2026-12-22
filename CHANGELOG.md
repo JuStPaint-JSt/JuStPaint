@@ -23,7 +23,18 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - Project News: every entry lists all changes of its version, short,
   each point with an emoji and a bold lead (D-043).
 
+- Faster start (about 25 % in Just) and 28 MB less memory: the sound, the
+  polygon engine and the PNG writer load when they are first needed (D-048).
+
+### Security
+- A damaged TIFF no longer freezes the tab; a file that claims a giant
+  picture is refused at once (D-049).
+- An update is installed only when every file belongs to it.
+
 ### Fixed
+- A picture with a pasted draw.io or Mermaid SVG can be saved.
+- Autosave goes on after one save that failed, and works with a damaged
+  link.
 - With Brave's fingerprinting protection on, fills, text and saved palettes
   could get a color one or two steps off the chosen one.
 - Just: selecting and typing no longer change how the picture looks at

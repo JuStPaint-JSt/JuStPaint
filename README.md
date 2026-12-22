@@ -90,10 +90,12 @@ Copy the `app/` folder to any static web server, over HTTPS or on
 `localhost` - nothing to build. To try it on one computer, with Python:
 
 ```sh
-python -m http.server 8000 --bind 127.0.0.1 --directory app
+python -m http.server 8642 --bind 127.0.0.1 --directory app
 ```
 
-then open `http://127.0.0.1:8000/` and install it. (Opening `index.html`
+then open `http://127.0.0.1:8642/`, install it and stop the server: the
+installed app does not need it any more. Pick a port you use for nothing
+else: whatever runs there later shares the app's storage. (Opening `index.html`
 from disk does not work: a Service Worker needs `https://` or `localhost`.)
 Keep the same address later: the installed app and your autosaves belong to
 it. Serve `sw.js` with `Cache-Control: no-cache`, so browsers see new
@@ -132,12 +134,10 @@ every start (on your device: a small gray square, drawn in memory and read
 back) and shows a message with the way to allow the app's site in Brave
 Shields. A PNG you only open and look at stays exact.
 
-**Saving over the original file:** Brave ships without the File System
-Access API, so **File > Save** downloads a new file. Either turn on Brave
-settings > Downloads > **Ask where to save each file before downloading**
-(you pick the folder and name, and can overwrite the original), or enable
-`brave://flags/#file-system-access-api` (Save then overwrites the opened
-file directly). The app works fully without either.
+**Saving over the original file:** **File > Save** downloads a file, like
+any website. Turn on Brave settings > Downloads > **Ask where to save each
+file before downloading** to pick the folder and name each time, and to
+overwrite the original. (Chrome and Edge have the same setting.)
 
 ## Just (preview)
 
@@ -175,8 +175,8 @@ Better to know before you start:
 - **No sync, no cloud.** Your pictures and autosaves stay in one browser on
   one device. Moving them means saving files.
 - **Tested only in Chromium browsers.** Firefox cannot install it as an app.
-- **In Brave, File > Save does not overwrite the original** unless you
-  change a setting ([how](#two-settings-for-brave)).
+- **File > Save does not overwrite the original** unless you change a
+  browser setting ([how](#two-settings-for-brave)).
 - **Removed from JS Paint 1.1.0:** multi-user (Firebase), Imgur upload, Load
   From URL, Render History As GIF, PDF import, Help Topics, speech
   recognition, head tracker, dwell clicker, the Winter, Occult and

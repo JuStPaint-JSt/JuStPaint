@@ -1650,3 +1650,38 @@ gets an "Amendment" under it; numbers are never reused.
   that use it. Everything stays in the Service Worker's cache, so it works
   offline as before.
 - Date: 2026-12-22.
+
+## D-049 Security audit: files, links, updates
+- Context: a code audit (2026-12-22, from a brief the owner supplied): only
+  confirmed problems, each with its path through the code. Each was
+  reproduced by a test that failed before the fix
+  (`tests/hostile-input.spec.js`, `tests/pwa.spec.js`).
+- Fixed:
+  1. **An SVG with a `<foreignObject>`** (draw.io, Mermaid) pasted into the
+     picture made it unreadable: no saving, copying or autosave. SVGs are
+     now read from a `data:` URI, which Chromium trusts.
+  2. **One failed autosave stopped all later ones** in that window: an
+     error in the wrong place left a promise open for ever.
+  3. **An update could store files of two versions** when the server still
+     handed out an old one. Every file in `sw.js` has its SHA-256 now; a
+     mismatch keeps the installed version, and the next launch tries again.
+     The Pages workflow refuses a stale `sw.js`. `.gitattributes` keeps the
+     bytes of `app/` as they are.
+  4. **A malformed link** (`#local:%`) turned the autosave off.
+  5. **Files that claim a giant picture** are refused by their header, over
+     16384 x 16384 pixels (Chromium's own limit for a canvas).
+  6. **A damaged TIFF froze the tab** (one wrong byte: 4 billion values, or
+     a directory that points to itself). AUDIT 12.2 had accepted 8 seconds
+     of it; now it ends at once.
+  7. The README told self-hosters to use port 8000, Python's default:
+     whatever ran there later would share the app's storage. It also claimed
+     a Brave flag that has no effect here (the File System Access code is
+     switched off since upstream).
+- Open, for the owner, **before the repository goes public:** all Pages of
+  one GitHub account share the origin `wszystkoinic.github.io`, so another
+  project there (or a hole in it) could read the autosaves and replace the
+  installed app. Either no other Pages site on that account, or a separate
+  free GitHub organization or an own domain for JuStPaint. It cannot change
+  later: installs and autosaves belong to the address.
+- Such an audit is repeated before every release (`RELEASE.md`).
+- Date: 2026-12-22.

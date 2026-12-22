@@ -4,7 +4,8 @@
 // Run it after every change in app/ (`npm run sw`); tests run --check.
 // VERSION = hash of every app file (path + content) and of sw.js outside the
 // generated block, so any change gives a new cache and a new sw.js, which is
-// what makes the browser install the update.
+// what makes the browser install the update. Every file carries its own hash
+// too: the browser checks it while installing (D-049).
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -41,9 +42,12 @@ export function generate(app = APP) {
 
 	const body = [
 		`const VERSION = "${version}";`,
-		"const PRECACHE = [",
-		...files.map((path) => `\t${JSON.stringify(encodeURI(path))},`),
-		"];",
+		"const PRECACHE = {",
+		...files.map((path) => {
+			const digest = createHash("sha256").update(readFileSync(join(app, path))).digest("base64");
+			return `\t${JSON.stringify(encodeURI(path))}: "sha256-${digest}",`;
+		}),
+		"};",
 		"",
 	].join("\n");
 	const next = current.replace(BLOCK, (_, begin, end) => begin + body + end);
