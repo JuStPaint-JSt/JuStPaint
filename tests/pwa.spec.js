@@ -1,5 +1,6 @@
 // Offline PWA (D-007, D-027): Service Worker precache, offline start and
 // updates that wait for the next launch.
+/* global main_canvas, showMessageBox */
 import { spawn } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -55,6 +56,46 @@ test("the Service Worker precaches the whole app, the app runs offline", async (
 	await expect(page.locator(".menu-button", { hasText: "Plik" })).toBeVisible();
 	await context.setOffline(false);
 });
+
+for (const family of ["win98", "just"]) {
+	test(`the ${family} UI works offline, with everything that loads on first use (D-048)`, async ({ page, context }) => {
+		await page.addInitScript((family) => {
+			if (family === "just") {
+				localStorage["jspaint dev just"] = "true";
+				localStorage["jspaint theme"] = "just-light.css";
+			}
+		}, family);
+		const ready = () => page.waitForFunction((family) => document.readyState === "complete" && document.querySelector(family === "just" ? ".just-toolbar" : ".tool.selected"), family);
+		await page.goto("/");
+		await ready();
+		await waitForOffline(page);
+		await context.setOffline(true);
+		await page.reload();
+		await ready();
+		// Each of these loads its code now, from the cache.
+		const sizes = await page.evaluate(async () => {
+			const { write_image_file } = await import("/src/functions.js");
+			const { load_script } = await import("/src/helpers.js");
+			const out = {};
+			for (const mime of ["image/png", "image/tiff", "image/x-bmp-8bpp"]) {
+				out[mime] = await new Promise((resolve) => { write_image_file(main_canvas, mime, (blob) => resolve(blob.size)); });
+			}
+			await Promise.all([load_script("lib/anypalette-0.6.0.js"), load_script("lib/FileSaver.js"), load_script("lib/font-detective.js")]);
+			showMessageBox({ message: "Test" }); // (and its sound)
+			return out;
+		});
+		for (const [mime, size] of Object.entries(sizes)) {
+			expect(size, mime).toBeGreaterThan(100);
+		}
+		// The other family's code, never used before, loads offline too.
+		await page.evaluate((theme) => import("/src/theme.js").then((m) => { m.set_theme(theme); }), family === "just" ? "classic.css" : "just-light.css");
+		if (family === "just") {
+			await expect(page.locator(".tool.selected")).toBeVisible();
+			await expect(page.locator(".vertical > .menus")).toBeVisible();
+		}
+		await context.setOffline(false);
+	});
+}
 
 test.describe("update and stopped server", () => {
 	test.describe.configure({ mode: "default" }); // one after another: one port
@@ -172,7 +213,7 @@ test("a file from launchQueue opens in the app, once per window", async ({ page 
 		await writable.close();
 		await window.__launchConsumer({ files: [handle] });
 	}, size);
-	// eslint-disable-next-line no-undef
+
 	const canvasSize = () => page.evaluate(() => [main_canvas.width, main_canvas.height]);
 
 	await openApp(page);

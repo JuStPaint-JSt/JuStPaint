@@ -431,6 +431,7 @@ function show_ui_family(family) {
 			}
 		}, (error) => {
 			show_error_message(family === "just" ? "Failed to load the Just interface. Using the classic one for now." : "Failed to load the interface.", error);
+			document.documentElement.dataset.uiReady = "";
 			// WHY: without any chrome there would be no menu to choose another
 			// theme. Fall back to the Win98 UI for this session (the saved
 			// choice stays, so a later start tries the Just UI again).
@@ -443,6 +444,7 @@ function show_ui_family(family) {
 	for (const [name, chrome] of Object.entries(chromes)) {
 		chrome.set_active(name === family);
 	}
+	document.documentElement.dataset.uiReady = ""; // (layout.css)
 	// The canvas handles: which of them resize depends on the family.
 	$canvas_area.trigger("update");
 }

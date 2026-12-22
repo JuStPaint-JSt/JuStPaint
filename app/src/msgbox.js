@@ -30,7 +30,9 @@ let chord;
 async function play_chord() {
 	const context = new AudioContext();
 	try {
-		context.resume(); // in case it was not allowed to start until a user interaction
+		// In case it was not allowed to start until a user interaction. (Never
+		// allowed: it fails when the context closes.)
+		context.resume().catch(() => { });
 		// Note that this should be before waiting for the audio buffer,
 		// so that it works the first time.
 		// (This only works if the message box is opened during a user gesture.)

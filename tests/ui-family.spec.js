@@ -229,8 +229,38 @@ test("the message box sound plays, and its audio context goes after it (D-048)",
 			}
 		};
 	});
-	await page.locator(".canvas-area").click({ position: { x: 20, y: 20 } }); // a user gesture
+	// (Without a user gesture the browser may refuse to play it: no error then,
+	// also not when the context closes. The fixture fails on any.)
 	await page.evaluate(() => { showMessageBox({ message: "Test" }); });
 	await expect.poll(() => page.evaluate(() => window.source?.buffer?.duration ?? 0)).toBeGreaterThan(1);
 	await expect.poll(() => page.evaluate(() => window.contexts.map(({ state }) => state)), { timeout: 8000 }).toEqual(["closed"]);
 });
+
+for (const family of ["win98", "just"]) {
+	test(`the ${family} start never shows the canvas without its interface (D-048)`, async ({ page }) => {
+		await page.addInitScript((family) => {
+			if (family === "just") {
+				localStorage["jspaint dev just"] = "true";
+				localStorage["jspaint theme"] = "just-light.css";
+			}
+			window.bare_frames = 0;
+			const look = () => {
+				const canvas = document.querySelector(".main-canvas");
+				if (canvas && getComputedStyle(canvas).visibility === "visible" && !document.querySelector(".menus")) {
+					window.bare_frames++;
+				}
+				requestAnimationFrame(look);
+			};
+			requestAnimationFrame(look);
+		}, family);
+		// The interface's code arrives late.
+		await page.route(/win98-chrome\.js|just\/just\.js/, async (route) => {
+			await new Promise((resolve) => { setTimeout(resolve, 600); });
+			await route.continue();
+		});
+		await page.goto("/");
+		await expect(page.locator(".main-canvas")).toBeVisible();
+		await expect(page.locator(".menus").first()).toBeVisible();
+		expect(await page.evaluate(() => window.bare_frames)).toBe(0);
+	});
+}

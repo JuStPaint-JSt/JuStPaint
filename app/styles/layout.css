@@ -6,6 +6,12 @@ html, body, .jspaint {
 	border: 0;
 	overflow: hidden;
 }
+
+/* WHY: the interface loads after the canvas (app.js, show_ui_family); without
+this the bare canvas showed first, then jumped to its place (D-048). */
+html:not([data-ui-ready]) .jspaint {
+	visibility: hidden;
+}
 .jspaint {
 	direction: ltr;
 	
