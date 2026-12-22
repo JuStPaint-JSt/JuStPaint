@@ -23,6 +23,35 @@ Light.
 
 ## Open
 
+**Q77 Undo and history (D-047) - first.** Both interfaces, a photo of about
+3000x2000 (Fit). (1) 10 strokes with different tools: pencil, a big brush,
+airbrush, eraser, a rectangle, a curve, a fill. Ctrl+Z ten times, Ctrl+Y ten
+times. (2) Select a part, move it, move it with Shift held (smear), with
+Ctrl (stamp), click outside; undo all, redo all. (3) Text, commit, undo,
+redo. (4) Rotate the picture, draw a stroke, undo both. (5) Undo five
+steps, draw something else, then Edit (Win98: Extras) > History: click
+through the entries, also on the abandoned branch. (6) Start a polygon
+(three clicks, not closed), Ctrl+Z. (7) Draw 50 strokes; look at the memory
+(System Monitor). -> (1)-(5) Every step comes back exactly: nothing missing,
+no leftover pieces, no faint noise. (6) The state before; drawing goes on
+normally. (7) The memory hardly grows (before: about 1.5 GB more). Moving a
+big selection is smooth.
+
+**Q78 Files and saving (D-048, D-049, D-050).** (1) File > Save As in every
+format (PNG, JPEG, WebP, TIFF, all four BMPs), open each again. (2) Colors >
+Save Colors, Get Colors (Win98). (3) Export a diagram from draw.io as SVG,
+Edit > Paste From, click outside, save as PNG. (4) In the installed app:
+airplane mode or the server stopped, start it, then (1) again with PNG and
+TIFF, and switch between a Just and a Classic theme. -> (1) (2) Everything
+opens as it was saved. (3) It is saved, no error. (4) All of it works
+offline.
+
+**Q79 Start (D-048).** Start the installed app five times in Classic Light,
+Modern Dark and Just Light. -> No flash of a bare canvas or unstyled menus;
+the interface appears at once and complete. Then an error message (open a
+`.txt` file): with its sound. On the old laptop: does the start feel
+faster?
+
 **Q75 (D-037, 2026-12-22) The picture never jumps while selecting.** Flag
 on, Just Light, a picture with text or thin lines. At each zoom - Fit to
 window (below 100 %), 130 %, 200 %: (1) Select, drag a box, release, move

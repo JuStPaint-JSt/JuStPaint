@@ -1453,6 +1453,12 @@ gets an "Amendment" under it; numbers are never reused.
   unless something visible lands first. Numbering after 2.0.0 is decided
   then. The 1.7.0 CHANGELOG entry and its Project News entry no longer
   call it the first public version.
+- Amendment 2 (2026-12-22, owner): **finished and tested work is pushed to
+  `main` without asking, as long as the repository is private**: it shows
+  the steady work and is a backup. Tags, releases and making it public still
+  need an OK each. GitHub release notes have two parts: the version's Project
+  News first, then the details with links to the commits, as JS Paint's
+  releases (`RELEASE.md`).
 
 ## D-042 Project News: every release, an indicator until seen
 - Context: preparing 1.7.0, Project News held one entry, "First version",
