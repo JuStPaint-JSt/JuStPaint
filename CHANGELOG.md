@@ -6,6 +6,10 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### Changed
+- The links in About and the Privacy Policy lead to the project's new home on
+  GitHub, `JuStPaint-JSt/JuStPaint`.
+
 ### Fixed
 - Classic Dark: links (About, Project News, the news indicator) can be read;
   they were dark blue on black.

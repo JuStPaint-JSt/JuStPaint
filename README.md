@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://wszystkoinic.github.io/JuStPaint/"><b>▶ Try JuStPaint</b></a>
+  <a href="https://justpaint-jst.github.io/JuStPaint/"><b>▶ Try JuStPaint</b></a>
   <br>
   <sub>Runs in your browser. Like it? Install it from there and keep it offline - no store, no account.</sub>
 </p>
@@ -46,7 +46,7 @@
 > stable Windows 98 style interface, as JS Paint does.
 
 > [!IMPORTANT]
-> The only official copy is **<https://wszystkoinic.github.io/JuStPaint/>**
+> The only official copy is **<https://justpaint-jst.github.io/JuStPaint/>**
 > (and copies you host yourself). JuStPaint is free and needs no account. A
 > copy on another site may be modified: its privacy promises are not ours.
 
@@ -70,7 +70,7 @@
 
 ## Install
 
-Open **<https://wszystkoinic.github.io/JuStPaint/>**, then:
+Open **<https://justpaint-jst.github.io/JuStPaint/>**, then:
 
 | Where | How |
 |---|---|
@@ -215,7 +215,7 @@ Paint > Privacy Policy).
 
 Found a security problem? Please report it privately through the
 repository's **Security** tab (Report a vulnerability), not in a public
-issue. Anything else: [issues](https://github.com/WszystkoiNic/JuStPaint/issues).
+issue. Anything else: [issues](https://github.com/JuStPaint-JSt/JuStPaint/issues).
 
 ## Compared with
 

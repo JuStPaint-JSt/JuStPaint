@@ -4,7 +4,7 @@ JuStPaint ships these third-party libraries in lib/ (and the icons of
 item 12 in images/just/). Each keeps its own license. The license texts below are verbatim from each library's npm
 package (or, where noted, from the shipped file itself).
 The files are minified; their readable sources are in vendor/ of the
-repository, https://github.com/WszystkoiNic/JuStPaint (AnyPalette.js without
+repository, https://github.com/JuStPaint-JSt/JuStPaint (AnyPalette.js without
 the bundled modules it does not need in a browser).
 JS Paint by Isaiah Odhner: LICENSE.txt (MIT). Our changes: GPL-3.0.txt.
 

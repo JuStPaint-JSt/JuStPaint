@@ -67,10 +67,10 @@ on the owner's explicit OK for that release.
      (emoji, bold lead, one short sentence each);
    - **Details**, as JS Paint's releases: the CHANGELOG entry under "Just",
      "App" and "Internal", each with Added / Changed / Fixed, every point
-     linked to its commits: `([⟜](https://github.com/WszystkoiNic/JuStPaint/commit/<sha>))`.
+     linked to its commits: `([⟜](https://github.com/JuStPaint-JSt/JuStPaint/commit/<sha>))`.
      Last line: what an update needs (nothing: installed copies update
      themselves) and a link to the full diff (`compare/vA.B.C...vX.Y.Z`).
-10. **Check the live copy** (`https://wszystkoinic.github.io/JuStPaint/`):
+10. **Check the live copy** (`https://justpaint-jst.github.io/JuStPaint/`):
    the workflow is green; Help > About Paint shows the new version; an
    installed copy gets it at the second launch after the release (the
    first launch downloads it); DevTools > Network shows no request to
@@ -81,14 +81,14 @@ on the owner's explicit OK for that release.
 1. Search the whole history (every file and message) for personal details
    before the first push (D-038). Keep a `git bundle` of the history
    before any rewrite.
-2. `gh repo create WszystkoiNic/JuStPaint --private --source . --push` -
-   only on the owner's OK for this step.
-3. **First decide the address** (D-049): a free GitHub organization for
-   JuStPaint, an own domain, or this account without any other Pages site.
-   It cannot change once somebody has installed the app. With an
-   organization: transfer the repository, then change the links in the app
-   (About, Settings, `PRIVACY.txt`), the README and the release notes.
-   Then the owner checks the repository on GitHub and makes it public
+2. Done: the private repository is in an organization of its own,
+   `JuStPaint-JSt/JuStPaint` (D-049 Am. 2), so the app's address will be
+   `https://justpaint-jst.github.io/JuStPaint/`. **It never changes after
+   the first install** (installs and autosaves belong to it), so: no other
+   Pages site in this organization, no new name for it or the repository.
+   And no new repository `JuStPaint` on the owner's account: it would end
+   GitHub's redirect from the old links.
+3. The owner checks the repository on GitHub, then makes it public
    (Settings > General > Danger Zone > Change visibility).
    Why not Pages first: on GitHub Free, Pages works only for public
    repositories.

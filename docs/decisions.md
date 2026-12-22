@@ -1743,6 +1743,17 @@ gets an "Amendment" under it; numbers are never reused.
   the owner uses Pages. The choice belongs to the first publication
   (recommended: a free organization; GitHub redirects the old repository
   links, but never the Pages address).
+- Amendment 2 (2026-12-22, owner): **the organization now, not at the
+  publication.** The owner made `JuStPaint-JSt`; the repository moved there,
+  still private and still `JuStPaint` (`gh api .../transfer`). Compared before
+  and after: `main`, 5 tags, 5 releases with their pictures, description,
+  topics and settings are the same; the transfer started no workflow (the 2
+  runs are the skipped ones of the tags 1.7.0 and 1.8.0). The app will live at
+  `https://justpaint-jst.github.io/JuStPaint/`, an origin nothing else shares.
+  Links in the app, README, tests and documents point there; the author's
+  (`github.com/WszystkoiNic`) and the commits' identity stay. Older entries
+  here keep the old address, and the versions up to 1.8.0 their links: GitHub
+  redirects them.
 
 ## D-050 Libraries: small files made from readable sources
 - Context: the owner asked for the newest, fastest and smallest libraries

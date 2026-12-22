@@ -743,7 +743,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		return a;
 	};
 	// D-038: "Send feedback" opens the repository's issues, without a referrer.
-	const FEEDBACK_URL = "https://github.com/WszystkoiNic/JuStPaint/issues";
+	const FEEDBACK_URL = "https://github.com/JuStPaint-JSt/JuStPaint/issues";
 	settings.append(
 		el("div", "just-settings-header", [
 			button({ icon: "back", tooltip: "Back", action: (event) => { show_settings(false, event.detail === 0); } }),

@@ -94,7 +94,7 @@ that choice, on your device.
 7. Contact
 
 Questions or problems: open an issue at
-https://github.com/WszystkoiNic/JuStPaint/issues
+https://github.com/JuStPaint-JSt/JuStPaint/issues
 
 Changes to this policy come with new versions of the app and are listed
 in its changelog.

@@ -291,9 +291,9 @@ test("About: JuStPaint branding, external links without referrer, local document
 	const external = about.locator('a[href^="http"], a[href^="mailto:"], a[href^="//"]');
 	expect((await external.evaluateAll((links) => links.map((a) => a.getAttribute("href")))).sort()).toEqual([
 		"https://github.com/1j01/jspaint",
+		"https://github.com/JuStPaint-JSt/JuStPaint",
+		"https://github.com/JuStPaint-JSt/JuStPaint/issues",
 		"https://github.com/WszystkoiNic",
-		"https://github.com/WszystkoiNic/JuStPaint",
-		"https://github.com/WszystkoiNic/JuStPaint/issues",
 		"https://isaiahodhner.io/",
 	]);
 	for (const link of await external.all()) {

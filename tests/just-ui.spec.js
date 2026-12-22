@@ -235,7 +235,7 @@ test("Settings > About: credits, local documents, Donate, Send feedback (D-038)"
 	await expect(page.locator(".just-tooltip", { hasText: "Donate - Coming soon!" })).toBeVisible();
 	expect(await page.evaluate(() => window.__opened)).toEqual([]);
 	await feedback.click();
-	expect(await page.evaluate(() => window.__opened)).toEqual([["https://github.com/WszystkoiNic/JuStPaint/issues", "_blank", "noopener,noreferrer"]]);
+	expect(await page.evaluate(() => window.__opened)).toEqual([["https://github.com/JuStPaint-JSt/JuStPaint/issues", "_blank", "noopener,noreferrer"]]);
 });
 
 test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) => {
