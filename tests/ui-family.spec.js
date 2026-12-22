@@ -208,6 +208,9 @@ for (const family of ["win98", "just"]) {
 		for (const name of ["win98-chrome.js", "$ToolBox.js", "$ColorBox.js", "edit-colors.js"]) {
 			expect(files.some((file) => file === `/src/${name}`), name).toBe(family === "win98");
 		}
+		if (family === "just") { // nothing from the Win98 themes (D-052)
+			expect(files.filter((file) => file.startsWith("/styles/themes/")).sort()).toEqual(["/styles/themes/just-light.css", "/styles/themes/just.css"]);
+		}
 	});
 }
 

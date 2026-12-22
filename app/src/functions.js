@@ -1255,18 +1255,19 @@ function are_you_sure(action, canceled, from_session_load) {
 			}
 		});
 	} else {
+		// The Just UI asks in Windows 11 Paint's words (D-052).
+		const just = get_ui_family() === "just";
 		showMessageBox({
-			message: localize("Save changes to %1?", file_name),
+			title: just ? "Do you want to save your work?" : undefined,
+			message: just ? `There are unsaved changes in "${file_name}".` : localize("Save changes to %1?", file_name),
 			buttons: [
 				{
-					// label: localize("Save"),
-					label: localize("Yes"),
+					label: just ? "Save" : localize("Yes"),
 					value: "save",
 					default: true,
 				},
 				{
-					// label: "Discard",
-					label: localize("No"),
+					label: just ? "Don't save" : localize("No"),
 					value: "discard",
 				},
 				{

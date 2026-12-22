@@ -23,7 +23,17 @@ Light.
 
 ## Open
 
-Nothing right now.
+**Q80 (E3) Windows in Just (D-052).** Flag on, Just Light, then Just Dark.
+(1) Draw something, File > New. (2) Save, Don't save, Cancel, Escape - each
+once. (3) File > Open a `.txt` file; open its details. (4) File > Save as >
+Other format. (5) Image > Rotate > Custom rotation: 45 degrees. (6) Edit >
+History: click entries, arrow keys, "Tree". (7) File > Manage Storage. (8) The
+megaphone. (9) View > Thumbnail, zoom in. (10) F11 on a small picture.
+-> Every window looks like it belongs to Windows 11: rounded, right colors in
+both themes, nothing cut off; the main button is blue. (1) as
+`7-save-changes.png`. (2) Escape and Cancel keep the picture. (10) Black
+around the picture. To decide: message boxes have no icon in Just and keep
+the Windows 98 sound - right?
 
 ## Release run
 

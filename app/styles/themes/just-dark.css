@@ -1,9 +1,7 @@
 /*
 	Just Dark (D-031, D-036): Windows 11 Paint look, dark. Layout in
 	just.css; colors measured from the reference screenshots.
-	modern-dark.css styles the dialogs until stage E.
 */
-@import "./modern-dark.css";
 @import "./just.css";
 
 :root {

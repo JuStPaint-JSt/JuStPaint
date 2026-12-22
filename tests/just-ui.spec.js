@@ -2135,3 +2135,50 @@ test("custom colors: the toolbar's third row and the window's, kept after a relo
 	await expect(page.locator(".just-toolbar")).toBeVisible();
 	await expect(free).toHaveCount(10);
 });
+
+test("the engine's windows look like Windows 11's (D-052)", async ({ page, guard }) => {
+	guard.allowErrors.push(/Something failed\./);
+	await openJust(page);
+	const engine = (code) => page.evaluate(`import("./src/functions.js").then((m) => { ${code} })`);
+
+	// Unsaved work: Windows 11 Paint's question; Escape cancels it.
+	await engine("saved = false; window.answer = 'none'; m.are_you_sure(() => { window.answer = 'go on'; }, () => { window.answer = 'canceled'; });");
+	const box = page.locator(".window.message-box");
+	await expect(box.locator(".window-title")).toHaveText("Do you want to save your work?");
+	await expect(box).toContainText('There are unsaved changes in "untitled".');
+	await expect(box.locator("button:visible")).toHaveText(["Save", "Don't save", "Cancel"]);
+	await expect(box.locator("img")).toBeHidden();
+	const widths = await box.locator(".window-content > button").evaluateAll((buttons) => buttons.map((b) => Math.round(b.offsetWidth)));
+	expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+	await page.keyboard.press("Escape");
+	await expect(box).toHaveCount(0);
+	expect(await page.evaluate(() => window.answer)).toBe("canceled");
+	await engine("m.are_you_sure(() => { window.answer = 'go on'; });");
+	await box.getByRole("button", { name: "Don't save" }).click();
+	expect(await page.evaluate(() => window.answer)).toBe("go on");
+
+	// A long line in an error's details scrolls in its own box, not the window.
+	await engine("m.show_error_message('Something failed.', 'x'.repeat(400));");
+	await box.locator("summary").click();
+	const content = box.locator(".window-content");
+	expect(await content.evaluate((c) => c.scrollWidth - c.clientWidth)).toBeLessThanOrEqual(0);
+	const [box_left, text_left] = await Promise.all([box, box.locator("summary")].map((l) => l.evaluate((e) => e.getBoundingClientRect().left)));
+	expect(text_left).toBeGreaterThan(box_left);
+	await box.getByRole("button", { name: "OK" }).click();
+
+	// Other windows: a title bar with a close button, and nothing white in the dark theme.
+	await page.evaluate(() => import("./src/theme.js").then((m) => { m.set_theme("just-dark.css"); }));
+	await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded").includes("just-dark"));
+	for (const name of ["show_news", "show_document_history", "file_save_as", "image_flip_and_rotate"]) {
+		await engine(`m.${name}();`);
+		const win = page.locator(".window:visible").last();
+		expect((await win.locator(".window-titlebar").boundingBox()).height, name).toBe(32);
+		const light = await win.evaluate((w) => [w, ...w.querySelectorAll("*")].filter((e) => {
+			const [r, g, b, a = 1] = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number);
+			return a > 0.5 && r > 200 && g > 200 && b > 200;
+		}).map((e) => e.className || e.tagName));
+		expect(light, name).toEqual([]);
+		await win.locator(".window-close-button").click();
+		await expect(page.locator(".window:visible")).toHaveCount(0);
+	}
+});

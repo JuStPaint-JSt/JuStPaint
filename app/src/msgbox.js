@@ -81,7 +81,7 @@ function showMessageBox_implementation({
 			maximizeButton: false,
 			minimizeButton: false,
 		}, windowOptions));
-		// $window.addClass("dialog-window horizontal-buttons");
+		$window.addClass("message-box"); // for just.css (D-052)
 		$message =
 			$("<div>").css({
 				textAlign: "left",

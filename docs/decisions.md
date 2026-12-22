@@ -1769,3 +1769,29 @@ gets an "Amendment" under it; numbers are never reused.
   `start-coverage.mjs` (what a start loads and uses), `compare-libs.mjs`.
   `measure-runtime.mjs` stays for the README's table.
 - Date: 2026-12-22.
+
+## D-052 v2.0 stage E3: Windows 11 windows, Just without the Modern theme
+- Context: the Just UI imported `modern.css` (and with Just Dark two more
+  stylesheets) for the windows it shares with the Win98 UI: message boxes,
+  Save As, Custom rotation, Document History, Manage Storage, Project News,
+  Thumbnail. They looked like JS Paint's Modern theme inside a Windows 11 UI.
+- Options: build each window anew on `just-dialogs.js` (native `<dialog>`);
+  or style the engine's windows. D-036 already said: only restyled.
+- Decision (stage E3 of the plan in D-044):
+  - **Only styled**, in `just.css`; code and behavior stay shared. `msgbox.js`
+    gives its windows a class (`message-box`), nothing else changes there.
+  - **A message box is a Windows 11 content dialog** (`7-save-changes.png`):
+    title in large type, buttons of equal width in a footer, the first one in
+    the accent color. No icon and no close button; Escape closes it, as
+    before.
+  - **Every other window gets a Windows 11 title bar**: 32 px, small title,
+    close button red under the pointer.
+  - **"Do you want to save your work?"** with Save / Don't save / Cancel in
+    Just, the words of Windows 11 Paint; Win98 keeps "Save changes to ...?".
+  - The rules of the Modern theme that the Just canvas and menus really use
+    (checkerboard, selection frame, menu marks) move to `just.css`. Evidence:
+    15 states of the interface, light and dark, compared pixel by pixel with
+    1.8.0.
+- Open to the owner's QA: no icons in message boxes; the Windows 98 sound
+  stays in Just; the windows still do not block the picture behind them.
+- Date: 2026-12-22.

@@ -1,7 +1,7 @@
 /*
 	The Just UI (D-031, D-036): Windows 11 Paint look, shared by Just Light
 	and Just Dark (they set the color tokens). Loaded only with a Just
-	theme, after modern.css, which still styles the dialogs until stage E.
+	theme; it takes nothing from the Win98 themes (D-052).
 	Sizes and colors: docs/JUST-INVENTORY.md, measured from the reference
 	screenshots (facts, not Microsoft assets). System fonts only.
 */
@@ -12,15 +12,8 @@
 	--just-radius-large: 8px;
 	--just-control: 32px;
 
-	/* modern.css menus, in Windows 11 colors */
-	--menu-background-color: var(--just-flyout);
-	--menu-text-color: var(--just-text);
-	--menu-hover-color: var(--just-subtle-hover);
-	--menu-active-color: var(--just-subtle-pressed);
-	--menu-text-disabled-color: var(--just-text-disabled);
-	--menu-divider-color: var(--just-stroke);
-	--canvas-area-background-color: var(--just-window);
-	--canvas-area-border-color: var(--just-window);
+	/* Around the picture in full screen (functions.js, view_bitmap). */
+	--Background: #000;
 }
 
 body {
@@ -189,10 +182,16 @@ body {
 }
 
 /* os-gui menu popups (in <body>), Windows 11 flyout look */
+.menu-button,
+.menu-item {
+	outline: 0;
+}
 .menu-popup {
 	padding: 4px;
 	border: 1px solid var(--just-flyout-stroke);
 	border-radius: var(--just-radius-large);
+	background: var(--just-flyout);
+	color: var(--just-text);
 	box-shadow: var(--just-shadow);
 	font-family: var(--just-font);
 	font-size: 14px;
@@ -202,6 +201,7 @@ body {
 }
 .menu-item td {
 	height: 32px;
+	padding: 0;
 }
 .menu-item td:first-child {
 	padding-left: 8px;
@@ -211,9 +211,43 @@ body {
 	padding-right: 8px;
 	border-radius: 0 var(--just-radius) var(--just-radius) 0;
 }
+.menu-item[disabled] {
+	color: var(--just-text-disabled);
+}
+.menu-item:active,
+.menu-item.active {
+	background: var(--just-subtle-pressed);
+}
 .menu-item.highlight,
 .menu-item:hover {
 	background: var(--just-subtle-hover);
+}
+.menu-item .menu-item-checkbox-area {
+	padding-right: 8px;
+}
+/* The check mark, the radio dot and the submenu arrow: OS-GUI's shapes. */
+.menu-item-checkbox-area::after,
+.menu-item-submenu-area::after {
+	content: "";
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+.menu-item-checkbox-area::after {
+	mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M5 7v3l2 2 5-5V4L7 9Z'/%3E%3C/svg%3E");
+}
+.menu-item-checkbox-area.radio::after {
+	mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='3'/%3E%3C/svg%3E");
+}
+.menu-item-submenu-area::after {
+	mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m6 4 4 4-4 4z'/%3E%3C/svg%3E");
+}
+.menu-item-submenu-area.point-right::after {
+	transform: scaleX(-1);
+}
+.menu-item[aria-checked="true"] .menu-item-checkbox-area::after,
+.menu-item.has-submenu .menu-item-submenu-area::after {
+	background: currentColor;
 }
 .menu-item .menu-item-shortcut {
 	padding-left: 32px;
@@ -225,7 +259,8 @@ body {
 }
 .menu-popup .menu-hr {
 	margin: 2px -4px;
-	border-bottom-color: var(--just-flyout-stroke);
+	border: 0;
+	border-bottom: 1px solid var(--just-flyout-stroke);
 }
 /* The canvas context menu has icons, as in Windows 11 Paint (Q55 note). */
 .just-context-menu .menu-item-checkbox-area {
@@ -817,6 +852,51 @@ body {
 }
 .just-size-preview-sharp {
 	image-rendering: pixelated;
+}
+/* #endregion */
+
+/* #region The engine's own parts: canvas, selection, resizing (upstream's modern.css) */
+/* A transparent picture shows upstream's checkerboard. */
+.canvas-area > canvas {
+	background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAABlBMVEW9vb3///8EwsWUAAAADElEQVQI12NoYHAAAAHEAMFJRSpJAAAAAElFTkSuQmCC") repeat;
+	background-size: 8px;
+}
+@media (resolution: 1x), (resolution: 2x), (min-resolution: 3x) {
+	.canvas-area canvas,
+	.selection canvas,
+	.selection img {
+		image-rendering: pixelated;
+	}
+}
+.disable-aa-for-things-at-main-canvas-scale .main-canvas,
+.disable-aa-for-things-at-main-canvas-scale .selection canvas {
+	image-rendering: pixelated;
+}
+.selection::after,
+.textbox::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	outline: 1px dashed black;
+	box-shadow: 0 0 0 1px white;
+}
+.canvas-area {
+	padding: 8px;
+}
+.resize-ghost {
+	outline: 1px dotted #ccc;
+	mix-blend-mode: difference;
+}
+.resize-ghost.thick::after,
+.resize-ghost.thick::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	outline: 1px dotted #ccc;
+	outline-offset: 1px;
+}
+.resize-ghost.thick::before {
+	outline-offset: 2px;
 }
 /* #endregion */
 
@@ -1536,5 +1616,372 @@ under black dashes, so it shows on any picture, as the box's outline. */
 .just-color-choice:checked {
 	outline: 2px solid var(--just-accent);
 	outline-offset: 2px;
+}
+/* #endregion */
+
+/* #region Windows of the engine (D-052)
+   Upstream's windows ($Window, $DialogWindow, showMessageBox) in the Windows 11
+   look: only styled, their code and behavior are shared with the Win98 UI.
+   Two kinds: a message box is a content dialog (captures/reference/
+   7-save-changes.png); every other window has a Windows 11 title bar. */
+.window {
+	border: 1px solid var(--just-flyout-stroke);
+	border-radius: var(--just-radius-large);
+	background: var(--just-dialog);
+	color: var(--just-text);
+	box-shadow: var(--just-shadow);
+	font-family: var(--just-font);
+	font-size: 14px;
+}
+.window-titlebar {
+	height: 32px;
+	border-radius: 7px 7px 0 0; /* inside the border */
+	background: var(--just-window);
+	font-size: 12px;
+}
+.window:not(.focused) .window-titlebar {
+	color: var(--just-text-secondary);
+}
+.window-title-area {
+	padding-left: 12px;
+}
+.window-close-button {
+	width: 46px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	outline: none;
+}
+.window-close-button:hover {
+	background: #c42b1c; /* Windows 11's close button, both themes */
+	color: #fff;
+}
+.window-close-button:active {
+	background: #c83c31;
+}
+.window-close-button:focus-visible {
+	outline: 2px solid var(--just-focus);
+	outline-offset: -3px;
+	border-radius: 0 7px 0 0;
+}
+.window-close-button::after {
+	content: "";
+	display: block;
+	width: 10px;
+	height: 10px;
+	margin: auto;
+	background: currentColor;
+	mask-image: url("data:image/svg+xml,%3Csvg width='10' height='10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m0 0 10 10M10 0 0 10' stroke='%23000'/%3E%3C/svg%3E");
+}
+.window-content {
+	padding: 20px 24px 24px;
+	border-radius: 0 0 7px 7px;
+}
+
+/* Controls */
+.window-content button {
+	min-width: 80px;
+	height: var(--just-control);
+	padding: 0 12px;
+	border: 1px solid var(--just-stroke);
+	border-bottom-color: var(--just-stroke-strong);
+	border-radius: var(--just-radius);
+	background: var(--just-control-fill);
+	color: var(--just-text);
+	font: inherit;
+	outline: none;
+}
+.window-content button:hover {
+	background: var(--just-subtle-hover);
+}
+.window-content button:active {
+	background: var(--just-subtle-pressed);
+}
+.window-content button[type="submit"],
+.message-box .window-content > button:first-of-type {
+	border-color: var(--just-accent);
+	background: var(--just-accent);
+	color: var(--just-text-on-accent);
+}
+.window-content button[type="submit"]:hover,
+.message-box .window-content > button:first-of-type:hover {
+	background: color-mix(in srgb, var(--just-accent) 90%, var(--just-dialog));
+}
+.window-content :is(button, select, input[type="radio"], input[type="checkbox"], a, summary):focus-visible {
+	outline: 2px solid var(--just-focus);
+	outline-offset: 2px;
+}
+.window-content select,
+.window-content :is(input[type="text"], input[type="number"]) {
+	height: var(--just-control);
+	box-sizing: border-box;
+	padding: 0 10px;
+	border: 1px solid var(--just-stroke);
+	border-bottom-color: var(--just-stroke-strong);
+	border-radius: var(--just-radius);
+	background-color: var(--just-input-fill);
+	color: var(--just-text);
+	font: inherit;
+	outline: none;
+}
+.window-content select {
+	background-color: var(--just-control-fill);
+}
+.window-content option {
+	background: var(--just-flyout);
+}
+.window-content :is(input[type="text"], input[type="number"]):focus {
+	border-bottom: 2px solid var(--just-accent);
+}
+.window-content :is(input[type="radio"], input[type="checkbox"]) {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin: 0 8px 0 0;
+	accent-color: var(--just-accent);
+}
+.window-content input:disabled + label {
+	color: var(--just-text-disabled);
+}
+input:invalid {
+	box-shadow: 0 0 0 2px red;
+}
+.window-content fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.window-content legend {
+	margin-bottom: 8px;
+	padding: 0;
+	font-weight: 600;
+}
+.window-content a {
+	color: var(--just-accent-text);
+	text-decoration: none;
+}
+.window-content a:hover {
+	text-decoration: underline;
+}
+.window-content details {
+	border: 1px solid var(--just-card-stroke);
+	border-radius: var(--just-radius);
+	background: var(--just-card);
+}
+.window-content summary {
+	padding: 6px 10px;
+	border-radius: var(--just-radius);
+}
+.window-content summary:hover {
+	background: var(--just-subtle-hover);
+}
+.window-content details > :not(summary) {
+	margin: 0;
+	padding: 4px 10px 10px;
+}
+
+/* Windows with a form: the buttons in a footer, as in just-dialogs.js. */
+/* (These selectors repeat layout.css's, to win over them.) */
+.dialog-window:not(.horizontal-buttons):not(.edit-colors-window) .window-content {
+	padding: 0;
+}
+.window-content > form {
+	flex-flow: column;
+}
+.window-content > form > div:first-child {
+	padding: 16px 24px 24px;
+}
+.dialog-window:not(.horizontal-buttons):not(.edit-colors-window) .window-content .button-group {
+	flex-flow: row;
+	gap: 8px;
+	padding: 16px 24px;
+	border-top: 1px solid var(--just-divider);
+	border-radius: 0 0 7px 7px;
+	background: var(--just-window);
+}
+.window-content .button-group > button {
+	flex: 1;
+	margin: 0;
+	padding: 0 12px;
+}
+
+/* Message boxes: a content dialog. Escape closes it, as in Windows 11; no
+   close button. msgbox.js styles some parts itself: hence the !important. */
+.message-box .window-titlebar {
+	height: auto;
+	padding: 22px 24px 0;
+	background: none;
+	color: inherit;
+}
+.message-box .window-title-area {
+	padding: 0;
+}
+.message-box .window-title {
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 28px;
+}
+.message-box .window-close-button,
+.message-box .window-content > div > img {
+	display: none !important;
+}
+.message-box .window-content {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+	padding: 0 24px 24px;
+	background: var(--just-window);
+}
+.message-box .window-content > div {
+	flex: 0 0 calc(100% + 48px);
+	min-width: 0; /* a long line of an error's details scrolls in its box */
+	box-sizing: border-box;
+	margin: 0 -24px 16px;
+	padding: 12px 24px 24px;
+	border-bottom: 1px solid var(--just-divider);
+	background: var(--just-dialog);
+}
+.message-box .window-content > div > div {
+	margin: 0 !important;
+	font-family: inherit !important;
+	line-height: 20px;
+}
+.message-box p {
+	margin: 0 0 12px;
+}
+.message-box p:last-child {
+	margin-bottom: 0;
+}
+.message-box p > :is(input, label) {
+	vertical-align: middle;
+}
+.message-box .window-content > button {
+	flex: 1;
+	height: var(--just-control) !important;
+	margin: 0 !important;
+}
+.message-box .window-content > button:only-of-type {
+	flex: 0 0 calc(50% - 4px);
+}
+.message-box pre {
+	width: auto !important;
+	background: none !important;
+	color: inherit !important;
+}
+
+/* Save As */
+.save-as .window-content > form > div > label {
+	gap: 16px;
+	margin: 0;
+}
+.save-as .window-content > form > div > label > :is(input, select) {
+	margin: 0;
+}
+
+/* Custom rotation */
+.flip-and-rotate fieldset {
+	width: 252px;
+}
+.flip-and-rotate .radio-wrapper {
+	display: flex;
+	align-items: center;
+	min-height: 32px;
+}
+.flip-and-rotate .sub-options {
+	padding-left: 26px;
+}
+.flip-and-rotate #custom-degrees {
+	width: 72px !important; /* (the element's style attribute says 50px) */
+	margin-right: 8px;
+}
+
+/* Document History */
+.history-window .window-content {
+	padding: 12px;
+}
+#history-view-mode {
+	margin: 0 0 8px !important; /* (functions.js styles it) */
+}
+.history-entry {
+	align-items: center;
+	padding: 6px 10px;
+	border-radius: var(--just-radius);
+}
+.history-entry.current {
+	background: var(--just-subtle-selected);
+	font-weight: 600;
+}
+/* The list takes the focus and the arrow keys: its current entry shows it. */
+.history-view {
+	outline: none;
+}
+.history-view:focus-visible .history-entry.current {
+	outline: 2px solid var(--just-focus);
+	outline-offset: -2px;
+}
+.history-entry:not(.current):not(.ancestor-of-current) {
+	color: var(--just-text-secondary);
+}
+.history-entry:hover:hover:hover { /* (as in layout.css) */
+	background: var(--just-subtle-hover);
+	color: inherit;
+	text-decoration: none;
+}
+
+/* Manage Storage */
+.storage-manager table {
+	width: 100%;
+}
+.storage-manager tbody {
+	display: table;
+	width: 100%;
+}
+.storage-manager td:nth-child(2) {
+	width: 100%;
+	padding-left: 16px;
+}
+.storage-manager .thumbnail-container {
+	margin: 4px;
+	border-radius: var(--just-radius);
+	overflow: hidden;
+}
+.storage-manager p {
+	margin: 12px 4px 0;
+	color: var(--just-text-secondary);
+}
+
+/* Project News and About (their own styles are in index.html and layout.css) */
+.news-window .window-content {
+	padding: 0;
+}
+.news-window #news {
+	background: none;
+	color: inherit;
+	line-height: 20px;
+	outline: none;
+}
+.news-window .news-entry {
+	padding: 20px 24px;
+	border-bottom: 1px solid var(--just-divider);
+}
+.news-window .news-entry:last-of-type {
+	border-bottom: 0;
+}
+.news-window .news-entry > h1 {
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 28px;
+}
+.news-window .news-entry > time {
+	color: var(--just-text-secondary);
+	font-size: 12px;
+}
+
+/* Thumbnail */
+.thumbnail-window .window-content {
+	padding: 0;
 }
 /* #endregion */

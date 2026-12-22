@@ -6,6 +6,15 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### In progress
+"Just", the Windows 11 style interface, still behind its developer flag:
+- Message boxes, Save As, Custom rotation, History, Manage Storage, Project
+  News and Thumbnail look like Windows 11 windows, light and dark. "Do you
+  want to save your work?" asks in the words of Windows 11 Paint.
+- The canvas menu opens exactly at the pointer; the status bar's numbers
+  stand on one line.
+- Just Dark: black instead of dark green around the picture in full screen.
+
 ## 1.8.0 - 2026-12-22
 
 Optimization and a security audit (D-047 - D-050): less memory, a faster

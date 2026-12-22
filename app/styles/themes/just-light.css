@@ -1,9 +1,7 @@
 /*
 	Just Light (D-031, D-036): Windows 11 Paint look, light. Layout in
-	just.css; colors measured from the reference screenshots. modern.css
-	styles the dialogs until stage E.
+	just.css; colors measured from the reference screenshots.
 */
-@import "./modern.css";
 @import "./just.css";
 
 :root {

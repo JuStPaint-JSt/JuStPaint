@@ -1,6 +1,6 @@
 # Windows 11 Paint inventory for the "Just" UI (v2.0, D-031, D-036)
 
-Status: stages A-D and E1-E2 are built (D-036, D-037, D-044). Confirmed in the
+Status: stages A-D and E1-E3 are built (D-036, D-037, D-044, D-052). Confirmed in the
 owner's VM: Windows 11 26H2, **Paint 11.2609.441.0**, display language
 en-GB (so the VM says "Colours", "Centre"; JSt keeps US English like
 upstream: "Colors", "Center"). Reference screenshots: git-ignored
@@ -127,7 +127,7 @@ selection.
 | Image Properties (`7-image-properties`) | File Attributes: Last saved, Size on disk, Resolution (96 DPI); Units: Inches / Centimetres / Pixels; Image size: Width, Height, Default; OK / Cancel | map (upstream Attributes has the same data), new layout |
 | Resize and Skew (`7-resize-and-skew`) | Resize: Percentage / Pixels, Horizontal, Vertical, aspect-ratio lock toggle; Skew: Horizontal, Vertical (degrees); OK / Cancel | map (`image_stretch_and_skew`); Pixels mode + lock: new |
 | Edit colours (`7-edit-colours`) | spectrum square (hue, saturation), preview, value slider, hex field, RGB/HSV dropdown, three value fields; Basic colours 4 x 12; Customised colours 4 x 6 + "+"; OK / Cancel | done (E2, `just-edit-colors.js`): own window; custom colors are kept across sessions (D-044) |
-| Save changes (`7-save-changes`) | "Do you want to save your work?" / "There are unsaved changes in "<path>"." / Save, Don't save, Cancel | map (upstream prompt), new look |
+| Save changes (`7-save-changes`) | "Do you want to save your work?" / "There are unsaved changes in "<path>"." / Save, Don't save, Cancel | done (E3, D-052): upstream's prompt in these words, styled in `just.css` |
 
 ## 6. Keyboard shortcuts (owner confirmed in the VM)
 
