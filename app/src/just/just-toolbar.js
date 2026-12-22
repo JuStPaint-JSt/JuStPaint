@@ -522,12 +522,12 @@ function build_toolbar(set_text_color) {
 		});
 		return b;
 	};
-	/** @param {string} color */
-	const choose_color = (color) => {
-		if (active_slot === "foreground") {
+	/** @param {string} color @param {"foreground" | "background"} [slot] */
+	const choose_color = (color, slot = active_slot) => {
+		if (slot === "foreground") {
 			set_text_color(color);
 		}
-		selected_colors[active_slot] = color;
+		selected_colors[slot] = color;
 		$G.trigger("option-changed");
 	};
 	/**
@@ -538,6 +538,14 @@ function build_toolbar(set_text_color) {
 		const swatch = el("span", "just-swatch");
 		swatch.style.background = color;
 		const b = button({ tooltip, class_name: "just-color", action: () => { choose_color(color); } });
+		// The right button: the other color, as the Color picker's (D-059 Am. 2).
+		b.addEventListener("contextmenu", (event) => {
+			if (event.defaultPrevented) {
+				return; // Shift+F10 with the focus here: the canvas menu (just.js)
+			}
+			event.preventDefault();
+			choose_color(color, active_slot === "foreground" ? "background" : "foreground");
+		});
 		b.append(swatch);
 		return b;
 	};
@@ -597,8 +605,8 @@ function build_toolbar(set_text_color) {
 	update();
 	/** @param {boolean} active the Just UI comes or goes */
 	const set_active = (active) => {
-		// As in Windows 11 Paint: the left button sets the color selected here
-		// (D-059; the right one the other: assumed).
+		// As in Windows 11 Paint: the left button sets the color selected here,
+		// the right one the other (D-059).
 		set_picked_color_slot(active ? (slot) => (active_slot === "foreground" || slot === "ternary" ? slot :
 			slot === "foreground" ? "background" : "foreground") : null);
 		const { stroke, fill } = shape_options();

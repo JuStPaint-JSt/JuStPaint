@@ -212,6 +212,7 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 		}
 	};
 	const tell = () => {
+		element.style.caretColor = typing.color; // as the letter typed next (D-045 Am. 3)
 		const parts = selected();
 		const style = parts.length ? style_of(parts[0]) : typing;
 		on_caret(style, STYLE_KEYS.filter((key) => parts.some((part) => part[key] !== style[key])), state.align);

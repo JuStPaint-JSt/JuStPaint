@@ -362,10 +362,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// The Menu key (and Shift+F10) also make the browser fire "contextmenu"
 	// at the focused element, which could be outside the app (no menu of
 	// upstream's prevents it there): the browser's own menu would show too.
-	let keyboard_menu_at = 0;
+	let keyboard_menu_at = -Infinity; // (not 0: every right click in the first second would count)
 	window.addEventListener("contextmenu", (event) => {
 		if (performance.now() - keyboard_menu_at < 1000) {
-			keyboard_menu_at = 0;
+			keyboard_menu_at = -Infinity;
 			event.preventDefault();
 		}
 	}, true);

@@ -123,7 +123,18 @@ test("size, font and color of the selected text; a field is empty where it has s
 	await page.keyboard.press("Control+a");
 	await expect(sizeField(page)).toHaveValue("");
 	await expect(bar(page).getByLabel("Font", { exact: true })).not.toHaveValue("");
-	// The caret in black text: typing goes on in black; Color 1 stays red.
+	// The caret in black text: typing goes on in black; Color 1 stays red. The
+	// caret has the color of what is typed next, as in Windows 11.
+	const caret = () => page.locator(EDITOR).evaluate((editor) => getComputedStyle(editor.querySelector("span")).caretColor);
+	await page.keyboard.press("Control+End");
+	expect(await caret()).toBe("rgb(237, 28, 36)");
+	await page.keyboard.press("Control+Home");
+	await expect.poll(caret).toBe("rgb(0, 0, 0)");
+	await color(page, "Green").click();
+	expect(await caret()).toBe("rgb(34, 177, 76)");
+	await color(page, "Red").click();
+	await page.keyboard.press("ArrowRight"); // (elsewhere, a color for what is typed next is forgotten)
+	await expect.poll(caret).toBe("rgb(0, 0, 0)");
 	await page.keyboard.press("Control+Home");
 	await expect(sizeField(page)).toHaveValue("12");
 	await page.keyboard.type("a ");

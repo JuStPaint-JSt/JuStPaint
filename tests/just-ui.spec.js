@@ -3140,6 +3140,29 @@ test("the Color picker sets the selected color, and the tool before it comes bac
 	}
 });
 
+test("the palette: the left button sets the selected color, the right one the other (D-059)", async ({ page }) => {
+	await openJust(page);
+	const red = page.locator('.just-color[data-tooltip="Red"]');
+	const colors = () => page.evaluate(() => [selected_colors.foreground, selected_colors.background]);
+	const pressed = page.locator('.just-color-slot[aria-pressed="true"]');
+	const before = await colors();
+	for (const [selected, mouse, slot] of [["Color 1", "left", 0], ["Color 1", "right", 1], ["Color 2", "left", 1], ["Color 2", "right", 0]]) {
+		await page.evaluate(([foreground, background]) => { Object.assign(selected_colors, { foreground, background }); }, before);
+		await page.locator(`.just-color-slot[data-tooltip="${selected}"]`).click();
+		await red.click({ button: mouse });
+		const expected = [...before];
+		expected[slot] = "#ed1c24";
+		expect(await colors(), `${selected}, ${mouse} button`).toEqual(expected);
+		await expect(pressed).toHaveAttribute("data-tooltip", selected);
+	}
+	// Shift+F10 is the canvas menu, also with the focus on a color.
+	await page.evaluate(([foreground, background]) => { Object.assign(selected_colors, { foreground, background }); }, before);
+	await red.focus();
+	await page.keyboard.press("Shift+F10");
+	await expect(page.locator(".just-context-menu:visible")).toHaveCount(1);
+	expect(await colors()).toEqual(before);
+});
+
 test("the canvas menu slides in every time (D-056)", async ({ page }) => {
 	await openJust(page, "just-light.css", { animation: "on" });
 	await expect(page.locator("html.just-animations")).toHaveCount(1);
