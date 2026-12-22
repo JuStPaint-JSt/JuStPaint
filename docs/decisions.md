@@ -1577,6 +1577,46 @@ gets an "Amendment" under it; numbers are never reused.
 - Order: after E2-E6. Limit: about 20 KB, loaded only with the Text tool
   in Just; over that it moves to v2.1 and 2.0.0 ships styles per box.
 - Date: 2026-12-22.
+- Amendment 1 (2026-12-22, owner's answers; the plan of E7):
+  - **Undo: every letter is a step of its own.** Measured in Brave: the
+    browser's own Ctrl+Z takes back all of "abcd ef" at once, in a
+    `textarea` and in `contenteditable`, also with 400 ms between the
+    letters. So the box keeps its own steps (the list of runs and the caret
+    after each `input` event; a composed letter, e.g. from a dead key, is one
+    step) and handles Ctrl+Z and Ctrl+Y itself. After the text is on the
+    picture, undo is the picture's, as now.
+  - **Pasting keeps formatting and font, as Windows 11 Paint**, through a
+    whitelist and nothing else: text, line breaks, bold, italic, underline,
+    strikethrough, font family, size (5-1638) and color. The clipboard's
+    HTML is parsed into an inert document (`DOMParser`), read into runs and
+    dropped: no element, attribute, class, image, link or style rule of it
+    ever reaches the page, so nothing can load and nothing can leave the
+    origin. Tests: `<img src>`, `url()`, `@import`, `<script>`, event
+    handlers, SVG in the clipboard -> plain runs, no request (the network
+    guard) and no CSP report. Without HTML in the clipboard: plain text in
+    the style at the caret. Dragged text likewise.
+  - **Sizes 5-1638** also per selection; the list 8-256.
+  - **Changing to a Win98 theme puts the box on the picture as it looks**
+    (replaces "becomes plain text" above): nothing the user sees changes,
+    and undo takes it back.
+  - **Engine seam:** `OnCanvasTextBox` gets an editor to work with (value,
+    size, node to render); the `textarea` stays the default and the only one
+    in the Win98 UI. A box made before the module has loaded (undo right
+    after a start) starts as a `textarea` and is upgraded in place.
+    History states of a box keep its runs (`textbox_runs`).
+  - Also needed: `app.js` treats `contenteditable` as a text field (Delete
+    and the arrows must not reach the picture); the selection survives a
+    click in the palette; line height per line for mixed sizes.
+  - **Commits:** 1. the seam, nothing changes; 2. bold, italic, underline,
+    strikethrough, their state at the caret, typing on, letter by letter
+    undo, the pixel test (editor = picture); 3. font and size; 4. color 1;
+    5. pasting; 6. history, theme change; 7. review, measurement.
+  - **Tests** (`tests/just-text.spec.js`): styles on a selection and mixed
+    in one box; typing on after a change; the bar's state while the caret
+    moves; undo and redo step by step across letters, deletions and styles;
+    pasting (above); wrapping, several lines, a resized box; the pixel test
+    at 100 %; Win98 has no `contenteditable`; the module loads only with the
+    Text tool in Just.
 
 ## D-046 Documents: short and current
 - Context: owner's request (2026-12-22): review every Markdown file; they
