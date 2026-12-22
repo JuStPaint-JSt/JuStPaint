@@ -146,6 +146,11 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 		range.setEnd(node, offset);
 		return range.toString().length;
 	};
+	/** @param {MouseEvent} event @returns {number | undefined} */
+	const number_at = ({ clientX, clientY }) => {
+		const place = document.caretPositionFromPoint(clientX, clientY);
+		return place && element.contains(place.offsetNode) ? number_of(place.offsetNode, place.offset) : undefined;
+	};
 	/**
 	 * @param {number} number
 	 * @returns {[Node, number]}
@@ -261,14 +266,30 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 		}
 		return Boolean(step);
 	};
-	const undo = () => go(undos, redos);
-	const redo = () => go(redos, undos);
+	/** Before a change from outside of it: the page takes over the word being composed, as a step. */
+	const end_composition = () => {
+		if (composing) {
+			element.blur(); // (nothing else ends it)
+			element.focus({ preventScroll: true });
+		}
+	};
+	const undo = () => {
+		end_composition();
+		return go(undos, redos);
+	};
+	const redo = () => {
+		end_composition();
+		return go(redos, undos);
+	};
 	/**
 	 * Changes the selected text, or what is typed next. The caller triggers
 	 * "option-changed", which draws the text box.
 	 * @param {Partial<TextStyle> & { align?: State["align"] }} changes
 	 */
 	const apply = ({ align = state.align, ...changes }) => {
+		if (align !== state.align || state.anchor !== state.focus) {
+			end_composition(); // (a style for what is typed next leaves it alone)
+		}
 		if (!composing && document.activeElement === element) {
 			read_selection();
 		}
@@ -316,9 +337,17 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 	// WHY not after a press: the browser puts the caret there itself; a selection
 	// brought back in between would count as pressed on, to be dragged.
 	let pressed = false;
-	element.addEventListener("mousedown", () => {
+	element.addEventListener("mousedown", (event) => {
 		pressed = true;
-		setTimeout(() => { pressed = false; });
+		setTimeout(() => {
+			pressed = false;
+			// A size typed in the bar without Enter counts as this press leaves its
+			// field: the text is drawn anew, and the browser finds no place.
+			if (document.activeElement === element && !element.contains(getSelection().anchorNode)) {
+				const number = number_at(event) ?? state.focus;
+				getSelection().collapse(...place_of(number));
+			}
+		});
 	});
 	element.addEventListener("focus", () => {
 		if (pressed) {
@@ -413,8 +442,8 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 			read_back();
 			if (!composing) {
 				draw();
-				tell();
 			}
+			tell();
 		}
 	});
 
@@ -475,13 +504,14 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 			return; // the app opens it
 		}
 		event.preventDefault();
-		const place = document.caretPositionFromPoint(event.clientX, event.clientY);
-		if (!place || !element.contains(place.offsetNode) || composing) {
+		const at = number_at(event);
+		if (at === undefined || composing) {
 			return;
 		}
-		const at = number_of(place.offsetNode, place.offset);
 		const [from, to] = [start(), end()];
-		if (!dragging || event.ctrlKey) {
+		const own = dragging;
+		dragging = false; // ("dragend" does not come: what was dragged is drawn anew)
+		if (!own || event.ctrlKey) {
 			const added = runs_in(event.dataTransfer);
 			if (added.length) {
 				replace(at, at, added);
@@ -527,7 +557,7 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 		undo,
 		redo,
 		tell,
-		can_undo: () => undos.length > 0,
+		can_undo: () => undos.length > 0 || composing !== null,
 		can_redo: () => redos.length > 0,
 	};
 }

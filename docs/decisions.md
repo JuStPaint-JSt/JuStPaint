@@ -1648,6 +1648,14 @@ gets an "Amendment" under it; numbers are never reused.
     their transparency.
   - Alignment is of the whole box, as before, and an undo step; Background fill is
     not. With a box open, the Undo and Redo buttons act on its text first.
+  - **Size:** 26 KB of source for the two files (8.8 KB compressed), a little over
+    the limit above; more than a quarter of it is comments. Kept in 2.0.0.
+  - Found in the code review (9, all fixed with tests): a `<font>` without a size
+    made text 7 pt; Undo and alignment while a word is being composed; a drop from
+    another program after a move inside the box; underline of the caret leaking into
+    pasted text; table cells with paragraphs; pasted fonts before the list of fonts
+    is complete; the focus lost to a folded Colors group; a click into the text
+    with a new size still in its field.
 
 ## D-046 Documents: short and current
 - Context: owner's request (2026-12-22): review every Markdown file; they

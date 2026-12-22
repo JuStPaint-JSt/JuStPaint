@@ -9,7 +9,7 @@
 // shows: the style at the caret, or of the next text box.
 import { eachFont } from "../$FontBox.js";
 import { set_text_bar_hook } from "../OnCanvasTextBox.js";
-import { $G, get_rgba_from_color } from "../helpers.js";
+import { $G, get_rgba_from_color, make_canvas } from "../helpers.js";
 import { TOOL_TEXT } from "../tools.js";
 import { button, close_flyout, el, flyout_item, make_flyout, toggle_flyout } from "./just-ui.js";
 
@@ -25,6 +25,24 @@ const fit_size = (size) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, size));
 const STYLES = /** @type {TextStyle[]} */ (["bold", "italic", "underline", "strikethrough"]);
 /** Ctrl+letter in the text box, as in Windows 11 Paint. */
 const STYLE_KEYS = /** @type {Record<string, TextStyle>} */ ({ B: "bold", I: "italic", U: "underline" });
+
+/** @param {string} name */
+const css_font = (name) => `"${name.replace(/[\\"]/g, "\\$&")}"`;
+/**
+ * Until the fonts are listed: a text in this font is not as wide as in the ones
+ * that would stand in for it.
+ * @param {string} name
+ */
+const is_installed = (name) => {
+	const { ctx } = make_canvas(1, 1);
+	return ["monospace", "serif"].every((other) => {
+		const [width, other_width] = [`${css_font(name)}, ${other}`, other].map((font) => {
+			ctx.font = `72px ${font}`;
+			return ctx.measureText("mmMwWLliI0O&1").width;
+		});
+		return width !== other_width;
+	});
+};
 
 /** @param {string | CanvasPattern} color a palette color */
 const to_color = (color) => `rgb(${get_rgba_from_color(color).slice(0, 3).join(", ")})`;
@@ -135,10 +153,14 @@ function build_text_bar(on_steps) {
 	/** @type {{ name: string, value: string }[]} */
 	const fonts = [];
 	let fonts_asked = false;
+	let fonts_listed = false;
 	/** @param {string} value */
 	const set_family = (value) => { set_style({ family: value }); };
 	/** @param {string} name of an installed font */
-	const find_font = (name) => fonts.find((font) => font.name.toLowerCase() === name.toLowerCase())?.value;
+	const find_font = (name) => {
+		const found = fonts.find((font) => font.name.toLowerCase() === name.toLowerCase())?.value;
+		return found ?? (!fonts_listed && is_installed(name) ? css_font(name) : undefined);
+	};
 	/** @param {string} value e.g. '"Arial"' (the CSS value the engine keeps) */
 	const name_of = (value) => fonts.find((font) => font.value === value)?.name ?? value.replace(/^"(.*)"$/, "$1");
 	const get_family = () => (mixed.includes("family") ? "" : text_tool_font.family);
@@ -164,6 +186,7 @@ function build_text_bar(on_steps) {
 				fonts.push({ name: found.name, value: String(found) });
 			}
 		}, () => {
+			fonts_listed = true;
 			fonts.sort((a, b) => a.name.localeCompare(b.name));
 			for (const { name, value } of fonts) {
 				const item = flyout_item({ label: name, action: () => { set_family(value); back_to_text(); } });

@@ -18,6 +18,8 @@ import { get_rgba_from_color } from "../helpers.js";
 const names = (/** @type {string} */ list) => new Set(list.split(" "));
 /** Their text is not the page's. */
 const SKIPPED = names("audio button canvas datalist iframe math noscript object script select style svg template textarea title video");
+/** Only the source code's line breaks and spaces stand between their parts. */
+const HOLDERS = names("table tbody tfoot thead tr ul ol");
 /** Begin and end a line. */
 const BLOCKS = names("address article aside blockquote center dd div dl dt figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table tr ul");
 /** @type {[Set<string>, Partial<TextStyle>][]} */
@@ -48,9 +50,10 @@ function style_in(element, style, allowed) {
 	}
 	const { style: css } = element;
 	if (element.localName === "font") { // (LibreOffice still writes it)
+		const size = element.getAttribute("size") ?? "";
 		css.color ||= element.getAttribute("color") ?? "";
 		css.fontFamily ||= element.getAttribute("face") ?? "";
-		css.fontSize ||= Object.keys(SIZES)[Number(element.getAttribute("size"))] ?? "";
+		css.fontSize ||= /^[1-7]$/.test(size) ? Object.keys(SIZES)[Number(size)] : "";
 	}
 	if (css.fontWeight) {
 		result.bold = /^bold/.test(css.fontWeight) || Number(css.fontWeight) >= 600;
@@ -90,6 +93,8 @@ function runs_from_html(html, style, allowed) {
 	const runs = [];
 	/** The letter before; the text begins like a line. */
 	let last = "\n";
+	/** Nothing in this line yet, or in this cell of a table: a block begins here, not below. */
+	let empty = true;
 	/** A line has ended: a line break comes, if anything follows. */
 	let line_ended = false;
 	/**
@@ -99,6 +104,7 @@ function runs_from_html(html, style, allowed) {
 	const add = (text, style) => {
 		runs.push({ ...style, text: (line_ended ? "\n" : "") + text.replaceAll("\xa0", " ") });
 		last = text.at(-1);
+		empty = last === "\n";
 		line_ended = false;
 	};
 	/**
@@ -112,11 +118,11 @@ function runs_from_html(html, style, allowed) {
 				let text = node.data;
 				if (!preformatted) {
 					text = text.replace(/[ \t\n\r\f]+/g, " ");
-					if (line_ended || last === " " || last === "\n") {
+					if (line_ended || empty || last === " ") {
 						text = text.replace(/^ /, "");
 					}
 				}
-				if (text) {
+				if (text && !(text === " " && parent instanceof HTMLElement && HOLDERS.has(parent.localName))) {
 					add(text, style);
 				}
 			} else if (node instanceof HTMLBRElement) {
@@ -127,20 +133,23 @@ function runs_from_html(html, style, allowed) {
 				const { whiteSpace } = node.style;
 				const is_block = BLOCKS.has(node.localName);
 				if (is_block) {
-					line_ended ||= last !== "\n";
+					line_ended ||= !empty;
 				} else if (/^t[dh]$/.test(node.localName) && node.previousElementSibling) {
+					line_ended = false; // (by a paragraph in the cell before)
 					add("\t", style);
+					empty = true;
 				}
 				read(node, style_in(node, style, allowed), whiteSpace ? /pre|break-spaces/.test(whiteSpace) : preformatted || node.localName === "pre");
 				if (is_block) {
-					line_ended ||= last !== "\n";
+					line_ended ||= node.localName === "tr" ? last !== "\n" : !empty;
 				}
 			}
 		}
 	};
 	const template = document.createElement("template");
 	template.innerHTML = html;
-	read(template.content, style, false);
+	// (Bold and the like are not the caret's: HTML that does not say so is plain.)
+	read(template.content, { ...style, bold: false, italic: false, underline: false, strikethrough: false }, false);
 	return runs;
 }
 

@@ -402,14 +402,15 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// #endregion
 
 	const { toolbar, update: update_toolbar, set_active: set_toolbar_active } = build_toolbar(text_bar.set_color);
-	// The focus and the selection stay in an open text box (D-045), as with its bar.
-	for (const part of [toolbar, undo_button, redo_button]) {
-		part.addEventListener("mousedown", (event) => {
-			if (textbox) {
-				event.preventDefault();
-			}
-		});
-	}
+	// The focus and the selection stay in an open text box (D-045), as with its bar;
+	// a folded group and the lists are outside of the toolbar.
+	document.addEventListener("mousedown", (event) => {
+		const pressed = /** @type {Element} */ (event.target).closest?.("button");
+		if (is_active && textbox && pressed &&
+			(pressed === undo_button || pressed === redo_button || pressed.closest(".just-toolbar, .just-flyout"))) {
+			event.preventDefault();
+		}
+	}, true);
 	const top = el("div", "jspaint-just just-top", [menu_row, toolbar]);
 	show_toolbar_mode = () => {
 		top.classList.toggle("just-toolbar-auto", toolbar_auto);

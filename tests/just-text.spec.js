@@ -565,3 +565,111 @@ test("a box opened before the editor has loaded gets it in place", async ({ page
 	await page.keyboard.press("Escape");
 	expect(await page.evaluate(() => textbox)).toBe(null);
 });
+
+// Found in the code review of E7.
+test("undo and alignment while a word is being composed", async ({ page, context }) => {
+	await openText(page);
+	const ime = await context.newCDPSession(page);
+	const compose = (typed) => ime.send("Input.imeSetComposition", { text: typed, selectionStart: typed.length, selectionEnd: typed.length });
+	const undo = page.locator('.just-menu-row [data-tooltip^="Undo"]');
+	// (Something on the picture to undo: it must not be what goes.)
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("p");
+	await dragOnCanvas(page, [0.1, 0.8], [0.3, 0.9]);
+	const steps = await page.evaluate(() => undos.length);
+	await page.keyboard.press("t");
+	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
+	await compose("hello");
+	await undo.click();
+	expect(await text(page)).toBe("");
+	expect(await page.evaluate(() => undos.length)).toBe(steps);
+	await expect(page.locator(EDITOR)).toBeFocused();
+	await page.keyboard.type("a");
+	await compose("bc");
+	await bar(page).locator("[data-align='right']").click();
+	expect([await text(page), await page.evaluate(() => text_tool_font.align)]).toEqual(["abc", "right"]);
+	await page.keyboard.press("Control+z");
+	expect([await text(page), await page.evaluate(() => text_tool_font.align)]).toEqual(["abc", "left"]);
+	await page.keyboard.press("Control+z");
+	expect(await text(page)).toBe("a");
+	await page.keyboard.press("Control+z");
+	expect(await text(page)).toBe("");
+});
+
+test("text dragged in from elsewhere, after text was moved in the box", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("one two three");
+	await select(page, 4, 7);
+	const word = await page.evaluate(() => {
+		const { left, top, width, height } = getSelection().getRangeAt(0).getBoundingClientRect();
+		return { x: left + width / 2, y: top + height / 2, left: left - 20 };
+	});
+	await page.mouse.move(word.x, word.y);
+	await page.mouse.down();
+	await page.mouse.move(word.x - 10, word.y, { steps: 3 });
+	await page.mouse.move(word.left + 5, word.y, { steps: 5 });
+	await page.mouse.up();
+	const moved = await text(page);
+	expect(moved).not.toBe("one two three");
+	await page.evaluate(({ x, y }) => {
+		const dataTransfer = new DataTransfer();
+		dataTransfer.setData("text/plain", "NEW");
+		document.querySelector(".textbox-editor").dispatchEvent(new DragEvent("drop", { dataTransfer, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+	}, word);
+	const after = await text(page);
+	expect(after).toContain("NEW");
+	expect(after.replace("NEW", "")).toBe(moved);
+});
+
+test("pasted: a font tag without a size, plain text in underlined, tables, a font not listed yet", async ({ page }) => {
+	await openText(page);
+	await paste(page, { "text/html": '<font color="#ff0000">red</font>' });
+	expect(await runs(page)).toEqual([["red", "rgb(255, 0, 0)"]]);
+	await page.keyboard.press("Control+a");
+	await page.keyboard.press("Control+u");
+	await page.keyboard.press("Control+b");
+	await page.keyboard.press("End");
+	await paste(page, { "text/html": '<span style="text-decoration: none">plain</span>' });
+	expect((await runs(page)).map(([part, style]) => [part, style.replace(/ ?rgb.*/, "")])).toEqual([["red", "bold underline"], ["plain", ""]]);
+	await page.keyboard.press("Control+a");
+	await paste(page, { "text/html": `<table>
+		<tr> <td><p>a</p></td> <td><p>b</p><p>c</p></td> </tr>
+		<tr> <td>d</td> <td></td> </tr>
+		<tr><td> e </td><td>f</td></tr></table>after` });
+	expect((await text(page)).split("\n").map((line) => line.trimEnd())).toEqual(["a\tb", "c", "d", "e \tf", "after"]);
+});
+
+test("a font pasted before the fonts are listed", async ({ page }) => {
+	// WHY held: the list takes a moment, or waits for a permission.
+	await page.addInitScript(() => { window.queryLocalFonts = () => new Promise(() => { }); });
+	await openText(page);
+	await paste(page, { "text/html": '<span style="font-family: \'No Such Font\', \'Liberation Mono\', monospace">mono</span><span style="font-family: \'No Such Font\'">none</span>' });
+	expect(await page.evaluate(() => textbox.editor.runs.map((run) => [run.text, run.family]))).toEqual([["mono", '"Liberation Mono"'], ["none", '"Arial"']]);
+});
+
+test("a color from the folded Colors group leaves the focus in the text", async ({ page }) => {
+	await page.setViewportSize({ width: 740, height: 700 });
+	await openText(page);
+	await page.keyboard.type("abc");
+	await page.keyboard.press("Control+a");
+	await page.locator(".just-group-colors .just-group-collapsed").click();
+	await page.locator('.just-group-flyout .just-color[data-tooltip="Red"]').click();
+	expect(await runs(page)).toEqual([["abc", "rgb(237, 28, 36)"]]);
+	await expect(page.locator(EDITOR)).toBeFocused();
+	await page.keyboard.press("End");
+	await page.keyboard.type("d");
+	expect(await text(page)).toBe("abcd");
+});
+
+test("a click into the text with a new size still in the field", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("one two three");
+	await select(page, 4, 7);
+	const line = await page.locator(`${EDITOR} span`).first().boundingBox();
+	await sizeField(page).click();
+	await page.keyboard.type("16");
+	await page.mouse.click(line.x + 1, line.y + 12);
+	expect(await runs(page)).toEqual([["one ", ""], ["two", "16"], [" three", ""]]);
+	await page.keyboard.type("0");
+	expect(await text(page)).toBe("0one two three");
+});
