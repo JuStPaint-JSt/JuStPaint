@@ -11,7 +11,7 @@
 import { file_info, has_any_transparency, make_opaque, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
 import { TAU } from "../helpers.js";
 import { stretch_and_skew } from "../image-manipulation.js";
-import { el, icon } from "./just-ui.js";
+import { el, icon, leave } from "./just-ui.js";
 
 /** Windows 11 Paint's resolution: Image Properties says "96 DPI". */
 const DPI = 96;
@@ -78,7 +78,7 @@ function make_dialog(title, class_name, sections, on_ok) {
 		}
 	});
 	dialog.addEventListener("close", () => {
-		dialog.remove();
+		leave(dialog, () => { dialog.remove(); });
 		if (open_dialog === dialog) {
 			open_dialog = null;
 		}

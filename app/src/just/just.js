@@ -10,17 +10,17 @@ import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_to
 import { $G } from "../helpers.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
-import { set_message_sound } from "../msgbox.js";
+import { set_message_sounds } from "../msgbox.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, set_magnifier_zoom } from "../tools.js";
 import { CANVAS_MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { close_just_dialog, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
-import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip } from "./just-ui.js";
-import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
+import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, set_animations, set_animations_active, show_tooltip } from "./just-ui.js";
+import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The size slider's range (px), as in Windows 11 Paint (D-037). */
 const SIZE_MIN = 1;
@@ -306,6 +306,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			context_popup.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true }));
 		}
 	};
+	/** Where the last press was: the Magnifier zooms around it. @type {PointerEvent | undefined} */
+	let last_press;
+	canvas_area.addEventListener("pointerdown", (event) => { last_press = event; }, true);
 	const is_selection_tool = () => selected_tools.length === 1 &&
 		(selected_tool.id === TOOL_SELECT || selected_tool.id === TOOL_FREE_FORM_SELECT);
 	// A right click with a selection tool opens the menu (owner, the VM: with
@@ -520,7 +523,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	opacity_slider.style.setProperty("--fill", "100%");
 	opacity_slider.disabled = true;
 	opacity_slider.setAttribute("aria-label", "Opacity");
-	const opacity_card = el("div", "just-slider-card", [icon("opacity"), opacity_slider]);
+	const opacity_card = el("div", "just-slider-card just-opacity-card", [icon("opacity"), opacity_slider]);
 	opacity_card.setAttribute("aria-label", "Opacity");
 	// WHY on the card: a disabled input gets no pointer events, the card does.
 	make_dummy(opacity_card, "Opacity");
@@ -1068,7 +1071,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				canvas_observer.observe(main_canvas);
 				set_canvas_layout_hook({ place: place_canvas, follow: follow_canvas });
 				set_dialog_hooks({ image_properties: show_image_properties, resize_and_skew: show_resize_and_skew });
-				set_message_sound(() => import("./just-sound.js").then(({ play_message_sound }) => play_message_sound()));
+				set_magnifier_zoom((out) => { magnifier_step(out, last_press); });
+				set_message_sounds({ error: "audio/ocean/dialog-error.opus", other: "audio/ocean/dialog-information.opus" });
+				window.$Window.leave = leave;
+				set_animations_active(true);
 				text_bar.set_active(true);
 				set_canvas_view_active(true);
 				// The first time (at start) as for an opened picture; later
@@ -1092,7 +1098,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				stop_zoom_animation();
 				set_canvas_layout_hook(null);
 				set_dialog_hooks(null);
-				set_message_sound(null);
+				set_magnifier_zoom(null);
+				set_message_sounds(null);
+				window.$Window.leave = null;
+				set_animations_active(false);
 				text_bar.set_active(false);
 				close_just_dialog();
 				set_canvas_view_active(false);

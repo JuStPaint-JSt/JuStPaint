@@ -9,10 +9,10 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q82) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q85) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
-Q80-Q82: `git show 3d02729:docs/QA.md`.
+Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -24,27 +24,24 @@ Light.
 
 ## Open
 
-**Q83 Big pictures (D-055).** Balanced profile, Just. (1) Canvases of
-3600x3100, 5000x4000 and 6000x4000 with something drawn: Ctrl+wheel between
-10 % and 100 %, quickly, several times. (2) At Fit: a pencil line, a big brush,
-the eraser. (3) The same on Power Saver. -> (1) As smooth as a small picture;
-no size where it starts to stutter. (2) The stroke follows the pointer, and
-looks the same before and after the button is let go. (3) Better than before.
+**Q86 More animations (D-056).** Just, Settings > Animations on. (1) Text tool,
+then Pencil, Fill, Select, quickly in turn: the text bar and the sliders.
+(2) Close menus, lists, dialogs, News, a message box; also with Escape and a
+click outside. (3) Pull the window from wide to very narrow and back, slowly
+and quickly; maximize and restore it. (4) Open "Tools" or "Colors" while they
+are folded, use them, close them. (5) Print with Fill picked -> (1) They come
+from their edges and go the same way, nothing stays behind. (2) Everything fades
+quickly; a click right after works. (3) Groups glide, shapes find their new
+places, nothing is cut off at any width. (5) Only the picture on the paper.
 
-**Q84 Animations (D-054).** Just Light, Settings > Animations on, next to
-Paint in the VM. (1) File, Edit, View and their submenus; the canvas menu.
-(2) Brushes, Rotate, Shapes options; the zoom list at the bottom. (3) Settings
-(gear) and back; open and close "App theme". (4) Image properties, Edit colors,
-File > New with a drawing. (5) View > Automatically hide toolbar, then "Show
-toolbar" and "Hide toolbar", also quickly in turn. (6) The pointer along the
-toolbar. (7) Animations off. -> (1) (2) They slide out from under the button,
-fast, then brake; the zoom list upwards; closing is instant. (3) - (6) As
-Windows 11. Nothing flickers, no click is lost. (7) Everything at once.
+**Q87 Magnifier (D-056).** Just: click the picture several times with the left,
+then with the right button; quickly too; near an edge at 300 %. Compare with
+the VM: from 100 %, three clicks: **130 %, or 133 %?** -> Smooth, around the
+pointer, the tool stays picked. Classic Light: as always.
 
-**Q85 The message sound (D-054).** Just: File > New with a drawing. -> Two soft
-notes, no louder than other programs. Do you like them? (Pitch, length and
-volume are three numbers in `just-sound.js`.) Classic Light: the Windows 98
-sound as before.
+**Q88 The message sounds (D-056).** Just: File > New with a drawing (KDE Ocean
+"information"); File > Open a `.txt` file ("error"). -> Do you like them, and
+is the volume right?
 
 ## Release run
 
@@ -73,7 +70,7 @@ sound as before.
     File > Manage Storage: newest first; Open and Remove work.
 11. (D) File > Print -> only the picture, on one page.
 12. (D) File > Open a `.txt` file -> Win98: the message with its icon and the
-    Windows 98 sound; Just: no icon, its own soft sound.
+    Windows 98 sound; Just: no icon, the Ocean sound.
 
 ### Look and feel
 13. (D) Every theme, light and dark, one minute each: menus, tools, dialogs

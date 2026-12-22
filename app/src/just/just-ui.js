@@ -26,12 +26,45 @@ function animations_on() {
 	return !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Whether the Just UI is there, and has been painted once. */
+let settled = false;
 /** For just.css: its animations run while <html> has the class (D-054). */
 function mark_animations() {
-	document.documentElement.classList.toggle("just-animations", animations_on());
+	document.documentElement.classList.toggle("just-animations", settled && animations_on());
 }
-mark_animations();
 matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", mark_animations);
+/**
+ * WHY not from the start: the interface appears complete, at once (D-048);
+ * only what changes later moves.
+ * @param {boolean} active the Just UI came or goes
+ */
+function set_animations_active(active) {
+	settled = false;
+	mark_animations();
+	if (active) {
+		requestAnimationFrame(() => requestAnimationFrame(() => {
+			settled = document.documentElement.dataset.uiFamily === "just";
+			mark_animations();
+		}));
+	}
+}
+
+/**
+ * Takes an element out of the page once its way out (just.css) is over; at
+ * once without one. Until then it takes no clicks and no focus.
+ * @param {HTMLElement} element
+ * @param {() => void} remove
+ */
+function leave(element, remove) {
+	element.inert = true;
+	element.classList.add("just-leaving");
+	const moving = element.getAnimations();
+	if (moving.length) {
+		Promise.allSettled(moving.map((animation) => animation.finished)).then(remove);
+	} else {
+		remove();
+	}
+}
 
 /** @param {boolean} on */
 function set_animations(on) {
@@ -205,8 +238,7 @@ let open_flyout = null;
  */
 const flyout_clip = el("div", "just-flyout-clip");
 flyout_clip.addEventListener("animationend", (event) => {
-	// (The slide's own end: "just-no-clicks" is over long before.)
-	if (event.target === open_flyout?.flyout && event.animationName.startsWith("just-from-")) {
+	if (event.target === open_flyout?.flyout) {
 		flyout_clip.style.clipPath = ""; // (it would cut off the shadow)
 	}
 });
@@ -220,7 +252,15 @@ function close_flyout() {
 	flyout.hidden = true;
 	anchor.setAttribute("aria-expanded", "false");
 	anchor.classList.remove("just-open");
-	on_close?.();
+	if (on_close) {
+		// WHY when it is gone: on_close takes the content back, and it would
+		// fade out empty. (Opened again meanwhile: it still has it.)
+		Promise.allSettled(flyout.getAnimations().map((animation) => animation.finished)).then(() => {
+			if (open_flyout?.flyout !== flyout) {
+				on_close();
+			}
+		});
+	}
 }
 
 /**
@@ -333,4 +373,4 @@ function flyout_item({ label, icon: icon_id, shortcut, preview, action }) {
 }
 // #endregion
 
-export { COMING_SOON, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, make_dummy, make_flyout, set_animations, show_tooltip, toggle_flyout };
+export { COMING_SOON, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, set_animations, set_animations_active, show_tooltip, toggle_flyout };

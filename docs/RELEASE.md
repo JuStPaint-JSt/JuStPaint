@@ -88,8 +88,7 @@ on the owner's explicit OK for that release.
    Pages site in this organization, no new name for it or the repository.
    And no new repository `JuStPaint` on the owner's account: it would end
    GitHub's redirect from the old links.
-3. No file without a license (D-054): the Windows 98 sound, the message
-   icons. Then the owner checks the repository on GitHub and makes it public
+3. The owner checks the repository on GitHub, then makes it public
    (Settings > General > Danger Zone > Change visibility).
    Why not Pages first: on GitHub Free, Pages works only for public
    repositories.

@@ -131,6 +131,16 @@ function zoom_step(direction) {
 	}
 }
 
+/**
+ * The Magnifier (D-056): 10 percentage points per click, as Windows 11 Paint.
+ * Quick clicks add up, like wheel notches.
+ * @param {boolean} out the right button
+ * @param {ClientPoint} [point] where it was pressed
+ */
+function magnifier_step(out, point) {
+	zoom_to(target_zoom() + (out ? -0.1 : 0.1), point);
+}
+
 /** The scale at which the whole picture fits the canvas area. */
 function fit_scale() {
 	const rect = $canvas_area[0].getBoundingClientRect();
@@ -187,4 +197,4 @@ function zoom_by_wheel(event) {
 	zoom_to(event.deltaY < 0 ? from * factor : from / factor, event, notch);
 }
 
-export { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit };
+export { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit };

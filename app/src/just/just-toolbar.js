@@ -9,7 +9,7 @@ import { $G, TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
-import { attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, toggle_flyout } from "./just-ui.js";
+import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, toggle_flyout } from "./just-ui.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -142,6 +142,51 @@ function make_group(name, icon_id, controls) {
 		}, event.detail === 0);
 	});
 	return { group, body };
+}
+
+/**
+ * Lets the groups glide to their new places when one of them folds or unfolds
+ * in a narrower or wider window, and the shapes to their new cells (D-056).
+ * WHY by hand: a place in a row or grid has no transition of its own. Each part
+ * is put where it was, with a transform, and let go.
+ * @param {HTMLElement} toolbar
+ * @param {HTMLElement} gallery the shapes
+ */
+function glide_on_resize(toolbar, gallery) {
+	const parts = /** @type {HTMLElement[]} */ ([...toolbar.children, ...gallery.children]);
+	const folded_shapes = /** @type {HTMLElement} */ (gallery.closest(".just-group")?.querySelector(".just-group-collapsed"));
+	/** Where each part was last. @type {({ x: number, y: number } | null)[] | null} */
+	let places = null;
+	// (Called after the layout and before the painting: nothing is laid out
+	// twice, and no frame shows the jump.)
+	new ResizeObserver(() => {
+		if (!toolbar.offsetWidth) {
+			places = null; // hidden, or the Win98 UI
+			return;
+		}
+		const before = places;
+		// (No place: shapes that are folded away, or below the visible rows.)
+		const rows_end = folded_shapes.offsetWidth ? 0 : gallery.offsetTop + gallery.offsetHeight;
+		places = parts.map((part) => (part.parentElement === toolbar || part.offsetTop < rows_end ? { x: part.offsetLeft, y: part.offsetTop } : null));
+		if (!before || !animations_on()) {
+			return;
+		}
+		parts.forEach((part, i) => {
+			const from = before[i];
+			const to = places[i];
+			if (!from || !to || (from.x === to.x && from.y === to.y)) {
+				return;
+			}
+			let x = from.x - to.x;
+			let y = from.y - to.y;
+			if (part.getAnimations().length) { // still on its way: from where it shows
+				const { m41, m42 } = new DOMMatrixReadOnly(getComputedStyle(part).transform);
+				x += m41;
+				y += m42;
+			}
+			part.animate({ transform: [`translate(${x}px, ${y}px)`, "none"] }, { duration: 250, easing: "cubic-bezier(0, 0, 0, 1)" });
+		});
+	}).observe(toolbar);
 }
 
 /**
@@ -501,6 +546,7 @@ function build_toolbar() {
 	]);
 	toolbar.setAttribute("role", "toolbar");
 	toolbar.setAttribute("aria-label", "Tools");
+	glide_on_resize(toolbar, gallery);
 
 	const update = () => {
 		for (const fn of updates) {

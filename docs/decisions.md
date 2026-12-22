@@ -1907,3 +1907,35 @@ gets an "Amendment" under it; numbers are never reused.
   because the window library (`vendor/os-gui/`) read their place on screen
   while they were still scaled. It reads the place it gave them now.
 - Date: 2026-12-22.
+
+## D-056 v2.0 stage E4, second part: things leave, the toolbar glides, Magnifier
+- Context: the owner's QA of D-054 (2026-12-22): Q83 and Q84 passed, with
+  more to do: animations for the text bar, the sliders, the toolbar while the
+  window is resized, and for closing; the Magnifier as in Windows 11 Paint;
+  another message sound.
+- Decision:
+  - **Closing** (WinUI's values): menus and lists fade out in 83 ms, windows
+    fade and grow to 105 % (83 / 167 ms), "App theme" goes back under its
+    header. The recording showed menus gone at once; the owner prefers this.
+    Plain CSS (`transition-behavior: allow-discrete`, `@starting-style`); only
+    an element that is taken out of the page waits for its animation.
+  - **The text bar** comes out from under the toolbar, **the sliders** from the
+    left edge, and go the same way. Not at the start of the app.
+  - **The toolbar in a narrower window:** Windows 11 Paint does not animate it at
+    all (recording `window-resize-animation.webm`: groups jump within a frame,
+    some icons appear late). Ours: the groups glide to their new places, the
+    shapes to their new cells, what folds melts into its button. Groups fold
+    only when there is no room for them, the shapes lose a column at a time, as
+    in Windows 11 (they folded 70-150 px too early).
+  - **Magnifier** (owner, in the VM): a click zooms in by 10 percentage points, a
+    right click out, smoothly, around the pointer; upstream jumped between 100 %
+    and the last zoom. Assumption, open to QA: points (100, 110, 120 %), not a
+    tenth of the current zoom.
+  - **Message sounds in Just: KDE's Ocean** (`dialog-information`,
+    `dialog-error`), Guilherme Marçal Silva, CC-BY-SA-4.0, which may be used
+    with GPL-3.0 code; author and license in `THIRD-PARTY-NOTICES.txt`. It
+    replaces the notes made in code ("sounds like Vista").
+  - **The Win98 UI keeps the Windows 98 sound**, as upstream (owner). That it is
+    old or tolerated gives no license (it is not in the public domain); the
+    owner knows and accepts that for the Win98 themes.
+- Date: 2026-12-22.

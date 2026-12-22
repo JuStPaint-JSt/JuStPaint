@@ -366,9 +366,6 @@ body {
 	color: var(--just-text-secondary);
 	white-space: nowrap;
 }
-.just-group-collapsed {
-	display: none;
-}
 .just-grid {
 	display: grid;
 	grid-template-rows: repeat(2, var(--just-control));
@@ -505,48 +502,96 @@ body {
 }
 /* #endregion */
 
-/* #region Collapsing groups for narrow windows (docs/JUST-INVENTORY.md section 9):
-	Shapes first, then Image, Tools, Colors. */
-@media (max-width: 1220px) {
+/* #region Collapsing groups for narrow windows (docs/JUST-INVENTORY.md section 9)
+   When there is no room for all (measured: 1115 px with 7 columns of shapes),
+   as in Windows 11 Paint: the shapes lose a column at a time, then fold; then
+   Image, Tools, Colors. About 15 px to spare, for other fonts. */
+@media (max-width: 1130px) {
+	.just-shapes-gallery {
+		grid-template-columns: repeat(6, 22px);
+	}
+}
+@media (max-width: 1108px) {
 	.just-shapes-gallery {
 		grid-template-columns: repeat(5, 22px);
 	}
 }
-@media (max-width: 1120px) {
-	.just-group-shapes > .just-group-body,
-	.just-group-shapes > .just-group-collapsed {
+@media (max-width: 1086px) {
+	.just-shapes-gallery {
+		grid-template-columns: repeat(4, 22px);
+	}
+}
+@media (max-width: 1064px) {
+	.just-shapes-gallery {
+		grid-template-columns: repeat(3, 22px);
+	}
+}
+/* What is folded away (and, unfolded, its button) is out of the row at once,
+   but stays where it was while it fades. */
+.just-group > :is(.just-group-body, .just-group-collapsed) {
+	left: 10px;
+	top: 8px;
+}
+.just-group > .just-group-collapsed {
+	display: none;
+	position: absolute;
+	opacity: 0;
+}
+@media (max-width: 1042px) {
+	.just-group-shapes > .just-group-body {
 		display: none;
+		position: absolute;
+		opacity: 0;
 	}
 	.just-group-shapes > .just-group-collapsed {
 		display: inline-flex;
+		position: relative;
+		inset: 0;
+		margin-top: 8px;
+		opacity: 1;
 	}
 }
-@media (max-width: 1000px) {
+@media (max-width: 908px) {
 	.just-group-image > .just-group-body {
 		display: none;
+		position: absolute;
+		opacity: 0;
 	}
 	.just-group-image > .just-group-collapsed {
 		display: inline-flex;
+		position: relative;
+		inset: 0;
+		margin-top: 8px;
+		opacity: 1;
 	}
 }
-@media (max-width: 900px) {
+@media (max-width: 818px) {
 	.just-group-tools > .just-group-body {
 		display: none;
+		position: absolute;
+		opacity: 0;
 	}
 	.just-group-tools > .just-group-collapsed {
 		display: inline-flex;
+		position: relative;
+		inset: 0;
+		margin-top: 8px;
+		opacity: 1;
 	}
 }
-@media (max-width: 760px) {
+@media (max-width: 758px) {
 	.just-group-colors > .just-group-body {
 		display: none;
+		position: absolute;
+		opacity: 0;
 	}
 	.just-group-colors > .just-group-collapsed {
 		display: inline-flex;
+		position: relative;
+		inset: 0;
+		margin-top: 8px;
+		opacity: 1;
 	}
-}
-.just-group-collapsed {
-	margin-top: 8px;
 }
 /* #endregion */
 
@@ -640,6 +685,9 @@ body {
 	flex-flow: row;
 	min-width: 0;
 }
+.just-group-flyout .just-shapes-gallery {
+	grid-template-columns: repeat(7, 22px);
+}
 .just-group-flyout .just-group-body {
 	display: flex;
 	height: auto;
@@ -674,8 +722,10 @@ body {
 .just-text-bar {
 	position: absolute;
 	top: 6px;
-	left: 50%;
-	transform: translateX(-50%);
+	left: 0;
+	right: 0;
+	width: fit-content;
+	margin: 0 auto;
 	z-index: 7; /* over the sliders (6) */
 	display: flex;
 	align-items: center;
@@ -798,13 +848,23 @@ body {
 	bottom: 0;
 	left: 12px;
 	z-index: 6; /* over the canvas, selections, handles (up to 4) and the size preview (5) */
-	display: flex;
+	/* WHY fixed places: Fill's Tolerance comes where Size leaves, both at once. */
+	display: grid;
+	grid-template-columns: 40px 40px;
 	gap: 10px;
 	align-items: center;
 	pointer-events: none;
 }
 .just-side > * {
+	grid-area: 1 / 1;
 	pointer-events: auto;
+}
+.just-slider-card {
+	--just-off-screen: calc(-100% - 12px);
+}
+.just-side > .just-opacity-card {
+	--just-off-screen: calc(-200% - 22px); /* (from the second place) */
+	grid-column: 2;
 }
 .just-side[hidden],
 .just-slider-card[hidden] {
@@ -1405,6 +1465,10 @@ under black dashes, so it shows on any picture, as the box's outline. */
 	.just-flyout,
 	.just-tooltip {
 		display: none !important;
+	}
+	/* (At once: what leaves with an animation would still be on the paper.) */
+	* {
+		transition: none !important;
 	}
 }
 /* #endregion */
@@ -2020,12 +2084,15 @@ input:invalid {
 }
 /* #endregion */
 
-/* #region Animations (D-054)
-   Times and curves of WinUI's own controls (MIT), checked frame by frame in a
-   recording of Windows 11 Paint: things come in fast and brake, and go at once.
-   Only `opacity` and `transform`. An animation starts when its element gets
-   displayed, so nothing here needs code; what goes away with one is in
-   just.js. The class is on <html> while Settings > "Animations" is on. */
+/* #region Animations (D-054, D-056)
+   Times and curves of WinUI's own controls (MIT), checked frame by frame in
+   recordings of Windows 11 Paint: things come in fast and brake, and leave
+   sooner than they came. Only `opacity` and `transform` move; `display` and the
+   like just switch, late enough for the way out to be seen.
+   Menus and lists: @keyframes, which start when an element gets displayed.
+   All else: transitions from @starting-style, because those do not start again
+   when Settings > "Animations" is turned on. The class is on <html> while that
+   is on and the Just UI is there (just-ui.js). */
 @keyframes just-from-above {
 	from {
 		transform: translateY(-50%);
@@ -2036,22 +2103,12 @@ input:invalid {
 		transform: translateY(50%);
 	}
 }
-@keyframes just-from-under {
-	from {
-		transform: translateY(-100%);
-	}
-}
-@keyframes just-settle {
-	from {
-		transform: scale(1.05);
-	}
-}
 @keyframes just-fade-in {
 	from {
 		opacity: 0;
 	}
 }
-/* The items pass under a pointer that has just opened the menu. */
+/* The canvas menu opens at the pointer: its items pass under it. */
 @keyframes just-no-clicks {
 	from, to {
 		pointer-events: none;
@@ -2059,44 +2116,124 @@ input:invalid {
 }
 .just-animations {
 	--just-brake: cubic-bezier(0, 0, 0, 1);
+	--just-leave: cubic-bezier(1, 1, 0, 1);
 }
+
+/* Menus, lists, tooltips: they slide out from under their button, and fade. */
 .just-animations .menu-popup-table,
 .just-animations .just-flyout {
+	animation: just-from-above 250ms var(--just-brake);
+}
+.just-animations .just-context-menu .menu-popup-table {
 	animation: just-from-above 250ms var(--just-brake), just-no-clicks 100ms;
 }
 .just-animations .just-flyout.just-flyout-up {
-	animation-name: just-from-below, just-no-clicks;
+	animation-name: just-from-below;
 }
 .just-animations .just-tooltip {
 	animation: just-fade-in 167ms linear;
 }
-.just-animations .just-dialog,
-.just-animations .window:not(.tool-window) {
-	animation: just-settle 250ms var(--just-brake), just-fade-in 83ms linear;
+.just-animations :is(.menu-popup, .just-flyout, .just-tooltip) {
+	transition: opacity 83ms linear, display 83ms allow-discrete;
 }
+.just-animations :is(.menu-popup[style*="display: none"], .just-flyout[hidden], .just-tooltip[hidden]) {
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* Windows settle in; on their way out they grow a little. */
+.just-animations :is(.just-dialog, .window:not(.tool-window)) {
+	transition: transform 250ms var(--just-brake), opacity 83ms linear;
+	@starting-style {
+		transform: scale(1.05);
+		opacity: 0;
+	}
+}
+.just-animations :is(.just-dialog:not([open]), .window.just-leaving:not(.tool-window)) {
+	transform: scale(1.05);
+	opacity: 0;
+	transition: transform 167ms var(--just-brake), opacity 83ms linear, display 167ms allow-discrete, overlay 167ms allow-discrete;
+}
+
+/* Settings. The app stays behind the page until that covers it. Afterwards the
+   picture is back at once, and the tools fade in. */
 .just-animations .just-settings {
-	animation: just-fade-in 83ms linear;
+	transition: opacity 83ms linear;
+	@starting-style {
+		opacity: 0;
+	}
 }
-/* The app stays behind the page until that covers it. Afterwards the picture
-   is back at once, and the tools fade in. */
 .just-animations .just-settings-open :is(.just-top, .horizontal, .just-status-bar) {
 	transition: visibility 0s 83ms;
 }
-.just-animations :is(.just-toolbar, .just-side) {
+.just-animations .just-toolbar {
 	transition: opacity 83ms linear;
+}
+.just-animations .just-side {
+	transition: opacity 83ms linear, display 167ms allow-discrete;
 }
 .just-animations .just-settings-open :is(.just-toolbar, .just-side) {
 	opacity: 0;
 }
-.just-animations .just-expander[open] > .just-radios {
-	animation: just-from-under 333ms var(--just-brake);
+.just-animations .just-expander > .just-radios {
+	transition: transform 333ms var(--just-brake);
+	@starting-style {
+		transform: translateY(-100%);
+	}
 }
-.just-animations .just-toolbar-over > .just-toolbar {
-	animation: just-from-under 250ms var(--just-brake);
+.just-animations .just-expander:not([open]) > .just-radios {
+	transform: translateY(-100%);
+	transition: transform 167ms var(--just-leave);
+}
+.just-animations .just-expander::details-content {
+	transition: content-visibility 167ms allow-discrete;
 }
 .just-animations .just-switch::before {
 	transition: transform 167ms var(--just-brake);
 }
+
+/* The sliders come in from the left edge, the text bar and the hidden toolbar
+   (View > Automatically hide toolbar) from under what is above them. */
+.just-animations .just-slider-card {
+	transition: transform 250ms var(--just-brake);
+	@starting-style {
+		transform: translateX(var(--just-off-screen));
+	}
+}
+.just-animations :is(.just-side[hidden] > .just-slider-card, .just-slider-card[hidden]) {
+	transform: translateX(var(--just-off-screen));
+	pointer-events: none;
+	transition: transform 167ms var(--just-leave), display 167ms allow-discrete;
+}
+.just-animations .just-text-bar {
+	transition: transform 250ms var(--just-brake);
+	@starting-style {
+		transform: translateY(calc(-100% - 8px));
+	}
+}
+.just-animations .just-text-bar[hidden] {
+	transform: translateY(calc(-100% - 8px));
+	pointer-events: none;
+	transition: transform 167ms var(--just-leave), display 167ms allow-discrete;
+}
+.just-animations .just-toolbar-over > .just-toolbar {
+	transition: transform 250ms var(--just-brake), opacity 83ms linear;
+	@starting-style {
+		transform: translateY(-100%);
+	}
+}
+
+/* A group that folds melts into its button, and back (the others glide:
+   just-toolbar.js). Out of the row while it leaves. */
+.just-animations .just-group > :is(.just-group-body, .just-group-collapsed) {
+	transition: transform 250ms var(--just-brake), opacity 83ms linear, display 83ms allow-discrete;
+	transform-origin: left;
+	@starting-style {
+		transform: scale(0.8);
+		opacity: 0;
+	}
+}
+
 .just-animations .just-button::before {
 	transition: opacity 83ms linear;
 }

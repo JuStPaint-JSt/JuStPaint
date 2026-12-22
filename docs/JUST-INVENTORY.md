@@ -102,7 +102,7 @@ selection.
 |---|---|---|---|
 | Selection (`5-selection`) | split button; menu: Rectangle, Free-form, Select all (Ctrl+A), Invert selection, Transparent selection (toggle), Delete (Delete) | map; Invert selection: new | select tools, `tool_transparent_mode` |
 | Image (`5-rotate`, `5-flip`) | Crop; Rotate > Rotate right 90°, Rotate left 90°, Rotate 180°, Rotate customised; Remove background; Flip > Flip vertical, Flip horizontal; Resize and skew (large button) | map; Crop: new; Remove background: omit | Rotate customised = upstream rotate by angle |
-| Tools | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | |
+| Tools | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | Magnifier: 10 points per click, right button out (D-056) |
 | Brushes (`5-brushes-L/D`) | Brush, Calligraphy brush, Calligraphy pen, Airbrush, Oil brush, Crayon, Marker, Natural pencil, Watercolour brush (each with a stroke preview) | Brush, Calligraphy brush, Calligraphy pen, Airbrush: map; the other 5: dummy | calligraphy = upstream diagonal brush shapes |
 | Shapes (`5-shapes*`) | scrolling gallery, 23: Line, Curve, Oval, Rectangle, Rounded rectangle, Polygon, Triangle, Right triangle, Diamond, Pentagon, Hexagon, Right/Left/Up/Down arrow, 4-, 5-, 6-point star, Rounded rectangular callout, Oval callout, Cloud callout, Heart, Lightning | first 6: map; other 17: dummy | |
 | Shapes options | Outline: No outline, Solid outline, Crayon, Marker, Oil brush, Natural pencil, Watercolour brush; Fill: No fill, Solid fill, same 5; Thickness: 1, 3, 5, 8 px (enabled once a shape is chosen) | none/solid: map; textured: dummy | upstream fill styles + stroke sizes |
@@ -171,8 +171,8 @@ Layers button; Edit > Copy visible layers (and its context menu item);
    then groups fold into one button each (icon + chevron, label below), in
    this order: Shapes, Image, Tools, Colors; Selection, Brushes and Layers
    are single buttons already. At the narrowest the status bar drops the
-   canvas size, then the selection size. JSt folds at its own breakpoints
-   (`just.css`), in the same order.
+   canvas size, then the selection size. JSt does the same (`just.css`),
+   7 to 3 columns of shapes first, and animates it (D-056).
 3. Tool letters: Text (T), Eraser (E) (`9-tooltip-text`, `9-tooltip-eraser`),
    besides Pencil (P), Fill (B). Color picker, Magnifier, Brushes, Shapes:
    not captured; the tooltips get letters with the shortcuts in stage D.

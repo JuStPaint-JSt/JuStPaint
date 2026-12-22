@@ -17,8 +17,18 @@ const exports = {};
 // decodeAudioData decodes Ogg Opus in every browser the app targets.
 const CHORD_URL = "audio/chord.opus";
 
-/** The decoded sound, once a message box has played it. @type {AudioBuffer | undefined} */
-let chord;
+/**
+ * A UI family's own sounds (D-056: the Just UI's), for errors and for the rest.
+ * @type {{ error: string, other: string } | null}
+ */
+let family_sounds = null;
+/** @param {{ error: string, other: string } | null} sounds files; null: the Windows 98 chord */
+function set_message_sounds(sounds) {
+	family_sounds = sounds;
+}
+
+/** The decoded sounds, once a message box has played them. @type {Record<string, AudioBuffer>} */
+const decoded = {};
 /**
  * <audio> element is simpler for sound effects,
  * but in iOS/iPad it shows up in the Control Center, as if it's music you'd want to play/pause/etc.
@@ -26,8 +36,9 @@ let chord;
  * And Web Audio API is better for playing SFX anyway because it can play a sound overlapping with itself.
  * WHY a context per sound, closed after it (D-048): an open one keeps the
  * browser's audio process running, 26 MB for a sound that is rarely heard.
+ * @param {string} url
  */
-async function play_chord() {
+async function play_sound(url) {
 	const context = new AudioContext();
 	try {
 		// In case it was not allowed to start until a user interaction. (Never
@@ -37,27 +48,17 @@ async function play_chord() {
 		// so that it works the first time.
 		// (This only works if the message box is opened during a user gesture.)
 
-		chord ??= await fetch(CHORD_URL)
+		decoded[url] ??= await fetch(url)
 			.then((response) => response.arrayBuffer())
 			.then((array_buffer) => context.decodeAudioData(array_buffer));
 		const source = context.createBufferSource();
-		source.buffer = chord;
+		source.buffer = decoded[url];
 		source.connect(context.destination);
 		source.start();
 	} finally {
 		// (By time, not when the sound ends: without a user gesture it never starts.)
 		setTimeout(() => { context.close(); }, 5000);
 	}
-}
-
-/** @type {() => Promise<void>} */
-let play_sound = play_chord;
-/**
- * A UI family's own sound for its message boxes (D-054: the Just UI's).
- * @param {(() => Promise<void>) | null} play null: the Windows 98 chord
- */
-function set_message_sound(play) {
-	play_sound = play ?? play_chord;
 }
 
 /**
@@ -155,7 +156,7 @@ function showMessageBox_implementation({
 	promise.$window = $window;
 	promise.$message = $message;
 	promise.promise = promise; // for easy destructuring
-	play_sound().catch((error) => {
+	play_sound(family_sounds?.[iconID === "error" ? "error" : "other"] ?? CHORD_URL).catch((error) => {
 		console.log("Failed to play the message sound:", error);
 	});
 	return promise;
@@ -181,6 +182,6 @@ window.defaultMessageBoxTitle = localize("Paint");
 // };
 
 const { showMessageBox } = exports;
-export { set_message_sound, showMessageBox };
+export { set_message_sounds, showMessageBox };
 // Temporary globals until all dependent code is converted to ES Modules
 window.showMessageBox = showMessageBox; // used by app-localization.js

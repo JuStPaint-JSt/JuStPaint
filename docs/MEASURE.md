@@ -35,6 +35,7 @@ folders as `name=folder` and run them in turn. An older version:
 | `undo-memory.mjs` | memory after 50 strokes on 3072x2048, GPU buffers included |
 | `frames.mjs` | frame times and page layouts on a CPU slowed down 4x |
 | `big-picture.mjs` | frame times by picture size, up to 24 million pixels |
+| `animations.mjs` | the Just UI with its animations on and off: memory, CPU, frames, delays |
 | `film-start.mjs` | every frame painted during a start (flashes) |
 | `start-coverage.mjs` | what a start downloads and how much of it runs |
 | `compare-libs.mjs` | `app/lib/` against `vendor/` (D-050) |
@@ -260,3 +261,21 @@ frames were under (ms).
 | 3000x3000 (9 MP) | 50 -> 17 | 17 -> 17 | 17 -> 17 | 33 -> 33 |
 | 3700x3200 (11.8 MP) | 67-83 -> 17 | 50-67 -> 17 | 33 -> 17 | 50-83 -> 33 |
 | 6000x4000 (24 MP) | 133-183 -> 17 | 100 -> 17 | 67 -> 17 | 117-183 -> 50 |
+
+### 3.6 2026-12-22: what the animations cost (D-054, D-056)
+
+Just UI, `animations.mjs`: 40 openings, closings and window sizes in about 35
+seconds, with Settings > "Animations" off and on; median.
+
+| | Off | On |
+|---|---|---|
+| Memory, all browser processes | 461 MB | 476 MB |
+| GPU buffers | 113 MB | 157 MB |
+| CPU time, all processes | 1.7 s | 3.0 s (30-65 ms per action; none when idle) |
+| Late frames | 0.2 % | 0.2 % |
+| Late frames, CPU slowed down 6 times | 3.7 % | 6.0 % |
+| File menu shows after the click | 8 ms | 5 ms |
+| Its items take a click after | 0 ms | 18 ms |
+| Text bar shows after the click | 9 ms | 9 ms |
+
+(A frame is 16.7 ms: nothing waits for an animation.)

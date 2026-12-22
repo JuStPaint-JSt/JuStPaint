@@ -273,6 +273,8 @@ type OSGUI$FormWindow = JQuery<HTMLElement & { $window: OSGUI$FormWindow }> & OS
  * Creates a new window.
  */
 interface $WindowConstructor {
+	/** JuStPaint (D-056): takes a closed window out of the page in its own time. */
+	leave?: ((element: HTMLElement, remove: () => void) => void) | null;
 	new(options?: OSGUIWindowOptions): OSGUI$Window;
 	(options?: OSGUIWindowOptions): OSGUI$Window;
 

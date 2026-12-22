@@ -25,9 +25,14 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - Zoom animation: about half the work per frame, much smoother on slow or
   power-saving computers; the same look.
 - Animations as in Windows 11: menus and lists slide out from under their
-  button, windows settle in, Settings and the hidden toolbar move, hover fades.
+  button and fade away, windows settle in and leave, Settings, the text bar,
+  the sliders and the hidden toolbar move, hover fades. In a narrower window
+  the toolbar's groups glide and melt into their buttons (Windows 11 jumps).
   Settings > "Animations" turns them off.
-- Message boxes have a soft sound of their own instead of the Windows 98 one.
+- The toolbar folds only when there is no room, the shapes column by column.
+- The Magnifier zooms in by 10 points per click, out with the right button,
+  smoothly, around the pointer.
+- Message boxes have sounds of KDE's Ocean theme instead of the Windows 98 one.
 - Big pictures (over about 10 million pixels, 3600x3100) zoom below 100 % as
   smoothly as small ones; strokes there are smoother too.
 - With a text box open, a zoom keeps the point under the cursor instead of

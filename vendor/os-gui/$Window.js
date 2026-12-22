@@ -1717,14 +1717,19 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 		// and probably rename the "close" event ("before[-]close"? "may-close"? "close-request"?)
 
 		// MUST be after any events are triggered!
-		$w.remove();
+		// (JuStPaint, D-056: a theme may take its time to take the window away.)
+		if ($Window.leave) {
+			$Window.leave($w[0], () => { $w.remove(); });
+		} else {
+			$w.remove();
+		}
 
 		// TODO: support modals, which should focus what was focused before the modal was opened.
 		// (Note: must consider the element being removed from the DOM, or hidden, or made un-focusable)
 		// (Also: modals should steal focus / be brought to the front when focusing the parent window, and the parent window's content should be inert/uninteractive)
 
 		// Focus next-topmost window
-		var $next_topmost = $($(".window:visible").toArray().sort((a, b) => b.style.zIndex - a.style.zIndex)[0]);
+		var $next_topmost = $($(".window:visible").toArray().filter((el) => !el.$window?.closed).sort((a, b) => b.style.zIndex - a.style.zIndex)[0]);
 		$next_topmost.triggerHandler("refocus-window");
 
 		// Cleanup

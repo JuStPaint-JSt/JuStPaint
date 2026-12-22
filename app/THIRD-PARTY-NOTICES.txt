@@ -1,7 +1,7 @@
 ﻿JuStPaint - third-party notices
 
 JuStPaint ships these third-party libraries in lib/ (and the icons of
-item 12 in images/just/). Each keeps its own license. The license texts below are verbatim from each library's npm
+item 12 in images/just/, the sounds of item 13 in audio/ocean/). Each keeps its own license. The license texts below are verbatim from each library's npm
 package (or, where noted, from the shipped file itself).
 The files are minified; their readable sources are in vendor/ of the
 repository, https://github.com/JuStPaint-JSt/JuStPaint (AnyPalette.js without
@@ -20,6 +20,7 @@ JS Paint by Isaiah Odhner: LICENSE.txt (MIT). Our changes: GPL-3.0.txt.
 10. OS-GUI - MIT
 11. 98.css (custom build) - MIT
 12. Fluent UI System Icons (selected icons, one sprite) - MIT
+13. Ocean, KDE's sound theme (two sounds) - CC-BY-SA-4.0
 
 ------------------------------------------------------------------------
 1. jQuery
@@ -840,3 +841,22 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------------------
+13. Ocean, the sound theme of KDE Plasma (two sounds: the message boxes of
+    the Just interface)
+Version: 6.8.4
+Files:   audio/ocean/dialog-information.opus, audio/ocean/dialog-error.opus
+Author:  Guilherme Marçal Silva
+Source:  https://invent.kde.org/plasma/ocean-sound-theme
+License: CC-BY-SA-4.0
+Changes: converted from Ogg Vorbis to Opus, 6 dB quieter, silence at the end
+         cut off. The changed files are under the same license.
+------------------------------------------------------------------------
+
+Copyright 2023-2026 Guilherme Marçal Silva <guimarcalsilva@gmail.com>
+
+These sounds are licensed under the Creative Commons Attribution-ShareAlike
+4.0 International License. The license text:
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+They come without any warranty (section 5 of the license).

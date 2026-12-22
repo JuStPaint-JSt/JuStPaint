@@ -572,9 +572,11 @@ test("below 100 % strokes look the same while drawn and after (D-037)", async ({
 	}
 });
 
-test("printing shows the picture without the Just chrome (Q42)", async ({ page }) => {
-	await openJust(page);
+for (const animation of ["off", "on"]) test(`printing shows the picture without the Just chrome, animations ${animation} (Q42)`, async ({ page }) => {
+	await openJust(page, "just-light.css", { animation });
+	await expect(page.locator("html.just-animations")).toHaveCount(animation === "on" ? 1 : 0);
 	await page.locator(".just-zoom-slider").fill("25");
+	await expect.poll(() => page.evaluate(() => magnification)).toBe(0.25);
 	await page.emulateMedia({ media: "print" });
 	expect(await page.evaluate(() => [...document.querySelectorAll(".jspaint-just")].filter((element) => element.getClientRects().length > 0).length)).toBe(0);
 	await expect(page.locator(".main-canvas")).toBeVisible();
@@ -2433,8 +2435,10 @@ test("animations: only opacity and transform, off with the setting (D-054)", asy
 					for (const frame of rule.cssRules) {
 						[...frame.style].forEach((name) => { found.add(name); });
 					}
-				} else if (rule instanceof CSSStyleRule && rule.style.transitionProperty) {
-					rule.style.transitionProperty.split(", ").forEach((name) => { found.add(name); });
+				} else if (rule instanceof CSSStyleRule) {
+					// WHY from the text: with a var() in it the browser gives no names.
+					const text = (rule.style.transition || rule.style.transitionProperty).replace(/\([^()]*\)/g, "");
+					text.split(",").filter((part) => part && part !== "none").forEach((part) => { found.add(part.trim().split(" ")[0]); });
 				}
 				walk(rule.styleSheet?.cssRules ?? rule.cssRules ?? []);
 			}
@@ -2442,8 +2446,8 @@ test("animations: only opacity and transform, off with the setting (D-054)", asy
 		walk(document.querySelector("#theme-link").sheet.cssRules);
 		return [...found].sort();
 	});
-	// (pointer-events and visibility only switch: nothing is painted for them)
-	expect(animated).toEqual(["opacity", "pointer-events", "transform", "visibility"]);
+	// (All others only switch: nothing is painted for them on the way.)
+	expect(animated).toEqual(["content-visibility", "display", "opacity", "overlay", "pointer-events", "transform", "visibility"]);
 
 	const running = () => page.evaluate(() => document.getAnimations().map((animation) => animation.animationName).filter((name) => name?.startsWith("just-")));
 	const open = async () => {
@@ -2514,35 +2518,34 @@ test("the toolbar over the canvas slides away, also when asked back on its way (
 	await expect(toolbar(page)).toBeHidden();
 });
 
-test("message boxes in Just have a sound of their own, no file (D-054)", async ({ page }) => {
+test("message boxes in Just have sounds of their own, errors another (D-056)", async ({ page }) => {
 	await openJust(page);
 	const files = [];
 	page.on("request", (request) => { files.push(new URL(request.url()).pathname); });
-	const played = await page.evaluate(async () => {
-		window.contexts = [];
+	await page.evaluate(() => {
+		window.sources = [];
 		window.AudioContext = class extends AudioContext {
-			constructor() {
-				super();
-				window.contexts.push(this);
-				this.tones = 0;
-			}
-			createOscillator() {
-				this.tones++;
-				return super.createOscillator();
+			createBufferSource() {
+				const source = super.createBufferSource();
+				window.sources.push(source);
+				return source;
 			}
 		};
-		showMessageBox({ message: "Test" });
-		await new Promise((done) => { setTimeout(done, 500); });
-		return window.contexts.map(({ tones }) => tones);
 	});
-	expect(played).toEqual([6]);
-	expect(files.filter((file) => file.includes("chord"))).toEqual([]);
-	await expect.poll(() => page.evaluate(() => window.contexts.map(({ state }) => state)), { timeout: 8000 }).toEqual(["closed"]);
+	const played = (count) => expect.poll(() => page.evaluate(() => window.sources.map((source) => (source.buffer?.duration ?? 0) > 0.5))).toEqual(Array(count).fill(true));
+	const sounds = () => files.filter((file) => file.startsWith("/audio/"));
+	await page.evaluate(() => { showMessageBox({ message: "Test" }); });
+	await played(1);
+	expect(sounds()).toEqual(["/audio/ocean/dialog-information.opus"]);
+	await page.evaluate(() => { showMessageBox({ message: "Test", iconID: "error" }); });
+	await played(2);
+	expect(sounds()).toEqual(["/audio/ocean/dialog-information.opus", "/audio/ocean/dialog-error.opus"]);
 	// Back in the Win98 UI: its own sound.
 	await page.evaluate(() => import("./src/theme.js").then((m) => { m.set_theme("classic.css"); }));
 	await expect(page.locator(".tool.selected")).toBeVisible();
 	await page.evaluate(() => { showMessageBox({ message: "Test" }); });
-	await expect.poll(() => files.filter((file) => file.includes("chord")).length).toBe(1);
+	await played(3);
+	expect(sounds().at(-1)).toBe("/audio/chord.opus");
 });
 
 test("while things move: lists stay cut off, windows land in the middle (D-054)", async ({ page, guard }) => {
@@ -2582,4 +2585,176 @@ test("while things move: lists stay cut off, windows land in the middle (D-054)"
 		expect(Math.abs(box.y + box.height / 2 - size.height / 2), `${name}, down`).toBeLessThanOrEqual(2);
 		await page.evaluate(() => { [...document.querySelectorAll(".window")].at(-1).$window.close(); });
 	}
+});
+
+test("what closes leaves with an animation, takes no clicks meanwhile, and is gone after it (D-056)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	await expect(page.locator("html.just-animations")).toHaveCount(1);
+	/** Closes something: how it is right after, and that it goes. */
+	const leaving = async (selector, close) => {
+		const state = await page.evaluate(([selector, close]) => {
+			const element = document.querySelector(selector);
+			close = { menu: () => { document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); }, dialog: () => { element.close(); }, window: () => { element.$window.close(); } }[close];
+			close();
+			const moving = element.getAnimations().map((animation) => animation.transitionProperty).filter(Boolean).sort();
+			const { x, y, width } = element.getBoundingClientRect();
+			return { shown: element.checkVisibility(), moving, clickable: element.contains(document.elementFromPoint(x + width / 2, y + 40)) };
+		}, [selector, close]);
+		await expect(page.locator(selector).filter({ visible: true })).toHaveCount(0);
+		return state;
+	};
+	await page.locator(".just-menu-row .menu-button", { hasText: "File" }).click();
+	await page.waitForTimeout(350);
+	const popup = await page.evaluate(() => `#${[...document.querySelectorAll(".menu-popup")].find((popup) => popup.style.display !== "none").id}`);
+	expect(await leaving(popup, "menu"))
+		.toEqual({ shown: true, moving: ["display", "opacity"], clickable: false });
+	await page.keyboard.press("Control+e");
+	await expect(page.locator(".just-image-properties")).toBeVisible();
+	await page.waitForTimeout(350);
+	const dialog = await leaving(".just-image-properties", "dialog");
+	await expect(page.locator(".just-image-properties")).toHaveCount(0);
+	expect(dialog.shown).toBe(true);
+	await page.evaluate(() => { showMessageBox({ message: "Test" }); });
+	await page.waitForTimeout(350);
+	expect(await leaving(".message-box", "window"))
+		.toEqual({ shown: true, moving: ["opacity", "transform"], clickable: false });
+	await expect(page.locator(".message-box")).toHaveCount(0);
+
+	// A folded group's list keeps its controls until it is gone, then gives them back.
+	await page.setViewportSize({ width: 800, height: 700 });
+	await page.locator(".just-group-tools .just-group-collapsed").click();
+	await page.waitForTimeout(350);
+	const during = await page.evaluate(() => {
+		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+		return document.querySelectorAll(".just-group-flyout .just-group-body").length;
+	});
+	expect(during).toBe(1);
+	await expect(page.locator(".just-toolbar .just-group-tools > .just-group-body")).toHaveCount(1);
+});
+
+test("the text bar and the sliders come and go, but not at the start (D-056)", async ({ page }) => {
+	await page.addInitScript(() => {
+		window.moved = new Set();
+		for (const type of ["transitionrun", "animationstart"]) {
+			document.addEventListener(type, (event) => {
+				if (event.target instanceof Element && !event.target.closest(".just-button")) {
+					window.moved.add(event.target.className);
+				}
+			}, true);
+		}
+	});
+	await openJust(page, "just-light.css", { animation: "on" });
+	await expect(page.locator("html.just-animations")).toHaveCount(1);
+	await page.waitForTimeout(300);
+	const moved = () => page.evaluate(() => { const names = [...window.moved].sort(); window.moved.clear(); return names; });
+	expect(await moved()).toEqual([]);
+	await toolButton(page, "Text").click();
+	await expect(page.locator(".just-text-bar")).toBeVisible();
+	await expect(page.locator(".just-side")).toBeHidden();
+	expect(await moved()).toEqual(["jspaint-just just-side", "jspaint-just just-text-bar", "just-slider-card", "just-slider-card just-opacity-card just-dummy"]);
+	await toolButton(page, "Fill").click();
+	await expect(page.locator(".just-text-bar")).toBeHidden();
+	await expect(page.locator(".just-slider-card").filter({ visible: true })).toHaveCount(1);
+	expect((await moved()).join()).toContain("just-slider-card");
+	// Turned off and on again: what is there stays as it is.
+	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	await page.waitForTimeout(400);
+	await page.locator(".just-toggle-card input").click();
+	await moved();
+	await page.locator(".just-toggle-card input").click();
+	expect((await moved()).filter((name) => !/just-switch/.test(name))).toEqual([]);
+});
+
+test("the toolbar fits at every width, and its groups glide (D-056)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	const seen = [];
+	for (let width = 1180; width >= 480; width -= 9) {
+		await page.setViewportSize({ width, height: 700 });
+		const state = await page.evaluate(() => {
+			const toolbar = document.querySelector(".just-toolbar");
+			const last = toolbar.lastElementChild;
+			const folded = [...toolbar.children].filter((group) => group.querySelector(".just-group-collapsed").offsetWidth > 0).map((group) => group.getAttribute("aria-label")).join();
+			return { room: toolbar.clientWidth - last.offsetLeft - last.offsetWidth, shape: folded || getComputedStyle(document.querySelector(".just-shapes-gallery")).gridTemplateColumns.split(" ").length };
+		});
+		expect(state.room, `at ${width} px`).toBeGreaterThanOrEqual(0);
+		if (seen.at(-1) !== state.shape) {
+			seen.push(state.shape);
+		}
+	}
+	expect(seen).toEqual([7, 6, 5, 4, 3, "Shapes", "Image,Shapes", "Image,Tools,Shapes", "Image,Tools,Shapes,Colors"]);
+	await page.setViewportSize({ width: 1060, height: 700 });
+	await page.waitForTimeout(400);
+	await page.evaluate(() => {
+		window.glided = [];
+		const { animate } = Element.prototype;
+		Element.prototype.animate = function (keyframes, options) {
+			window.glided.push([this.className, keyframes.transform[0]]);
+			return animate.call(this, keyframes, options);
+		};
+	});
+	await page.setViewportSize({ width: 1030, height: 700 }); // the shapes fold
+	await expect.poll(() => page.evaluate(() => window.glided.length)).toBeGreaterThan(0);
+	const groups = (await page.evaluate(() => window.glided)).filter(([name]) => name.startsWith("just-group"));
+	expect(groups.map(([name]) => name)).toEqual(["just-group just-group-colors", "just-group just-group-layers"]);
+	expect(groups[0][1]).toBe(groups[1][1]); // together, from the right
+	expect(parseFloat(groups[0][1].slice("translate(".length))).toBeGreaterThan(50);
+	// Between two folds nothing moves.
+	await page.evaluate(() => { window.glided.length = 0; });
+	await page.setViewportSize({ width: 1000, height: 700 });
+	await page.waitForTimeout(200);
+	expect(await page.evaluate(() => window.glided)).toEqual([]);
+});
+
+test("Magnifier: 10 points per click, out with the right button, around the pointer (D-056)", async ({ page }) => {
+	await openJust(page);
+	const zoom = () => page.evaluate(() => Math.round(magnification * 1000) / 1000);
+	await toolButton(page, "Magnifier").click();
+	const box = await page.locator(".main-canvas").boundingBox();
+	const at = [box.x + 200, box.y + 100];
+	for (const [button, expected] of [["left", 1.1], ["left", 1.2], ["left", 1.3], ["right", 1.2], ["right", 1.1], ["right", 1], ["right", 0.9]]) {
+		await page.mouse.click(...at, { button });
+		expect(await zoom()).toBe(expected);
+	}
+	expect(await toolId(page)).toBe("TOOL_MAGNIFIER"); // (upstream goes back to the last tool)
+	await expect(page.locator(".menu-popup:visible")).toHaveCount(0);
+	expect(await page.evaluate(() => undos.length)).toBe(0);
+	// Around the pointer, once the picture is bigger than the view.
+	const point = () => page.evaluate(([x, y]) => {
+		const rect = main_canvas.getBoundingClientRect();
+		return { x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height, width: rect.width };
+	}, at);
+	await page.evaluate(async () => { (await import("./src/functions.js")).set_magnification(4); });
+	const before = await point();
+	await page.mouse.click(...at);
+	const after = await point();
+	expect(await zoom()).toBe(4.1);
+	expect(Math.abs(after.x - before.x) * after.width).toBeLessThanOrEqual(1);
+	// Never past the ends.
+	await page.evaluate(async () => { (await import("./src/functions.js")).set_magnification(0.15); });
+	const small = await page.locator(".main-canvas").boundingBox();
+	for (let i = 0; i < 3; i++) {
+		await page.mouse.click(small.x + small.width / 2, small.y + small.height / 2, { button: "right" });
+	}
+	expect(await zoom()).toBe(0.1);
+	// The Win98 UI keeps upstream's.
+	await page.evaluate(() => import("./src/theme.js").then((m) => { m.set_theme("classic.css"); }));
+	await expect(page.locator(".tool.selected")).toBeVisible();
+	await page.evaluate(async () => { (await import("./src/functions.js")).set_magnification(4); });
+	await clickOnCanvas(page, [0.1, 0.1]);
+	expect(await zoom()).toBe(1);
+});
+
+test("the Magnifier zooms smoothly, and quick clicks add up (D-056)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	await toolButton(page, "Magnifier").click();
+	await page.evaluate(() => {
+		window.zooms = [];
+		$(window).on("magnification-changed", () => { window.zooms.push(magnification); });
+	});
+	const box = await page.locator(".main-canvas").boundingBox();
+	for (let i = 0; i < 3; i++) {
+		await page.mouse.click(box.x + 200, box.y + 100);
+	}
+	await expect.poll(() => page.evaluate(() => Math.round(magnification * 1000) / 1000)).toBe(1.3);
+	expect(await page.evaluate(() => window.zooms.length)).toBeGreaterThan(5);
 });

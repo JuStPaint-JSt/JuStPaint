@@ -1,6 +1,6 @@
 // @ts-check
 /* global selection:writable, stroke_size:writable, textbox:writable */
-/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, selected_colors, shift, stroke_color, transparency */
+/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, reverse, selected_colors, shift, stroke_color, transparency */
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { box_around, box_of } from "./picture-snapshots.js";
@@ -138,6 +138,17 @@ const TOOL_RECTANGLE = "TOOL_RECTANGLE";
 const TOOL_POLYGON = "TOOL_POLYGON";
 const TOOL_ELLIPSE = "TOOL_ELLIPSE";
 const TOOL_ROUNDED_RECTANGLE = "TOOL_ROUNDED_RECTANGLE";
+
+/**
+ * A UI family's own zoom for the Magnifier (D-056: the Just UI's, a step per
+ * click); null: upstream's, between 100 % and the last zoom.
+ * @type {((out: boolean) => void) | null}
+ */
+let magnifier_zoom = null;
+/** @param {((out: boolean) => void) | null} zoom `out`: with the right button */
+function set_magnifier_zoom(zoom) {
+	magnifier_zoom = zoom;
+}
 
 /** @type {Tool[]} */
 const tools = [{
@@ -572,13 +583,16 @@ const tools = [{
 	help_icon: "p_zoom.gif",
 	description: localize("Changes the magnification."),
 	cursor: ["magnifier", [16, 16], "zoom-in"], // overridden below
-	deselect: true,
+	get deselect() {
+		return !magnifier_zoom; // (one click and back; not when each click is a step)
+	},
 
 	getProspectiveMagnification: () => (
 		magnification === 1 ? return_to_magnification : 1
 	),
 
 	drawPreviewAboveGrid(ctx, x, y, _grid_visible, scale, translate_x, translate_y) {
+		if (magnifier_zoom) { return; } // (shows where upstream's zoom would jump)
 		if (!pointer_active && !pointer_over_canvas) { return; }
 		if (pointer_active) { return; }
 		const prospective_magnification = this.getProspectiveMagnification();
@@ -666,6 +680,10 @@ const tools = [{
 		// ctx.strokeRect(rect_x1, rect_y1, rect_w, rect_h);
 	},
 	pointerdown(_ctx, x, y) {
+		if (magnifier_zoom) {
+			magnifier_zoom(reverse);
+			return;
+		}
 		const prev_magnification = magnification;
 		const prospective_magnification = this.getProspectiveMagnification();
 
@@ -1709,6 +1727,7 @@ tools.forEach((tool) => {
 
 
 export {
+	set_magnifier_zoom,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,
