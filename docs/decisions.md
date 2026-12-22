@@ -1992,6 +1992,8 @@ gets an "Amendment" under it; numbers are never reused.
 - Open, for the owner: threads would help **work on big pictures** (24 million
   pixels on the development machine: Fill 1.3 s, Invert color 0.6 s, the window
   frozen meanwhile). A separate task, not started.
+- Found in the code review: in a window resized in one step (maximize, snap) the
+  shapes vanished at once, because a folding group is still there for 83 ms.
 - Date: 2026-12-22.
 
 ## D-059 v2.0 stage E6: tool options

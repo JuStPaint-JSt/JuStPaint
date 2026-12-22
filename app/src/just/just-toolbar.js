@@ -202,7 +202,9 @@ function glide_on_resize(toolbar, shapes) {
 		// WHY all is read before anything moves: each animation started makes
 		// the browser work out the styles again for the next question.
 		places = groups.map((group) => group.offsetLeft);
-		width = toolbar.contains(shapes) ? shapes.offsetWidth : 0;
+		// (A group that folds is still there for a moment, out of the row: just.css.)
+		const folded = !toolbar.contains(shapes) || getComputedStyle(shapes.closest(".just-group-body")).position === "absolute";
+		width = folded ? 0 : shapes.offsetWidth;
 		if (!before || !animations_on()) {
 			return;
 		}

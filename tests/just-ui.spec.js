@@ -2739,6 +2739,29 @@ test("the shapes fade into their new cells as one, and never stretch the gallery
 	expect(seen).toEqual(seen.map(() => ({ moving: ["opacity"], stretched: false })));
 });
 
+test("shapes that fold or unfold melt with their group, without a fade of their own (D-058)", async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 700 });
+	await openJust(page, "just-light.css", { animation: "on" });
+	await expect(page.locator("html.just-animations")).toHaveCount(1);
+	await page.evaluate(() => {
+		window.fades = 0;
+		const { animate } = Element.prototype;
+		Element.prototype.animate = function (...args) {
+			window.fades += Number(this.classList.contains("just-shapes-grid"));
+			return animate.apply(this, args);
+		};
+	});
+	/** Fades after a resize in one step (maximize, restore, snap). */
+	const fades = async (width) => {
+		await page.setViewportSize({ width, height: 700 });
+		await page.waitForTimeout(350);
+		return page.evaluate(() => { const { fades } = window; window.fades = 0; return fades; });
+	};
+	expect(await fades(700)).toBe(0); // (the group stays for 83 ms while it folds)
+	expect(await fades(1180)).toBe(0);
+	expect(await fades(1120)).toBe(1); // another number of columns, right after unfolding
+});
+
 test("Magnifier: 10 points per click, out with the right button, around the pointer (D-056)", async ({ page }) => {
 	await openJust(page);
 	const zoom = () => page.evaluate(() => Math.round(magnification * 1000) / 1000);
