@@ -541,22 +541,23 @@ const tools = [{
 	description: "Fills an area with the selected drawing color.",
 	cursor: ["fill-bucket", [8, 22], "crosshair"],
 	pointerdown(ctx, x, y) {
+		let changed;
 		if (shift) {
 			undoable({
 				name: "Replace Color",
 				icon: get_icon_for_tool(this),
 			}, () => {
 				// Perform global color replacement
-				draw_noncontiguous_fill(ctx, x, y, fill_color);
-			});
+				changed = draw_noncontiguous_fill(ctx, x, y, fill_color);
+			}, () => changed);
 		} else {
 			undoable({
 				name: localize("Fill With Color"),
 				icon: get_icon_for_tool(this),
 			}, () => {
 				// Perform a normal fill operation
-				draw_fill(ctx, x, y, fill_color);
-			});
+				changed = draw_fill(ctx, x, y, fill_color);
+			}, () => changed);
 		}
 	},
 }, {

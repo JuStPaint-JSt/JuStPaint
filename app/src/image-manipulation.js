@@ -21,28 +21,32 @@ function set_fill_tolerance(percent) {
 	fill_tolerance = Math.max(0, Math.min(100, percent));
 }
 /**
- * @param {number} r
- * @param {number} g
- * @param {number} b
- * @param {number} a
- * @returns {(data: Uint8ClampedArray, i: number) => boolean} whether the pixel at byte i is filled
+ * Pixels are whole here, one number each: which channel is in which byte does not
+ * matter, the four are treated alike.
+ * @param {number} start
+ * @param {number} tolerance 0-100 %
+ * @returns {(pixel: number) => boolean} whether it is like the start pixel
  */
-function make_fill_matcher(r, g, b, a) {
-	if (fill_tolerance <= 0) {
-		return (data, i) => (
-			Math.abs(data[i + 0] - r) <= fill_threshold &&
-			Math.abs(data[i + 1] - g) <= fill_threshold &&
-			Math.abs(data[i + 2] - b) <= fill_threshold &&
-			Math.abs(data[i + 3] - a) <= fill_threshold
-		);
-	}
-	const max_squared = (fill_tolerance * 5.1) ** 2;
-	return (data, i) => {
-		const dr = data[i + 0] - r;
-		const dg = data[i + 1] - g;
-		const db = data[i + 2] - b;
-		const da = data[i + 3] - a;
-		return dr * dr + dg * dg + db * db + da * da <= max_squared;
+function make_fill_matcher(start, tolerance) {
+	const a = start & 255;
+	const b = start >> 8 & 255;
+	const c = start >> 16 & 255;
+	const d = start >>> 24;
+	const max_squared = (tolerance * 5.1) ** 2;
+	// WHY one function for both, on numbers with a sign (Int32Array): it runs for
+	// every pixel, and only so it stays fast. With a function for each, or unsigned
+	// numbers, the browser gave its fast code up after a few fills (5 times slower).
+	return (pixel) => {
+		if (pixel === start) {
+			return true;
+		}
+		const da = (pixel & 255) - a;
+		const db = (pixel >> 8 & 255) - b;
+		const dc = (pixel >> 16 & 255) - c;
+		const dd = (pixel >>> 24) - d;
+		return tolerance > 0 ? da * da + db * db + dc * dc + dd * dd <= max_squared :
+			Math.abs(da) <= fill_threshold && Math.abs(db) <= fill_threshold &&
+			Math.abs(dc) <= fill_threshold && Math.abs(dd) <= fill_threshold;
 	};
 }
 
@@ -463,122 +467,150 @@ function bresenham_dense_line(x1, y1, x2, y2, callback) {
 }
 
 /**
- * Flood-fills a region of the canvas with a specified solid color.
- *
- * @param {CanvasRenderingContext2D} ctx - The 2D rendering context of the canvas.
- * @param {number} start_x - The starting x-coordinate of the region to flood.
- * @param {number} start_y - The starting y-coordinate of the region to flood.
- * @param {number} fill_r - The red component of the fill color (0-255).
- * @param {number} fill_g - The green component of the fill color (0-255).
- * @param {number} fill_b - The blue component of the fill color (0-255).
- * @param {number} fill_a - The alpha component of the fill color (0-255).
+ * Pixels of a picture that belong together: 1 in `mask` (a byte per pixel), all within `box`.
+ * @typedef {{ mask: Uint8Array, box: import("./picture-snapshots.js").PictureBox }} Area
  */
-function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g, fill_b, fill_a) {
 
-	// @TODO: split up processing in case it takes too long?
-	// progress bar and abort button (outside of image-manipulation.js)
-	// or at least just free up the main thread every once in a while
-	// @TODO: speed up with typed arrays? https://hacks.mozilla.org/2011/12/faster-canvas-pixel-manipulation-with-typed-arrays/
-	// could avoid endianness issues if only copying colors
-	// the jsperf only shows ~15% improvement
-	// maybe do something fancier like special-casing large chunks of single-color image
-	// (octree? or just have a higher level stack of chunks to fill and check at if a chunk is homogeneous)
-
-	const c_width = main_canvas.width;
-	const c_height = main_canvas.height;
-	start_x = Math.max(0, Math.min(Math.floor(start_x), c_width));
-	start_y = Math.max(0, Math.min(Math.floor(start_y), c_height));
-	const stack = [[start_x, start_y]];
-	const id = ctx.getImageData(0, 0, c_width, c_height);
-	let pixel_pos = (start_y * c_width + start_x) * 4;
-	const start_r = id.data[pixel_pos + 0];
-	const start_g = id.data[pixel_pos + 1];
-	const start_b = id.data[pixel_pos + 2];
-	const start_a = id.data[pixel_pos + 3];
-	const matches = make_fill_matcher(start_r, start_g, start_b, start_a);
-	// With a tolerance the fill color may itself match: filled pixels are
-	// marked so they are not filled again (upstream's @TODO: it looped).
-	const filled = fill_tolerance > 0 ? new Uint8Array(c_width * c_height) : null;
-
-	// Upstream: nothing to do when the fill color matches the start color.
-	if (
-		!filled &&
-		Math.abs(fill_r - start_r) <= fill_threshold &&
-		Math.abs(fill_g - start_g) <= fill_threshold &&
-		Math.abs(fill_b - start_b) <= fill_threshold &&
-		Math.abs(fill_a - start_a) <= fill_threshold
-	) {
-		return;
-	}
-
+/**
+ * The pixels like the one at the start that hang together with it: a flood fill,
+ * a stretch of a row at a time (D-063).
+ * @param {ImageData} image_data
+ * @param {number} start_x
+ * @param {number} start_y
+ * @param {number} tolerance 0-100 %
+ * @returns {Area}
+ */
+function find_connected_area({ data, width, height }, start_x, start_y, tolerance) {
+	const pixels = new Int32Array(data.buffer);
+	const mask = new Uint8Array(pixels.length);
+	const start = start_y * width + start_x;
+	const matches = make_fill_matcher(pixels[start], tolerance);
+	/** @param {number} i */
+	const is_open = (i) => mask[i] === 0 && matches(pixels[i]);
+	const box = { x1: start_x, y1: start_y, x2: start_x + 1, y2: start_y + 1 };
+	const stack = [start]; // a pixel of every stretch still to fill
 	while (stack.length) {
-		let new_pos;
-		let x;
-		let y;
-		let reach_left;
-		let reach_right;
-		new_pos = stack.pop();
-		x = new_pos[0];
-		y = new_pos[1];
-
-		pixel_pos = (y * c_width + x) * 4;
-		while (should_fill_at(pixel_pos)) {
-			y--;
-			pixel_pos = (y * c_width + x) * 4;
+		let end = stack.pop();
+		if (!is_open(end)) {
+			continue; // (reached another way meanwhile)
 		}
-		reach_left = false;
-		reach_right = false;
-
-		while (true) {
-			y++;
-			pixel_pos = (y * c_width + x) * 4;
-
-			if (!(y < c_height && should_fill_at(pixel_pos))) {
-				break;
+		const y = Math.floor(end / width);
+		const row = y * width;
+		let from = end;
+		while (from > row && is_open(from - 1)) {
+			from--;
+		}
+		while (end < row + width && is_open(end)) {
+			end++;
+		}
+		mask.fill(1, from, end);
+		box.x1 = Math.min(box.x1, from - row);
+		box.y1 = Math.min(box.y1, y);
+		box.x2 = Math.max(box.x2, end - row);
+		box.y2 = Math.max(box.y2, y + 1);
+		// In the rows above and below: where each stretch along this one begins.
+		for (const shift of [-width, width]) {
+			if (from + shift < 0 || from + shift >= width * height) {
+				continue;
 			}
-
-			do_fill_at(pixel_pos);
-
-			if (x > 0) {
-				if (should_fill_at(pixel_pos - 4)) {
-					if (!reach_left) {
-						stack.push([x - 1, y]);
-						reach_left = true;
-					}
-				} else if (reach_left) {
-					reach_left = false;
-				}
-			}
-
-			if (x < c_width - 1) {
-				if (should_fill_at(pixel_pos + 4)) {
-					if (!reach_right) {
-						stack.push([x + 1, y]);
-						reach_right = true;
-					}
-				} else if (reach_right) {
-					reach_right = false;
+			let open = false;
+			for (let i = from + shift; i < end + shift; i++) {
+				const was_open = open;
+				open = is_open(i);
+				if (open && !was_open) {
+					stack.push(i);
 				}
 			}
 		}
 	}
-	ctx.putImageData(id, 0, 0);
-
-	function should_fill_at(pixel_pos) {
-		// not filled yet, and matches start color (i.e. region to fill)
-		return !filled?.[pixel_pos >> 2] && matches(id.data, pixel_pos);
-	}
-
-	function do_fill_at(pixel_pos) {
-		if (filled) {
-			filled[pixel_pos >> 2] = 1;
-		}
-		id.data[pixel_pos + 0] = fill_r;
-		id.data[pixel_pos + 1] = fill_g;
-		id.data[pixel_pos + 2] = fill_b;
-		id.data[pixel_pos + 3] = fill_a;
-	}
+	return { mask, box };
 }
+
+/**
+ * All the pixels like the one at the start, wherever they are.
+ * @param {ImageData} image_data
+ * @param {number} start_x
+ * @param {number} start_y
+ * @returns {Area}
+ */
+function find_color_everywhere({ data, width, height }, start_x, start_y) {
+	const pixels = new Int32Array(data.buffer);
+	const mask = new Uint8Array(pixels.length);
+	const matches = make_fill_matcher(pixels[start_y * width + start_x], 0);
+	const box = { x1: start_x, y1: start_y, x2: start_x + 1, y2: start_y + 1 };
+	for (let y = 0; y < height; y++) {
+		const row = y * width;
+		let first = -1;
+		let last = -1;
+		for (let x = 0; x < width; x++) {
+			if (matches(pixels[row + x])) {
+				mask[row + x] = 1;
+				last = x;
+				if (first < 0) {
+					first = x;
+				}
+			}
+		}
+		if (first >= 0) {
+			box.x1 = Math.min(box.x1, first);
+			box.y1 = Math.min(box.y1, y);
+			box.x2 = Math.max(box.x2, last + 1);
+			box.y2 = Math.max(box.y2, y + 1);
+		}
+	}
+	return { mask, box };
+}
+
+/**
+ * Gives an area a color or a pattern, instead of what is there (also a color that
+ * is transparent). WHY not by writing pixels: those that are read have Brave's noise
+ * in them (D-035), and putting them back would add it to the whole picture.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Area} area
+ * @param {ImageData} image_data the one the area was found in; not needed any more
+ * @param {{ x: number, y: number }} place of the image data in the picture
+ * @param {string | CanvasPattern} swatch
+ * @returns {import("./picture-snapshots.js").PictureBox} what has changed in the picture
+ */
+function paint_area(ctx, { mask, box: { x1, y1, x2, y2 } }, image_data, place, swatch) {
+	const width = x2 - x1;
+	const height = y2 - y1;
+	// (The image data becomes the picture of the mask: no more memory than it has.)
+	const pixels = new Int32Array(image_data.data.buffer);
+	for (let y = y1; y < y2; y++) {
+		for (let i = y * image_data.width + x1, end = i + width; i < end; i++) {
+			pixels[i] = -mask[i]; // (-1: all bits set, opaque white)
+		}
+	}
+	const cutout = make_canvas(width, height);
+	cutout.ctx.putImageData(image_data, -x1, -y1, x1, y1, width, height);
+	const x = place.x + x1;
+	const y = place.y + y1;
+	ctx.save();
+	if (typeof swatch === "string" && get_rgba_from_color(swatch)[3] < 255) {
+		ctx.globalCompositeOperation = "destination-out";
+		ctx.drawImage(cutout, x, y);
+		ctx.globalCompositeOperation = "source-over";
+	}
+	replace_colors_with_swatch(cutout.ctx, swatch, x, y);
+	ctx.drawImage(cutout, x, y);
+	ctx.restore();
+	return { x1: x, y1: y, x2: x + width, y2: y + height };
+}
+
+/**
+ * The pixel at a point, the nearest one for a point outside.
+ * @param {HTMLCanvasElement} canvas
+ * @param {number} x
+ * @param {number} y
+ */
+const pixel_at = ({ width, height }, x, y) => ({
+	x: Math.max(0, Math.min(Math.floor(x), width - 1)),
+	y: Math.max(0, Math.min(Math.floor(y), height - 1)),
+});
+
+/** How much of the picture Fill reads first, around the point (D-063). */
+const FIRST_LOOK = 2048;
 
 /**
  * Flood-fills a region in the canvas with a specified color or pattern.
@@ -587,119 +619,30 @@ function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g
  * @param {number} start_x - The x-coordinate of the starting point of the region.
  * @param {number} start_y - The y-coordinate of the starting point of the region.
  * @param {string | CanvasPattern} swatch - The color or pattern to fill the region with.
+ * @returns {import("./picture-snapshots.js").PictureBox} what has changed
  */
 function draw_fill(ctx, start_x, start_y, swatch) {
-	if (typeof swatch === "string") {
-		const fill_rgba = get_rgba_from_color(swatch);
-		draw_fill_without_pattern_support(ctx, start_x, start_y, fill_rgba[0], fill_rgba[1], fill_rgba[2], fill_rgba[3]);
-	} else {
-		const source_canvas = ctx.canvas;
-		const fill_canvas = make_canvas(source_canvas.width, source_canvas.height);
-		draw_fill_separately(ctx, fill_canvas.ctx, start_x, start_y, 255, 255, 255, 255);
-		replace_colors_with_swatch(fill_canvas.ctx, swatch, 0, 0);
-		ctx.drawImage(fill_canvas, 0, 0);
+	const { canvas } = ctx;
+	const start = pixel_at(canvas, start_x, start_y);
+	// WHY a part first: reading a big picture back takes most of the time, and most
+	// areas are small. One that reaches the edge of the part may go on behind it.
+	// Read through a canvas of its own: after anything was drawn on the picture, the
+	// first read of it takes long however small it is (170 ms instead of 27, D-063).
+	const width = Math.min(FIRST_LOOK, canvas.width);
+	const height = Math.min(FIRST_LOOK, canvas.height);
+	const x = Math.max(0, Math.min(Math.floor(start.x - width / 2), canvas.width - width));
+	const y = Math.max(0, Math.min(Math.floor(start.y - height / 2), canvas.height - height));
+	const look = make_canvas(width, height);
+	look.ctx.drawImage(canvas, x, y, width, height, 0, 0, width, height);
+	const part = look.ctx.getImageData(0, 0, width, height);
+	const area = find_connected_area(part, start.x - x, start.y - y, fill_tolerance);
+	const { x1, y1, x2, y2 } = area.box;
+	if ((x1 > 0 || x === 0) && (y1 > 0 || y === 0) &&
+		(x2 < width || x + width === canvas.width) && (y2 < height || y + height === canvas.height)) {
+		return paint_area(ctx, area, part, { x, y }, swatch);
 	}
-}
-
-/**
- * Draws a flood-fill region in a separate destination canvas, bounded by sampling from the source canvas.
- *
- * @param {CanvasRenderingContext2D} source_ctx - The source canvas context from which to start filling.
- * @param {CanvasRenderingContext2D} dest_ctx - The destination canvas context in which to fill the region.
- * @param {number} start_x - The x-coordinate of the starting position.
- * @param {number} start_y - The y-coordinate of the starting position.
- * @param {number} fill_r - The red component of the fill color (0-255).
- * @param {number} fill_g - The green component of the fill color (0-255).
- * @param {number} fill_b - The blue component of the fill color (0-255).
- * @param {number} fill_a - The alpha component of the fill color (0-255).
- * @throws {Error} If filling with an alpha of zero, which is not supported.
- */
-function draw_fill_separately(source_ctx, dest_ctx, start_x, start_y, fill_r, fill_g, fill_b, fill_a) {
-	if (fill_a === 0) {
-		throw new Error("Filling with alpha of zero is not supported. Zero alpha is used for detecting whether a pixel has been visited.");
-	}
-	const c_width = main_canvas.width;
-	const c_height = main_canvas.height;
-	start_x = Math.max(0, Math.min(Math.floor(start_x), c_width));
-	start_y = Math.max(0, Math.min(Math.floor(start_y), c_height));
-	const stack = [[start_x, start_y]];
-	const source_id = source_ctx.getImageData(0, 0, c_width, c_height);
-	const dest_id = dest_ctx.getImageData(0, 0, c_width, c_height);
-	let pixel_pos = (start_y * c_width + start_x) * 4;
-	const start_r = source_id.data[pixel_pos + 0];
-	const start_g = source_id.data[pixel_pos + 1];
-	const start_b = source_id.data[pixel_pos + 2];
-	const start_a = source_id.data[pixel_pos + 3];
-	const matches = make_fill_matcher(start_r, start_g, start_b, start_a);
-
-	while (stack.length) {
-		let new_pos;
-		let x;
-		let y;
-		let reach_left;
-		let reach_right;
-		new_pos = stack.pop();
-		x = new_pos[0];
-		y = new_pos[1];
-
-		pixel_pos = (y * c_width + x) * 4;
-		while (should_fill_at(pixel_pos)) {
-			y--;
-			pixel_pos = (y * c_width + x) * 4;
-		}
-		reach_left = false;
-		reach_right = false;
-
-		while (true) {
-			y++;
-			pixel_pos = (y * c_width + x) * 4;
-
-			if (!(y < c_height && should_fill_at(pixel_pos))) {
-				break;
-			}
-
-			do_fill_at(pixel_pos);
-
-			if (x > 0) {
-				if (should_fill_at(pixel_pos - 4)) {
-					if (!reach_left) {
-						stack.push([x - 1, y]);
-						reach_left = true;
-					}
-				} else if (reach_left) {
-					reach_left = false;
-				}
-			}
-
-			if (x < c_width - 1) {
-				if (should_fill_at(pixel_pos + 4)) {
-					if (!reach_right) {
-						stack.push([x + 1, y]);
-						reach_right = true;
-					}
-				} else if (reach_right) {
-					reach_right = false;
-				}
-			}
-		}
-	}
-	dest_ctx.putImageData(dest_id, 0, 0);
-
-	function should_fill_at(pixel_pos) {
-		return (
-			// not reached yet
-			dest_id.data[pixel_pos + 3] === 0 &&
-			// and matches start color (i.e. region to fill)
-			matches(source_id.data, pixel_pos)
-		);
-	}
-
-	function do_fill_at(pixel_pos) {
-		dest_id.data[pixel_pos + 0] = fill_r;
-		dest_id.data[pixel_pos + 1] = fill_g;
-		dest_id.data[pixel_pos + 2] = fill_b;
-		dest_id.data[pixel_pos + 3] = fill_a;
-	}
+	const whole = ctx.getImageData(0, 0, canvas.width, canvas.height);
+	return paint_area(ctx, find_connected_area(whole, start.x, start.y, fill_tolerance), whole, { x: 0, y: 0 }, swatch);
 }
 
 /**
@@ -741,102 +684,18 @@ function replace_color_globally(image_data, from_r, from_g, from_b, from_a, to_r
 }
 
 /**
- * Creates a mask for a specific color in the given image data, as separate destination image data.
- *
- * @param {ImageData} source_image_data - The source image data containing the color to be found.
- * @param {ImageData} dest_image_data - The destination image data where the mask will be created.
- * @param {number} find_r - The red component of the color to be found.
- * @param {number} find_g - The green component of the color to be found.
- * @param {number} find_b - The blue component of the color to be found.
- * @param {number} find_a - The alpha component of the color to be found.
- */
-function find_color_globally(source_image_data, dest_image_data, find_r, find_g, find_b, find_a) {
-	const source_data = source_image_data.data;
-	const dest_data = dest_image_data.data;
-	for (let i = 0; i < source_data.length; i += 4) {
-		if (
-			Math.abs(source_data[i + 0] - find_r) <= fill_threshold &&
-			Math.abs(source_data[i + 1] - find_g) <= fill_threshold &&
-			Math.abs(source_data[i + 2] - find_b) <= fill_threshold &&
-			Math.abs(source_data[i + 3] - find_a) <= fill_threshold
-		) {
-			dest_data[i + 0] = 255;
-			dest_data[i + 1] = 255;
-			dest_data[i + 2] = 255;
-			dest_data[i + 3] = 255;
-		}
-	}
-}
-
-/**
- * Replaces a color globally on the canvas with the specified solid color.
- *
- * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
- * @param {number} x - The x-coordinate of the color to replace.
- * @param {number} y - The y-coordinate of the color to replace.
- * @param {number} fill_r - The red component of the new color.
- * @param {number} fill_g - The green component of the new color.
- * @param {number} fill_b - The blue component of the new color.
- * @param {number} fill_a - The alpha component of the new color.
- */
-function draw_noncontiguous_fill_without_pattern_support(ctx, x, y, fill_r, fill_g, fill_b, fill_a) {
-	x = Math.max(0, Math.min(Math.floor(x), ctx.canvas.width));
-	y = Math.max(0, Math.min(Math.floor(y), ctx.canvas.height));
-	const image_data = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
-	const start_index = (y * image_data.width + x) * 4;
-	const start_r = image_data.data[start_index + 0];
-	const start_g = image_data.data[start_index + 1];
-	const start_b = image_data.data[start_index + 2];
-	const start_a = image_data.data[start_index + 3];
-
-	replace_color_globally(image_data, start_r, start_g, start_b, start_a, fill_r, fill_g, fill_b, fill_a);
-
-	ctx.putImageData(image_data, 0, 0);
-}
-
-/**
  * Replaces a color globally on the canvas with the specified color or pattern.
  *
  * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
  * @param {number} x - The x-coordinate of the color to replace.
  * @param {number} y - The y-coordinate of the color to replace.
  * @param {string | CanvasPattern} swatch - The color or pattern to replace the color with.
+ * @returns {import("./picture-snapshots.js").PictureBox} what has changed
  */
 function draw_noncontiguous_fill(ctx, x, y, swatch) {
-	if (typeof swatch === "string") {
-		const fill_rgba = get_rgba_from_color(swatch);
-		draw_noncontiguous_fill_without_pattern_support(ctx, x, y, fill_rgba[0], fill_rgba[1], fill_rgba[2], fill_rgba[3]);
-	} else {
-		const source_canvas = ctx.canvas;
-		const fill_canvas = make_canvas(source_canvas.width, source_canvas.height);
-		draw_noncontiguous_fill_separately(ctx, fill_canvas.ctx, x, y);
-		replace_colors_with_swatch(fill_canvas.ctx, swatch, 0, 0);
-		ctx.drawImage(fill_canvas, 0, 0);
-	}
-}
-
-/**
- * Creates a mask for a specific color in the given canvas context, within a separate destination context.
- *
- * @param {CanvasRenderingContext2D} source_ctx - The source canvas context.
- * @param {CanvasRenderingContext2D} dest_ctx - The destination canvas context.
- * @param {number} x - The x-coordinate of the color to create a mask for.
- * @param {number} y - The y-coordinate of the color to create a mask for.
- */
-function draw_noncontiguous_fill_separately(source_ctx, dest_ctx, x, y) {
-	x = Math.max(0, Math.min(Math.floor(x), source_ctx.canvas.width));
-	y = Math.max(0, Math.min(Math.floor(y), source_ctx.canvas.height));
-	const source_image_data = source_ctx.getImageData(0, 0, source_ctx.canvas.width, source_ctx.canvas.height);
-	const dest_image_data = dest_ctx.getImageData(0, 0, dest_ctx.canvas.width, dest_ctx.canvas.height);
-	const start_index = (y * source_image_data.width + x) * 4;
-	const start_r = source_image_data.data[start_index + 0];
-	const start_g = source_image_data.data[start_index + 1];
-	const start_b = source_image_data.data[start_index + 2];
-	const start_a = source_image_data.data[start_index + 3];
-
-	find_color_globally(source_image_data, dest_image_data, start_r, start_g, start_b, start_a);
-
-	dest_ctx.putImageData(dest_image_data, 0, 0);
+	const start = pixel_at(ctx.canvas, x, y);
+	const whole = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+	return paint_area(ctx, find_color_everywhere(whole, start.x, start.y), whole, { x: 0, y: 0 }, swatch);
 }
 
 /**
@@ -1093,12 +952,50 @@ function stretch_and_skew(x_scale, y_scale, h_skew, v_skew) {
 }
 
 /**
+ * Whether every pixel is fully opaque. Pieces of the picture are laid over each
+ * other in a way that leaves an opaque canvas as it is only where all of them are
+ * opaque; so only one piece has to be read back (D-063).
+ * @param {HTMLCanvasElement} canvas
+ */
+function is_opaque(canvas) {
+	const width = Math.min(1024, canvas.width);
+	const height = Math.min(1024, canvas.height);
+	const { ctx } = make_canvas(width, height);
+	ctx.fillRect(0, 0, width, height);
+	ctx.globalCompositeOperation = "destination-in";
+	for (let y = 0; y < canvas.height; y += height) {
+		for (let x = 0; x < canvas.width; x += width) {
+			ctx.drawImage(canvas, Math.min(x, canvas.width - width), Math.min(y, canvas.height - height), width, height, 0, 0, width, height);
+		}
+	}
+	const { data } = ctx.getImageData(0, 0, width, height);
+	for (let i = 3; i < data.length; i += 4) {
+		if (data[i] < 255) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
  * Inverts the RGB values in a canvas, optionally storing the result in a separate destination canvas.
  *
  * @param {CanvasRenderingContext2D} source_ctx - The source canvas rendering context.
  * @param {CanvasRenderingContext2D} [dest_ctx=source_ctx] - The destination canvas rendering context.
  */
 function invert_rgb(source_ctx, dest_ctx = source_ctx) {
+	if (is_opaque(source_ctx.canvas)) {
+		// On the graphics card (D-063). (`filter: invert()` is off by one.)
+		if (dest_ctx !== source_ctx) {
+			dest_ctx.drawImage(source_ctx.canvas, 0, 0);
+		}
+		dest_ctx.save();
+		dest_ctx.globalCompositeOperation = "difference";
+		dest_ctx.fillStyle = "white";
+		dest_ctx.fillRect(0, 0, source_ctx.canvas.width, source_ctx.canvas.height);
+		dest_ctx.restore();
+		return;
+	}
 	const image_data = source_ctx.getImageData(0, 0, source_ctx.canvas.width, source_ctx.canvas.height);
 	for (let i = 0; i < image_data.data.length; i += 4) {
 		image_data.data[i + 0] = 255 - image_data.data[i + 0];
@@ -1908,8 +1805,8 @@ export function draw_with_swatch(ctx, x_min, y_min, x_max, y_max, swatch, callba
 
 export {
 	apply_image_transformation, bresenham_dense_line, bresenham_line, compute_bezier, draw_bezier_curve, draw_bezier_curve_without_pattern_support, draw_ellipse, draw_fill,
-	draw_fill_separately, draw_fill_without_pattern_support, draw_grid, draw_line, draw_line_without_pattern_support, draw_noncontiguous_fill,
-	draw_noncontiguous_fill_separately, draw_noncontiguous_fill_without_pattern_support, draw_quadratic_curve, draw_rounded_rectangle, find_color_globally, flip_horizontal,
+	draw_grid, draw_line, draw_line_without_pattern_support, draw_noncontiguous_fill,
+	draw_quadratic_curve, draw_rounded_rectangle, flip_horizontal,
 	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, set_fill_tolerance, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
 };
 

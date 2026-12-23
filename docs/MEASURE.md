@@ -299,3 +299,21 @@ the browser's compositor and GPU threads.
 Only the last one changed beyond the noise. Of the frames of a menu sliding out
 the page itself works in the first two and the last three; Chromium wakes it
 about 40 ms before the end of every animation.
+
+### 3.8 2026-12-23: Fill and Invert color (D-063)
+
+Just UI, `heavy.mjs`: after a stroke, with the Undo step, until the result can be
+seen; median, before -> after D-063 (ms).
+
+| | 6000x4000 | the same, CPU slowed down 4 times | 1920x1080 |
+|---|---|---|---|
+| Fill, a big area | 1,516 -> 918 | 5,683 -> 3,457 | 50 -> 83 |
+| Fill, a closed area of 300 px | 545 -> 116 | 1,722 -> 268 | 76 -> 83 |
+| Fill, a closed area of 600 px, clicked in its corner | 550 -> 133 | 1,786 -> 284 | 67 -> 83 |
+| Fill, a noisy photo, tolerance 20 % | 2,815 -> 1,388 | 10,783 -> 5,119 | 246 -> 133 |
+| Shift + Fill | 840 -> 639 | 3,117 -> 2,234 | 91 -> 96 |
+| Invert color | 638 -> 100 | 2,073 -> 117 | 94 -> 66 |
+
+Of a big Fill at 6000x4000, about 460 ms are reading the pixels back from the graphics
+card and 300 ms the filling itself. 1920x1080: a frame or two either way (17 ms each);
+the work itself takes 57 ms, 55 of them reading.

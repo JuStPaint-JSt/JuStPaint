@@ -2,7 +2,8 @@
 // No browser is downloaded; `executablePath` points at the system binary.
 import { defineConfig } from "@playwright/test";
 
-const PORT = 8710; // tests only; 8700 stays free for manual dev
+// Tests only; 8700 stays free for manual dev. TEST_PORT: for two runs at once.
+const PORT = Number(process.env.TEST_PORT) || 8710;
 
 export default defineConfig({
 	testDir: "tests",
