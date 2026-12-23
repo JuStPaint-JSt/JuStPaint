@@ -2516,11 +2516,15 @@ test("a zoom of a big picture averages it once, not in every frame (D-055)", asy
 			return drawImage.call(this, source, ...rest);
 		};
 		$(window).on("magnification-changed", () => { count.frames++; });
-		(await import("./src/just/just-zoom.js")).zoom_to(0.15);
-		await new Promise((done) => { setTimeout(done, 600); });
+		// (Several: on a busy machine one zoom has only two frames.)
+		const { zoom_to } = await import("./src/just/just-zoom.js");
+		for (const zoom of [0.15, 0.4, 0.2, 0.35]) {
+			zoom_to(zoom);
+			await new Promise((done) => { setTimeout(done, 400); });
+		}
 		return count;
 	});
-	expect(draws.frames).toBeGreaterThan(2); // (few on a busy machine; more than the averages allowed below)
+	expect(draws.frames).toBeGreaterThan(5); // (many more than the averages allowed below)
 	expect(draws.whole).toBeLessThanOrEqual(2);
 	expect(draws.with_levels).toBe(0);
 });
