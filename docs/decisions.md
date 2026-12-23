@@ -1673,6 +1673,9 @@ gets an "Amendment" under it; numbers are never reused.
     button (left Color 1, right Color 2), the eraser and the empty part of a bigger
     canvas by Color 2, as in Windows; which color is selected does not matter there.
     Open to QA: the left button with Color 2 selected.
+- Amendment 5 (2026-12-23, owner; Q100 passed): "the selected color does not matter
+  there" was wrong: see D-064. Background fill keeps the other color until one answer
+  is clear (D-064, "Open").
 
 ## D-046 Documents: short and current
 - Context: owner's request (2026-12-22): review every Markdown file; they
@@ -2129,6 +2132,9 @@ gets an "Amendment" under it; numbers are never reused.
   through its handles were there only for 1 % and go too: at 10 % both buttons work
   on a picture as small as 100x100 px (checked with real clicks). A picture over about
   15000 px does not quite fit the window again.
+- Amendment 2 (2026-12-23, owner; Q99 passed): **from 600 % in steps of 50**, as in
+  Windows 11 Paint, both ways (650 -> 600 -> 575 %). The Magnifier stays the second
+  point of the release's news (D-062).
 
 ## D-062 Later: Remove background, rotating a selection; the name of 2.0.0
 - **Remove background** (owner): not AI and no model, but a small algorithm of our
@@ -2175,4 +2181,54 @@ gets an "Amendment" under it; numbers are never reused.
 - Tested against upstream's algorithm, kept in the tests: random pictures, tolerance,
   transparency, patterns.
 - Back to a thread only if a big Fill takes over a second on the owner's old laptop.
+- Date: 2026-12-23.
+- Amendment 1 (2026-12-23, owner; Q101 passed): 53 Fills of a big picture took 820 ms in
+  the middle, one of them over a second (1.4 s). No thread.
+
+## D-064 Color 1 and Color 2: the selected one is the main color, in one place
+- Context: mistakes with Color 1 and 2 came back again and again (D-059 Am. 1 and 2,
+  D-045 Am. 4). Cause: the engine did not know which color is selected; the Just toolbar
+  kept that to itself, and each fix reached one more place (the Color picker, the
+  palette, text). The owner checked in the VM (Windows 11 Paint): **the selected color
+  is the main one.** With Color 2 selected the left button uses Color 2 and the right
+  one Color 1; with Color 1 selected the other way round. The Color picker: the left
+  button sets the selected color, the right one the other.
+- Options: (a) correct the tools one by one, as so far; (b) swap the two colors inside
+  the engine when Color 2 is selected: the eraser and new canvas would change too;
+  **(c) one function that says which color a button has, and everything asks it
+  (chosen, owner).**
+- Decision: `app/src/color-slots.js`, `get_color_slots(right_button)`:
+  - `main`: the color of that button; `other`: the second one. A shape: outline `main`,
+    fill `other`; a shape with only a fill has it in `main` (as upstream). Text: `main`,
+    its Background fill `other`.
+  - **The Win98 UI stays 1:1 with upstream:** left foreground, right background, also
+    when Color 2 was selected in Just before.
+  - Asked by: the tools (`app.js`), Color picker, text box, palette, Edit colors, the
+    preview of the brush under the pointer and of the Size slider.
+  - ESLint forbids `selected_colors.foreground` and `.background` in `src/just/` and
+    `tools.js`: a new tool cannot forget the selection. The exceptions say why.
+- Found on the way, the same family:
+  - A text box brought back from History had its colors but not which one was selected.
+  - A text box open while a Win98 theme changes to Just got the color selected in Just for
+    the letters already in it; they keep theirs now, and an empty box has the selected
+    one (code review).
+  - A polygon drawn with the right button and finished by picking another tool swapped
+    its two colors: the button is up by then. Corrected in Just; the Win98 UI does the
+    same as upstream.
+  - Until the first click the preview of the brush under the pointer had Color 2: "which
+    button" was not set yet, and upstream takes that for the right one. Corrected in Just;
+    the Win98 UI does as upstream.
+  - File > New and opening a picture reset the colors to black and white: Color 1 is
+    selected again then, or the left button would draw white on white (assumption, open
+    to QA).
+  - Ctrl is the Win98 UI's third color. In Just nobody can see that color, but Ctrl with
+    the Color picker set it, and Ctrl with a tool then drew with it. Just has two colors
+    now; Ctrl changes nothing (assumption, open to QA).
+- **Open, not changed until the owner checks in the VM (Q103):** what always has Color 2,
+  whichever is selected (eraser, what a moved selection leaves, what Transparent selection
+  leaves out, Clear, a bigger canvas, the corners after Skew and a free rotation); the
+  right button of the eraser (Color 1 to Color 2); a shape with only a fill (Color 1 or 2
+  with the left button?); the text's Background fill with Color 2 selected. The owner's
+  answer to the last one named mouse buttons, which a text's background does not have, and
+  the text's own color behind it would hide it. Crop is settled: white (D-037).
 - Date: 2026-12-23.
