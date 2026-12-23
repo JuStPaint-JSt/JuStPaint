@@ -242,9 +242,16 @@ function split_button({ icon: icon_id, tooltip, flyout, action }) {
 	return { split, main, more };
 }
 
+/** Which color is selected at the left of the palette: Color 1 or Color 2. @type {"foreground" | "background"} */
+let active_slot = "foreground";
+/** @returns {"foreground" | "background"} */
+const other_slot = () => (active_slot === "foreground" ? "background" : "foreground");
+/** Text has the selected color, Background fill the other (D-045 Am. 4; more in just-text-bar.js). */
+const get_text_slots = () => ({ text: active_slot, background: other_slot() });
+
 /**
  * Builds the toolbar.
- * @param {(color: string) => void} set_text_color of the text selected in an open text box
+ * @param {(color: string | CanvasPattern) => void} set_text_color of the text selected in an open text box
  * @returns {{ toolbar: HTMLElement, update: () => void, set_active: (active: boolean) => void }}
  */
 function build_toolbar(set_text_color) {
@@ -509,11 +516,16 @@ function build_toolbar(set_text_color) {
 	// #endregion
 
 	// #region Colors
-	/** @type {"foreground" | "background"} */
-	let active_slot = "foreground";
 	/** @param {"foreground" | "background"} slot */
 	const color_slot = (slot) => {
-		const b = button({ tooltip: slot === "foreground" ? "Color 1" : "Color 2", class_name: "just-color-slot", action: () => { active_slot = slot; update(); } });
+		const b = button({
+			tooltip: slot === "foreground" ? "Color 1" : "Color 2",
+			class_name: "just-color-slot",
+			action: () => {
+				active_slot = slot;
+				choose_color(selected_colors[slot]); // (for an open text box)
+			},
+		});
 		b.append(el("span", "just-swatch"));
 		on_update(() => {
 			b.setAttribute("aria-pressed", String(active_slot === slot));
@@ -522,9 +534,9 @@ function build_toolbar(set_text_color) {
 		});
 		return b;
 	};
-	/** @param {string} color @param {"foreground" | "background"} [slot] */
+	/** @param {string | CanvasPattern} color @param {"foreground" | "background"} [slot] */
 	const choose_color = (color, slot = active_slot) => {
-		if (slot === "foreground") {
+		if (slot === active_slot) {
 			set_text_color(color);
 		}
 		selected_colors[slot] = color;
@@ -544,7 +556,7 @@ function build_toolbar(set_text_color) {
 				return; // Shift+F10 with the focus here: the canvas menu (just.js)
 			}
 			event.preventDefault();
-			choose_color(color, active_slot === "foreground" ? "background" : "foreground");
+			choose_color(color, other_slot());
 		});
 		b.append(swatch);
 		return b;
@@ -607,8 +619,8 @@ function build_toolbar(set_text_color) {
 	const set_active = (active) => {
 		// As in Windows 11 Paint: the left button sets the color selected here,
 		// the right one the other (D-059).
-		set_picked_color_slot(active ? (slot) => (active_slot === "foreground" || slot === "ternary" ? slot :
-			slot === "foreground" ? "background" : "foreground") : null);
+		set_picked_color_slot(active ? (slot) => (slot === "ternary" ? slot :
+			slot === "foreground" ? active_slot : other_slot()) : null);
 		const { stroke, fill } = shape_options();
 		if (!active && !stroke && !fill) {
 			set_shape_style({ stroke: true }); // the Win98 UI has no empty shapes
@@ -617,4 +629,4 @@ function build_toolbar(set_text_color) {
 	return { toolbar, update, set_active };
 }
 
-export { SHAPE_TOOLS, THICKNESSES, build_toolbar };
+export { SHAPE_TOOLS, THICKNESSES, build_toolbar, get_text_slots };

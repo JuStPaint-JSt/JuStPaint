@@ -14,7 +14,7 @@ import { $G, E, get_canvas_padding, get_rgba_from_color, make_canvas, make_css_c
  * @typedef {object} TextBarHook
  * @property {(textbox: { $editor: JQuery<HTMLElement> }) => void} show
  * @property {() => void} hide
- * @property {() => boolean} background_fill
+ * @property {() => { text: string | CanvasPattern, background: string | CanvasPattern | null }} colors
  * @property {(text: string, runs?: TextRun[]) => TextEditor | null} make_editor
  */
 /** @type {TextBarHook | null} */
@@ -215,11 +215,12 @@ class OnCanvasTextBox extends OnCanvasObject {
 
 			const font = text_tool_font;
 			const get_solid_color = (swatch) => `rgba(${get_rgba_from_color(swatch).join(", ")}`;
-			font.color = get_solid_color(selected_colors.foreground);
-			// D-044: the Just text bar has its own Background fill, and adds
-			// alignment; the Win98 family draws as upstream.
-			const opaque = text_bar_hook ? text_bar_hook.background_fill() : !tool_transparent_mode;
-			font.background = opaque ? get_solid_color(selected_colors.background) : "transparent";
+			// D-044, D-045: the Just UI has its own Background fill and choice of
+			// colors, and adds alignment; the Win98 family draws as upstream.
+			const { text, background } = text_bar_hook?.colors() ??
+				{ text: selected_colors.foreground, background: tool_transparent_mode ? null : selected_colors.background };
+			font.color = get_solid_color(text);
+			font.background = background ? get_solid_color(background) : "transparent";
 			this.$editor.add(copy).css({
 				width: this.width,
 				height: this.height,

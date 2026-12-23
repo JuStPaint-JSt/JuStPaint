@@ -11,6 +11,7 @@ import { eachFont } from "../$FontBox.js";
 import { set_text_bar_hook } from "../OnCanvasTextBox.js";
 import { $G, get_rgba_from_color, make_canvas } from "../helpers.js";
 import { TOOL_TEXT } from "../tools.js";
+import { get_text_slots } from "./just-toolbar.js";
 import { button, close_flyout, el, flyout_item, make_flyout, toggle_flyout } from "./just-ui.js";
 
 /** Windows 11 Paint's size list (`fonts1-3.png`). */
@@ -52,9 +53,9 @@ const to_color = (color) => `rgb(${get_rgba_from_color(color).slice(0, 3).join("
  * @returns {{
  *   element: HTMLElement,
  *   set_active: (active: boolean) => void,
- *   set_color: (color: string) => void,
+ *   set_color: (color: string | CanvasPattern) => void,
  *   steps: () => { undo: () => boolean, redo: () => boolean, can_undo: () => boolean, can_redo: () => boolean } | null,
- * }} `set_color`: of the selected text, before Color 1 becomes it; `steps`: of the open text box
+ * }} `set_color`: of the selected text, or of what is typed next; `steps`: of the open text box
  */
 function build_text_bar(on_steps) {
 	const bar = el("div", "jspaint-just just-text-bar");
@@ -64,6 +65,8 @@ function build_text_bar(on_steps) {
 
 	/** Windows 11 Paint starts with it off; for the session, as there. */
 	let background_fill = false;
+	/** Whose color Background fill has. @type {"foreground" | "background"} */
+	let background_slot = "background";
 	/** The open text box's editor: the element. @type {HTMLElement | null} */
 	let editor = null;
 	/** The same with a style for every character, once its code has loaded. @type {ReturnType<typeof import("./just-text-editor.js").make_text_editor> | null} */
@@ -366,17 +369,26 @@ function build_text_bar(on_steps) {
 			show();
 			on_steps();
 		},
-		background_fill: () => background_fill,
+		colors() {
+			const slots = get_text_slots();
+			// WHY not always the other color: selecting Color 2 for the next word would
+			// put the color of the words before behind them, and they would vanish.
+			const other = to_color(selected_colors[slots.background]);
+			if (!rich?.runs.some((run) => run.color === other)) {
+				background_slot = slots.background;
+			}
+			return { text: selected_colors[slots.text], background: background_fill ? selected_colors[background_slot] : null };
+		},
 		make_editor(text, runs) {
 			const { family, size, bold, italic, underline, strikethrough } = text_tool_font;
-			const style = { family, size, bold, italic, underline, strikethrough, color: to_color(selected_colors.foreground) };
+			const style = { family, size, bold, italic, underline, strikethrough, color: to_color(selected_colors[get_text_slots().text]) };
 			rich = make_rich?.({
 				runs: runs ?? [{ ...style, text }],
 				style,
 				allowed: { font: (names) => names.map(find_font).find(Boolean), size: fit_size },
 				on_caret(at_caret, now_mixed, align) {
 					mixed = now_mixed;
-					const { family, size } = at_caret; // (Color 1 stays as it is)
+					const { family, size } = at_caret; // (Color 1 and 2 stay as they are)
 					Object.assign(text_tool_font, { family, size, align });
 					for (const part of STYLES) {
 						text_tool_font[part] = at_caret[part] && !mixed.includes(part); // on: all of it

@@ -98,6 +98,77 @@ test("styles belong to the selected text; what is typed next goes on in them", a
 	expect(await text(page)).toBe("xynHello World!");
 });
 
+test("text has the selected color, Color 1 or Color 2, and the caret too (D-045 Am. 4)", async ({ page }) => {
+	await openText(page, { box: false });
+	const slot = (name) => page.getByRole("button", { name, exact: true });
+	const caret = () => page.locator(EDITOR).evaluate((editor) => getComputedStyle(editor.querySelector("span")).caretColor);
+	const colors = () => page.evaluate(() => [selected_colors.foreground, selected_colors.background]);
+	const [red, green, blue] = ["rgb(237, 28, 36)", "rgb(34, 177, 76)", "rgb(63, 72, 204)"];
+	await color(page, "Red").click();
+	await slot("Color 2").click();
+	await color(page, "Green").click();
+	expect(await colors()).toEqual(["#ed1c24", "#22b14c"]);
+	// A new text box, with Color 2 selected before it.
+	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
+	await expect(page.locator(`div${EDITOR}`)).toBeFocused();
+	expect(await caret()).toBe(green);
+	await page.keyboard.type("ab");
+	expect(await runs(page)).toEqual([["ab", green]]);
+	// Selecting the other color is enough: for what is typed next...
+	await slot("Color 1").click();
+	await expect(page.locator(EDITOR)).toBeFocused();
+	expect(await caret()).toBe(red);
+	expect(await runs(page)).toEqual([["ab", green]]);
+	await page.keyboard.type("cd");
+	expect(await runs(page)).toEqual([["ab", green], ["cd", red]]);
+	// ... and for the selected text, as one step of Undo.
+	await page.keyboard.press("Control+a");
+	await slot("Color 2").click();
+	expect(await runs(page)).toEqual([["abcd", green]]);
+	await page.keyboard.press("Control+z");
+	expect(await runs(page)).toEqual([["ab", green], ["cd", red]]);
+	// A color of the palette, with Color 2 selected; the right button sets the
+	// other color, and leaves the text alone.
+	await color(page, "Indigo").click();
+	expect(await runs(page)).toEqual([["abcd", blue]]);
+	expect(await caret()).toBe(blue);
+	await color(page, "Black").click({ button: "right" });
+	expect(await runs(page)).toEqual([["abcd", blue]]);
+	expect(await colors()).toEqual(["#000000", "#3f48cc"]);
+	// Background fill: the other color, or the text could not be seen.
+	const background = () => page.evaluate(() => {
+		const { canvas } = textbox;
+		return [...canvas.ctx.getImageData(canvas.width - 5, canvas.height - 5, 1, 1).data];
+	});
+	// (Brave's noise in what is read from a canvas.)
+	const is_near = (expected) => expect.poll(async () => Math.max(...(await background()).map((value, i) => Math.abs(value - expected[i])))).toBeLessThanOrEqual(2);
+	await is_near([0, 0, 0, 0]);
+	await bar(page).getByLabel("Background fill").check();
+	await is_near([0, 0, 0, 255]);
+	await slot("Color 1").click();
+	expect(await runs(page)).toEqual([["abcd", ""]]);
+	await is_near([63, 72, 204, 255]);
+	// Another color for the next word: the background stays, or the words before
+	// would vanish in it. Once no letter has that color, it follows.
+	await page.keyboard.press("Control+End");
+	await slot("Color 2").click();
+	await page.keyboard.type("e");
+	expect(await runs(page)).toEqual([["abcd", ""], ["e", blue]]);
+	await is_near([63, 72, 204, 255]);
+	await slot("Color 1").click();
+	await is_near([63, 72, 204, 255]);
+	await page.keyboard.press("Control+a");
+	await slot("Color 2").click();
+	await is_near([0, 0, 0, 255]);
+	// Edit colors sets the selected color, so the text's.
+	await page.locator(".just-edit-colors").click();
+	const dialog = page.locator("dialog[open]");
+	await dialog.getByLabel("Hex color", { exact: true }).fill("#010203");
+	await dialog.getByRole("button", { name: "OK" }).click();
+	expect(await runs(page)).toEqual([["abcde", "rgb(1, 2, 3)"]]);
+	expect((await colors())[1]).toBe("#010203");
+});
+
 test("size, font and color of the selected text; a field is empty where it has several", async ({ page }) => {
 	await openText(page);
 	await page.keyboard.type("small big");
@@ -115,11 +186,6 @@ test("size, font and color of the selected text; a field is empty where it has s
 	await color(page, "Red").click();
 	await expect(page.locator(EDITOR)).toBeFocused();
 	expect(await runs(page)).toEqual([["small ", ""], ["big", "40 rgb(237, 28, 36)"]]);
-	// Color 2 is of the background, not of the text.
-	await page.getByRole("button", { name: "Color 2" }).click();
-	await color(page, "Green").click();
-	expect((await runs(page))[1]).toEqual(["big", "40 rgb(237, 28, 36)"]);
-	await page.getByRole("button", { name: "Color 1" }).click();
 	await page.keyboard.press("Control+a");
 	await expect(sizeField(page)).toHaveValue("");
 	await expect(bar(page).getByLabel("Font", { exact: true })).not.toHaveValue("");
@@ -681,6 +747,8 @@ test("a click into the text with a new size still in the field", async ({ page }
 	await page.keyboard.type("16");
 	await page.mouse.click(line.x + 1, line.y + 12);
 	expect(await runs(page)).toEqual([["one ", ""], ["two", "16"], [" three", ""]]);
+	// (The caret is put there right after the press; no hand types faster.)
+	await page.waitForFunction((editor) => document.querySelector(editor).contains(getSelection().anchorNode), EDITOR);
 	await page.keyboard.type("0");
 	expect(await text(page)).toBe("0one two three");
 });
