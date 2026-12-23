@@ -258,13 +258,14 @@ export default [
 		// Color 1 or Color 2: decided in one place (D-064).
 		"files": [
 			"app/src/just/**/*.js",
+			"app/src/image-manipulation.js",
 			"app/src/tools.js",
 		],
 		"rules": {
 			"no-restricted-properties": ["error", ...["foreground", "background"].map((property) => ({
 				"object": "selected_colors",
 				property,
-				"message": "Ask get_color_slots() in color-slots.js which color it is (D-064).",
+				"message": "Ask get_color_slots() in color-slots.js which color it is (D-064), or get_empty_color() for an empty place (D-065).",
 			}))],
 		},
 	},

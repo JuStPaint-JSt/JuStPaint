@@ -2184,6 +2184,8 @@ gets an "Amendment" under it; numbers are never reused.
 - Date: 2026-12-23.
 - Amendment 1 (2026-12-23, owner; Q101 passed): 53 Fills of a big picture took 820 ms in
   the middle, one of them over a second (1.4 s). No thread.
+- Amendment 2 (2026-12-24, owner): those times are from a newer laptop (i5-8250U), not the
+  old one, so the condition above is not checked yet: open until measured there.
 
 ## D-064 Color 1 and Color 2: the selected one is the main color, in one place
 - Context: mistakes with Color 1 and 2 came back again and again (D-059 Am. 1 and 2,
@@ -2232,6 +2234,33 @@ gets an "Amendment" under it; numbers are never reused.
   answer to the last one named mouse buttons, which a text's background does not have, and
   the text's own color behind it would hide it. Crop is settled: white (D-037).
 - Date: 2026-12-23.
+- Amendment 1 (2026-12-24, owner's answers from the VM; Q102 passed): the open points are
+  settled. A shape with only a fill and the text's Background fill: as built. What always
+  had Color 2, and the eraser's right button: D-065. **File > New keeps the selected
+  color**, also Color 2, with the colors black and white again; ours selected Color 1
+  (the assumption above was wrong). The same when a picture is opened.
+
+## D-065 Just: an empty place is white, not Color 2
+- Context: Q103, checked by the owner in the VM. Windows 11 Paint has layers: the picture
+  lies on a canvas of its own color, white unless changed. The eraser takes pixels away and
+  the canvas shows, whichever color is selected; Windows 98 paints with Color 2 instead.
+- Decision (owner): **a deliberate difference between the two interfaces.** We have no
+  layers yet, so in Just "nothing there" is white in the picture itself, or transparent on
+  a transparent picture. The Win98 UI keeps the background color, as upstream.
+  - White now: the eraser (left button, its preview too), what a moved selection leaves,
+    the new part of a bigger canvas, the corners after Skew and a free rotation, Clear, and
+    what is under a transparent picture made opaque. One function decides:
+    `get_empty_color()` in `app/src/color-slots.js`; with layers (v3) it becomes the color
+    of the canvas.
+  - **The eraser's right button (color eraser): the selected color becomes the other one,**
+    nothing else changes. Color 1 selected: 1 to 2; Color 2 selected: 2 to 1. Ours always
+    did 1 to 2, so with Color 2 selected it seemed to do nothing. On a transparent picture
+    it took the pixels away; now it colors them there too.
+  - Assumptions, open to QA: a moved selection leaves transparency on a transparent picture
+    also with "Transparent selection" on (upstream paints Color 2 there); the corners of a
+    selection that is skewed or freely rotated are empty, so the picture shows through.
+- Open to the VM (Q106): which color "Transparent selection" leaves out. Still Color 2.
+- Date: 2026-12-24.
 
 ## D-066 Image Properties: a new size without reading the picture
 - Context: a new size typed in Image Properties (and "Enlarge" when pasting) read all pixels

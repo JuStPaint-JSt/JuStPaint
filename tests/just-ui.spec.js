@@ -1014,7 +1014,7 @@ test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)"
 	await expect(preview).toBeVisible();
 	await page.mouse.up();
 	await expect(preview).toBeHidden();
-	// The eraser shows a square in the background color.
+	// The eraser shows a square in white, the color of the canvas (D-065).
 	await toolButton(page, "Eraser").click();
 	await slider.fill(sizePosition(40));
 	expect(await page.evaluate(() => eraser_size)).toBe(40);

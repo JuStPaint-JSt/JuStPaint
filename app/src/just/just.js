@@ -6,7 +6,7 @@
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
-import { get_color_slots } from "../color-slots.js";
+import { get_color_slots, get_empty_color } from "../color-slots.js";
 import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, is_latest_news_unseen, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
@@ -511,7 +511,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			stamp_brush_canvas(ctx, center, center, brush.shape, brush.size);
 		}
 		ctx.globalCompositeOperation = "source-in";
-		ctx.fillStyle = selected_colors[eraser ? "background" : get_color_slots().main];
+		ctx.fillStyle = eraser ? get_empty_color() : selected_colors[get_color_slots().main];
 		ctx.fillRect(0, 0, size_preview.width, size_preview.height);
 		size_preview.classList.toggle("just-size-preview-sharp", magnification * window.devicePixelRatio >= 1);
 		const width = size_preview.width * magnification;

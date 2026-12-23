@@ -1,4 +1,5 @@
 // @ts-check
+/* global selected_colors */
 // Which color a mouse button has: the one place that decides (D-064).
 //
 // The engine keeps two colors, "foreground" and "background": Color 1 and
@@ -7,8 +8,8 @@
 // them is selected, as in Windows 11 Paint: the left button has that one, the
 // right button the other.
 //
-// What has Color 2 whichever is selected (the eraser, what a moved selection
-// leaves, a bigger canvas) does not ask here: `selected_colors.background`.
+// An empty place (erased, left by a moved selection, new on a bigger canvas) has
+// neither in the Just UI: see get_empty_color().
 
 /** @typedef {"foreground" | "background"} MainColorSlot */
 
@@ -38,7 +39,16 @@ function set_color_slots_selectable(on) {
 	can_select = on;
 }
 
+/**
+ * What an opaque picture has where nothing is: what was there is erased or moved away, the
+ * canvas got bigger, the picture slanted. The Win98 UI: the background color. The Just UI:
+ * white, whichever color is selected, as in Windows 11 Paint, where the picture lies on a
+ * white canvas and that shows (D-065). We have no layers yet, so the white is painted.
+ * @returns {string | CanvasPattern}
+ */
+const get_empty_color = () => (can_select ? "#ffffff" : selected_colors.background);
+
 /** Ctrl draws with a third color, which only the Win98 UI has and shows. */
 const has_third_color = () => !can_select;
 
-export { get_color_slots, has_third_color, select_color_slot, set_color_slots_selectable };
+export { get_color_slots, get_empty_color, has_third_color, select_color_slot, set_color_slots_selectable };

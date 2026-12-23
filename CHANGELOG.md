@@ -52,7 +52,10 @@ What Windows 11 Paint cannot do (in Just, the Windows 11 style interface):
   65535 px on a side) no longer empties it. A button empties the field.
 - The selected color, Color 1 or Color 2, is the main one, as in Windows 11 Paint: the
   left button draws with it, the right button with the other, with every tool; a right
-  click on a color of the palette sets the other one.
+  click on a color of the palette sets the other one. It stays selected after File > New.
+- The eraser leaves white whichever color is selected, as in Windows 11 Paint, and so do a
+  moved selection, a bigger canvas and Skew (it was Color 2). Its right button turns the
+  selected color into the other one, also on a transparent picture.
 - Icons as in Windows 11 Paint: colored tools, icons in File, Edit and View, as
   big as there.
 - Tools in the order of Windows 11 Paint; the tool, shape and list item in use

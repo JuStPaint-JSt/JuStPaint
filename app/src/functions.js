@@ -9,7 +9,7 @@ import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
-import { get_color_slots, select_color_slot } from "./color-slots.js";
+import { get_color_slots, get_empty_color, select_color_slot } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
 import { $G, E, TAU, debounce, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
@@ -807,7 +807,7 @@ function reset_selected_colors() {
 		background: "#ffffff",
 		ternary: "",
 	};
-	select_color_slot("foreground"); // (else the left button would draw white on white)
+	// (Which one is selected in the Just UI stays, as in Windows 11 Paint: D-064 Am. 1.)
 	$G.trigger("option-changed");
 }
 
@@ -832,7 +832,7 @@ function reset_canvas_and_history() {
 	main_canvas.width = Math.max(1, my_canvas_width);
 	main_canvas.height = Math.max(1, my_canvas_height);
 	main_ctx.disable_image_smoothing();
-	main_ctx.fillStyle = selected_colors.background;
+	main_ctx.fillStyle = get_empty_color();
 	main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
 
 	current_history_node.picture = take_snapshot();
@@ -2603,7 +2603,7 @@ function clear() {
 		if (transparency) {
 			main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
 		} else {
-			main_ctx.fillStyle = selected_colors.background;
+			main_ctx.fillStyle = get_empty_color();
 			main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
 		}
 	});
@@ -2937,7 +2937,7 @@ function make_opaque() {
 		main_ctx.save();
 		main_ctx.globalCompositeOperation = "destination-atop";
 
-		main_ctx.fillStyle = selected_colors.background;
+		main_ctx.fillStyle = get_empty_color();
 		main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
 
 		// in case the selected background color is transparent/translucent
@@ -2950,7 +2950,7 @@ function make_opaque() {
 
 /**
  * Gives the canvas a new size: the picture's pixel (x, y) becomes the top-left corner, new
- * room gets the background color (or stays transparent). No undo step of its own.
+ * room is empty. No undo step of its own.
  * WHY a canvas copy and not upstream's getImageData: no pixel readback (~200 ms for a
  * 3000x2000 picture in Brave) and none of its noise in the picture (D-035, D-066).
  * @param {number} x
@@ -2964,7 +2964,7 @@ function change_canvas_size(x, y, width, height) {
 	main_canvas.height = height;
 	main_ctx.disable_image_smoothing();
 	if (!transparency) {
-		main_ctx.fillStyle = selected_colors.background;
+		main_ctx.fillStyle = get_empty_color();
 		main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
 	}
 	main_ctx.drawImage(old_picture, -x, -y);

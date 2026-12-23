@@ -1,8 +1,9 @@
 // Color 1 and Color 2 (D-064): in the Just UI the left button uses the color that is
 // selected, the right button the other one, with every tool; in the Win98 UI the left
 // button is always the foreground color and the right one the background color.
-// App globals, read inside page.evaluate():
-/* global current_history_node, main_canvas, main_ctx, selected_colors, selected_tool, textbox */
+// App globals, read inside page.evaluate() (two are only written here):
+// eslint-disable-next-line no-unused-vars
+/* global current_history_node, main_canvas, main_ctx, selected_colors, selected_tool, selection:writable, textbox, tool_transparent_mode:writable, transparency:writable */
 import { test, expect } from "./fixtures.js";
 import { clickOnCanvas, selectTool } from "./helpers.js";
 
@@ -45,6 +46,13 @@ const colors = (page, at) => page.evaluate((at) => {
 	}
 	return [...found].sort().join(" ");
 }, at);
+
+/** What is at a point of the picture (canvas fractions): a color's name, "none" where it is transparent. */
+const what_is_at = (page, [x, y]) => page.evaluate(([x, y]) => {
+	const [r, g, b, a] = main_ctx.getImageData(Math.floor(x * main_canvas.width), Math.floor(y * main_canvas.height), 1, 1).data;
+	const bits = [r, g, b].map((value) => (value > 250 ? 1 : value < 5 ? 0 : "?")).join("");
+	return a < 5 ? "none" : { "100": "red", "010": "green", "001": "blue", "111": "white" }[bits] ?? `${r},${g},${b},${a}`;
+}, [x, y]);
 
 /** Drags with a mouse button; `held`: what to look at before it is released. */
 async function drag(page, button, { from = [0.3, 0.3], to = [0.7, 0.7], held } = {}) {
@@ -285,7 +293,7 @@ test("the previews of the brush and of its size have the selected color", async 
 	const middle = (selector) => page.evaluate((selector) => {
 		const canvas = document.querySelector(selector);
 		const { data } = canvas.getContext("2d").getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1);
-		return data[0] > 250 && data[2] < 5 ? "red" : data[2] > 250 && data[0] < 5 ? "blue" : `${[...data]}`;
+		return data[0] > 250 && data[2] < 5 ? "red" : data[2] > 250 && data[0] < 5 ? "blue" : data.every((value) => value > 250) ? "white" : `${[...data]}`;
 	}, selector);
 	/** The color of the preview under the pointer, on the layer over the picture. */
 	const pointer_color = () => page.evaluate(() => {
@@ -314,23 +322,135 @@ test("the previews of the brush and of its size have the selected color", async 
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
 		await expect.poll(() => pointer_color(), `${selected}: pointer`).toBe(main);
 	}
+	// The eraser: white, whichever is selected (D-065); with the right button what it leaves.
+	await tool(page, "Eraser");
+	await slider.focus();
+	await page.keyboard.press("ArrowRight");
+	await expect(page.locator(".just-size-preview")).toBeVisible();
+	expect(await middle(".just-size-preview")).toBe("white");
+	await drag(page, "left");
+	await expect.poll(() => pointer_color()).toBe('{"red":0,"blue":0}');
+	await page.evaluate((color) => { main_ctx.fillStyle = color; main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height); }, BLUE);
+	expect(await drag(page, "right", { held: () => expect.poll(() => pointer_color()).toBe("red") })).toBeUndefined();
+	await expect.poll(() => pointer_color()).toBe('{"red":0,"blue":0}');
 });
 
-test("the eraser and a new picture (D-064, open to the VM): Color 2, whichever is selected", async ({ page }) => {
+for (const transparent of [false, true]) {
+	test(`the eraser on ${transparent ? "a transparent" : "an opaque"} picture: left nothing, right the selected color into the other (D-065)`, async ({ page }) => {
+		await open(page, "just-light.css");
+		for (const [selected, right] of /** @type {const} */ ([["Color 1", ["blue", "green", "blue"]], ["Color 2", ["red", "green", "red"]]])) {
+			await reset(page);
+			await page.evaluate(([colors, transparent]) => {
+				transparency = transparent;
+				const { width, height } = main_canvas;
+				main_ctx.clearRect(0, 0, width, height);
+				colors.forEach((color, i) => {
+					main_ctx.fillStyle = color;
+					main_ctx.fillRect(Math.round(i * width / 3), 0, Math.round(width / 3), height);
+				});
+			}, /** @type {const} */ ([[RED, "#00ff00", BLUE], transparent]));
+			await slot(page, selected).click();
+			await tool(page, "Eraser");
+			await drag(page, "left", { from: [0.1, 0.3], to: [0.9, 0.3] });
+			await drag(page, "right", { from: [0.1, 0.7], to: [0.9, 0.7] });
+			const row = async (y) => [await what_is_at(page, [0.2, y]), await what_is_at(page, [0.5, y]), await what_is_at(page, [0.8, y])];
+			expect(await row(0.3), `${selected}, left button`).toEqual(Array(3).fill(transparent ? "none" : "white"));
+			expect(await row(0.7), `${selected}, right button`).toEqual(right);
+			expect(await row(0.5), "between the two strokes").toEqual(["red", "green", "blue"]);
+			expect(await page.evaluate(() => [selected_colors.foreground, selected_colors.background])).toEqual([RED, BLUE]);
+		}
+	});
+}
+
+/** Calls a function of the engine. */
+const engine = (page, module, name, ...args) => page.evaluate(async ([module, name, args]) => {
+	(await import(`./src/${module}.js`))[name](...args);
+}, /** @type {const} */ ([module, name, args]));
+/**
+ * Everything that leaves an empty place in the picture, done to a red one of 200x100, and
+ * where to look then (canvas fractions).
+ * @type {Record<string, [(page: import("@playwright/test").Page) => Promise<void>, [number, number]]>}
+ */
+const LEAVES_EMPTY = {
+	"a selection moved away": [(page) => page.evaluate(async () => {
+		const { OnCanvasSelection } = await import("./src/OnCanvasSelection.js");
+		selection = new OnCanvasSelection(20, 20, 60, 60);
+		selection.cut_out_background();
+		selection.x = 120;
+		(await import("./src/functions.js")).deselect();
+	}), [0.2, 0.5]],
+	"a bigger canvas": [(page) => engine(page, "functions", "resize_canvas_and_save_dimensions", 300, 200), [0.9, 0.9]],
+	"a canvas bigger on the left": [(page) => engine(page, "functions", "resize_canvas_from_sides", { x: -50, y: 0, width: 250, height: 100 }), [0.1, 0.5]],
+	"skewed": [(page) => engine(page, "image-manipulation", "stretch_and_skew", 1, 1, Math.PI / 9, 0), [0.99, 0.05]],
+	"rotated freely": [(page) => engine(page, "image-manipulation", "rotate", Math.PI / 4), [0.02, 0.02]],
+	"cleared": [(page) => engine(page, "functions", "clear"), [0.5, 0.5]],
+	"made opaque": [async (page) => {
+		await page.evaluate(() => { main_ctx.clearRect(0, 0, 100, 100); });
+		await engine(page, "functions", "make_opaque");
+	}, [0.2, 0.5]],
+};
+for (const [theme, choices, empty] of /** @type {const} */ ([["just-light.css", ["Color 1", "Color 2"], "white"], ["classic.css", [null], "blue"]])) {
+	test(`an empty place in the picture: ${empty} in ${theme} (D-065)`, async ({ page }) => {
+		await open(page, theme);
+		for (const selected of choices) {
+			if (selected) {
+				await slot(page, selected).click();
+			}
+			for (const [name, [action, point]] of Object.entries(LEAVES_EMPTY)) {
+				await page.evaluate(([foreground, background]) => {
+					Object.assign(selected_colors, { foreground, background });
+					main_canvas.width = 200;
+					main_canvas.height = 100;
+					main_ctx.fillStyle = foreground;
+					main_ctx.fillRect(0, 0, 200, 100);
+				}, [RED, BLUE]);
+				await action(page);
+				expect(await what_is_at(page, point), `${selected ?? "Win98"}, ${name}`).toBe(empty);
+			}
+		}
+	});
+
+	test(`a selection's empty places in ${theme} (D-065)`, async ({ page }) => {
+		await open(page, theme);
+		/** A selection of 60x60 in a red picture; then `after`, and it is put down. */
+		const select = (options) => page.evaluate(async ([{ transparent, option, skew }, colors]) => {
+			const { deselect } = await import("./src/functions.js");
+			const { stretch_and_skew } = await import("./src/image-manipulation.js");
+			const { OnCanvasSelection } = await import("./src/OnCanvasSelection.js");
+			Object.assign(selected_colors, colors);
+			main_canvas.width = main_canvas.height = 200;
+			main_ctx.fillStyle = colors.foreground;
+			main_ctx.fillRect(0, 0, 200, 200);
+			transparency = transparent;
+			tool_transparent_mode = option;
+			selection = new OnCanvasSelection(50, 50, 60, 60);
+			selection.cut_out_background();
+			if (skew) {
+				stretch_and_skew(1, 1, Math.PI / 4, 0);
+			} else {
+				selection.x = 130;
+			}
+			deselect();
+			tool_transparent_mode = transparency = false;
+		}, /** @type {const} */ ([options, { foreground: RED, background: BLUE }]));
+		// Skewed, it is 120 wide, from x = 20: its corners lie on the red around the hole.
+		await select({ transparent: false, option: false, skew: true });
+		expect(await what_is_at(page, [0.67, 0.27]), "the corner of a skewed selection").toBe(empty === "white" ? "red" : "blue");
+		// A transparent picture, with Transparent selection on: upstream paints there.
+		await select({ transparent: true, option: true, skew: false });
+		expect(await what_is_at(page, [0.4, 0.4]), "a transparent picture").toBe(empty === "white" ? "none" : "blue");
+	});
+}
+
+test("File > New: black and white again, the selected color stays selected (D-064 Am. 1)", async ({ page }) => {
 	await open(page, "just-light.css");
-	for (const [selected, button] of CASES) {
-		await reset(page);
-		// The right button turns Color 1 into Color 2, and nothing else.
-		await page.evaluate((color) => { main_ctx.fillStyle = color; main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height); }, button === "left" ? "white" : RED);
+	for (const selected of ["Color 2", "Color 1"]) {
+		await page.evaluate(([foreground, background]) => { Object.assign(selected_colors, { foreground, background }); }, [RED, BLUE]);
 		await slot(page, selected).click();
-		await tool(page, "Eraser");
-		await drag(page, button);
-		expect(await colors(page, [0.5, 0.5]), `${selected}, ${button} button`).toBe("blue");
+		await page.evaluate(async () => { (await import("./src/functions.js")).file_new(); });
+		await expect.poll(() => page.evaluate(() => [selected_colors.foreground, selected_colors.background])).toEqual(["#000000", "#ffffff"]);
+		expect(await pressed(page)).toBe(selected);
 	}
-	// A new picture: black and white again, and the left button draws black.
-	await page.evaluate(async () => { (await import("./src/functions.js")).reset_selected_colors(); });
-	expect(await pressed(page)).toBe("Color 1");
-	expect(await page.evaluate(() => [selected_colors.foreground, selected_colors.background])).toEqual(["#000000", "#ffffff"]);
 });
 
 test("Win98: left the foreground color, right the background color, also after Color 2 in Just", async ({ page }) => {

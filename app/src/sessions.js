@@ -151,7 +151,7 @@ function encode_on_main_thread(canvas) {
  * The picture as it is shown: the canvas with the selection on it.
  * WHY: a selection cuts its pixels out of the canvas as soon as it is made
  * (upstream `OnCanvasSelection.cut_out_background`), so the canvas alone has
- * a hole filled with color 2 there. Stored like that, a reload lost the
+ * a hole there, filled with color 2 (white in the Just UI). Stored like that, a reload lost the
  * selected part, with no undo step to bring it back (Q53 note). Drawn the
  * way deselecting draws it (`OnCanvasSelection.draw`).
  * @param {boolean} copy - a copy even without a selection

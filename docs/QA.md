@@ -9,13 +9,13 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q101) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q104) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
 Q86-Q89: `git show 9acaf54:docs/QA.md`, Q90-Q93: `git show 51d65d8:docs/QA.md`,
 Q94-Q95: `git show ef6ffea:docs/QA.md`, Q96-Q98: `git show 299a2d9:docs/QA.md`,
-Q99-Q101: `git show 929e72c:docs/QA.md`.
+Q99-Q101: `git show 929e72c:docs/QA.md`, Q102-Q104: `git show 12ac893:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -27,36 +27,24 @@ Light.
 
 ## Open
 
-**Q102 Color 1 and Color 2 everywhere (D-064).** Just, Color 1 red, Color 2 blue.
+**Q105 An empty place is white, the color eraser goes both ways (D-065).** Just, Color 1 red,
+Color 2 blue; draw something red, something blue and something green.
+1. The eraser, left button, with Color 1 and with Color 2 selected -> white both times.
+2. The eraser, right button, over all three. Color 1 selected -> red turns blue, the rest
+   stays. Color 2 selected -> blue turns red, the rest stays.
+3. Image Properties > Transparent, then the same: left -> see-through; right -> the colors
+   change, nothing becomes see-through.
+4. Color 2 selected, Opaque again: move a selected part away; make the picture bigger by its
+   edge; Resize and Skew > skew 20 -> white in all three places.
+5. Select a part, Rotate > Custom rotation 45 -> the picture shows through the corners of
+   the turned part.
+6. Color 2 selected, File > New -> Color 2 is still selected; the colors are black and white.
+7. Settings > Classic Light: the eraser and a moved selection leave blue, as always.
 
-| Do this | Color 1 selected: left / right | Color 2 selected: left / right |
-|---|---|---|
-| Pencil, every brush, Line, Curve, Fill, Shift + Fill | red / blue | blue / red |
-| Rectangle, Oval, Rounded rectangle, Polygon with outline and fill | red with blue inside / blue with red inside | blue with red inside / red with blue inside |
-| The same shapes with only an outline, or only a fill | red / blue | blue / red |
-| Color picker, a color of the palette: which circle changes | 1 / 2 | 2 / 1 |
-| Text, its caret (Background fill) | red (blue) | blue (red) |
-| The brush under the pointer, the Size slider's preview | red | blue |
-
-Then: (1) A polygon with the right button, three corners, then pick the Pencil -> it keeps
-the colors it had while drawn. (2) Color 2 selected, File > New -> black and white, Color 1
-selected. (3) Hold Ctrl while drawing -> the same colors as without. (4) Color 2 selected,
-Settings > Classic interface > Classic Light -> left red, right blue, as always; back in
-Just: Color 2 is still selected.
-
-**Q103 For the VM (Windows 11 Paint), nothing to test in ours.** Color 1 red, Color 2 blue,
-each once with Color 1 and once with Color 2 selected. Which color is it? (In brackets:
-ours now, whichever is selected.) (1) The eraser, left button. (Blue.) (2) The eraser, right
-button, over something red and something green. (Red turns blue, green stays.) (3) Select a
-part, drag it away: the place it leaves. (Blue.) (4) Drag the picture's edge to make it
-bigger: the new part. (Blue.) (5) Resize and Skew, skew 20: the corners. (Blue.) (6) "No
-outline", "Solid fill", a rectangle with the left button. (Red with Color 1 selected, blue
-with Color 2.) (7) The Text tool, Background fill on, type "abc": the letters, and the
-color behind them. (Red on blue; with Color 2 selected blue on red.) (8) Color 2 selected,
-then File > New: which circle is selected, and the two colors?
-
-**Q104 The Magnifier from 600 % (D-061 Am. 2).** Just: left clicks from 500 % up, then right
-clicks back. -> 525, 550, 575, 600, 650 ... 1000 %, and the same way back.
+**Q106 For the VM (Windows 11 Paint).** Color 2 red. Draw a red patch and, beside it, a black
+one; on both a green dot. Selection > Transparent selection on. Select each patch with some
+white around it and drag it onto something blue. What does not come along: the red, the
+white, or neither? (Ours: the red, Color 2.)
 
 ## Release run
 

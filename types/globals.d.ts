@@ -712,6 +712,8 @@ interface Tool {
 	ffs_paint_iteration?(x: number, y: number): void,
 	/** Used by Eraser tool */
 	eraser_paint_iteration?(ctx: CanvasRenderingContext2D, x: number, y: number): void,
+	/** Used by Eraser tool: what a stroke leaves; null: nothing (transparent) */
+	get_result_color?(): string | CanvasPattern | null,
 	/** Called when... */
 	pointerup?(ctx: CanvasRenderingContext2D, x: number, y: number): void,
 	/** Called when... */

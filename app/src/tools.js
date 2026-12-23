@@ -3,6 +3,7 @@
 /* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, reverse, selected_colors, shift, stroke_color, transparency, update_fill_and_stroke_colors_and_lineWidth */
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
+import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { box_around, box_of } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
@@ -407,6 +408,18 @@ const tools = [{
 		return { rect_x, rect_y, rect_w, rect_h };
 	},
 
+	/**
+	 * What a stroke leaves; null: nothing, on a transparent picture.
+	 * @returns {string | CanvasPattern | null}
+	 */
+	get_result_color() {
+		// (Only during a stroke: the next one may be with the left button.)
+		if (this.mask_canvas && this.color_eraser_mode && get_ui_family() === "just") {
+			return selected_colors[get_color_slots().other];
+		}
+		return transparency ? null : get_empty_color();
+	},
+
 	drawPreviewUnderGrid(ctx, x, y, _grid_visible, scale, translate_x, translate_y) {
 		if (!pointer_active && !pointer_over_canvas) { return; }
 		const { rect_x, rect_y, rect_w, rect_h } = this.get_rect(x, y);
@@ -418,8 +431,7 @@ const tools = [{
 			this.render_from_mask(ctx, true);
 		}
 
-		// eslint-disable-next-line no-restricted-properties -- the eraser: the same color whichever is selected (D-064)
-		ctx.fillStyle = selected_colors.background;
+		ctx.fillStyle = this.get_result_color() ?? get_empty_color();
 		ctx.fillRect(rect_x, rect_y, rect_w, rect_h);
 	},
 	drawPreviewAboveGrid(ctx, x, y, grid_visible, scale, translate_x, translate_y) {
@@ -446,9 +458,7 @@ const tools = [{
 	render_from_mask(ctx, previewing) {
 		eraser_mask?.erase_drawn(ctx);
 
-		// The result: the background color, or nothing on a transparent picture.
-		// eslint-disable-next-line no-restricted-properties -- the eraser: the same color whichever is selected (D-064)
-		const color = transparency ? null : selected_colors.background;
+		const color = this.get_result_color();
 		if (previewing) {
 			draw_mask_result(ctx, this.mask_canvas, color);
 		} else if (color) {
@@ -500,9 +510,9 @@ const tools = [{
 			// Color Eraser
 			// Right click with the eraser to selectively replace
 			// the selected foreground color with the selected background color
+			// (the Just UI: the selected color with the other one, D-065)
 
-			// eslint-disable-next-line no-restricted-properties -- the eraser: the same color whichever is selected (D-064)
-			const fg_rgba = get_rgba_from_color(selected_colors.foreground);
+			const fg_rgba = get_rgba_from_color(selected_colors[get_color_slots().main]);
 
 			const test_image_data = ctx.getImageData(rect_x, rect_y, rect_w, rect_h);
 			const result_image_data = this.mask_canvas.ctx.getImageData(rect_x, rect_y, rect_w, rect_h);

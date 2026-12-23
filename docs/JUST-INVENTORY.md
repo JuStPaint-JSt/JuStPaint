@@ -103,11 +103,11 @@ selection.
 |---|---|---|---|
 | Selection (`5-selection`) | split button; menu: Rectangle, Free-form, Select all (Ctrl+A), Invert selection, Transparent selection (toggle), Delete (Delete) | map; Invert selection: new | select tools, `tool_transparent_mode` |
 | Image (`5-rotate`, `5-flip`) | Crop; Rotate > Rotate right 90°, Rotate left 90°, Rotate 180°, Rotate customised; Remove background; Flip > Flip vertical, Flip horizontal; Resize and skew (large button) | map; Crop: new; Remove background: v3.1, without AI (D-062) | Rotate customised = upstream rotate by angle |
-| Tools (`6-text-tool`) | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | Row 1: Pencil, Fill, Text; row 2: Eraser, Color picker, Magnifier (D-059). Magnifier: there 10 points per click, 25 from 200 %, 50 from 600 %, right button out (D-056); JSt: 10, 20 ... 50, 75, 100 ... 600, 650 ... 1000 % (D-061) |
+| Tools (`6-text-tool`) | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | Row 1: Pencil, Fill, Text; row 2: Eraser, Color picker, Magnifier (D-059). Eraser: left white (the canvas), right the selected color into the other (D-065). Magnifier: there 10 points per click, 25 from 200 %, 50 from 600 %, right button out (D-056); JSt: 10, 20 ... 50, 75, 100 ... 600, 650 ... 1000 % (D-061) |
 | Brushes (`5-brushes-L/D`) | Brush, Calligraphy brush, Calligraphy pen, Airbrush, Oil brush, Crayon, Marker, Natural pencil, Watercolour brush (each with a stroke preview) | Brush, Calligraphy brush, Calligraphy pen, Airbrush: map; the other 5: dummy | calligraphy = upstream diagonal brush shapes |
 | Shapes (`5-shapes*`) | scrolling gallery, 23: Line, Curve, Oval, Rectangle, Rounded rectangle, Polygon, Triangle, Right triangle, Diamond, Pentagon, Hexagon, Right/Left/Up/Down arrow, 4-, 5-, 6-point star, Rounded rectangular callout, Oval callout, Cloud callout, Heart, Lightning | first 6: map; other 17: dummy | |
 | Shapes options | Outline: No outline, Solid outline, Crayon, Marker, Oil brush, Natural pencil, Watercolour brush; Fill: No fill, Solid fill, same 5; Thickness: 1, 3, 5, 8 px (enabled once a shape is chosen) | none/solid: map; textured: dummy | upstream fill styles + stroke sizes; previews in the lists (D-059); "none" for both: empty; 5 px at every start |
-| Colours | Colour 1 / Colour 2 (large circles); 10 x 3 grid: row 1 black, gray, dark red, red, orange, yellow, green, blue, indigo, purple; row 2 white, light gray, brown, pink, gold, light yellow, lime, light turquoise, blue-gray, lavender; row 3 ten custom slots (dashed); Edit colours (rainbow + "+"). The selected one is the main color: left button; the other: right button | map | exact values: measured from the screenshots (facts, not assets); `color-slots.js` (D-064) |
+| Colours | Colour 1 / Colour 2 (large circles); 10 x 3 grid: row 1 black, gray, dark red, red, orange, yellow, green, blue, indigo, purple; row 2 white, light gray, brown, pink, gold, light yellow, lime, light turquoise, blue-gray, lavender; row 3 ten custom slots (dashed); Edit colours (rainbow + "+"). The selected one is the main color: left button; the other: right button. File > New keeps which one is selected | map | exact values: measured from the screenshots (facts, not assets); `color-slots.js` (D-064) |
 | Copilot | - | omit | |
 | Layers | Layers panel button | dummy (v3) | |
 | Text (`6-text-tool*`) | floating bar over the top of the canvas area, shown with the tool: font, size, Bold, Italic, Underline, Strikethrough, align left/center/right, Background fill (checkbox); the text box has a rotate handle | map: font, size, B, I, U; Strikethrough, alignment: new, Just only; Background fill: Just's own setting, off at first (D-044, stage E1); the text has the selected color, 1 or 2, Background fill the other (D-045 Am. 4) | `src/just/just-text-bar.js`; styles per selection: `just-text-editor.js`, formatted pasting: `just-text-html.js` (D-045); rotate handle: v2.1 |
@@ -177,3 +177,27 @@ Layers button; Edit > Copy visible layers (and its context menu item);
 3. Tool letters: Text (T), Eraser (E) (`9-tooltip-text`, `9-tooltip-eraser`),
    besides Pencil (P), Fill (B). Color picker, Magnifier, Brushes, Shapes:
    not captured; the tooltips get letters with the shortcuts in stage D.
+
+## 10. Layers (v3; owner, 2026-12-24; `layers-*`)
+
+Not built before v3 starts (SPEC 10); noted while the VM is at hand.
+
+- The Layers button opens a panel on the right of the canvas: "+" (new layer) on top, a
+  thumbnail per layer, the upper one first, the active one with a blue frame, transparency
+  as a checkerboard. At the bottom, apart: the **Background**.
+- The background is a color of its own, white at first, not a layer: the eraser, a moved
+  selection and new room show it (D-065). Its menu: Hide background (Ctrl+Shift+H), Change
+  color (Ctrl+Shift+B). Hidden, the canvas shows the checkerboard.
+- A layer's menu: Hide layer (Ctrl+H), Duplicate layer, Merge down, Move up
+  (Ctrl+Shift+PageUp), Move down (Ctrl+Shift+PageDown), Delete layer (Ctrl+Shift+Delete).
+  Gray where it cannot work: Merge down and Move down on the lowest, Move up on the
+  highest, Delete on the only one.
+- Microsoft: the eraser "truly erases the content instead of painting the area white"
+  ([2023-09](https://blogs.windows.com/windows-insider/2023/09/18/paint-app-update-adding-support-for-layers-and-transparency-begins-rolling-out-to-windows-insiders/));
+  Copy takes the active layer only, "Copy visible layers" all of them
+  ([2024-03](https://blogs.windows.com/windows-insider/2024/03/13/paint-update-begins-rolling-out-to-windows-insiders/)).
+  Not documented, to check in the VM when v3 starts: how many layers there can be, what
+  Save as PNG / JPEG asks with two layers, what Fill and the Color picker look at.
+- A crossed-out eye on a thumbnail under the pointer hides the layer or the background.
+- The active layer hidden: palette and shapes gray, a yellow bar over the canvas "Active
+  layer hidden - You will not be able to draw on the canvas", button "Show layer".

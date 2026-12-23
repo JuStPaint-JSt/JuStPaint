@@ -2,10 +2,12 @@
 /* global $canvas_area, $status_position, $status_size, main_canvas, main_ctx, selected_colors, tool_transparent_mode, transparency */
 import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
+import { get_empty_color } from "./color-slots.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
 import { $G, get_canvas_padding, get_icon_for_tool, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 import { replace_colors_with_swatch } from "./image-manipulation.js";
 import { box_of } from "./picture-snapshots.js";
+import { get_ui_family } from "./theme.js";
 import { TOOL_SELECT } from "./tools.js";
 
 class OnCanvasSelection extends OnCanvasObject {
@@ -180,7 +182,7 @@ class OnCanvasSelection extends OnCanvasObject {
 		// this is mainly in order to support patterns as the background color
 		// NOTE: must come before cutout canvas is modified
 		const colored_cutout = make_canvas(cutout);
-		replace_colors_with_swatch(colored_cutout.ctx, selected_colors.background, this.x, this.y);
+		replace_colors_with_swatch(colored_cutout.ctx, get_empty_color(), this.x, this.y);
 		// const colored_cutout_image_data = colored_cutout.ctx.getImageData(0, 0, this.width, this.height);
 		// }
 		for (let i = 0; i < cutoutImageData.data.length; i += 4) {
@@ -214,7 +216,8 @@ class OnCanvasSelection extends OnCanvasObject {
 		// and there's no indication that you should try the other selection transparency mode,
 		// and even if you do, if you do it after creating a selection, it still won't work,
 		// because you will have already *not cut out* the selection from the canvas
-		if (!transparency || tool_transparent_mode) {
+		// The Just UI: a transparent picture is transparent there, whatever the option says (D-065).
+		if (!transparency || (tool_transparent_mode && get_ui_family() !== "just")) {
 			main_ctx.drawImage(colored_cutout, this.x, this.y);
 		}
 

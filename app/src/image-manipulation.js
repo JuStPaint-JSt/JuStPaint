@@ -1,10 +1,12 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global saved:writable, brush_size:writable, pencil_size:writable, stroke_size:writable */
-/* global $canvas_area, aliasing, localize, main_canvas, main_ctx, palette, selected_colors, selection, stroke_color, transparency */
+/* global $canvas_area, aliasing, localize, main_canvas, main_ctx, palette, selection, stroke_color, transparency */
 // import { localize } from "./app-localization.js";
+import { get_empty_color } from "./color-slots.js";
 import { cancel, deselect, detect_monochrome, show_error_message, undoable, update_title } from "./functions.js";
 import { $G, TAU, debounce, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function } from "./helpers.js";
+import { get_ui_family } from "./theme.js";
 
 const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
 
@@ -768,6 +770,20 @@ function flip_vertical() {
 }
 
 /**
+ * Before a turned or slanted picture (or selection) is drawn on its new canvas: the color
+ * of the corners it leaves empty.
+ * @param {CanvasRenderingContext2D} ctx
+ */
+function fill_corners(ctx) {
+	// The Just UI: a selection's stay empty, and the picture under it shows through (D-065).
+	if (transparency || (selection && get_ui_family() === "just")) {
+		return;
+	}
+	ctx.fillStyle = get_empty_color();
+	ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+}
+
+/**
  * Rotates the image (or selection) by the specified angle.
  *
  * @param {number} angle - The angle of rotation in radians.
@@ -831,10 +847,7 @@ function rotate(angle) {
 				new_canvas.height = bb_h;
 				new_ctx.disable_image_smoothing();
 
-				if (!transparency) {
-					new_ctx.fillStyle = selected_colors.background;
-					new_ctx.fillRect(0, 0, new_canvas.width, new_canvas.height);
-				}
+				fill_corners(new_ctx);
 
 				new_ctx.translate(-bb_x, -bb_y);
 				new_ctx.rotate(angle);
@@ -932,10 +945,7 @@ function stretch_and_skew(x_scale, y_scale, h_skew, v_skew) {
 		new_canvas.height = Math.max(1, bb_h);
 		new_ctx.disable_image_smoothing();
 
-		if (!transparency) {
-			new_ctx.fillStyle = selected_colors.background;
-			new_ctx.fillRect(0, 0, new_canvas.width, new_canvas.height);
-		}
+		fill_corners(new_ctx);
 
 		new_ctx.save();
 		new_ctx.transform(
