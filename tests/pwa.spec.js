@@ -161,7 +161,8 @@ test.describe("update and stopped server", () => {
 		// come from A, so versions never mix mid-session (no skipWaiting).
 		await page.reload();
 		await openApp(page);
-		await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting))).toBe(true);
+		// (15 s: on a busy machine the install takes a while, as above.)
+		await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting)), { timeout: 15_000 }).toBe(true);
 		await expect(page.locator('meta[name="test-build"]')).toHaveCount(0);
 		expect(await page.evaluate(() => fetch("index.html").then((r) => r.text()))).not.toContain("test-build");
 

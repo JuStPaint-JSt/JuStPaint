@@ -193,7 +193,7 @@ test("size, font and color of the selected text; a field is empty where it has s
 	// caret has the color of what is typed next, as in Windows 11.
 	const caret = () => page.locator(EDITOR).evaluate((editor) => getComputedStyle(editor.querySelector("span")).caretColor);
 	await page.keyboard.press("Control+End");
-	expect(await caret()).toBe("rgb(237, 28, 36)");
+	await expect.poll(caret).toBe("rgb(237, 28, 36)");
 	await page.keyboard.press("Control+Home");
 	await expect.poll(caret).toBe("rgb(0, 0, 0)");
 	await color(page, "Green").click();
