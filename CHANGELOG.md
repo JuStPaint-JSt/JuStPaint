@@ -12,15 +12,20 @@ Planned as **2.0.0 - Paint++** (D-062).
 What Windows 11 Paint cannot do (in Just, the Windows 11 style interface):
 - **Custom colors stay.** The colors you make in Edit colors are still there after
   you close the app; Windows 11 Paint forgets them.
-- **A Magnifier that gets there.** 1 to 5 % by 1, to 25 % by 5, then by 25: from
-  100 % to 200 % in 4 clicks instead of 10. Down to 1 % (Windows 11: 10 %), and a
-  click beside the picture works too.
+- **A Magnifier that gets there.** By 25 points per click (by 10 under 50 %): from
+  100 % to 200 % in 4 clicks instead of 10.
 
 ### Changed
 - The links in About and the Privacy Policy lead to the project's new home on
   GitHub, `JuStPaint-JSt/JuStPaint`.
 
+- Faster on big pictures: Invert color up to 6 times, Fill of a small area 4 to 5
+  times, of a big one 1.6 times (6000x4000). Undo keeps only the part that Fill
+  changed.
+
 ### Fixed
+- Fill no longer changes other pixels by a step when the browser adds noise to what a
+  page reads (Brave's fingerprinting protection).
 - Classic Dark: links (About, Project News, the news indicator) can be read;
   they were dark blue on black.
 
@@ -57,6 +62,8 @@ What Windows 11 Paint cannot do (in Just, the Windows 11 style interface):
   the selected letters, or to what is typed next, and can be mixed in one text
   box. Ctrl+Z takes back letter by letter. Pasted text keeps its formatting;
   nothing else of the copied page gets in. The caret has the text's color.
+- Text has the color that is selected, Color 1 or Color 2 (it was always Color 1),
+  also when the other one is selected while typing; Background fill has the other.
 - Message boxes have sounds of KDE's Ocean theme instead of the Windows 98 one.
 - Big pictures (over about 10 million pixels, 3600x3100) zoom below 100 % as
   smoothly as small ones; strokes there are smoother too.

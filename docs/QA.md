@@ -9,12 +9,12 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q95) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q98) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
 Q86-Q89: `git show 9acaf54:docs/QA.md`, Q90-Q93: `git show 51d65d8:docs/QA.md`,
-Q94-Q95: `git show ef6ffea:docs/QA.md`.
+Q94-Q95: `git show ef6ffea:docs/QA.md`, Q96-Q98: `git show 299a2d9:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -26,22 +26,33 @@ Light.
 
 ## Open
 
-**Q96 A wrong value (D-060).** Just next to the VM. (1) Image properties: Height 0,
-then empty, `abc`, 480. (2) Width 70000. (3) The x in the field. (4) Resize and skew:
-Horizontal 0, then 50. (5) Just Dark, the same. -> (1, 2) A red frame and a gray OK
-at once, both fading; back to normal with a good value; no bubble. (3) The field is
-empty, the focus stays. (4) With the lock both fields turn red, then OK works.
+**Q99 The Magnifier again (D-061 Am. 1).** Just. (1) From 100 %: right clicks to the
+end, left clicks back up to 1000 %. (2) The zoom slider all the way to the left, and the
+list of presets. -> (1) 75, 50, 40, 30, 20, 10; up by 10 to 50 %, then by 25. (2) 10 % is
+the lowest.
 
-**Q97 The Magnifier (D-061).** Just. (1) From 100 %: right clicks down to 1 %, left clicks
-back to 1000 %. (2) At 1 % click on the picture and next to it. (3) A big photo that
-opens fitted (e.g. 37 %): one click. -> (1) 75, 50, 25, 20, 15, 10, 5, 4, 3, 2, 1; up by
-25 from 25 %, by 50 from 600 %. (2) Both zoom in. (3) The next level: 50 %.
+**Q100 Text in the selected color (D-045 Am. 4).** Just next to the VM. (1) Color 1 red,
+Color 2 blue; select Color 2, Text tool, type. (2) Select Color 1 and type on. (3) Mark
+the text, select Color 2, then click green. (4) A right click on a color of the palette.
+(5) Background fill on, with Color 1 and with Color 2 selected. (6) With Color 2
+selected: a line with the Pencil, a shape, a Fill, all with the left button. -> (1) Blue,
+the caret too. (2) Red at once, the caret too; the blue letters stay. (3) All blue, then
+all green. (4) The text stays, the other color changes. (5) The background has the color
+that is **not** selected (it stays while letters in the box have that color, or they would
+vanish) - **please compare with the VM**. (6) Ours draws with Color 1, the
+right button with Color 2 - **please compare with the VM**.
 
-**Q98 Small ones (D-045, D-059).** Just. (1) A right click on a color of the palette, with
-Color 1 and with Color 2 selected. (2) Text tool: black text, then red with nothing
-selected; move the caret between red and black letters. -> (1) The other color changes,
-the selected one stays selected (please compare with the VM). (2) The caret has the
-color of the letter.
+**Q101 Fill and Invert color (D-063).** Both interfaces. (1) A photo: Fill with Tolerance 0
+and 20 % (Just), Shift + Fill, the right button; Undo and Redo after each. (2) A closed
+shape in a big picture: Fill, Undo. (3) Invert color twice, with a selection too, and on
+a PNG with transparency. (4) **On the old laptop:** Image properties 6000 x 4000, a few
+strokes, then F12 > Console, paste the line below, and Fill the background 3 times
+(Undo in between). -> (1-3) Looks as before, Undo exact. (4) The Console shows the time
+of each Fill: please send the numbers. Over 1000 ms: we talk about a thread again.
+
+```js
+{ const fill = get_tool_by_id("TOOL_FILL"), run = fill.pointerdown; fill.pointerdown = function (...args) { const start = performance.now(); run.apply(this, args); console.log(Math.round(performance.now() - start), "ms"); }; }
+```
 
 ## Release run
 

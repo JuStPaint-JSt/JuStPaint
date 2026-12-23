@@ -1660,6 +1660,19 @@ gets an "Amendment" under it; numbers are never reused.
   follow the caret, alignment moves all lines, one more Ctrl+Z leaves the empty box:
   all as built. **The caret has the color of what is typed next**; ours was always
   black (upstream's `caret-color`). Changed in Just.
+- Amendment 4 (2026-12-23, owner): **the text has the color that is selected, Color 1 or
+  Color 2**, as in Windows 11 Paint; ours was always Color 1. Selecting the other one
+  counts as picking a color: it colors the selected text, or what is typed next, and
+  the caret. A right click in the palette sets the color that is not selected, so it
+  leaves the text alone. **Background fill takes the other color** (was: always Color
+  2), else text in Color 2 would be invisible on it; but while letters in the box have
+  that color it stays as it is, or they would vanish (code review): assumption, open
+  to QA. The Win98 UI stays: text in the foreground color, on the background color.
+  - Looked for the same mistake elsewhere (owner): none. The Color picker and Edit
+    colors set the selected color. Pencil, brushes, shapes and Fill go by the mouse
+    button (left Color 1, right Color 2), the eraser and the empty part of a bigger
+    canvas by Color 2, as in Windows; which color is selected does not matter there.
+    Open to QA: the left button with Color 2 selected.
 
 ## D-046 Documents: short and current
 - Context: owner's request (2026-12-22): review every Markdown file; they
@@ -2109,6 +2122,13 @@ gets an "Amendment" under it; numbers are never reused.
 - At 1 % a picture is a few pixels big, under its own handles: **the Magnifier works
   beside the picture too**, and through the handles of a picture under 48 px.
 - Date: 2026-12-22.
+- Amendment 1 (2026-12-23, owner; Q97 passed, but simpler is better): **10 to 50 % in
+  steps of 10, from 50 % in steps of 25, up to 1000 %** (also from 600 %: no third
+  range). **The lowest zoom is 10 % again**, everywhere, as in Windows 11; the presets
+  5 % and 1 % go. Still levels, not additions. The clicks beside the picture and
+  through its handles were there only for 1 % and go too: at 10 % both buttons work
+  on a picture as small as 100x100 px (checked with real clicks). A picture over about
+  15000 px does not quite fit the window again.
 
 ## D-062 Later: Remove background, rotating a selection; the name of 2.0.0
 - **Remove background** (owner): not AI and no model, but a small algorithm of our
@@ -2124,3 +2144,35 @@ gets an "Amendment" under it; numbers are never reused.
   that stay, then the Magnifier. (1.8.0 mentioned custom colors only as a preview
   behind the flag; 2.0.0 is the first release that users see them in.)
 - Date: 2026-12-22.
+
+## D-063 Fill and Invert color on big pictures, without a thread
+- Context: D-059 Am. 1 wanted a thread of their own (24 million pixels: Fill 0.8 s,
+  Invert color 0.9 s on the development machine, the window frozen meanwhile).
+  Measured first (`docs/MEASURE.md` 3.8).
+- Options: (a) a Worker: the window stays free, but the result comes after 1.1 s
+  instead of 0.4 s (the pixels travel twice), and the picture would have to be locked
+  meanwhile (drawing, Undo, saving); **(b) less work in the window's thread (chosen,
+  owner's OK 2026-12-23).**
+- Decision:
+  - **Invert color: the graphics card** fills white over the picture in the
+    `difference` mode: exact (`filter: invert()` is off by one). Only where every pixel
+    is opaque; with transparency, and in black and white, the code from before.
+  - **Fill: one function** instead of upstream's two. It fills row by row on whole
+    pixels, and gives the filled area as a mask and its rectangle: the same mask is
+    painted with a color or a pattern, and will serve Remove background (D-062).
+  - **It reads 2048x2048 pixels around the click first**, and the whole picture only if
+    the area leaves them. A small area never touches the rest, and a screenshot is
+    read once. (1024: 30 ms less for the smallest areas, 480 ms more for one of 600 px
+    clicked in its corner.)
+  - Shift + Fill (replace a color everywhere) paints the same way.
+  - **Pixels that were read are never written back:** they have Brave's noise in them
+    (D-035), and a Fill put it into the whole picture.
+  - **Undo keeps only the rectangle that was filled** (D-047).
+- Found while measuring in the app (the prototype did not show it): once another canvas
+  is drawn on a big one, Chromium's next read of it takes as long as reading all of it,
+  however small it is. So Fill reads its first look through a small canvas (27 ms
+  instead of 170), and Invert color its check for transparency.
+- Tested against upstream's algorithm, kept in the tests: random pictures, tolerance,
+  transparency, patterns.
+- Back to a thread only if a big Fill takes over a second on the owner's old laptop.
+- Date: 2026-12-23.
