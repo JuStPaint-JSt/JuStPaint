@@ -2335,8 +2335,8 @@ test("a zoom frame lays out the page twice at most, and a text box is only scale
 	const cdp = await page.context().newCDPSession(page);
 	await cdp.send("Performance.enable");
 	const layouts = async () => (await cdp.send("Performance.getMetrics")).metrics.find((metric) => metric.name === "LayoutCount").value;
-	/** One animated zoom: layouts per step, and what was rendered. */
-	const zoom = async (scale) => {
+	/** One animated zoom: its steps, layouts, and what was rendered. */
+	const zoom_once = async (scale) => {
 		await page.evaluate(() => {
 			window.steps = 0;
 			window.rendered = 0;
@@ -2348,12 +2348,23 @@ test("a zoom frame lays out the page twice at most, and a text box is only scale
 		const used = await layouts() - before;
 		return page.evaluate((used) => {
 			$(window).off("magnification-changed.test");
-			return { per_step: used / window.steps, steps: window.steps, rendered: window.rendered };
+			return { layouts: used, steps: window.steps, rendered: window.rendered };
 		}, used);
 	};
+	/** (On a busy machine an animation has too few frames to tell: then once more.) */
+	const zoom = async (scale) => {
+		const start = await page.evaluate(() => magnification);
+		let result;
+		await expect(async () => {
+			await page.evaluate(async (start) => { (await import("./src/functions.js")).set_magnification(start); }, start);
+			await page.waitForTimeout(300);
+			result = await zoom_once(scale);
+			expect(result.steps).toBeGreaterThan(2);
+		}).toPass();
+		return result;
+	};
 	const plain = await zoom(2);
-	expect(plain.steps).toBeGreaterThan(2); // (few on a busy machine)
-	expect(plain.per_step).toBeLessThan(3); // 2, and a few around the animation (7 before)
+	expect(plain.layouts).toBeLessThanOrEqual(2 * plain.steps + 4); // 2 a step, and a few around the animation (7 a step before)
 
 	// A text box follows every step, and is rendered once, after the last one.
 	await toolButton(page, "Text").click();
@@ -2365,7 +2376,6 @@ test("a zoom frame lays out the page twice at most, and a text box is only scale
 	await page.keyboard.type("Hello");
 	await page.waitForTimeout(300);
 	const with_text = await zoom(1.5);
-	expect(with_text.steps).toBeGreaterThan(2);
 	expect(with_text.rendered).toBeLessThanOrEqual(2);
 	const [box, editor] = await Promise.all([".textbox", ".textbox-editor"].map((selector) => page.locator(selector).boundingBox()));
 	expect(Math.abs(box.width - editor.width)).toBeLessThan(1.5);
