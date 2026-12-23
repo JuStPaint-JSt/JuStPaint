@@ -289,7 +289,7 @@ test("zoom: range, keys, slider, fit on open (D-037, D-061)", async ({ page }) =
 	// The default 683x384 picture fits at 100 %.
 	expect(await zoom()).toBe(1);
 
-	// Ctrl+wheel stops at 1000 % and at 1 % (the Win98 family: 50-8000 %).
+	// Ctrl+wheel stops at 1000 % and at 10 % (the Win98 family: 50-8000 %).
 	const area = await page.locator(".canvas-area").boundingBox();
 	await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
 	await page.keyboard.down("Control");
@@ -301,14 +301,14 @@ test("zoom: range, keys, slider, fit on open (D-037, D-061)", async ({ page }) =
 		await page.mouse.wheel(0, 100);
 	}
 	await page.keyboard.up("Control");
-	expect(await zoom()).toBe(0.01);
+	expect(await zoom()).toBe(0.1);
 	// The buttons go all the way down too.
 	const button = (name) => page.locator(`.just-status-bar [data-tooltip="${name}"]`);
-	for (const expected of [0.05, 0.1, 0.125]) {
+	for (const expected of [0.125, 0.25]) {
 		await button("Zoom in").click();
 		expect(await zoom()).toBe(expected);
 	}
-	for (const expected of [0.1, 0.05, 0.01, 0.01]) {
+	for (const expected of [0.125, 0.1, 0.1]) {
 		await button("Zoom out").click();
 		expect(await zoom()).toBe(expected);
 	}
@@ -2891,31 +2891,27 @@ test("Magnifier: 25 points per click, out with the right button, around the poin
 	const after = await point();
 	expect(await zoom()).toBe(4.25);
 	expect(Math.abs(after.x - before.x) * after.width).toBeLessThanOrEqual(1);
-	// Never past the ends. At 1 % the picture is 7 x 4 px, all under its handles:
-	// a click brings it back, there and beside it, and never resizes it.
-	const size = await page.evaluate(() => [main_canvas.width, main_canvas.height]);
+	// Never past the ends. A picture of 10 x 10 px on the screen can still be
+	// clicked, also in its corner, and is never resized by that: it lies over its
+	// handles.
 	const middle = await page.evaluate(async () => {
-		(await import("./src/functions.js")).set_magnification(0.02);
+		const { resize_canvas_and_save_dimensions, set_magnification } = await import("./src/functions.js");
+		resize_canvas_and_save_dimensions(100, 100);
+		set_magnification(0.2);
 		const { left, top, width, height } = main_canvas.getBoundingClientRect();
 		return [left + width / 2, top + height / 2];
 	});
 	for (let i = 0; i < 3; i++) {
 		await page.mouse.click(...middle, { button: "right" });
 	}
-	expect(await zoom()).toBe(0.01);
-	await page.mouse.click(...middle);
-	expect(await zoom()).toBe(0.02);
-	await page.mouse.click(middle[0] - 200, middle[1] - 100);
-	expect(await zoom()).toBe(0.03);
-	await page.mouse.click(middle[0] - 200, middle[1] - 100, { button: "right" });
-	expect(await zoom()).toBe(0.02);
+	expect(await zoom()).toBe(0.1);
+	await page.mouse.move(middle[0] - 4, middle[1] - 4);
+	await page.mouse.down();
+	await page.mouse.move(middle[0] - 8, middle[1] - 7, { steps: 3 });
+	await page.mouse.up();
+	expect(await zoom()).toBe(0.2);
 	await expect(page.locator(".menu-popup:visible")).toHaveCount(0);
-	expect(await page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual(size);
-	// Another tool does nothing beside the picture.
-	await toolButton(page, "Pencil").click();
-	await page.mouse.click(middle[0] - 200, middle[1] - 100);
-	expect(await zoom()).toBe(0.02);
-	await toolButton(page, "Magnifier").click();
+	expect(await page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([100, 100]);
 	// The Win98 UI keeps upstream's.
 	await page.evaluate(() => import("./src/theme.js").then((m) => { m.set_theme("classic.css"); }));
 	await expect(page.locator(".tool.selected")).toBeVisible();
@@ -2972,7 +2968,7 @@ test("icons: every one exists, color only in the toolbar, menus have theirs (D-0
 	expect(await without_icon("View")).toEqual(["Rulers", "Gridlines", "Status bar", "Always show toolbar", "Automatically hide toolbar"]);
 });
 
-test("Magnifier: its levels from 1 % to 1000 %, and the same way back (D-061)", async ({ page }) => {
+test("Magnifier: its levels from 10 % to 1000 %, and the same way back (D-061)", async ({ page }) => {
 	await openJust(page);
 	await toolButton(page, "Magnifier").click();
 	const box = await page.locator(".canvas-area").boundingBox();
@@ -2980,7 +2976,7 @@ test("Magnifier: its levels from 1 % to 1000 %, and the same way back (D-061)", 
 		await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button });
 		return page.evaluate(() => Math.round(magnification * 100));
 	};
-	for (const steps of [[1, 2, 3, 4, 5, 10, 15, 20, 25, 50, 75, 100, 125, 150], [575, 600, 650, 700], [950, 1000]]) {
+	for (const steps of [[10, 20, 30, 40, 50, 75, 100, 125, 150], [575, 600, 625, 650], [975, 1000]]) {
 		await page.evaluate(async (zoom) => { (await import("./src/functions.js")).set_magnification(zoom); }, steps[0] / 100);
 		for (const expected of steps.slice(1)) {
 			expect(await click("left")).toBe(expected);
@@ -3038,7 +3034,7 @@ test("Tools in Windows 11's order, what is picked is marked (D-059)", async ({ p
 test("the Magnifier goes to the next level from between two (D-061)", async ({ page }) => {
 	await openJust(page);
 	await toolButton(page, "Magnifier").click();
-	for (const [from, up, down] of [[0.825, 1, 0.75], [0.373, 0.5, 0.25], [0.262, 0.5, 0.25], [0.07, 0.1, 0.05], [0.034, 0.04, 0.03], [6.1, 6.5, 6]]) {
+	for (const [from, up, down] of [[0.825, 1, 0.75], [0.6, 0.75, 0.5], [0.373, 0.4, 0.3], [0.125, 0.2, 0.1], [6.1, 6.25, 6]]) {
 		for (const [button, expected] of [["left", up], ["right", down]]) {
 			await page.evaluate(async (zoom) => { (await import("./src/functions.js")).set_magnification(zoom); }, from);
 			const { x, y } = await page.evaluate(() => {

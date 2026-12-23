@@ -157,7 +157,7 @@ To go back: **Settings** (the gear) > **Classic interface**. To hide Just
 again: in the Console `delete localStorage["jspaint dev just"]`, then reload.
 
 Three things Windows 11 Paint does not do: custom colors stay after you close
-the app, the Magnifier takes you from 1 % to 1000 % in quick steps, and the Size
+the app, the Magnifier gets from 100 % to 200 % in 4 clicks instead of 10, and the Size
 slider also sets the thickness of lines and shapes, 1-248 px.
 
 <p align="center">

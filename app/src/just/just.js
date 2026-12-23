@@ -321,25 +321,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	/** Where the last press was: the Magnifier zooms around it. @type {PointerEvent | undefined} */
 	let last_press;
 	canvas_area.addEventListener("pointerdown", (event) => { last_press = event; }, true);
-	// The Magnifier works beside the picture too, and through its handles when
-	// they cover it: at 1 % the picture is a few pixels big, and there would be no
-	// way back to it (D-061).
-	canvas_area.addEventListener("pointerdown", (event) => {
-		if (!is_active || selected_tool.id !== TOOL_MAGNIFIER || event.pointerType === "touch" || ![0, 2].includes(event.button)) {
-			return;
-		}
-		const area = canvas_area.getBoundingClientRect();
-		const beside = event.target === canvas_area && // (not on a scroll bar)
-			event.clientX < area.left + canvas_area.clientWidth && event.clientY < area.top + canvas_area.clientHeight;
-		const { width, height } = main_canvas.getBoundingClientRect();
-		const covered = Math.min(width, height) < 48 && /** @type {Element} */ (event.target).matches(".grab-region");
-		if (covered) {
-			event.stopPropagation(); // (no resizing)
-		}
-		if (beside || covered) {
-			magnifier_step(event.button === 2, event);
-		}
-	}, true);
 	const is_selection_tool = () => selected_tools.length === 1 &&
 		(selected_tool.id === TOOL_SELECT || selected_tool.id === TOOL_FREE_FORM_SELECT);
 	// A right click with a selection tool opens the menu (owner, the VM: with

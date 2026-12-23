@@ -103,14 +103,14 @@ selection.
 |---|---|---|---|
 | Selection (`5-selection`) | split button; menu: Rectangle, Free-form, Select all (Ctrl+A), Invert selection, Transparent selection (toggle), Delete (Delete) | map; Invert selection: new | select tools, `tool_transparent_mode` |
 | Image (`5-rotate`, `5-flip`) | Crop; Rotate > Rotate right 90°, Rotate left 90°, Rotate 180°, Rotate customised; Remove background; Flip > Flip vertical, Flip horizontal; Resize and skew (large button) | map; Crop: new; Remove background: v3.1, without AI (D-062) | Rotate customised = upstream rotate by angle |
-| Tools (`6-text-tool`) | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | Row 1: Pencil, Fill, Text; row 2: Eraser, Color picker, Magnifier (D-059). Magnifier: there 10 points per click, 25 from 200 %, 50 from 600 %, right button out (D-056); JSt: 1-5, 10-25, 50, 75 ... 600, 650 ... 1000 % (D-061) |
+| Tools (`6-text-tool`) | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | Row 1: Pencil, Fill, Text; row 2: Eraser, Color picker, Magnifier (D-059). Magnifier: there 10 points per click, 25 from 200 %, 50 from 600 %, right button out (D-056); JSt: 10, 20 ... 50, 75, 100 ... 1000 % (D-061) |
 | Brushes (`5-brushes-L/D`) | Brush, Calligraphy brush, Calligraphy pen, Airbrush, Oil brush, Crayon, Marker, Natural pencil, Watercolour brush (each with a stroke preview) | Brush, Calligraphy brush, Calligraphy pen, Airbrush: map; the other 5: dummy | calligraphy = upstream diagonal brush shapes |
 | Shapes (`5-shapes*`) | scrolling gallery, 23: Line, Curve, Oval, Rectangle, Rounded rectangle, Polygon, Triangle, Right triangle, Diamond, Pentagon, Hexagon, Right/Left/Up/Down arrow, 4-, 5-, 6-point star, Rounded rectangular callout, Oval callout, Cloud callout, Heart, Lightning | first 6: map; other 17: dummy | |
 | Shapes options | Outline: No outline, Solid outline, Crayon, Marker, Oil brush, Natural pencil, Watercolour brush; Fill: No fill, Solid fill, same 5; Thickness: 1, 3, 5, 8 px (enabled once a shape is chosen) | none/solid: map; textured: dummy | upstream fill styles + stroke sizes; previews in the lists (D-059); "none" for both: empty; 5 px at every start |
 | Colours | Colour 1 / Colour 2 (large circles); 10 x 3 grid: row 1 black, gray, dark red, red, orange, yellow, green, blue, indigo, purple; row 2 white, light gray, brown, pink, gold, light yellow, lime, light turquoise, blue-gray, lavender; row 3 ten custom slots (dashed); Edit colours (rainbow + "+") | map | exact values: measured from the screenshots (facts, not assets) |
 | Copilot | - | omit | |
 | Layers | Layers panel button | dummy (v3) | |
-| Text (`6-text-tool*`) | floating bar over the top of the canvas area, shown with the tool: font, size, Bold, Italic, Underline, Strikethrough, align left/center/right, Background fill (checkbox); the text box has a rotate handle | map: font, size, B, I, U; Strikethrough, alignment: new, Just only; Background fill: Just's own setting, off at first (D-044, stage E1) | `src/just/just-text-bar.js`; styles per selection: `just-text-editor.js`, formatted pasting: `just-text-html.js` (D-045); rotate handle: v2.1 |
+| Text (`6-text-tool*`) | floating bar over the top of the canvas area, shown with the tool: font, size, Bold, Italic, Underline, Strikethrough, align left/center/right, Background fill (checkbox); the text box has a rotate handle | map: font, size, B, I, U; Strikethrough, alignment: new, Just only; Background fill: Just's own setting, off at first (D-044, stage E1); the text has the selected color, 1 or 2, Background fill the other (D-045 Am. 4) | `src/just/just-text-bar.js`; styles per selection: `just-text-editor.js`, formatted pasting: `just-text-html.js` (D-045); rotate handle: v2.1 |
 
 ## 4. Zoom
 
@@ -165,8 +165,8 @@ Layers button; Edit > Copy visible layers (and its context menu item);
 1. Zoom (`9-zoom-expanded`, `9-minimal-zoom`, `9-maximum-zoom`): range
    **10 % to 1000 %**; the dropdown is an editable field with a scrolling
    preset list 1000 %, 900 % ... 200 %, 100 %, and more below 100 % (not
-   captured; JSt uses 75, 50, 25, 12.5, 10, 5, 1 %). The slider ends exactly at
-   10 % and 1000 %. JSt goes down to 1 % everywhere (D-061).
+   captured; JSt uses 75, 50, 25, 12.5, 10 %). The slider ends exactly at
+   10 % and 1000 %.
 2. Narrow windows (`9-less-width*`, `9-shorter-toolbar*`,
    `9-shortest-toolbar`): the Shapes gallery shrinks first (fewer columns),
    then groups fold into one button each (icon + chevron, label below), in

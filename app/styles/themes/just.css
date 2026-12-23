@@ -1130,7 +1130,7 @@ html[data-just-cursor="fill"] .main-canvas {
 html[data-just-cursor="pick-color"] .main-canvas {
 	cursor: image-set(url("../../images/just/cursors/pick-color.png") 1x, url("../../images/just/cursors/pick-color@2x.png") 2x) 4 20, crosshair !important;
 }
-html[data-just-cursor="magnifier"] :is(.main-canvas, .canvas-area) {
+html[data-just-cursor="magnifier"] .main-canvas {
 	cursor: image-set(url("../../images/just/cursors/magnifier.png") 1x, url("../../images/just/cursors/magnifier@2x.png") 2x) 11 11, zoom-in !important;
 }
 html[data-just-cursor="precise"] .main-canvas {

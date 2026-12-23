@@ -1,18 +1,18 @@
 // @ts-check
 /* global $canvas_area, magnification, main_canvas */
-// Zoom of the Just UI (D-036, D-037): as Windows 11 Paint up to 1000 %, but
-// from 1 % (there 10 %, D-061). It steps through presets with the buttons and
-// Ctrl+PageUp/PageDown, fits a picture that is too big when it opens, and keeps
-// the point under the cursor (or the middle of the view) in place, animating
-// each change unless Settings > "Animations" is off. The Win98 family keeps
+// Zoom of the Just UI (D-036, D-037): Windows 11 Paint zooms from 10 % to
+// 1000 %, steps through presets with the buttons and Ctrl+PageUp/PageDown,
+// fits a picture that is too big when it opens, and keeps the point under
+// the cursor (or the middle of the view) in place, animating each change
+// unless Settings > "Animations" is off. The Win98 family keeps
 // upstream's zoom (app.js, menus.js).
 import { set_magnification } from "../functions.js";
 import { animations_on } from "./just-ui.js";
 
-const ZOOM_MIN = 0.01;
+const ZOOM_MIN = 0.1;
 const ZOOM_MAX = 10;
 /** Zoom steps of the zoom in / zoom out buttons, keys and presets (inventory section 9). */
-const ZOOM_STEPS = [0.01, 0.05, 0.1, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const ZOOM_STEPS = [0.1, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** Room left around a fitted picture (px), so that no scroll bars appear. */
 const FIT_MARGIN = 40;
 /**
@@ -131,20 +131,17 @@ function zoom_step(direction) {
 	}
 }
 
-/** The Magnifier's levels, in percent: up to `below`, every `step`. */
-const MAGNIFIER_LEVELS = [{ below: 5, step: 1 }, { below: 25, step: 5 }, { below: 600, step: 25 }, { below: Infinity, step: 50 }];
 /**
  * The Magnifier (D-061; Windows 11 Paint's 10 points per click were too slow):
- * 1, 2 ... 5, 10 ... 25, 50, 75 ... 600, 650 ... 1000 %. From between two levels
- * (a fitted picture) it goes to the next one, so 100 % is always on the way.
- * Quick clicks add up, like wheel notches.
+ * 10, 20 ... 50, 75, 100 ... 1000 %. From between two levels (a fitted picture)
+ * it goes to the next one, so 100 % is always on the way. Quick clicks add up,
+ * like wheel notches.
  * @param {boolean} out the right button: the same steps back
  * @param {ClientPoint} [point] where it was pressed
  */
 function magnifier_step(out, point) {
-	// (Rounded: 0.07 * 100 is not quite 7.)
-	const from = Math.round(target_zoom() * 1e5) / 1e3;
-	const { step } = MAGNIFIER_LEVELS.find(({ below }) => out ? from <= below : from < below);
+	const from = Math.round(target_zoom() * 1000) / 10; // (0.55 * 100 is not quite 55)
+	const step = from < 50 || (out && from === 50) ? 10 : 25;
 	const level = out ? Math.ceil(from / step) - 1 : Math.floor(from / step) + 1;
 	zoom_to(level * step / 100, point);
 }
