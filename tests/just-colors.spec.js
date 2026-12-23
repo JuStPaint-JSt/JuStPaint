@@ -1,0 +1,400 @@
+// Color 1 and Color 2 (D-064): in the Just UI the left button uses the color that is
+// selected, the right button the other one, with every tool; in the Win98 UI the left
+// button is always the foreground color and the right one the background color.
+// App globals, read inside page.evaluate():
+/* global current_history_node, main_canvas, main_ctx, selected_colors, selected_tool, textbox */
+import { test, expect } from "./fixtures.js";
+import { clickOnCanvas, selectTool } from "./helpers.js";
+
+const RED = "#ff0000"; // Color 1, the foreground color
+const BLUE = "#0000ff"; // Color 2, the background color
+
+async function open(page, theme) {
+	await page.addInitScript((theme) => {
+		localStorage["jspaint dev just"] = "true";
+		localStorage["jspaint theme"] = theme;
+		localStorage["jspaint just animations"] = "off";
+	}, theme);
+	await page.goto("/");
+	await page.waitForFunction((theme) => document.readyState === "complete" && typeof selected_tool !== "undefined" &&
+		document.querySelector(theme.startsWith("just") ? ".just-toolbar" : ".tool.selected"), theme);
+}
+
+/** An empty white picture, Color 1 red and Color 2 blue. */
+const reset = (page) => page.evaluate(([foreground, background]) => {
+	Object.assign(selected_colors, { foreground, background });
+	main_ctx.fillStyle = "white";
+	main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+}, [RED, BLUE]);
+
+/**
+ * The colors in the picture, or at one point of it: "red", "blue", "other"; white is left out.
+ * @param {[number, number]} [at] in canvas fractions
+ */
+const colors = (page, at) => page.evaluate((at) => {
+	const { width, height } = main_canvas;
+	const { data } = at ? main_ctx.getImageData(Math.round(at[0] * width), Math.round(at[1] * height), 1, 1) : main_ctx.getImageData(0, 0, width, height);
+	const found = new Set();
+	for (let i = 0; i < data.length; i += 4) {
+		// (Brave's noise in what is read from a canvas.)
+		const [r, g, b] = [data[i] > 250, data[i + 1] > 250, data[i + 2] > 250];
+		const low = [data[i], data[i + 1], data[i + 2]].filter((value) => value < 5).length;
+		if (!(r && g && b)) {
+			found.add(low === 2 && r ? "red" : low === 2 && b ? "blue" : "other");
+		}
+	}
+	return [...found].sort().join(" ");
+}, at);
+
+/** Drags with a mouse button; `held`: what to look at before it is released. */
+async function drag(page, button, { from = [0.3, 0.3], to = [0.7, 0.7], held } = {}) {
+	const box = await page.locator(".main-canvas").boundingBox();
+	const at = ([x, y]) => /** @type {[number, number]} */ ([box.x + box.width * x, box.y + box.height * y]);
+	await page.mouse.move(...at(from));
+	await page.mouse.down({ button });
+	await page.mouse.move(...at(to), { steps: 6 });
+	const result = await held?.();
+	await page.mouse.up({ button });
+	return result;
+}
+
+const slot = (page, name) => page.locator(`.just-color-slot[data-tooltip="${name}"]`);
+const shape = (page, name) => page.locator(`.just-shape[data-tooltip="${name}"]`);
+async function choose_style(page, list, choice) {
+	await page.locator(`.just-group-shapes .just-dropdown[data-tooltip="${list}"]`).click();
+	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: choice }).click();
+}
+async function brush(page, name) {
+	await page.locator(".just-group-brushes .just-split-more").click();
+	await page.locator(".just-flyout:visible .just-flyout-item").getByText(name, { exact: true }).click();
+}
+const tool = (page, name) => page.locator(`.just-group-tools .just-button[aria-label="${name}"]`).click();
+
+/** What each button draws with, for the selected color. @type {["Color 1" | "Color 2", "left" | "right", "red" | "blue", "red" | "blue"][]} */
+const CASES = [
+	["Color 1", "left", "red", "blue"],
+	["Color 1", "right", "blue", "red"],
+	["Color 2", "left", "blue", "red"],
+	["Color 2", "right", "red", "blue"],
+];
+
+/** Tools that draw with one color: how to pick them, and how to draw. */
+const ONE_COLOR = {
+	"Pencil": [(page) => tool(page, "Pencil"), drag],
+	"Brush": [(page) => brush(page, "Brush"), drag],
+	"Calligraphy brush": [(page) => brush(page, "Calligraphy brush"), drag],
+	"Calligraphy pen": [(page) => brush(page, "Calligraphy pen"), drag],
+	"Airbrush": [(page) => brush(page, "Airbrush"), drag],
+	"Fill": [(page) => tool(page, "Fill"), (page, button) => clickOnCanvas(page, [0.5, 0.5], { button })],
+	"Fill with Shift (replace a color)": [(page) => tool(page, "Fill"), async (page, button) => {
+		await page.keyboard.down("Shift");
+		await clickOnCanvas(page, [0.5, 0.5], { button });
+		await page.keyboard.up("Shift");
+	}],
+	"Line": [(page) => shape(page, "Line").click(), drag],
+	"Curve": [(page) => shape(page, "Curve").click(), async (page, button) => {
+		await drag(page, button);
+		await drag(page, button, { from: [0.5, 0.2], to: [0.6, 0.3] });
+		await drag(page, button, { from: [0.4, 0.8], to: [0.5, 0.7] });
+	}],
+};
+for (const [name, [pick, draw]] of Object.entries(ONE_COLOR)) {
+	test(`${name}: the left button has the selected color, the right one the other`, async ({ page }) => {
+		await open(page, "just-light.css");
+		for (const [selected, button, main] of CASES) {
+			await reset(page);
+			await slot(page, selected).click();
+			await pick(page);
+			await draw(page, button);
+			expect(await colors(page), `${selected}, ${button} button`).toBe(main);
+			// The other button, Undo and the drawing change no colors.
+			expect(await page.evaluate(() => [selected_colors.foreground, selected_colors.background])).toEqual([RED, BLUE]);
+		}
+	});
+}
+
+const drag_polygon = async (page, button) => {
+	await drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.2] });
+	await drag(page, button, { from: [0.8, 0.8], to: [0.8, 0.8] });
+	await drag(page, button, { from: [0.2, 0.8], to: [0.2, 0.8] });
+	await clickOnCanvas(page, [0.2, 0.2], { button });
+};
+/** [how to draw, a point in the outline] */
+const SHAPES = {
+	"Rectangle": [(page, button) => drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }), [0.5, 0.21]],
+	"Rounded rectangle": [(page, button) => drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }), [0.5, 0.21]],
+	"Oval": [(page, button) => drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }), [0.5, 0.21]],
+	"Polygon": [drag_polygon, [0.5, 0.2]],
+};
+for (const [name, [draw, outline]] of Object.entries(SHAPES)) {
+	test(`${name}: outline in the button's color, fill in the other`, async ({ page }) => {
+		await open(page, "just-light.css");
+		await shape(page, name).click();
+		await choose_style(page, "Size", "8px");
+		await choose_style(page, "Fill", "Solid fill");
+		for (const [selected, button, main, other] of CASES) {
+			await reset(page);
+			await slot(page, selected).click();
+			await draw(page, button);
+			const where = `${selected}, ${button} button`;
+			expect(await colors(page, outline), `${where}: outline`).toBe(main);
+			expect(await colors(page, [0.5, 0.5]), `${where}: fill`).toBe(other);
+		}
+		// Only a fill, only an outline: the button's color.
+		for (const [stroke, fill, at] of [["No outline", "Solid fill", [0.5, 0.5]], ["Solid outline", "No fill", outline]]) {
+			await choose_style(page, "Outline", stroke);
+			await choose_style(page, "Fill", fill);
+			for (const [selected, button, main] of CASES) {
+				await reset(page);
+				await slot(page, selected).click();
+				await draw(page, button);
+				expect(await colors(page, at), `${stroke}, ${fill}, ${selected}, ${button} button`).toBe(main);
+				expect(await colors(page)).toBe(main);
+			}
+		}
+	});
+}
+
+const set_theme = async (page, theme) => {
+	await page.evaluate((theme) => import("./src/theme.js").then((m) => { m.set_theme(theme); }), theme);
+	await expect(page.locator(theme.startsWith("just") ? ".just-toolbar" : ".tool.selected")).toBeVisible();
+};
+const pressed = (page) => page.locator('.just-color-slot[aria-pressed="true"]').getAttribute("data-tooltip");
+
+test("Color picker: the left button sets the selected color, the right one the other; Ctrl changes nothing", async ({ page }) => {
+	await open(page, "just-light.css");
+	for (const held of ["", "Control"]) {
+		for (const [selected, button, main] of CASES) {
+			await reset(page);
+			await page.evaluate(() => { main_ctx.fillStyle = "black"; main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height); });
+			await slot(page, selected).click();
+			await tool(page, "Color picker");
+			if (held) { await page.keyboard.down(held); }
+			await clickOnCanvas(page, [0.5, 0.5], { button });
+			if (held) { await page.keyboard.up(held); }
+			const [set, kept] = main === "red" ? ["foreground", "background"] : ["background", "foreground"];
+			const where = `${held} ${selected}, ${button} button`;
+			// (Brave's noise: black may be read as 0,1,0.)
+			expect(await page.evaluate((set) => selected_colors[set], set), where).toMatch(/^rgba\([01],[01],[01],1\)$/);
+			expect(await page.evaluate((kept) => selected_colors[kept], kept), where).toBe(kept === "foreground" ? RED : BLUE);
+			expect(await page.evaluate(() => selected_colors.ternary), where).toBe("");
+		}
+	}
+});
+
+test("Ctrl draws with the button's color in Just, also when the Win98 UI has set its third color", async ({ page }) => {
+	await open(page, "just-light.css");
+	for (const [selected, button, main] of CASES) {
+		await reset(page);
+		await page.evaluate(() => { selected_colors.ternary = "#00ff00"; });
+		await slot(page, selected).click();
+		await tool(page, "Pencil");
+		await page.keyboard.down("Control");
+		await drag(page, button);
+		await page.keyboard.up("Control");
+		expect(await colors(page), `${selected}, ${button} button`).toBe(main);
+	}
+});
+
+test("Text: the selected color, the background in the other, whichever button drew the box", async ({ page }) => {
+	await open(page, "just-light.css");
+	const loaded = page.waitForResponse((response) => response.url().endsWith("/just-text-html.js"));
+	await tool(page, "Text");
+	await loaded;
+	await page.locator(".just-text-bar").getByLabel("Background fill").check();
+	const text_color = () => page.evaluate(() => textbox.editor.runs.map((run) => run.color));
+	const names = { red: "rgb(255, 0, 0)", blue: "rgb(0, 0, 255)" };
+	for (const [selected, main, other] of [["Color 1", "red", "blue"], ["Color 2", "blue", "red"]]) {
+		for (const button of ["left", "right"]) {
+			await reset(page);
+			await slot(page, selected).click();
+			await drag(page, button, { from: [0.4, 0.4], to: [0.8, 0.8] });
+			await expect(page.locator("div.textbox-editor")).toBeFocused();
+			await page.keyboard.type("Hi");
+			const where = `${selected}, ${button} button`;
+			expect(await text_color(), where).toEqual([names[main]]);
+			await expect.poll(() => page.evaluate(() => textbox.canvas.ctx.getImageData(textbox.canvas.width - 5, textbox.canvas.height - 5, 1, 1).data[3])).toBe(255);
+			await tool(page, "Pencil");
+			expect(await colors(page, [0.79, 0.78]), `${where}: background`).toBe(other);
+			await tool(page, "Text");
+		}
+	}
+});
+
+test("History brings a text box back with the color that was selected", async ({ page }) => {
+	await open(page, "just-light.css");
+	const loaded = page.waitForResponse((response) => response.url().endsWith("/just-text-html.js"));
+	await tool(page, "Text");
+	await loaded;
+	await reset(page);
+	await slot(page, "Color 2").click();
+	await drag(page, "left", { from: [0.4, 0.4], to: [0.8, 0.8] });
+	await page.keyboard.type("Hi");
+	await tool(page, "Pencil"); // the text is on the picture now
+	await slot(page, "Color 1").click();
+	await page.evaluate(async () => { // (as a click in the History window; Undo skips this state)
+		(await import("./src/functions.js")).go_to_history_node(current_history_node.parent);
+	});
+	await expect(page.locator("div.textbox-editor")).toBeVisible();
+	expect(await pressed(page)).toBe("Color 2");
+	expect(await page.evaluate(() => textbox.editor.runs)).toMatchObject([{ text: "Hi", color: "rgb(0, 0, 255)" }]);
+});
+
+test("a text box and History in a Win98 theme leave the color selected in Just", async ({ page }) => {
+	await open(page, "just-light.css");
+	const loaded = page.waitForResponse((response) => response.url().endsWith("/just-text-html.js"));
+	await tool(page, "Text");
+	await loaded;
+	await reset(page);
+	await slot(page, "Color 2").click();
+	await set_theme(page, "classic.css");
+	await selectTool(page, "Text");
+	const draw_box = () => drag(page, "left", { from: [0.4, 0.4], to: [0.8, 0.8] });
+	await draw_box();
+	await page.keyboard.type("Hi");
+	await selectTool(page, "Pencil");
+	await page.evaluate(async () => {
+		(await import("./src/functions.js")).go_to_history_node(current_history_node.parent);
+	});
+	await expect(page.locator("textarea.textbox-editor")).toBeVisible();
+	// Back in Just with the box open: what is in it stays red, and typing goes on
+	// as the letter before the caret (D-045 Am. 2).
+	await set_theme(page, "just-light.css");
+	expect(await pressed(page)).toBe("Color 2");
+	const editor = page.locator("div.textbox-editor");
+	const typed = () => page.evaluate(() => textbox.editor.runs.map((run) => [run.text, run.color]));
+	await expect(editor).toBeVisible();
+	expect(await typed()).toEqual([["Hi", "rgb(255, 0, 0)"]]);
+	await editor.focus();
+	await page.keyboard.type("!");
+	expect(await typed()).toEqual([["Hi!", "rgb(255, 0, 0)"]]);
+	// An empty box: the selected color.
+	await tool(page, "Pencil");
+	await set_theme(page, "classic.css");
+	await selectTool(page, "Text");
+	await draw_box();
+	await set_theme(page, "just-light.css");
+	await editor.focus();
+	await page.keyboard.type("Yo");
+	expect(await typed()).toEqual([["Yo", "rgb(0, 0, 255)"]]);
+});
+
+test("the previews of the brush and of its size have the selected color", async ({ page }) => {
+	await open(page, "just-light.css");
+	/** The color in the middle of a preview's canvas. */
+	const middle = (selector) => page.evaluate((selector) => {
+		const canvas = document.querySelector(selector);
+		const { data } = canvas.getContext("2d").getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1);
+		return data[0] > 250 && data[2] < 5 ? "red" : data[2] > 250 && data[0] < 5 ? "blue" : `${[...data]}`;
+	}, selector);
+	/** The color of the preview under the pointer, on the layer over the picture. */
+	const pointer_color = () => page.evaluate(() => {
+		const canvas = document.querySelector(".helper-layer canvas");
+		const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+		const found = { red: 0, blue: 0 };
+		for (let i = 0; i < data.length; i += 4) {
+			if (data[i + 3] > 250) {
+				found.red += Number(data[i] > 250 && data[i + 2] < 5);
+				found.blue += Number(data[i + 2] > 250 && data[i] < 5);
+			}
+		}
+		return found.red && !found.blue ? "red" : found.blue && !found.red ? "blue" : JSON.stringify(found);
+	});
+	await reset(page);
+	await brush(page, "Brush");
+	const slider = page.locator(".just-side .just-slider").first();
+	for (const [selected, main] of [["Color 1", "red"], ["Color 2", "blue"]]) {
+		await slot(page, selected).click();
+		await slider.focus();
+		await page.keyboard.press("ArrowRight");
+		await expect(page.locator(".just-size-preview")).toBeVisible();
+		expect(await middle(".just-size-preview"), `${selected}: size`).toBe(main);
+		// Under the pointer, before a button is pressed: the left button's color.
+		const box = await page.locator(".main-canvas").boundingBox();
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
+		await expect.poll(() => pointer_color(), `${selected}: pointer`).toBe(main);
+	}
+});
+
+test("the eraser and a new picture (D-064, open to the VM): Color 2, whichever is selected", async ({ page }) => {
+	await open(page, "just-light.css");
+	for (const [selected, button] of CASES) {
+		await reset(page);
+		// The right button turns Color 1 into Color 2, and nothing else.
+		await page.evaluate((color) => { main_ctx.fillStyle = color; main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height); }, button === "left" ? "white" : RED);
+		await slot(page, selected).click();
+		await tool(page, "Eraser");
+		await drag(page, button);
+		expect(await colors(page, [0.5, 0.5]), `${selected}, ${button} button`).toBe("blue");
+	}
+	// A new picture: black and white again, and the left button draws black.
+	await page.evaluate(async () => { (await import("./src/functions.js")).reset_selected_colors(); });
+	expect(await pressed(page)).toBe("Color 1");
+	expect(await page.evaluate(() => [selected_colors.foreground, selected_colors.background])).toEqual(["#000000", "#ffffff"]);
+});
+
+test("Win98: left the foreground color, right the background color, also after Color 2 in Just", async ({ page }) => {
+	await open(page, "just-light.css");
+	await slot(page, "Color 2").click();
+	await shape(page, "Rectangle").click();
+	await choose_style(page, "Size", "8px"); // (kept in the Win98 UI, whose list ends at 5 px)
+	await set_theme(page, "classic.css");
+	const BUTTONS = [["left", "red", "blue"], ["right", "blue", "red"]];
+	const click = (page, button) => clickOnCanvas(page, [0.5, 0.5], { button });
+	const TOOLS = { "Pencil": drag, "Brush": drag, "Airbrush": drag, "Fill With Color": click, "Line": drag, "Curve": ONE_COLOR.Curve[1] };
+	for (const [name, draw] of Object.entries(TOOLS)) {
+		await selectTool(page, name);
+		for (const [button, main] of BUTTONS) {
+			await reset(page);
+			await draw(page, button);
+			expect(await colors(page), `${name}, ${button} button`).toBe(main);
+		}
+	}
+	for (const name of ["Rectangle", "Rounded Rectangle", "Ellipse", "Polygon"]) {
+		await selectTool(page, name);
+		await page.evaluate(() => { Object.assign(selected_tool.$options, { stroke: true, fill: true }); });
+		for (const [button, main, other] of BUTTONS) {
+			await reset(page);
+			await (name === "Polygon" ? drag_polygon(page, button) : drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }));
+			expect(await colors(page, [0.5, name === "Polygon" ? 0.2 : 0.21]), `${name}, ${button} button: outline`).toBe(main);
+			expect(await colors(page, [0.5, 0.5]), `${name}, ${button} button: fill`).toBe(other);
+		}
+	}
+	// The Color picker, and the third color with Ctrl.
+	for (const [button, held, set] of [["left", "", "foreground"], ["right", "", "background"], ["left", "Control", "ternary"]]) {
+		await reset(page);
+		await page.evaluate(() => { main_ctx.fillStyle = "black"; main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height); });
+		await selectTool(page, "Pick Color");
+		if (held) { await page.keyboard.down(held); }
+		await clickOnCanvas(page, [0.5, 0.5], { button });
+		if (held) { await page.keyboard.up(held); }
+		expect(await page.evaluate((set) => selected_colors[set], set)).toMatch(/^rgba\([01],[01],[01],1\)$/);
+	}
+	// Back in Just Color 2 is still selected.
+	await set_theme(page, "just-light.css");
+	expect(await pressed(page)).toBe("Color 2");
+	await reset(page);
+	await tool(page, "Pencil");
+	await drag(page, "left");
+	expect(await colors(page)).toBe("blue");
+});
+
+test("a polygon keeps the colors of its button when another tool finishes it", async ({ page }) => {
+	await open(page, "just-light.css");
+	await shape(page, "Polygon").click();
+	await choose_style(page, "Size", "8px");
+	await choose_style(page, "Fill", "Solid fill");
+	for (const [selected, button, main, other] of CASES) {
+		await reset(page);
+		await slot(page, selected).click();
+		await shape(page, "Polygon").click();
+		await drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.2] });
+		await drag(page, button, { from: [0.8, 0.8], to: [0.8, 0.8] });
+		await drag(page, button, { from: [0.2, 0.8], to: [0.2, 0.8] });
+		await page.waitForTimeout(100);
+		await tool(page, "Pencil");
+		const where = `${selected}, ${button} button`;
+		expect.soft(await colors(page, [0.5, 0.2]), `${where}: outline`).toBe(main);
+		expect.soft(await colors(page, [0.5, 0.5]), `${where}: fill`).toBe(other);
+	}
+});

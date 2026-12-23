@@ -1,6 +1,6 @@
 // @ts-check
 /* global selection:writable, stroke_size:writable, textbox:writable */
-/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, reverse, selected_colors, shift, stroke_color, transparency */
+/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, reverse, selected_colors, shift, stroke_color, transparency, update_fill_and_stroke_colors_and_lineWidth */
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { box_around, box_of } from "./picture-snapshots.js";
@@ -8,6 +8,7 @@ import { box_around, box_of } from "./picture-snapshots.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
 import { $G, debounce, E, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor } from "./helpers.js";
 import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
+import { get_ui_family } from "./theme.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
 
 // This is for linting stuff at the bottom.
@@ -148,17 +149,6 @@ let magnifier_zoom = null;
 /** @param {((out: boolean) => void) | null} zoom `out`: with the right button */
 function set_magnifier_zoom(zoom) {
 	magnifier_zoom = zoom;
-}
-
-/**
- * Which color the Color picker sets, where a UI family lets the user select one
- * (D-059: the Just UI's Color 1 and Color 2); null: by the mouse button.
- * @type {((slot: ColorSelectionSlot) => ColorSelectionSlot) | null}
- */
-let picked_color_slot = null;
-/** @param {((slot: ColorSelectionSlot) => ColorSelectionSlot) | null} get_slot */
-function set_picked_color_slot(get_slot) {
-	picked_color_slot = get_slot;
 }
 
 /**
@@ -428,6 +418,7 @@ const tools = [{
 			this.render_from_mask(ctx, true);
 		}
 
+		// eslint-disable-next-line no-restricted-properties -- the eraser: the same color whichever is selected (D-064)
 		ctx.fillStyle = selected_colors.background;
 		ctx.fillRect(rect_x, rect_y, rect_w, rect_h);
 	},
@@ -456,6 +447,7 @@ const tools = [{
 		eraser_mask?.erase_drawn(ctx);
 
 		// The result: the background color, or nothing on a transparent picture.
+		// eslint-disable-next-line no-restricted-properties -- the eraser: the same color whichever is selected (D-064)
 		const color = transparency ? null : selected_colors.background;
 		if (previewing) {
 			draw_mask_result(ctx, this.mask_canvas, color);
@@ -509,6 +501,7 @@ const tools = [{
 			// Right click with the eraser to selectively replace
 			// the selected foreground color with the selected background color
 
+			// eslint-disable-next-line no-restricted-properties -- the eraser: the same color whichever is selected (D-064)
 			const fg_rgba = get_rgba_from_color(selected_colors.foreground);
 
 			const test_image_data = ctx.getImageData(rect_x, rect_y, rect_w, rect_h);
@@ -592,7 +585,7 @@ const tools = [{
 		this.display_current_color();
 	},
 	pointerup() {
-		selected_colors[picked_color_slot?.(pick_color_slot) ?? pick_color_slot] = this.current_color;
+		selected_colors[pick_color_slot] = this.current_color;
 		$G.trigger("option-changed");
 	},
 	$options: $(E("div")),
@@ -991,6 +984,7 @@ const tools = [{
 			}
 		}
 		this.last_click_pointerdown = { x, y, time: +new Date() };
+		this.right_button = reverse;
 	},
 	paint(_ctx, x, y) {
 		if (this.points.length < 1) { return; }
@@ -1069,6 +1063,11 @@ const tools = [{
 		this.reset();
 	},
 	end(ctx) {
+		// WHY: the button is up when another tool finishes the polygon, and its colors
+		// became the left button's. The Win98 UI does as upstream (D-064).
+		if (this.points.length && get_ui_family() === "just") {
+			update_fill_and_stroke_colors_and_lineWidth(this, this.right_button);
+		}
 		this.complete(ctx);
 		update_helper_layer();
 	},
@@ -1753,7 +1752,6 @@ tools.forEach((tool) => {
 
 export {
 	set_magnifier_zoom,
-	set_picked_color_slot,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,

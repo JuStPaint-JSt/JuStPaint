@@ -4,6 +4,7 @@
 import { $FontBox } from "./$FontBox.js";
 import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
+import { get_color_slots } from "./color-slots.js";
 import { meld_textbox_into_canvas, update_helper_layer } from "./functions.js";
 import { $G, E, get_canvas_padding, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 
@@ -215,10 +216,11 @@ class OnCanvasTextBox extends OnCanvasObject {
 
 			const font = text_tool_font;
 			const get_solid_color = (swatch) => `rgba(${get_rgba_from_color(swatch).join(", ")}`;
-			// D-044, D-045: the Just UI has its own Background fill and choice of
-			// colors, and adds alignment; the Win98 family draws as upstream.
+			// D-044, D-045: the Just UI has its own Background fill, and adds
+			// alignment; the Win98 family draws as upstream.
+			const { main, other } = get_color_slots();
 			const { text, background } = text_bar_hook?.colors() ??
-				{ text: selected_colors.foreground, background: tool_transparent_mode ? null : selected_colors.background };
+				{ text: selected_colors[main], background: tool_transparent_mode ? null : selected_colors[other] };
 			font.color = get_solid_color(text);
 			font.background = background ? get_solid_color(background) : "transparent";
 			this.$editor.add(copy).css({

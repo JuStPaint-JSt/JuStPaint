@@ -4,10 +4,11 @@
 // The Just toolbar (D-036, docs/JUST-INVENTORY.md section 3): the groups of
 // Windows 11 Paint, wired to the engine. Features the engine lacks are
 // dummies ("Coming soon!").
+import { get_color_slots, select_color_slot, set_color_slots_selectable } from "../color-slots.js";
 import { crop_to_selection, delete_selection, get_tool_by_id, image_flip_and_rotate, image_stretch_and_skew, invert_selection, select_all, select_tool } from "../functions.js";
 import { $G, TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT, set_picked_color_slot } from "../tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, toggle_flyout } from "./just-ui.js";
 
@@ -241,13 +242,6 @@ function split_button({ icon: icon_id, tooltip, flyout, action }) {
 	const split = el("div", "just-split", [main, more]);
 	return { split, main, more };
 }
-
-/** Which color is selected at the left of the palette: Color 1 or Color 2. @type {"foreground" | "background"} */
-let active_slot = "foreground";
-/** @returns {"foreground" | "background"} */
-const other_slot = () => (active_slot === "foreground" ? "background" : "foreground");
-/** Text has the selected color, Background fill the other (D-045 Am. 4; more in just-text-bar.js). */
-const get_text_slots = () => ({ text: active_slot, background: other_slot() });
 
 /**
  * Builds the toolbar.
@@ -522,24 +516,24 @@ function build_toolbar(set_text_color) {
 			tooltip: slot === "foreground" ? "Color 1" : "Color 2",
 			class_name: "just-color-slot",
 			action: () => {
-				active_slot = slot;
+				select_color_slot(slot);
 				choose_color(selected_colors[slot]); // (for an open text box)
 			},
 		});
 		b.append(el("span", "just-swatch"));
 		on_update(() => {
-			b.setAttribute("aria-pressed", String(active_slot === slot));
+			b.setAttribute("aria-pressed", String(get_color_slots().main === slot));
 			const color = selected_colors[slot];
 			/** @type {HTMLElement} */(b.firstElementChild).style.background = typeof color === "string" ? color : "";
 		});
 		return b;
 	};
-	/** @param {string | CanvasPattern} color @param {"foreground" | "background"} [slot] */
-	const choose_color = (color, slot = active_slot) => {
-		if (slot === active_slot) {
+	/** @param {string | CanvasPattern} color @param {boolean} [right_button] */
+	const choose_color = (color, right_button = false) => {
+		if (!right_button) {
 			set_text_color(color);
 		}
-		selected_colors[slot] = color;
+		selected_colors[get_color_slots(right_button).main] = color;
 		$G.trigger("option-changed");
 	};
 	/**
@@ -556,7 +550,7 @@ function build_toolbar(set_text_color) {
 				return; // Shift+F10 with the focus here: the canvas menu (just.js)
 			}
 			event.preventDefault();
-			choose_color(color, other_slot());
+			choose_color(color, true);
 		});
 		b.append(swatch);
 		return b;
@@ -574,7 +568,7 @@ function build_toolbar(set_text_color) {
 		tooltip: "Edit colors",
 		class_name: "just-edit-colors just-big",
 		action: () => {
-			show_edit_colors(selected_colors[active_slot], (color) => {
+			show_edit_colors(selected_colors[get_color_slots().main], (color) => {
 				if (!COLORS.includes(color)) {
 					add_custom_color("toolbar", color);
 					show_colors();
@@ -617,10 +611,7 @@ function build_toolbar(set_text_color) {
 	update();
 	/** @param {boolean} active the Just UI comes or goes */
 	const set_active = (active) => {
-		// As in Windows 11 Paint: the left button sets the color selected here,
-		// the right one the other (D-059).
-		set_picked_color_slot(active ? (slot) => (slot === "ternary" ? slot :
-			slot === "foreground" ? active_slot : other_slot()) : null);
+		set_color_slots_selectable(active);
 		const { stroke, fill } = shape_options();
 		if (!active && !stroke && !fill) {
 			set_shape_style({ stroke: true }); // the Win98 UI has no empty shapes
@@ -629,4 +620,4 @@ function build_toolbar(set_text_color) {
 	return { toolbar, update, set_active };
 }
 
-export { SHAPE_TOOLS, THICKNESSES, build_toolbar, get_text_slots };
+export { SHAPE_TOOLS, THICKNESSES, build_toolbar };

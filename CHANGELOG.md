@@ -50,8 +50,9 @@ What Windows 11 Paint cannot do (in Just, the Windows 11 style interface):
 - Image Properties and Resize and Skew check what is typed at once, as Windows 11:
   a red frame around a wrong value, a gray OK. A size no picture can have (over
   65535 px on a side) no longer empties it. A button empties the field.
-- A right click on a color of the palette sets the other color (Color 2, or Color 1
-  while Color 2 is selected).
+- The selected color, Color 1 or Color 2, is the main one, as in Windows 11 Paint: the
+  left button draws with it, the right button with the other, with every tool; a right
+  click on a color of the palette sets the other one.
 - Icons as in Windows 11 Paint: colored tools, icons in File, Edit and View, as
   big as there.
 - Tools in the order of Windows 11 Paint; the tool, shape and list item in use

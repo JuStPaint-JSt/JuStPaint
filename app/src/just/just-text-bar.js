@@ -9,9 +9,9 @@
 // shows: the style at the caret, or of the next text box.
 import { eachFont } from "../$FontBox.js";
 import { set_text_bar_hook } from "../OnCanvasTextBox.js";
+import { get_color_slots } from "../color-slots.js";
 import { $G, get_rgba_from_color, make_canvas } from "../helpers.js";
 import { TOOL_TEXT } from "../tools.js";
-import { get_text_slots } from "./just-toolbar.js";
 import { button, close_flyout, el, flyout_item, make_flyout, toggle_flyout } from "./just-ui.js";
 
 /** Windows 11 Paint's size list (`fonts1-3.png`). */
@@ -370,20 +370,22 @@ function build_text_bar(on_steps) {
 			on_steps();
 		},
 		colors() {
-			const slots = get_text_slots();
+			const slots = get_color_slots();
 			// WHY not always the other color: selecting Color 2 for the next word would
 			// put the color of the words before behind them, and they would vanish.
-			const other = to_color(selected_colors[slots.background]);
+			const other = to_color(selected_colors[slots.other]);
 			if (!rich?.runs.some((run) => run.color === other)) {
-				background_slot = slots.background;
+				background_slot = slots.other;
 			}
-			return { text: selected_colors[slots.text], background: background_fill ? selected_colors[background_slot] : null };
+			return { text: selected_colors[slots.main], background: background_fill ? selected_colors[background_slot] : null };
 		},
 		make_editor(text, runs) {
 			const { family, size, bold, italic, underline, strikethrough } = text_tool_font;
-			const style = { family, size, bold, italic, underline, strikethrough, color: to_color(selected_colors[get_text_slots().text]) };
+			const style = { family, size, bold, italic, underline, strikethrough, color: to_color(selected_colors[get_color_slots().main]) };
+			// (Letters typed before, in a Win98 theme, keep the color they had.)
+			const typed = text ? [{ ...style, text, color: to_color(text_tool_font.color) }] : [];
 			rich = make_rich?.({
-				runs: runs ?? [{ ...style, text }],
+				runs: runs ?? typed,
 				style,
 				allowed: { font: (names) => names.map(find_font).find(Boolean), size: fit_size },
 				on_caret(at_caret, now_mixed, align) {

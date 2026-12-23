@@ -9,6 +9,7 @@ import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
+import { get_color_slots, select_color_slot } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
 import { $G, E, TAU, debounce, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
@@ -806,6 +807,7 @@ function reset_selected_colors() {
 		background: "#ffffff",
 		ternary: "",
 	};
+	select_color_slot("foreground"); // (else the left button would draw white on white)
 	$G.trigger("option-changed");
 }
 
@@ -862,6 +864,7 @@ function reset_canvas_and_history() {
  * @param {string | CanvasPattern=} options.foreground_color - selected foreground color (left click)
  * @param {string | CanvasPattern=} options.background_color - selected background color (right click)
  * @param {string | CanvasPattern=} options.ternary_color - selected ternary color (ctrl+click)
+ * @param {import("./color-slots.js").MainColorSlot=} options.color_slot - which of the first two is selected, in the Just UI (D-064)
  * @param {string=} options.name - the name of the operation, shown in the history window, e.g. localize("Resize Canvas")
  * @param {HTMLImageElement |HTMLCanvasElement | null=} options.icon - a visual representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png")
  * @returns {HistoryNode}
@@ -887,6 +890,7 @@ function make_history_node({
 	foreground_color, // selected foreground color (left click)
 	background_color, // selected background color (right click)
 	ternary_color, // selected ternary color (ctrl+click)
+	color_slot = "foreground", // which of the first two is selected, in the Just UI (D-064)
 	name, // the name of the operation, shown in the history window, e.g. localize("Resize Canvas")
 	icon = null, // an Image representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png")
 }) {
@@ -912,6 +916,7 @@ function make_history_node({
 		foreground_color,
 		background_color,
 		ternary_color,
+		color_slot,
 		name,
 		icon,
 	};
@@ -1846,6 +1851,9 @@ function go_to_history_node(target_history_node, canceling) {
 
 		selected_colors.foreground = target_history_node.foreground_color;
 		selected_colors.background = target_history_node.background_color;
+		if (get_ui_family() === "just") { // (the Win98 UI has none to select, and keeps Just's)
+			select_color_slot(target_history_node.color_slot);
+		}
 		tool_transparent_mode = target_history_node.tool_transparent_mode;
 		$G.trigger("option-changed");
 
@@ -1944,6 +1952,7 @@ function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 		foreground_color: selected_colors.foreground,
 		background_color: selected_colors.background,
 		ternary_color: selected_colors.ternary,
+		color_slot: get_color_slots().main,
 		parent: current_history_node,
 		name,
 		icon,

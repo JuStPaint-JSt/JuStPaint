@@ -299,7 +299,7 @@ declare const menu_bar: MenuBar;
 declare const systemHookDefaults: SystemHooks;
 declare const systemHooks: SystemHooks;
 
-declare function update_fill_and_stroke_colors_and_lineWidth(tool: Tool): void;
+declare function update_fill_and_stroke_colors_and_lineWidth(tool: Tool, right_button?: boolean): void;
 declare function tool_go(tool: Tool, event_name?: string): void;
 
 // Globals temporarily exported from ES Modules,
@@ -762,6 +762,8 @@ interface Tool {
 	points?: { x: number, y: number }[],
 	/** Used by Polygon tool */
 	last_click_pointerdown?: { x: number, y: number, time: number },
+	/** (Polygon) whether the right button draws it */
+	right_button?: boolean,
 	/** Used by Polygon tool */
 	last_click_pointerup?: { x: number, y: number, time: number },
 	/** Used by Eraser tool */
@@ -826,6 +828,8 @@ interface HistoryNode {
 	background_color: string | CanvasPattern;
 	/** selected ternary color (ctrl+click) */
 	ternary_color: string | CanvasPattern;
+	/** which of the first two is selected, in the Just UI (D-064) */
+	color_slot: "foreground" | "background";
 	/** the name of the operation, shown in the history window, e.g. localize("Resize Canvas") */
 	name: string;
 	/** a visual representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png") */

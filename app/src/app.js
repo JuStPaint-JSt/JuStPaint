@@ -6,6 +6,7 @@
 import { Handles } from "./Handles.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
+import { get_color_slots, has_third_color } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
 import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
 import { $G, E, TAU, get_canvas_padding, get_file_extension, get_help_folder_icon, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
@@ -1067,33 +1068,30 @@ update_palette_from_theme();
 
 // #endregion
 
-function update_fill_and_stroke_colors_and_lineWidth(selected_tool) {
+function update_fill_and_stroke_colors_and_lineWidth(selected_tool, right_button = reverse) {
 	main_ctx.lineWidth = stroke_size;
 
 	const reverse_because_fill_only = !!(selected_tool.$options && selected_tool.$options.fill && !selected_tool.$options.stroke);
+	// WHY not `reverse` alone: it is undefined until the first click, which upstream takes for
+	// the right button (the brush under the pointer has its color). Only the Win98 UI keeps that.
+	const is_right = right_button ?? has_third_color();
+	const { main, other } = get_color_slots(is_right !== reverse_because_fill_only);
+	const third = ctrl && has_third_color();
 	/** @type {ColorSelectionSlot} */
-	const color_k =
-		(ctrl && selected_colors.ternary && pointer_active) ? "ternary" :
-			((reverse !== reverse_because_fill_only) ? "background" : "foreground");
+	const color_k = (third && selected_colors.ternary && pointer_active) ? "ternary" : main;
 	main_ctx.fillStyle = fill_color =
 		main_ctx.strokeStyle = stroke_color =
 			selected_colors[color_k];
 
 	/** @type {ColorSelectionSlot} */
-	let fill_color_k =
-		ctrl ? "ternary" : ((reverse !== reverse_because_fill_only) ? "background" : "foreground");
+	let fill_color_k = third ? "ternary" : main;
 	/** @type {ColorSelectionSlot} */
 	let stroke_color_k = fill_color_k;
 
 	if (selected_tool.shape || selected_tool.shape_colors) {
 		if (!selected_tool.stroke_only) {
-			if ((reverse !== reverse_because_fill_only)) {
-				fill_color_k = "foreground";
-				stroke_color_k = "background";
-			} else {
-				fill_color_k = "background";
-				stroke_color_k = "foreground";
-			}
+			fill_color_k = other;
+			stroke_color_k = main;
 		}
 		main_ctx.fillStyle = fill_color = selected_colors[fill_color_k];
 		main_ctx.strokeStyle = stroke_color = selected_colors[stroke_color_k];
