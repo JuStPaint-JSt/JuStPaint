@@ -133,7 +133,7 @@ function zoom_step(direction) {
 
 /**
  * The Magnifier (D-061; Windows 11 Paint's 10 points per click were too slow):
- * 10, 20 ... 50, 75, 100 ... 1000 %. From between two levels (a fitted picture)
+ * 10, 20 ... 50, 75, 100 ... 600, 650 ... 1000 %. From between two levels (a fitted picture)
  * it goes to the next one, so 100 % is always on the way. Quick clicks add up,
  * like wheel notches.
  * @param {boolean} out the right button: the same steps back
@@ -141,7 +141,8 @@ function zoom_step(direction) {
  */
 function magnifier_step(out, point) {
 	const from = Math.round(target_zoom() * 1000) / 10; // (0.55 * 100 is not quite 55)
-	const step = from < 50 || (out && from === 50) ? 10 : 25;
+	const is_below = (/** @type {number} */ limit) => from < limit || (out && from === limit);
+	const step = is_below(50) ? 10 : is_below(600) ? 25 : 50;
 	const level = out ? Math.ceil(from / step) - 1 : Math.floor(from / step) + 1;
 	zoom_to(level * step / 100, point);
 }

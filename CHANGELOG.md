@@ -12,8 +12,8 @@ Planned as **2.0.0 - Paint++** (D-062).
 What Windows 11 Paint cannot do (in Just, the Windows 11 style interface):
 - **Custom colors stay.** The colors you make in Edit colors are still there after
   you close the app; Windows 11 Paint forgets them.
-- **A Magnifier that gets there.** By 25 points per click (by 10 under 50 %): from
-  100 % to 200 % in 4 clicks instead of 10.
+- **A Magnifier that gets there.** By 25 points per click (by 10 under 50 %, by 50 from
+  600 %): from 100 % to 200 % in 4 clicks instead of 10.
 
 ### Changed
 - The links in About and the Privacy Policy lead to the project's new home on

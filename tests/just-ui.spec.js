@@ -2976,7 +2976,7 @@ test("Magnifier: its levels from 10 % to 1000 %, and the same way back (D-061)",
 		await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button });
 		return page.evaluate(() => Math.round(magnification * 100));
 	};
-	for (const steps of [[10, 20, 30, 40, 50, 75, 100, 125, 150], [575, 600, 625, 650], [975, 1000]]) {
+	for (const steps of [[10, 20, 30, 40, 50, 75, 100, 125, 150], [550, 575, 600, 650, 700], [950, 1000]]) {
 		await page.evaluate(async (zoom) => { (await import("./src/functions.js")).set_magnification(zoom); }, steps[0] / 100);
 		for (const expected of steps.slice(1)) {
 			expect(await click("left")).toBe(expected);
@@ -3034,7 +3034,7 @@ test("Tools in Windows 11's order, what is picked is marked (D-059)", async ({ p
 test("the Magnifier goes to the next level from between two (D-061)", async ({ page }) => {
 	await openJust(page);
 	await toolButton(page, "Magnifier").click();
-	for (const [from, up, down] of [[0.825, 1, 0.75], [0.6, 0.75, 0.5], [0.373, 0.4, 0.3], [0.125, 0.2, 0.1], [6.1, 6.25, 6]]) {
+	for (const [from, up, down] of [[0.825, 1, 0.75], [0.6, 0.75, 0.5], [0.373, 0.4, 0.3], [0.125, 0.2, 0.1], [5.9, 6, 5.75], [6.1, 6.5, 6]]) {
 		for (const [button, expected] of [["left", up], ["right", down]]) {
 			await page.evaluate(async (zoom) => { (await import("./src/functions.js")).set_magnification(zoom); }, from);
 			const { x, y } = await page.evaluate(() => {
