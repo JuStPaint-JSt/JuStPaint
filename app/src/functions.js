@@ -2949,6 +2949,30 @@ function make_opaque() {
 }
 
 /**
+ * Gives the canvas a new size: the picture's pixel (x, y) becomes the top-left corner, new
+ * room gets the background color (or stays transparent). No undo step of its own.
+ * WHY a canvas copy and not upstream's getImageData: no pixel readback (~200 ms for a
+ * 3000x2000 picture in Brave) and none of its noise in the picture (D-035, D-066).
+ * @param {number} x
+ * @param {number} y
+ * @param {number} width
+ * @param {number} height
+ */
+function change_canvas_size(x, y, width, height) {
+	const old_picture = make_canvas(main_canvas);
+	main_canvas.width = width;
+	main_canvas.height = height;
+	main_ctx.disable_image_smoothing();
+	if (!transparency) {
+		main_ctx.fillStyle = selected_colors.background;
+		main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+	}
+	main_ctx.drawImage(old_picture, -x, -y);
+	old_picture.width = 1;
+	old_picture.height = 1;
+}
+
+/**
  * Resizes the canvas without saving the dimensions to local storage.
  *
  * @param {number} unclamped_width - The new width of the canvas. Will be clamped to a minimum of 1.
@@ -2964,18 +2988,7 @@ function resize_canvas_without_saving_dimensions(unclamped_width, unclamped_heig
 			icon: undoable_meta.icon || get_help_folder_icon("p_stretch_both.png"),
 		}, () => {
 			try {
-				const image_data = main_ctx.getImageData(0, 0, new_width, new_height);
-				main_canvas.width = new_width;
-				main_canvas.height = new_height;
-				main_ctx.disable_image_smoothing();
-
-				if (!transparency) {
-					main_ctx.fillStyle = selected_colors.background;
-					main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
-				}
-
-				const temp_canvas = make_canvas(image_data);
-				main_ctx.drawImage(temp_canvas, 0, 0);
+				change_canvas_size(0, 0, new_width, new_height);
 			} catch (exception) {
 				if (exception.name === "NS_ERROR_FAILURE") {
 					// or localize("There is not enough memory or resources to complete operation.")
@@ -3014,10 +3027,8 @@ function resize_canvas_and_save_dimensions(unclamped_width, unclamped_height, un
  * Resizes the canvas on any side, as one undo step (the Just UI's handles,
  * D-037 f): the picture's pixel (x, y) becomes the new top-left corner, so a
  * negative x or y adds room on the left or top and a positive one crops
- * there; new room gets the background color (or stays transparent). The size
- * becomes the default for new pictures, as with upstream's handles.
- * WHY a canvas copy and not upstream's getImageData: no pixel readback
- * (~200 ms for a 3000x2000 picture in Brave, and farbling noise, D-035).
+ * there. The size becomes the default for new pictures, as with upstream's
+ * handles.
  * @param {{ x: number, y: number, width: number, height: number }} rect picture px
  */
 function resize_canvas_from_sides({ x, y, width, height }) {
@@ -3034,17 +3045,7 @@ function resize_canvas_from_sides({ x, y, width, height }) {
 		name: "Resize Canvas",
 		icon: get_help_folder_icon("p_stretch_both.png"),
 	}, () => {
-		const old_picture = make_canvas(main_canvas);
-		main_canvas.width = new_width;
-		main_canvas.height = new_height;
-		main_ctx.disable_image_smoothing();
-		if (!transparency) {
-			main_ctx.fillStyle = selected_colors.background;
-			main_ctx.fillRect(0, 0, new_width, new_height);
-		}
-		main_ctx.drawImage(old_picture, -x, -y);
-		old_picture.width = 1;
-		old_picture.height = 1;
+		change_canvas_size(x, y, new_width, new_height);
 		$canvas_area.trigger("resize");
 	});
 	localStore.set({

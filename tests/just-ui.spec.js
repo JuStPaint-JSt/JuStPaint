@@ -1297,6 +1297,29 @@ for (const [family, zoom, tool] of [
 	});
 }
 
+// Brave adds noise to what a page reads from a canvas: read and written back, it is in the
+// picture (D-035).
+test("a new size in Image Properties reads no pixels (D-066)", async ({ page }) => {
+	await openJust(page);
+	const result = await page.evaluate(async () => {
+		const { resize_canvas_and_save_dimensions } = await import("/src/functions.js");
+		main_ctx.fillStyle = "rgb(255, 0, 0)";
+		main_ctx.fillRect(10, 20, 30, 40);
+		const { getImageData } = CanvasRenderingContext2D.prototype;
+		let reads = 0;
+		CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+			reads += 1;
+			return getImageData.apply(this, args);
+		};
+		resize_canvas_and_save_dimensions(900, 700);
+		resize_canvas_and_save_dimensions(100, 90);
+		CanvasRenderingContext2D.prototype.getImageData = getImageData;
+		const red = ([x, y]) => main_ctx.getImageData(x, y, 1, 1).data[1] < 5;
+		return { reads, size: [main_canvas.width, main_canvas.height], square: [[10, 20], [39, 59], [9, 20], [40, 59]].map(red) };
+	});
+	expect(result).toEqual({ reads: 0, size: [100, 90], square: [true, true, false, false] });
+});
+
 // D-037 f: all 8 canvas handles resize in Just; the left and top ones add
 // room or crop on their side, the picture stays at the opposite edge, one
 // undo step. Win98 keeps upstream's (right, bottom, corner).

@@ -24,8 +24,8 @@ What Windows 11 Paint cannot do (in Just, the Windows 11 style interface):
   changed.
 
 ### Fixed
-- Fill no longer changes other pixels by a step when the browser adds noise to what a
-  page reads (Brave's fingerprinting protection).
+- Fill, and a new size in Image > Attributes, no longer change other pixels by a step when
+  the browser adds noise to what a page reads (Brave's fingerprinting protection).
 - Classic Dark: links (About, Project News, the news indicator) can be read;
   they were dark blue on black.
 

@@ -2232,3 +2232,11 @@ gets an "Amendment" under it; numbers are never reused.
   answer to the last one named mouse buttons, which a text's background does not have, and
   the text's own color behind it would hide it. Crop is settled: white (D-037).
 - Date: 2026-12-23.
+
+## D-066 Image Properties: a new size without reading the picture
+- Context: a new size typed in Image Properties (and "Enlarge" when pasting) read all pixels
+  and wrote them back, so Brave's noise got into the picture (D-035), and Chromium warned
+  about `willReadFrequently`. Dragging the canvas's edge had been changed before (D-037 f).
+- Decision (owner): both use the same copy of the canvas, in both interfaces: exact pixels,
+  no readback.
+- Date: 2026-12-24.
