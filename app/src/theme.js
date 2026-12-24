@@ -79,8 +79,10 @@ theme_link.type = "text/css";
 theme_link.href = href_for(current_stylesheet);
 theme_link.id = "theme-link";
 document.head.appendChild(theme_link);
-// What was measured or drawn before the theme's stylesheet came does it again.
-theme_link.onload = () => { $(window).triggerHandler("theme-load"); };
+/** The first stylesheet is there (or failed): app.js builds and shows no interface before that. */
+const first_theme_load = new Promise((resolve) => { theme_link.onload = theme_link.onerror = resolve; });
+// What was measured or drawn before that does it again.
+first_theme_load.then(() => { $(window).triggerHandler("theme-load"); });
 
 update_not_for_modern_theme();
 update_title_bar();
@@ -139,7 +141,8 @@ function apply_stylesheet(stylesheet, from_system = false) {
 	theme_link.after(next_link);
 	// (A family that fails to load reports it itself when shown: app.js.)
 	const prepared = family === shown_family ? undefined : prepare_ui_family(family)?.catch(() => {});
-	Promise.all([loaded, prepared]).then(() => {
+	// (first_theme_load: a link that is taken out while it loads would never tell.)
+	Promise.all([loaded, prepared, first_theme_load]).then(() => {
 		if (change !== stylesheet_changes) {
 			next_link.remove(); // a later theme change took over
 			return;
@@ -225,5 +228,5 @@ function update_title_bar() {
 	}
 }
 
-export { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
+export { JUST_SYSTEM_THEME, SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
 

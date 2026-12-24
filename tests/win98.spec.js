@@ -63,14 +63,25 @@ test("a new theme resets the palette together with the look, not before", async 
 	await expect.poll(first_color).toEqual(["rgb(0,0,0)", "rgb(0,0,0)"]);
 });
 
-for (const theme of ["modern.css", "classic.css"]) {
-	test(`${theme} that comes late at the start: everything is measured under it`, async ({ page, context }) => {
+for (const theme of ["modern.css", "classic.css", "just-light.css"]) {
+	test(`${theme} that comes late at the start: the interface waits for it and is measured under it`, async ({ page, context }) => {
 		await start_in(page, theme);
+		await page.addInitScript(() => {
+			window.unstyled_frames = 0;
+			const look = () => {
+				const canvas = document.querySelector(".main-canvas");
+				if (canvas && getComputedStyle(canvas).visibility === "visible" && !getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded")) {
+					window.unstyled_frames++;
+				}
+				requestAnimationFrame(look);
+			};
+			requestAnimationFrame(look);
+		});
 		const sizes = async () => {
 			await page.goto("/");
-			await page.waitForFunction((theme) => document.querySelector(".tool.selected") && getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded").includes(theme), theme);
+			await page.waitForFunction((theme) => document.querySelector(".tool.selected, .just-toolbar") && getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded").includes(theme), theme);
 			await page.waitForTimeout(200);
-			return page.evaluate(() => [...document.querySelectorAll(".handle, .grab-region, .swatch canvas, .palette")].map((element) => {
+			return page.evaluate(() => [...document.querySelectorAll(".main-canvas, .handle, .grab-region, .swatch canvas, .palette")].map((element) => {
 				const { x, y, width, height } = element.getBoundingClientRect();
 				return [element.className, x, y, width, height, element.width].join(" ");
 			}));
@@ -78,6 +89,7 @@ for (const theme of ["modern.css", "classic.css"]) {
 		const in_time = await sizes();
 		await context.route(`**/styles/themes/${theme}`, async (route) => { await new Promise((resolve) => { setTimeout(resolve, 1000); }); await route.continue(); });
 		expect(await sizes()).toEqual(in_time);
+		expect(await page.evaluate(() => window.unstyled_frames)).toBe(0);
 	});
 }
 

@@ -14,7 +14,7 @@ import { is_app_window } from "./menus.js";
 import { rotate } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
-import { get_ui_family, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
+import { first_theme_load, get_ui_family, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "./tools.js";
 
 // #region Exports
@@ -361,14 +361,16 @@ let build_win98_chrome;
 /**
  * Imports the code of a UI family. (The Just chrome is built hidden right
  * away; the Win98 one shows as it is built, so only show_ui_family does it.)
+ * WHY first_theme_load: without its stylesheet everything has the wrong size
+ * (Just would open the picture at 10 %).
  */
 const chrome_loaders = {
 	just: async () => {
-		const { build_just_chrome } = await import("./just/just.js");
+		const [{ build_just_chrome }] = await Promise.all([import("./just/just.js"), first_theme_load]);
 		chromes.just = build_just_chrome({ $V, $status_position, $status_size });
 	},
 	win98: async () => {
-		({ build_win98_chrome } = await import("./win98-chrome.js"));
+		[{ build_win98_chrome }] = await Promise.all([import("./win98-chrome.js"), first_theme_load]);
 	},
 };
 /** @type {{ win98?: Promise<void>, just?: Promise<void> }} */
