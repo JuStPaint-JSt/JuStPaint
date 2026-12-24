@@ -84,7 +84,7 @@ window.systemHooks = {
 				const newFileExtension = get_file_extension(newFileName);
 				const doItAgain = async (message) => {
 					const button_value = await showMessageBox({
-						message: `${message}\n\nTry adding .${new_format.extensions[0]} to the name. Sorry about this.`,
+						message: `${message}\n\n${localize("Try adding %1 to the name. Sorry about this.", `.${new_format.extensions[0]}`)}`,
 						iconID: "error",
 						buttons: [
 							{
@@ -128,12 +128,12 @@ window.systemHooks = {
 				};
 				if (!newFileExtension) {
 					// return await doItAgain(`Missing file extension.`);
-					return await doItAgain(`'${newFileName}' doesn't have an extension.`);
+					return await doItAgain(localize("'%1' doesn't have an extension.", newFileName));
 				}
 				if (!new_format.extensions.includes(newFileExtension)) {
 					// Closest translation: "Paint cannot save to the same filename with a different file type."
 					// return await doItAgain(`Wrong file extension for selected file type.`);
-					return await doItAgain(`File extension '.${newFileExtension}' does not match the selected file type ${new_format.name}.`);
+					return await doItAgain(localize("File extension '%1' does not match the selected file type %2.", `.${newFileExtension}`, new_format.name));
 				}
 				const writableStream = await newHandle.createWritable();
 				await writableStream.write(blob);
@@ -397,7 +397,7 @@ function show_ui_family(family) {
 				show_ui_family(family);
 			}
 		}, (error) => {
-			show_error_message(family === "just" ? "Failed to load the Just interface. Using the classic one for now." : "Failed to load the interface.", error);
+			show_error_message(family === "just" ? localize("Failed to load the Just interface. Using the classic one for now.") : localize("Failed to load the interface."), error);
 			document.documentElement.dataset.uiReady = "";
 			// WHY: without any chrome there would be no menu to choose another
 			// theme. Fall back to the Win98 UI for this session (the saved

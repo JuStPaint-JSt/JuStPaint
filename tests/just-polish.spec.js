@@ -1,6 +1,8 @@
 // The Just UI in Polish (D-068), and the setting that changes the language.
+import { readFileSync, readdirSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { test, expect } from "./fixtures.js";
-import { openJust } from "./helpers.js";
+import { openApp, openJust } from "./helpers.js";
 
 /** Texts that are the same in both languages: names, numbers with units, keys, formats. */
 const SAME = /^(OK|RGB|HSV|Marker|JuStPaint.*|\u{1F12F}.*|English|Polski|#.*|[\d.,×x %°:/-]*(px|DPI|B|KB)?|(Ctrl|Alt|Shift)\+.*|F\d+|Delete|[A-Za-z]|.*\.\w{3,4}\)?)$/u;
@@ -127,4 +129,30 @@ test("Settings > Language asks before the reload; the Polish menus have Polish l
 		await page.keyboard.press("Escape");
 		await expect(button).toHaveCount(0);
 	}
+});
+
+test("every text in the code that can be translated has a Polish translation", () => {
+	const known = new Set();
+	const polish = readFileSync("app/localization/pl/localizations.js", "utf8");
+	runInNewContext(polish, { loaded_localizations: (_language, texts) => { for (const text of Object.keys(texts)) known.add(text.replaceAll("&", "")); } });
+	const missing = [];
+	for (const file of readdirSync("app/src", { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".js"))) {
+		const code = readFileSync(`app/src/${file}`, "utf8").replace(/^\s*(\/\/|\*).*$/gm, "");
+		for (const [, text] of code.matchAll(/localize\(\s*("(?:[^"\\\n]|\\.)*")/g)) {
+			const plain = JSON.parse(text).replaceAll("&", "");
+			if (plain && !known.has(plain) && !["OK", "Cm", "Paint"].includes(plain)) missing.push(`${file}: ${plain}`);
+		}
+	}
+	expect(missing).toEqual([]);
+});
+
+test("the question before a file is overwritten is in the chosen language", async ({ page }) => {
+	await page.addInitScript(() => { localStorage["jspaint language"] = "pl"; });
+	await openApp(page);
+	await page.evaluate(async () => { void (await import("/src/functions.js")).confirm_overwrite_capability(); });
+	const question = page.locator(".window:visible", { hasText: "Czy chcesz zastąpić plik?" });
+	await expect(question).toContainText("JuStPaint może teraz zapisywać w istniejących plikach.");
+	await expect(question.getByLabel("Nie pytaj ponownie")).not.toBeChecked();
+	await question.getByRole("button", { name: "Anuluj" }).click();
+	await expect(question).toHaveCount(0);
 });

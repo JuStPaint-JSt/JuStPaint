@@ -414,7 +414,7 @@ class LocalSession {
 			if (blob) {
 				read_image_file(blob, (error, info) => {
 					if (error) {
-						show_error_message("Failed to open image from local storage.", error);
+						show_error_message(localize("Failed to open image from local storage."), error);
 					} else if (!ended) {
 						open_from_image_info(info, () => { stored = get_shown(); }, null, true, true);
 					}
@@ -425,7 +425,7 @@ class LocalSession {
 			}
 		}, (error) => {
 			if (localStorageAvailable) {
-				show_error_message("Failed to retrieve image from local storage.", error);
+				show_error_message(localize("Failed to retrieve image from local storage."), error);
 			} else {
 				// @TODO: DRY with storage manager message
 				showMessageBox({
@@ -509,7 +509,7 @@ const update_session_from_location_hash = () => {
 		log("After replaceState:", location.hash);
 		if (old_hash === location.hash) {
 			// e.g. on Wayback Machine
-			show_error_message("Autosave is disabled. Failed to update URL to start session.");
+			show_error_message(localize("Autosave is disabled. Failed to update URL to start session."));
 		} else {
 			update_session_from_location_hash();
 		}

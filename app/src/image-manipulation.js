@@ -1391,13 +1391,13 @@ function initWebGL(canvas) {
 		gl = canvas.getContext("webgl", { antialias: false, depth: false });
 	} catch (error) {
 		// TODO: reload button for Electron app
-		show_error_message("Failed to get WebGL context. You may need to refresh the web page, or restart your computer.", error);
+		show_error_message(localize("Failed to get WebGL context. You may need to refresh the web page, or restart your computer."), error);
 		return;
 	}
 
 	if (!gl) {
 		// TODO: reload button for Electron app
-		show_error_message("Failed to get WebGL context. You may need to refresh the web page, or restart your computer.");
+		show_error_message(localize("Failed to get WebGL context. You may need to refresh the web page, or restart your computer."));
 		return;
 	}
 
@@ -1490,7 +1490,7 @@ function init_webgl_stuff() {
 
 		warning_tid = setTimeout(() => {
 			// TODO: reload button for Electron app
-			show_error_message("The WebGL context was lost. You may need to refresh the web page, or restart your computer.");
+			show_error_message(localize("The WebGL context was lost. You may need to refresh the web page, or restart your computer."));
 		}, 3000);
 	}, false);
 	op_canvas_webgl.addEventListener("webglcontextrestored", () => {
@@ -1557,7 +1557,7 @@ function draw_polygon_or_line_strip(ctx, points, stroke, fill, close_path) {
 	release_op_canvases();
 	if (!gl) {
 		// TODO: reload button for Electron app
-		show_error_message("Failed to get WebGL context. You may need to refresh the web page, or restart your computer.");
+		show_error_message(localize("Failed to get WebGL context. You may need to refresh the web page, or restart your computer."));
 		return; // @TODO: don't pollute brush cache with empty brushes (also maybe fallback to 2D canvas rendering)
 	}
 

@@ -975,11 +975,11 @@ async function confirm_overwrite_capability() {
 	}
 	const { $window, promise } = showMessageBox({
 		messageHTML: `
-			<p>JuStPaint can now save over existing files.</p>
-			<p>Do you want to overwrite the file?</p>
+			<p>${localize("JuStPaint can now save over existing files.")}</p>
+			<p>${localize("Do you want to overwrite the file?")}</p>
 			<p>
 				<input type="checkbox" id="do-not-ask-me-again-checkbox"/>
-				<label for="do-not-ask-me-again-checkbox">Don't ask me again</label>
+				<label for="do-not-ask-me-again-checkbox">${localize("Don't ask me again")}</label>
 			</p>
 		`,
 		buttons: [
@@ -1308,7 +1308,7 @@ function show_file_format_errors({ as_image_error, as_palette_error }) {
 		}
 		html += `
 			<details>
-				<summary>${only_palette_error ? "Details" : localize("Palette|*.pal|").split("|")[0]}</summary>
+				<summary>${only_palette_error ? localize("Details") : localize("Palette|*.pal|").split("|")[0]}</summary>
 				<p>${localize("Unexpected file format.")}</p>
 				${details}
 			</details>
@@ -3716,7 +3716,7 @@ function read_image_file(blob, callback) {
 function update_from_saved_file(blob) {
 	read_image_file(blob, (error, info) => {
 		if (error) {
-			show_error_message("The file has been saved, however... " + localize("Paint cannot read this file."), error);
+			show_error_message(`${localize("The file has been saved, but it cannot be opened again.")}\n${localize("Paint cannot read this file.")}`, error);
 			return;
 		}
 		apply_palette_info(info);
