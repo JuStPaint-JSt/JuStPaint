@@ -49,6 +49,7 @@ test("every color swatch is drawn again when the theme changes", async ({ page }
 test("a closed Edit Colors window draws nothing any more", async ({ page }) => {
 	await openApp(page);
 	await menu(page, "Colors", "Edit Colors...");
+	await expect(page.locator(EDIT_COLORS)).toBeVisible();
 	const drawn_at_a_pointer_release = () => page.evaluate(() => {
 		let drawn = 0;
 		const { fillRect } = CanvasRenderingContext2D.prototype;
