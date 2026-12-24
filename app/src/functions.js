@@ -1652,10 +1652,7 @@ function go_to_history_node(target_history_node, canceling) {
 		selection.set_outline(target_history_node.selection_outline);
 	}
 	if (target_history_node.textbox_text != null) {
-		// @# text_tool_font =
-		for (const [k, v] of Object.entries(target_history_node.text_tool_font)) {
-			text_tool_font[k] = v;
-		}
+		Object.assign(text_tool_font, target_history_node.text_tool_font);
 
 		selected_colors.foreground = target_history_node.foreground_color;
 		selected_colors.background = target_history_node.background_color;
@@ -1676,38 +1673,16 @@ function go_to_history_node(target_history_node, canceling) {
 		);
 	}
 
-	const ancestors_of_target = get_history_ancestors(target_history_node);
-
-	undos = [...ancestors_of_target];
-	undos.reverse();
-
-	const old_history_path =
-		redos.length > 0 ?
-			[redos[0], ...get_history_ancestors(redos[0])] :
-			[from_history_node, ...get_history_ancestors(from_history_node)];
-
-	// window.console?.log("target_history_node:", target_history_node);
-	// window.console?.log("ancestors_of_target:", ancestors_of_target);
-	// window.console?.log("old_history_path:", old_history_path);
+	undos = get_history_ancestors(target_history_node).reverse();
+	// Redo follows the branch that is being left, and in other places the oldest one.
+	const old_branch_end = redos[0] ?? from_history_node;
+	const old_history_path = new Set([old_branch_end, ...get_history_ancestors(old_branch_end)]);
 	redos.length = 0;
-
 	let latest_node = target_history_node;
 	while (latest_node.futures.length > 0) {
-		const futures = [...latest_node.futures];
-		futures.sort((a, b) => {
-			if (old_history_path.indexOf(a) > -1) {
-				return -1;
-			}
-			if (old_history_path.indexOf(b) > -1) {
-				return +1;
-			}
-			return 0;
-		});
-		latest_node = futures[0];
+		latest_node = latest_node.futures.find((node) => old_history_path.has(node)) ?? latest_node.futures[0];
 		redos.unshift(latest_node);
 	}
-	// window.console?.log("new undos:", undos);
-	// window.console?.log("new redos:", redos);
 
 	$canvas_area.trigger("resize");
 	$G.triggerHandler("session-update"); // autosave
@@ -1794,20 +1769,17 @@ function make_or_update_undoable(undoable_meta, undoable_action, get_changed) {
 		undoable(undoable_meta, undoable_action, get_changed);
 	}
 }
+/**
+ * One step of Undo or Redo; soft states are skipped.
+ * @param {HistoryNode[]} states `undos` or `redos`, not empty (go_to_history_node() makes both anew)
+ */
+function step_through_history(states) {
+	go_to_history_node(states.filter((node) => !node.soft).at(-1) ?? states[0]);
+}
 function undo() {
-	if (undos.length < 1) { return false; }
-
-	redos.push(current_history_node);
-	let target_history_node = undos.pop();
-
-	while (target_history_node.soft && undos.length) {
-		redos.push(target_history_node);
-		target_history_node = undos.pop();
+	if (undos.length > 0) {
+		step_through_history(undos);
 	}
-
-	go_to_history_node(target_history_node);
-
-	return true;
 }
 
 // @TODO: use Clippy.js instead for potentially annoying tips
@@ -1825,20 +1797,9 @@ function redo() {
 				iconID: "info",
 			}).$window;
 		}
-		return false;
+		return;
 	}
-
-	undos.push(current_history_node);
-	let target_history_node = redos.pop();
-
-	while (target_history_node.soft && redos.length) {
-		undos.push(target_history_node);
-		target_history_node = redos.pop();
-	}
-
-	go_to_history_node(target_history_node);
-
-	return true;
+	step_through_history(redos);
 }
 
 /**
@@ -1914,12 +1875,8 @@ function show_document_history() {
 		$entry.find(".history-entry-name").text(node === root_history_node ? localize("%1 (Start of History)", name) : name);
 		$entry.find(".history-entry-icon-area").append(node.icon);
 		if (mode === "tree") {
-			let dist_to_root = 0;
-			for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
-				dist_to_root++;
-			}
 			$entry.css({
-				marginInlineStart: `${dist_to_root * 8}px`,
+				marginInlineStart: `${get_history_ancestors(node).length * 8}px`,
 			});
 		}
 		if (node === current_history_node) {
@@ -1937,11 +1894,8 @@ function show_document_history() {
 						)
 					);
 			});
-		} else {
-			const history_ancestors = get_history_ancestors(current_history_node);
-			if (history_ancestors.indexOf(node) > -1) {
-				$entry.addClass("ancestor-of-current");
-			}
+		} else if (undos.includes(node)) {
+			$entry.addClass("ancestor-of-current");
 		}
 		for (const sub_node of node.futures) {
 			render_tree_from_node(sub_node);
@@ -1959,15 +1913,7 @@ function show_document_history() {
 		rendered_$entries = [];
 		render_tree_from_node(root_history_node);
 		if (mode === "linear") {
-			rendered_$entries.sort(($a, $b) => {
-				if ($a.history_node.timestamp < $b.history_node.timestamp) {
-					return -1;
-				}
-				if ($b.history_node.timestamp < $a.history_node.timestamp) {
-					return +1;
-				}
-				return 0;
-			});
+			rendered_$entries.sort(($a, $b) => $a.history_node.timestamp - $b.history_node.timestamp);
 		} else {
 			rendered_$entries.reverse();
 		}
