@@ -46,27 +46,32 @@
 }
 .just-welcome.first .just-welcome-words {
 	height: auto;
-	min-height: 308px;
-	padding: 16px 32px;
+	padding: 20px 32px;
+}
+/* (What is left of the height goes over the links: they stand at the bottom.) */
+.just-welcome.first .just-welcome-page {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-height: 300px;
 }
 .just-welcome .just-welcome-notice {
 	margin-top: 10px;
 	font-size: 12px;
 	line-height: 16px;
 }
-/* (A little more than "Take the tour" below.) */
 .just-welcome .just-welcome-go {
-	min-width: 184px;
-	height: 36px;
-	margin-top: 18px;
-	font-size: 15px;
+	min-width: 174px; /* (as "Take the tour" below) */
+	height: 32px;
+	margin-top: 26px;
 	font-weight: 600;
 }
 .just-welcome-links {
 	display: flex;
 	justify-content: center;
 	gap: 24px;
-	margin-top: 28px;
+	margin-top: auto;
+	padding-top: 24px;
 	font-size: 13px;
 }
 .just-welcome-made-by {
@@ -95,7 +100,7 @@
 	color: var(--just-text-secondary);
 }
 .just-welcome .just-welcome-note {
-	margin: 16px 0 8px;
+	margin: 30px 0 10px;
 	font-size: 12px;
 }
 .just-welcome .just-dialog-footer {

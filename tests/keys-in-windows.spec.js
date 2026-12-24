@@ -66,7 +66,7 @@ for (const family of ["win98", "just"]) {
 			await (family === "just" ? openJust(page) : openApp(page));
 			await prepare(page);
 			await page.evaluate((f) => import("/src/functions.js").then((m) => m[f]()), fn);
-			const win = page.locator(`.window${selector}`).last();
+			const win = page.locator(family === "just" && selector === ".history-window" ? ".window.just-history" : `.window${selector}`).last();
 			await expect(win).toBeVisible();
 			await expectKeysIgnored(page, () => focusWindow(win));
 		});

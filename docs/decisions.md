@@ -2548,7 +2548,8 @@ gets an "Amendment" under it; numbers are never reused.
   - In the middle the blue **"Just Paint!"**, under it the race of two bars, JuStPaint 304 ms and JS
     Paint 1.1.0 543 ms (one computer, `MEASURE.md` 3.2a), under that the links: Donate (once it has an
     address), GitHub, Privacy Policy. In the lower corners "Made by WiN" (only WiN is a link) and the
-    quiet "Take the tour". "Just Paint!" is hardly bigger than that one (owner, second look).
+    quiet "Take the tour". "Just Paint!" is as big as that one, and the page has air: the links stand
+    at its bottom (owner, second and third look).
   - Seven pages of the tour, one thing on each, ending with the owner's why and the thanks to JS Paint.
   - Shown once per browser: at the first start in Just or the first change to it, also after an update
     from an older version. The question about an unsaved drawing (D-074) and a picture opened with

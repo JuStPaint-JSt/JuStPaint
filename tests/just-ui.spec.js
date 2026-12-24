@@ -2310,7 +2310,8 @@ test("the engine's windows look like Windows 11's (D-052)", async ({ page, guard
 		await engine(`m.${name}();`);
 		const win = page.locator(".window:visible").last();
 		expect((await win.locator(".window-titlebar").boundingBox()).height, name).toBe(32);
-		const light = await win.evaluate((w) => [w, ...w.querySelectorAll("*")].filter((e) => {
+		// (But the small pictures in History: those are the white picture.)
+		const light = await win.evaluate((w) => [w, ...w.querySelectorAll(":not(canvas)")].filter((e) => {
 			const [r, g, b, a = 1] = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number);
 			return a > 0.5 && r > 200 && g > 200 && b > 200;
 		}).map((e) => e.className || e.tagName));
