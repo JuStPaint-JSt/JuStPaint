@@ -159,6 +159,24 @@ for (const [name, open] of /** @type {const} */ ([["Win98", openApp], ["Just", o
 	});
 }
 
+test("Modern: the arrow keys show the menu and the item they are on, and only those", async ({ page }) => {
+	await openApp(page);
+	await set_theme(page, "modern.css");
+	const marked = () => page.locator(".menu-button:visible, .menu-item:visible").evaluateAll((elements) => elements
+		.filter((element) => getComputedStyle(element).backgroundColor !== "rgba(0, 0, 0, 0)")
+		.map((element) => (element.querySelector(".menu-item-label") ?? element).textContent));
+	await page.keyboard.press("Alt+e");
+	expect(await marked()).toEqual(["Edit", "Undo"]);
+	await page.keyboard.press("ArrowDown");
+	expect(await marked()).toEqual(["Edit", "Repeat"]);
+	await page.locator(".menu-item:visible", { hasText: "Select All" }).hover();
+	expect(await marked()).toEqual(["Edit", "Select All"]);
+	await page.keyboard.press("ArrowDown");
+	expect(await marked()).toEqual(["Edit", "Copy To..."]);
+	await page.keyboard.press("Escape");
+	expect(await marked()).toEqual(["Edit"]);
+});
+
 test("a new picture has the size of the last one; a damaged stored size is ignored", async ({ page }) => {
 	const size_in_a_new_session = async (name) => {
 		await openApp(page, `#local:${name}`);

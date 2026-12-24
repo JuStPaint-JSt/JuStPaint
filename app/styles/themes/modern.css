@@ -182,7 +182,7 @@ body {
 	margin-top: 2px;
 	border: 1px solid transparent;
 }
-.menu-button:hover {
+.menu-button.highlight {
 	background: var(--menu-hover-color);
 }
 .menu-button:active,
@@ -190,7 +190,7 @@ body {
 	background: var(--menu-active-color);
 }
 
-.menu-item:hover {
+.menu-item.highlight {
 	background: var(--menu-hover-color);
 }
 .menu-item:active {
