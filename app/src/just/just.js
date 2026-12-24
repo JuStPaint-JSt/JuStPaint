@@ -27,6 +27,8 @@ import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming
 
 /** The size slider's range (px), as in Windows 11 Paint (D-037). */
 const SIZE_MIN = 1;
+/** (As Windows 11 Paint: 4 px for the Airbrush, D-070.) */
+const lowest_size = () => selected_tool.lowest_size ?? SIZE_MIN;
 const SIZE_MAX = 248;
 /** The size slider's positions (the input's range). */
 const SIZE_STEPS = 1000;
@@ -36,11 +38,11 @@ const SIZE_STEPS = 1000;
  * position gives; small sizes get most of the travel.
  * @param {number} position 0 to SIZE_STEPS
  */
-const size_at = (position) => Math.round(SIZE_MIN + (SIZE_MAX - SIZE_MIN) * (position / SIZE_STEPS) ** 2);
+const size_at = (position) => Math.round(lowest_size() + (SIZE_MAX - lowest_size()) * (position / SIZE_STEPS) ** 2);
 /** @param {number} size px */
-const position_of = (size) => Math.round(SIZE_STEPS * Math.sqrt((size - SIZE_MIN) / (SIZE_MAX - SIZE_MIN)));
+const position_of = (size) => Math.round(SIZE_STEPS * Math.sqrt((size - lowest_size()) / (SIZE_MAX - lowest_size())));
 /** @param {number} size */
-const clamp_size = (size) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(size)));
+const clamp_size = (size) => Math.min(SIZE_MAX, Math.max(lowest_size(), Math.round(size)));
 /**
  * Size slider keys: one pixel per arrow (a slider position would be less
  * than a pixel at the small end), ten per page.
@@ -443,7 +445,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			event.preventDefault();
 			// WHY not clamped to SIZE_MAX: in the Win98 family "+" (app.js)
 			// takes sizes to 500 px; a key here must not move one the wrong way.
-			set_size(Math.max(SIZE_MIN, Math.min(key(size.get()), Math.max(SIZE_MAX, size.get()))));
+			set_size(Math.max(lowest_size(), Math.min(key(size.get()), Math.max(SIZE_MAX, size.get()))));
 		}
 	});
 
@@ -899,7 +901,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				[...THICKNESSES].reverse().find((thickness) => thickness < current);
 			if (next) {
 				// (As the slider's keys: never the wrong way from over 248 px.)
-				set_size(Math.max(SIZE_MIN, Math.min(next, Math.max(SIZE_MAX, current))));
+				set_size(Math.max(lowest_size(), Math.min(next, Math.max(SIZE_MAX, current))));
 			}
 		}
 		// As upstream's "+" and "-": a stroke in progress and the tool's

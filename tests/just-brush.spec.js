@@ -1,6 +1,6 @@
 // The brushes of the Just UI: their edges, nibs and sizes (D-070) and the Opacity slider (D-071), as in Windows 11 Paint.
 // App globals, read inside page.evaluate():
-/* global brush_shape:writable, brush_size:writable, main_canvas, main_ctx, monochrome:writable, eraser_size:writable, pencil_size:writable, selected_colors, stroke_size:writable, undos */
+/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, main_canvas, main_ctx, monochrome:writable, eraser_size:writable, pencil_size:writable, selected_colors, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasSample, maxDifference, openApp, openJust } from "./helpers.js";
 
@@ -200,6 +200,62 @@ test("Just: the pencil, the eraser, lines, curves and shapes have full pixels", 
 		await page.keyboard.press("p"); // (puts down a shape that is still open)
 		await black_and_white(id);
 	}
+});
+
+test("the Airbrush sprays evenly in Just, as upstream in the Win98 UI", async ({ page }) => {
+	await openJust(page);
+	/** Where 20000 passes of a 20 px airbrush put their dots: how many in each column. */
+	const spray = () => page.evaluate(async () => {
+		const { get_tool_by_id } = await import("/src/functions.js");
+		airbrush_size = 20;
+		const columns = {};
+		const ctx = { fillRect: (x) => { columns[x] = (columns[x] ?? 0) + 1; } };
+		for (let i = 0; i < 20000; i++) {
+			get_tool_by_id("TOOL_AIRBRUSH").paint_mask(ctx, 0, 0);
+		}
+		return columns;
+	});
+	const just = await spray();
+	expect(Object.keys(just).map(Number).toSorted((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i - 10));
+	expect(just[0] / just[-1]).toBeCloseTo(1, 1);
+	expect(just[0] / just[1]).toBeCloseTo(1, 1);
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+	await expect(page.locator(".tool.selected")).toBeVisible();
+	const win98 = await spray();
+	expect(win98[0] / win98[1]).toBeGreaterThan(1.8);
+});
+
+test("lowest sizes in Just: 4 px for the Airbrush, 1 px for the others", async ({ page }) => {
+	await openJust(page);
+	const slider = page.locator('.just-slider[aria-label="Size"]');
+	const pick = (id) => page.evaluate(async (id) => {
+		const { get_tool_by_id, select_tool } = await import("/src/functions.js");
+		select_tool(get_tool_by_id(id));
+	}, id);
+	const size = () => slider.getAttribute("aria-valuetext");
+	for (const [id, lowest] of [["TOOL_AIRBRUSH", "4px"], ["TOOL_BRUSH", "1px"], ["TOOL_PENCIL", "1px"], ["TOOL_ERASER", "1px"]]) {
+		await pick(id);
+		await slider.fill("1000");
+		expect(await size()).toBe("248px");
+		await slider.fill("0");
+		expect(await size(), id).toBe(lowest);
+		await slider.press("ArrowUp");
+		await slider.press("ArrowDown");
+		await slider.press("ArrowDown");
+		expect(await size(), id).toBe(lowest);
+		await slider.press("Home");
+		expect(await size(), id).toBe(lowest);
+		await slider.evaluate((input) => { input.blur(); });
+		await page.keyboard.press("-");
+		await page.keyboard.press("Control+-");
+		expect(await size(), id).toBe(lowest);
+	}
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+	await expect(page.locator(".tool.selected")).toBeVisible();
+	await pick("TOOL_AIRBRUSH");
+	expect(await page.evaluate(() => airbrush_size)).toBe(4);
+	await page.keyboard.press("-");
+	expect(await page.evaluate(() => airbrush_size)).toBe(3);
 });
 
 test("a slow stroke looks as a fast one: its pieces do not add up", async ({ page }) => {

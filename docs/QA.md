@@ -136,6 +136,7 @@ white, or neither? (Ours: the red, Color 2.)
 1. Calligraphy brush and pen, 30 px, a click and a wave -> a thin slanted line, sharp edges, as in
    Paint. In Paint, press and let go without moving at all: does it draw anything? (Ours: the line.)
 2. The Brush at 1, 3, 10, 80 px, a click and a wave, at 1000 % -> the same soft edge.
+3. Airbrush: hold still -> an even round spot; the Size slider at the bottom -> 4 px.
 
 ## Release run
 

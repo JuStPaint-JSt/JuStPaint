@@ -509,6 +509,8 @@ interface Tool {
 	dynamic_preview_cursor?: boolean,
 	/** Used by Brush tool: its edges are soft in the Just UI (D-070). */
 	soft_edges?: boolean,
+	/** The lowest size in the Just UI, if not 1 px (D-070). */
+	lowest_size?: number,
 	/** Indicates that the tool should be deselected after a single use. */
 	deselect?: boolean,
 	/** Used by Polygon tool. Indicates that the tool should use colors like point-to-point shape tools, even though it has different UI. */

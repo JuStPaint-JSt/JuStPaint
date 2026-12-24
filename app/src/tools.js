@@ -720,17 +720,21 @@ const tools = [{
 	description: localize("Draws using an airbrush of the selected size."),
 	cursor: ["airbrush", [7, 22], "crosshair"],
 	paint_on_time_interval: 5,
+	lowest_size: 4,
 	mask_reach() {
 		return airbrush_size;
 	},
 	paint_mask(ctx, x, y) {
 		const r = airbrush_size / 2;
+		// WHY not ~~ in the Just UI: it rounds toward the middle, whose row and column get
+		// twice the dots then. Windows 11 Paint spreads them evenly (D-070).
+		const dot = get_ui_family() === "just" ? (offset) => Math.floor(offset + airbrush_size % 2 / 2) : Math.trunc;
 		for (let i = 0; i < 6 + r / 5; i++) {
 			const rx = (Math.random() * 2 - 1) * r;
 			const ry = (Math.random() * 2 - 1) * r;
 			const d = rx * rx + ry * ry;
 			if (d <= r * r) {
-				ctx.fillRect(x + ~~rx, y + ~~ry, 1, 1);
+				ctx.fillRect(x + dot(rx), y + dot(ry), 1, 1);
 			}
 		}
 		update_helper_layer();

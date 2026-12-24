@@ -43,7 +43,7 @@ test("brushes and the size slider set the engine's tool and size", async ({ page
 	await page.locator(".just-group-brushes .just-split-more").click();
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Airbrush" }).click();
 	expect(await toolId(page)).toBe("TOOL_AIRBRUSH");
-	await slider.fill(sizePosition(30));
+	await slider.fill("326"); // (from 4 px: 4 + 244 t^2)
 	expect(await page.evaluate(() => [airbrush_size, brush_size])).toEqual([30, 20]);
 	// No size for the fill tool: its Tolerance card instead; none for the
 	// color picker.

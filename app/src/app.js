@@ -679,8 +679,9 @@ $G.on("keydown", (e) => {
 		// pencil goes to 500 too, as its slider reaches past 50. Never the
 		// wrong way from over a cap (a size from the other family).
 		const just = get_ui_family() === "just";
+		const lowest = just ? selected_tool.lowest_size ?? 1 : 1;
 		/** @param {number} size @param {number} max */
-		const step = (size, max) => Math.max(1, Math.min(size + delta, Math.max(just ? 500 : max, size)));
+		const step = (size, max) => Math.max(lowest, Math.min(size + delta, Math.max(just ? 500 : max, size)));
 		if (selection) {
 			selection.scale(2 ** delta);
 		} else {

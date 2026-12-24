@@ -2396,6 +2396,8 @@ gets an "Amendment" under it; numbers are never reused.
     pixel. (The thick nibs in the picture were clicks with a little drag.)
   - Different on purpose, because Paint leaves holes there: a click without a move and a stroke along
     the nib draw a thin line, and 1 px is at least half covered everywhere.
+  - Airbrush: dots spread evenly over the circle (upstream's `~~` puts twice as many on the middle
+    row and column; the Win98 UI keeps that, D-031), and its lowest size is 4 px, as in Paint.
   - The square brush, which only the Win98 UI offers, stays a square with full pixels in Just.
 
 ## D-071 The Opacity slider
