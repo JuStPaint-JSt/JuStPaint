@@ -823,17 +823,9 @@ type UserFileHandle = any;
 // Fullscreen API vendor prefixes
 interface Document {
 	webkitFullscreenElement?: Document["fullscreenElement"];
-	mozFullScreenElement?: Document["fullscreenElement"];
-	msFullscreenElement?: Document["fullscreenElement"];
 	webkitExitFullscreen?: typeof Document.prototype.exitFullscreen;
-	mozCancelFullScreen?: typeof Document.prototype.exitFullscreen;
-	msExitFullscreen?: typeof Document.prototype.exitFullscreen;
 	webkitFullscreenEnabled?: Document["fullscreenEnabled"];
-	mozFullScreenEnabled?: Document["fullscreenEnabled"];
-	msFullscreenEnabled?: Document["fullscreenEnabled"];
 }
 interface HTMLElement {
 	webkitRequestFullscreen?: typeof HTMLElement.prototype.requestFullscreen;
-	mozRequestFullScreen?: typeof HTMLElement.prototype.requestFullscreen;
-	msRequestFullscreen?: typeof HTMLElement.prototype.requestFullscreen;
 }

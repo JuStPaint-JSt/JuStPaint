@@ -1500,10 +1500,6 @@ function exit_fullscreen_if_ios() {
 				document.exitFullscreen();
 			} else if (document.webkitExitFullscreen) {
 				document.webkitExitFullscreen();
-			} else if (document.mozCancelFullScreen) {
-				document.mozCancelFullScreen();
-			} else if (document.msExitFullscreen) {
-				document.msExitFullscreen();
 			}
 		} catch (_error) {
 			// not important, just trying to prevent broken fullscreen after refresh
@@ -2551,11 +2547,7 @@ function view_bitmap() {
 		clearInterval(iid);
 		if (document.fullscreenElement === bitmap_view_div || document.webkitFullscreenElement === bitmap_view_div) {
 			if (document.exitFullscreen) {
-				document.exitFullscreen(); // avoid warning in Firefox
-			} else if (document.msExitFullscreen) {
-				document.msExitFullscreen();
-			} else if (document.mozCancelFullScreen) {
-				document.mozCancelFullScreen();
+				document.exitFullscreen();
 			} else if (document.webkitExitFullscreen) {
 				document.webkitExitFullscreen();
 			}
