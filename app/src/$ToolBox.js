@@ -4,7 +4,7 @@ import { $Component } from "./$Component.js";
 // import { localize } from "./app-localization.js";
 import { select_tool, select_tools } from "./functions.js";
 import { $G, E, make_css_cursor } from "./helpers.js";
-import { get_theme } from "./theme.js";
+import { use_svg_sprites } from "./theme.js";
 
 /**
  * @param {Tool[]} tools
@@ -27,29 +27,15 @@ function $ToolBox(tools) {
 
 		$b.attr("title", tool.name);
 
-		const $icon = $(E("span")).addClass("tool-icon");
-		$icon.appendTo($b);
-		const update_css = () => {
-			const use_svg = (
-				get_theme() === "modern.css" || get_theme() === "modern-dark.css" ?
-					// only use raster when screen pixels line up with image pixels exactly
-					(window.devicePixelRatio !== 1) :
-					// with nearest neighbor scaling, favor raster at larger integer sizes as well, for retro look
-					(window.devicePixelRatio >= 3 || (window.devicePixelRatio % 1) !== 0)
-			);
-			$icon.css({
-				display: "block",
-				position: "absolute",
-				left: 4,
-				top: 4,
-				width: 16,
-				height: 16,
-				"--icon-index": i.toString(),
-			});
-			$icon.toggleClass("use-svg", use_svg);
-		};
-		update_css();
-		$G.on("theme-load resize", update_css);
+		$(E("span")).addClass("tool-icon").css({
+			display: "block",
+			position: "absolute",
+			left: 4,
+			top: 4,
+			width: 16,
+			height: 16,
+			"--icon-index": i.toString(),
+		}).appendTo($b);
 
 		$b.on("click", (e) => {
 			if (e.shiftKey || e.ctrlKey) {
@@ -80,6 +66,12 @@ function $ToolBox(tools) {
 
 		return $b[0];
 	}));
+
+	const update_icons = () => {
+		$tools.find(".tool-icon").toggleClass("use-svg", use_svg_sprites());
+	};
+	update_icons();
+	$G.on("theme-load resize", update_icons);
 
 	/**
 	 * @typedef {Object} I$ToolBox

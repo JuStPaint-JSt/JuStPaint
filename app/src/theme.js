@@ -87,6 +87,14 @@ update_title_bar();
 const get_theme = () => current_stylesheet;
 /** The user's choice: "system" or a stylesheet name; for the Themes menu. */
 const get_theme_choice = () => current_theme;
+/** Whether the Win98 themes show their sprites as SVG (class "use-svg") or as raster images. */
+const use_svg_sprites = () => (
+	current_stylesheet === "modern.css" || current_stylesheet === "modern-dark.css" ?
+		// only use raster when screen pixels line up with image pixels exactly
+		(window.devicePixelRatio !== 1) :
+		// with nearest neighbor scaling, favor raster at larger integer sizes as well, for retro look
+		(window.devicePixelRatio >= 3 || (window.devicePixelRatio % 1) !== 0)
+);
 
 /**
  * Gets a UI family ready to be shown (app.js: imports the Just UI).
@@ -221,5 +229,5 @@ function update_title_bar() {
 	}
 }
 
-export { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, set_theme, set_ui_family_preparer, use_win98_for_now };
+export { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
 
