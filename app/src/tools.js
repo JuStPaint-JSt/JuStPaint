@@ -7,7 +7,7 @@ import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { box_around, box_of, union } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
-import { $G, debounce, E, free_canvas, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor } from "./helpers.js";
+import { $G, debounce, E, free_canvas, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor, read_color, read_part } from "./helpers.js";
 import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { get_ui_family } from "./theme.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
@@ -156,6 +156,28 @@ function set_magnifier_zoom(zoom) {
  */
 const draws_nothing = ({ $options }) => $options?.stroke === false && $options.fill === false;
 
+/**
+ * Draws a part of the picture with its colors inverted, inside the current path;
+ * white where the picture is transparent.
+ * WHY not from its pixels: see read_part(). (The graphics card inverts exactly, D-063.)
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number[]} source x, y, width and height on the picture
+ * @param {number[]} target the same on `ctx`
+ * @param {CanvasFillRule} [rule]
+ */
+function draw_inverted_picture(ctx, source, target, rule) {
+	const [x, y, width, height] = target;
+	ctx.save();
+	ctx.clip(rule);
+	ctx.clearRect(x, y, width, height);
+	ctx.imageSmoothingEnabled = false;
+	ctx.drawImage(main_canvas, source[0], source[1], source[2], source[3], x, y, width, height);
+	ctx.globalCompositeOperation = "difference";
+	ctx.fillStyle = "white";
+	ctx.fillRect(x, y, width, height);
+	ctx.restore();
+}
+
 /** @type {Tool[]} */
 const tools = [{
 	id: TOOL_FREE_FORM_SELECT,
@@ -202,22 +224,16 @@ const tools = [{
 		this.y_max = Math.max(pointer.y, this.y_max);
 
 		// The picture along this piece of the path, inverted: 2 pixels wide.
-		// WHY read once per piece: reading pixels back is slow (D-035), and this
-		// took two reads for every pixel of the path.
-		const left = Math.min(pointer_previous.x, pointer.x) - 1;
-		const top = Math.min(pointer_previous.y, pointer.y) - 1;
-		const inverted = main_ctx.getImageData(left, top, Math.abs(pointer.x - pointer_previous.x) + 2, Math.abs(pointer.y - pointer_previous.y) + 2);
-		const { data } = inverted;
-		for (let i = 0; i < data.length; i += 4) {
-			data[i + 0] = 255 - data[i + 0];
-			data[i + 1] = 255 - data[i + 1];
-			data[i + 2] = 255 - data[i + 2];
-			data[i + 3] = 255;
-			// @TODO maybe: invert based on the alpha and the checkered background
-		}
+		const { ctx } = this.preview_canvas;
+		ctx.beginPath();
 		bresenham_line(pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, (x, y) => {
-			this.preview_canvas.ctx.putImageData(inverted, left, top, x - 1 - left, y - 1 - top, 2, 2);
+			ctx.rect(x - 1, y - 1, 2, 2);
 		});
+		const box = [
+			Math.min(pointer_previous.x, pointer.x) - 1, Math.min(pointer_previous.y, pointer.y) - 1,
+			Math.abs(pointer.x - pointer_previous.x) + 2, Math.abs(pointer.y - pointer_previous.y) + 2,
+		];
+		draw_inverted_picture(ctx, box, box);
 
 		// Note: MS Paint in Windows 98 shows the difference between the starting point and the current mouse position
 		// An absolute bounding box seems more useful though.
@@ -465,7 +481,7 @@ const tools = [{
 
 		const [r, g, b, a] = get_rgba_from_color(selected_colors[get_color_slots().main]);
 		const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
-		const image_data = main_ctx.getImageData(left, top, width, height);
+		const image_data = read_part(main_canvas, left, top, width, height);
 		const { data } = image_data;
 		for (let i = 0; i < data.length; i += 4) {
 			const matches =
@@ -522,10 +538,9 @@ const tools = [{
 			});
 		});
 	},
-	paint(ctx, x, y) {
+	paint(_ctx, x, y) {
 		if (x >= 0 && y >= 0 && x < main_canvas.width && y < main_canvas.height) {
-			const id = ctx.getImageData(~~x, ~~y, 1, 1);
-			const [r, g, b, a] = id.data;
+			const [r, g, b, a] = read_color(main_canvas, ~~x, ~~y);
 			this.current_color = `rgba(${r},${g},${b},${a / 255})`;
 		} else {
 			this.current_color = "white";
@@ -600,35 +615,15 @@ const tools = [{
 		const rect_x = rect_x1;
 		const rect_y = rect_y1;
 
-		const id_src = main_canvas.ctx.getImageData(rect_x, rect_y, rect_w + 1, rect_h + 1);
-		// (Only its border is drawn, so `ctx` does not have to be read.)
-		const id_dest = ctx.createImageData(rect_w * scale + 1, rect_h * scale + 1);
-
-		function copyPixelInverted(x_dest, y_dest) {
-			const x_src = ~~(x_dest / scale);
-			const y_src = ~~(y_dest / scale);
-			const index_src = (x_src + y_src * id_src.width) * 4;
-			const index_dest = (x_dest + y_dest * id_dest.width) * 4;
-			id_dest.data[index_dest + 0] = 255 - id_src.data[index_src + 0];
-			id_dest.data[index_dest + 1] = 255 - id_src.data[index_src + 1];
-			id_dest.data[index_dest + 2] = 255 - id_src.data[index_src + 2];
-			id_dest.data[index_dest + 3] = 255;
-			// @TODO maybe: invert based on id_src.data[index_src+3] and the checkered background
-		}
-
-		for (let x = 0, limit = id_dest.width; x < limit; x += 1) {
-			copyPixelInverted(x, 0);
-			copyPixelInverted(x, id_dest.height - 1);
-		}
-		for (let y = 1, limit = id_dest.height - 1; y < limit; y += 1) {
-			copyPixelInverted(0, y);
-			copyPixelInverted(id_dest.width - 1, y);
-		}
-
-		const { width, height } = id_dest;
-		for (const [left, top, w, h] of [[0, 0, width, 1], [0, height - 1, width, 1], [0, 0, 1, height], [width - 1, 0, 1, height]]) {
-			ctx.putImageData(id_dest, (rect_x + translate_x) * scale, (rect_y + translate_y) * scale, left, top, w, h);
-		}
+		// Its border, 1 px wide.
+		const left = ~~((rect_x + translate_x) * scale);
+		const top = ~~((rect_y + translate_y) * scale);
+		const width = ~~(rect_w * scale) + 1;
+		const height = ~~(rect_h * scale) + 1;
+		ctx.beginPath();
+		ctx.rect(left, top, width, height);
+		ctx.rect(left + 1, top + 1, Math.max(0, width - 2), Math.max(0, height - 2));
+		draw_inverted_picture(ctx, [~~rect_x, ~~rect_y, width / scale, height / scale], [left, top, width, height], "evenodd");
 	},
 	pointerdown(_ctx, x, y) {
 		if (magnifier_zoom) {

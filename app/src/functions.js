@@ -12,7 +12,7 @@ import { default_palette } from "./color-data.js";
 import { get_color_slots, get_empty_color, select_color_slot } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
 import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
-import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
+import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, is_opaque, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { box_of, draw_snapshot, extend_snapshot, take_snapshot, whole_picture } from "./picture-snapshots.js";
 import { localStore } from "./storage.js";
@@ -2809,10 +2809,10 @@ function select_tool(tool, toggle) {
  * @returns {boolean} whether the canvas has any translucent pixels (with a stupid margin of error)
  */
 function has_any_transparency(ctx) {
-	// @TODO Optimization: Assume JPEGs and some other file types are opaque.
-	// Raster file formats that SUPPORT transparency include GIF, PNG, BMP and TIFF
-	// (Yes, even BMPs support transparency!)
-	const id = ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+	if (is_opaque(ctx.canvas)) { // (nearly every picture is, and this looks at far fewer pixels)
+		return false;
+	}
+	const id = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
 	for (let i = 0, l = id.data.length; i < l; i += 4) {
 		// I've seen firefox give [ 254, 254, 254, 254 ] for get_rgba_from_color("#fff")
 		// or other values

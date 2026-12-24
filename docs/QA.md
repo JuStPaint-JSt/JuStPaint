@@ -79,6 +79,16 @@ white, or neither? (Ours: the red, Color 2.)
 2. The app: Settings > About, and Help > About Paint in the classic look -> three new lines.
 3. The old i7 laptop: draw, zoom, Fill -> smooth, as the README says.
 
+**Q112 The tools after the clean-up (D-063 Am. 3).** All should look and feel as before:
+1. Classic Light, then Modern Dark: the options under the Tool Box of every tool; press the
+   button on one brush and glide over the others -> the choice follows, the pictures are right.
+2. A big photo, both interfaces: Free-form select -> the path in inverted colors, the cutout
+   and the hole follow it; the eraser with the right button; the Magnifier in Classic Light ->
+   no freeze at the start.
+3. Pick black with the Color picker, open Edit colors -> #000000.
+4. Just: type a text and, without clicking outside, Rotate right -> the text is on the
+   picture, turned with it. The same with a polygon you have not finished.
+
 ## Release run
 
 ### Installed app

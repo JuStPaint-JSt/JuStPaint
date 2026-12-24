@@ -1250,8 +1250,9 @@ test("opening a PNG reads no pixels back and autosaves the file as is", async ({
 		/* eslint-enable no-undef */
 	}, png.toString("base64"));
 
-	// RGBA: the alpha must still be checked, pixel by pixel.
-	expect(await open(rgba)).toEqual({ reads: 1, transparency: true, bitmap: true });
+	// RGBA: the alpha must still be checked: a look through is_opaque(), then pixel by pixel
+	// (an opaque one ends with the look, D-063 Am. 3).
+	expect(await open(rgba)).toEqual({ reads: 2, transparency: true, bitmap: true });
 	await expect.poll(() => readAutosave(page)).toBe(bytesId(rgba));
 
 	expect(await open(rgb)).toEqual({ reads: 0, transparency: false, bitmap: true });

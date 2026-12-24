@@ -317,3 +317,14 @@ seen; median, before -> after D-063 (ms).
 Of a big Fill at 6000x4000, about 460 ms are reading the pixels back from the graphics
 card and 300 ms the filling itself. 1920x1080: a frame or two either way (17 ms each);
 the work itself takes 57 ms, 55 of them reading.
+
+### 3.9 2026-12-24: tools that look at the picture (D-063 Am. 3)
+
+Win98 UI, a 4096x3072 picture, `first-moves.mjs`, median of 2, before -> after (ms):
+
+| | The first 3 moves together | One move |
+|---|---|---|
+| Free-form select | 318 -> 1 | 0.7 -> 0.2 |
+| Eraser, right button (color eraser) | 311 -> 33 | 0.9 -> 1.8 |
+| Color picker | 191 -> 32 | 0.1 -> 2.8 |
+| Magnifier, hovering (Win98 only) | 192 -> 2 | 10.4 -> 0.3 |

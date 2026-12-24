@@ -5,7 +5,7 @@
 // import { localize } from "./app-localization.js";
 import { get_empty_color } from "./color-slots.js";
 import { cancel, deselect, show_error_message, undoable, update_title } from "./functions.js";
-import { $G, TAU, debounce, free_canvas, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function } from "./helpers.js";
+import { $G, TAU, debounce, free_canvas, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function, read_part } from "./helpers.js";
 import { get_ui_family } from "./theme.js";
 
 const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
@@ -580,15 +580,11 @@ function draw_fill(ctx, start_x, start_y, swatch) {
 	const start = pixel_at(canvas, start_x, start_y);
 	// WHY a part first: reading a big picture back takes most of the time, and most
 	// areas are small. One that reaches the edge of the part may go on behind it.
-	// Read through a canvas of its own: after anything was drawn on the picture, the
-	// first read of it takes long however small it is (170 ms instead of 27, D-063).
 	const width = Math.min(FIRST_LOOK, canvas.width);
 	const height = Math.min(FIRST_LOOK, canvas.height);
 	const x = Math.max(0, Math.min(Math.floor(start.x - width / 2), canvas.width - width));
 	const y = Math.max(0, Math.min(Math.floor(start.y - height / 2), canvas.height - height));
-	const look = make_canvas(width, height);
-	look.ctx.drawImage(canvas, x, y, width, height, 0, 0, width, height);
-	const part = look.ctx.getImageData(0, 0, width, height);
+	const part = read_part(canvas, x, y, width, height);
 	const area = find_connected_area(part, start.x - x, start.y - y, fill_tolerance);
 	const { x1, y1, x2, y2 } = area.box;
 	if ((x1 > 0 || x === 0) && (y1 > 0 || y === 0) &&
@@ -1721,6 +1717,6 @@ export {
 	apply_image_transformation, bresenham_dense_line, bresenham_line, draw_bezier_curve, draw_ellipse, draw_fill,
 	draw_grid, draw_line, draw_noncontiguous_fill,
 	draw_quadratic_curve, draw_rounded_rectangle, flip_horizontal,
-	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, set_fill_tolerance, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
+	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, is_opaque, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, set_fill_tolerance, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
 };
 

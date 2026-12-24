@@ -51,14 +51,18 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
 - Faster on big pictures: Invert color up to 6 times, Fill of a small area 4 to 5
   times, of a big one 1.6 times (6000x4000). Undo keeps only the part that Fill
   changed.
+- No more freeze when Free-form select, the color eraser, the Color picker or the
+  Magnifier of the Windows 98 interface starts on a big picture (0.2-0.3 s at
+  4096x3072, now up to 0.03 s).
 - Selections and text boxes leave the memory when they go: a selected 3000x2000 picture
   left 48 MB behind every time.
 - The links in About and the Privacy Policy lead to the project's new home on
   GitHub, `JuStPaint-JSt/JuStPaint`.
 
 ### Fixed
-- Fill, and a new size in Image > Attributes, no longer change other pixels by a step when
-  the browser adds noise to what a page reads (Brave's fingerprinting protection).
+- Fill, a selection, and a new size in Image > Attributes no longer change other pixels by a
+  step when the browser adds noise to what a page reads (Brave's fingerprinting protection),
+  and the Color picker picks the exact color: black could become #000100.
 - Classic Dark: links (About, Project News, the news indicator) can be read;
   they were dark blue on black.
 

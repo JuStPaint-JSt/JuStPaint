@@ -2186,6 +2186,18 @@ gets an "Amendment" under it; numbers are never reused.
   the middle, one of them over a second (1.4 s). No thread.
 - Amendment 2 (2026-12-24, owner): those times are from a newer laptop (i5-8250U), not the
   old one, so the condition above is not checked yet: open until measured there.
+- Amendment 3 (2026-12-24, from the audit): the tools that look at the picture.
+  - **No freeze at the start.** The free-form path and the Magnifier's frame (Win98) are
+    inverted by the graphics card, nothing is read; the color eraser reads small copies. On a
+    4096x3072 picture each began with 0.2-0.3 s of nothing; now 1-33 ms (`MEASURE.md` 3.9).
+  - **The Color picker is exact.** Brave changed a single pixel that is read in 3 cases of 4
+    (black became #000100). It reads the pixel spread over 32x32 and takes the middle value:
+    300 of 300 right.
+  - **A selection** reads no pixels of the picture and writes none back (the rule above).
+  - **Opening an RGBA picture or an autosave** looks for transparent parts as Invert color
+    does: an opaque one is read in 1024x1024 pixels, not whole (refines D-035).
+  - Tried and taken back: reading all of the picture through a copy too. Fill took 820 ms
+    instead of 640, and nothing else got faster in the app.
 
 ## D-064 Color 1 and Color 2: the selected one is the main color, in one place
 - Context: mistakes with Color 1 and 2 came back again and again (D-059 Am. 1 and 2,

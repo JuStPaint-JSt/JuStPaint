@@ -264,6 +264,43 @@ function free_canvas(canvas) {
 }
 
 /**
+ * The pixels of a small part of the picture.
+ * WHY through a canvas of its own: after anything was drawn on a big one, the first
+ * read of it takes as long as reading all of it, however small the part (170 ms
+ * instead of 27, D-063). (All of it is read faster without: 640 ms, not 820.)
+ * @param {HTMLCanvasElement} canvas
+ * @param {number} x
+ * @param {number} y
+ * @param {number} width
+ * @param {number} height
+ * @returns {ImageData}
+ */
+function read_part(canvas, x, y, width, height) {
+	const { ctx } = make_canvas(width, height);
+	ctx.drawImage(canvas, x, y, width, height, 0, 0, width, height);
+	return ctx.getImageData(0, 0, width, height);
+}
+
+/**
+ * The exact color of a pixel.
+ * WHY not the pixel alone: Brave changes some of the values that are read by one, in
+ * a single pixel nearly always (black became #000100). On a canvas full of the
+ * color most stay as they are: the middle one is right (D-063 Am. 3).
+ * @param {HTMLCanvasElement} canvas
+ * @param {number} x
+ * @param {number} y
+ * @returns {number[]} [r, g, b, a], 0-255
+ */
+function read_color(canvas, x, y) {
+	const size = 32;
+	const { ctx } = make_canvas(size, size);
+	ctx.disable_image_smoothing();
+	ctx.drawImage(canvas, x, y, 1, 1, 0, 0, size, size);
+	const { data } = ctx.getImageData(0, 0, size, size);
+	return [0, 1, 2, 3].map((channel) => data.filter((_value, i) => i % 4 === channel).sort()[size * size / 2]);
+}
+
+/**
  * WHY help/: the operation icons kept their upstream folder when Help Topics was removed (D-025).
  * @param {string} file_name  name of an image file in the help/ folder, including extension
  * @returns {HTMLImageElement}  an image element
@@ -483,6 +520,8 @@ export {
 	TAU,
 	debounce,
 	free_canvas,
+	read_color,
+	read_part,
 	from_canvas_coords,
 	get_canvas_padding,
 	get_file_extension,
