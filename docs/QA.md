@@ -75,6 +75,18 @@ keeps the version the Service Worker holds until every tab of it is closed
    to the upper left -> which way does it point? A heart with No outline, and a star of 20 x 20 px
    with 30 px Size -> how do they look? As PNG, please.
 
+**Q120 History in Just (D-075).** Draw a few things, undo three of them, draw something else; Edit > History:
+1. Every step with a small picture of what it changed; what you undid and left behind stands on a line
+   of its own, paler. A click or the arrow keys -> the picture as it was then; the mark glides there.
+2. Draw while the window is open -> the new step slides in at the end.
+3. Both themes; a big photo with many strokes -> opens at once, scrolls smoothly.
+
+**Q121 The welcome window (D-076).** A private window (Ctrl+Shift+N), so your settings stay:
+1. The first start -> the logo comes in, the bars race. **Just Paint!** closes it. Reload -> not again.
+2. Settings > About > Take the tour -> every page: is the text right, does the picture show it? The words are in
+   `app/src/just/just-welcome.js`, in Polish in `app/localization/pl/localizations.js`.
+3. The old laptop -> the animations are smooth.
+
 ## Release run
 
 ### Installed app
