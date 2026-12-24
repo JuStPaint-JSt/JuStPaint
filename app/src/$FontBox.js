@@ -104,18 +104,8 @@ function $FontBox() {
 		const $option = $(E("option"));
 		$option.val(font).text(font.name);
 		// Insert in alphabetical order
-		const $options = $family.children("option");
-		let i = 0;
-		for (; i < $options.length; i++) {
-			if ($options.eq(i).text().localeCompare(font.name) > 0) {
-				break;
-			}
-		}
-		if ($options.eq(i).length) {
-			$options.eq(i).before($option);
-		} else {
-			$family.append($option);
-		}
+		const next = $family.children("option").get().find((option) => option.textContent.localeCompare(font.name) > 0);
+		$family[0].insertBefore($option[0], next ?? null);
 		// Select the first known-available font, just in case FontDetective.each is slow.
 		if (!text_tool_font.family) {
 			update_font();

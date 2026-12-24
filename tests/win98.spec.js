@@ -1,7 +1,7 @@
 // The Win98 interface: Tool Box, Color Box, menus and Edit Colors, and what they leave behind; the app's start.
 /* global current_history_node, main_canvas, main_ctx, pointer_active, pointers */
 import { test, expect } from "./fixtures.js";
-import { menu, openApp, openJust } from "./helpers.js";
+import { dragOnCanvas, menu, openApp, openJust, selectTool } from "./helpers.js";
 
 const EDIT_COLORS = ".edit-colors-window";
 
@@ -128,7 +128,7 @@ test("a new picture has the size of the last one; a damaged stored size is ignor
 
 test("a second finger takes the first one's fill back: at once for good, later as Undo does", async ({ page }) => {
 	await openApp(page);
-	await page.locator('.tool[title="Fill With Color"]').click();
+	await selectTool(page, "Fill With Color");
 	const fill_with_two_fingers = (pause) => page.evaluate(async (pause) => {
 		const { left, top } = main_canvas.getBoundingClientRect();
 		const finger = (type, pointerId) => {
@@ -148,4 +148,15 @@ test("a second finger takes the first one's fill back: at once for good, later a
 	}, pause);
 	expect(await fill_with_two_fingers(0)).toEqual({ filled: true, fingers: 2, taken_back: true, pointer_active: false, kept: 0 });
 	expect(await fill_with_two_fingers(600)).toEqual({ filled: true, fingers: 2, taken_back: true, pointer_active: false, kept: 1 });
+});
+
+test("the Fonts window lists every font family once, in alphabetical order", async ({ page }) => {
+	await page.addInitScript(() => {
+		window.queryLocalFonts = () => Promise.resolve(["Noto", "Arial", "Źródło", "Zen", "Noto", "éclair", "Dosis"].map((family) => /** @type {any} */ ({ family })));
+	});
+	await openApp(page);
+	await selectTool(page, "Text");
+	await dragOnCanvas(page);
+	await expect(page.locator(".font-box option")).toHaveText(["Arial", "Dosis", "éclair", "Noto", "Zen", "Źródło"]);
+	await expect(page.locator(".font-box select")).toHaveValue('"Arial"');
 });
