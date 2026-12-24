@@ -1,7 +1,7 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global $thumbnail_window:writable, canvas_bounding_client_rect:writable, current_history_node:writable, file_format:writable, file_name:writable, helper_layer:writable, history_node_to_cancel_to:writable, magnification:writable, monochrome:writable, palette:writable, pointer:writable, return_to_magnification:writable, return_to_tools:writable, root_history_node:writable, saved:writable, selected_colors:writable, selected_tool:writable, selected_tools:writable, selection:writable, show_grid:writable, show_thumbnail:writable, system_file_handle:writable, textbox:writable, thumbnail_canvas:writable, tool_transparent_mode:writable, transparency:writable, undos:writable */
-/* global $canvas_area, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth */
+/* global $canvas_area, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth */
 
 import { $DialogWindow } from "./$ToolWindow.js";
 import { OnCanvasHelperLayer } from "./OnCanvasHelperLayer.js";
@@ -2586,6 +2586,12 @@ function make_monochrome_pattern(lightness, rgba1 = [0, 0, 0, 255], rgba2 = [255
 }
 
 /**
+ * The palette of Attributes > Black and white. Kept once made: Edit Colors writes into it.
+ * @type {(string | CanvasPattern)[]}
+ */
+let monochrome_palette;
+
+/**
  * @param {Uint8ClampedArray | number[]} rgba1
  * @param {Uint8ClampedArray | number[]} rgba2
  * @returns {CanvasPattern[]}
@@ -2865,7 +2871,7 @@ function image_attributes() {
 				if (monochrome_info.isMonochrome && monochrome_info.presentNonTransparentRGBAs.length === 2) {
 					palette = make_monochrome_palette(...monochrome_info.presentNonTransparentRGBAs);
 				} else {
-					palette = monochrome_palette;
+					palette = monochrome_palette ??= make_monochrome_palette();
 				}
 			} else {
 				palette = polychrome_palette;

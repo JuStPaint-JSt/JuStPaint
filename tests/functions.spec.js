@@ -1,6 +1,6 @@
 // The engine's documents, history and autosave (functions.js, sessions.js), in both interfaces.
 // (App globals, read inside page.evaluate().)
-/* global current_history_node, main_canvas, main_ctx, saved, selection, show_thumbnail, textbox, transparency */
+/* global current_history_node, main_canvas, main_ctx, palette, saved, selection, show_thumbnail, textbox, transparency */
 import { readFile } from "node:fs/promises";
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, menu, openApp, openJust, waitForAutosave } from "./helpers.js";
@@ -166,6 +166,28 @@ test("Convert to Black and White: Cancel right after a move of the slider brings
 	});
 	await page.waitForTimeout(300);
 	expect(await name()).toBe("Test");
+});
+
+test("a swatch edited in the black and white palette is still there when it is chosen again", async ({ page }) => {
+	await openApp(page);
+	const choose_colors = async (id) => {
+		await menu(page, "Image", "Attributes...");
+		await page.locator(`label[for=${id}]`).click();
+		await page.locator(".attributes-window button", { hasText: "OK" }).click();
+		await expect(page.locator(".attributes-window")).toBeHidden();
+	};
+	const swatch = () => page.evaluate(() => typeof palette[3] === "string" ? palette[3] : "pattern");
+	await choose_colors("attribute-monochrome");
+	expect(await swatch()).toBe("pattern");
+	await page.locator(".palette .swatch").nth(3).dblclick();
+	await page.locator("#basic-colors .swatch").nth(1).click();
+	await page.locator(".edit-colors-window button", { hasText: "OK" }).click();
+	const edited = await swatch();
+	expect(edited).not.toBe("pattern");
+	await choose_colors("attribute-polychrome");
+	expect(await swatch()).not.toBe(edited);
+	await choose_colors("attribute-monochrome");
+	expect(await swatch()).toBe(edited);
 });
 
 test("Attributes in centimeters: OK keeps the size of the picture", async ({ page }) => {
