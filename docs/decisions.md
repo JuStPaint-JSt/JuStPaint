@@ -2439,3 +2439,23 @@ gets an "Amendment" under it; numbers are never reused.
 - When: after D-074, before the project goes public. Proposed for 2.0.0, the version that brings
   Just; it needs no engine work.
 - Date: 2026-12-24.
+- Amendment 1 (owner, 2026-12-24): **two ways out of the first page, and a tour.** Replaces the
+  three pages above; the limits stay.
+  - **First page:** the logo comes in animated, the name, the one sentence, free and open source;
+    two bars that shoot from left to right, the start time of JuStPaint and of Windows 11 Paint;
+    Donate (once it has an address) and the link to GitHub. **"Just paint"** closes it and one can
+    draw; **"Next"** starts the tour.
+  - **The tour**, as a phone shows what is new after an update: one function per page, each with a
+    small animation of what it does (the toolbar that folds, custom colors that stay, the
+    Magnifier, soft brushes, a shape with handles, Undo and its memory, the size next to JS Paint
+    and Windows 11 Paint), then the owner's story and the thanks to JS Paint. "Just paint" is on
+    every page.
+  - **The numbers are measured, never estimated (D-069).** Ours can be live: this very start, on
+    this computer. A bar for Windows 11 Paint next to it would be another computer's, so the two
+    compared bars come from one computer, and say so (Q110, 3); the live time stands on its own
+    line. A first visit also downloads the app: its time is not shown as the start time.
+  - **Drawn, not filmed:** the animations are our own icons and parts of the interface moved with
+    CSS, no videos; the tour is loaded only when it is opened.
+  - **When (left to me): v2.1**, not 2.0.0. The tour shows what v2.1 brings (soft brushes, Opacity,
+    shapes with handles, History), 2.0.0 is otherwise done, and nobody but the owner sees it before
+    the project goes public. It has to be ready by then.
