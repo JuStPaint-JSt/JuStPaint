@@ -2282,8 +2282,10 @@ gets an "Amendment" under it; numbers are never reused.
   - Assumptions, open to QA: a moved selection leaves transparency on a transparent picture
     also with "Transparent selection" on (upstream paints Color 2 there); the corners of a
     selection that is skewed or freely rotated are empty, so the picture shows through.
-- Open to the VM (Q106): which color "Transparent selection" leaves out. Still Color 2.
 - Date: 2026-12-24.
+- Amendment 1 (2026-12-24, Q106, the owner's VM; Color 1 was green, Color 2 red): **"Transparent
+  selection" leaves out the color that is not selected**: Color 2 with Color 1 selected, Color 1
+  with Color 2 selected. Ours always left out Color 2. The Win98 UI: the background color, as before.
 
 ## D-066 Image Properties: a new size without reading the picture
 - Context: a new size typed in Image Properties (and "Enlarge" when pasting) read all pixels
@@ -2412,6 +2414,21 @@ gets an "Amendment" under it; numbers are never reused.
 - First to check: whether the last stroke before X reaches the autosave (it is written when the
   page is hidden, but nobody has tested a close right after a stroke).
 - Date: 2026-12-24.
+- Amendment 1 (2026-12-24, built): **the last stroke did not reach it.** The autosave copies,
+  encodes and stores in turns, and the browser drops all of that with the page: a window closed
+  within a second of the last stroke lost it (a 3000x2600 picture: within more than a second), and
+  so did a reload. Now a page that closes with something not stored yet hands its pixels to
+  the **Service Worker**, which outlives it, encodes and stores them (`hand_over()` in
+  `sessions.js`, the end of `sw.js`). It costs one read of the picture, only then. A page that
+  reads an autosave waits until the worker is done.
+  - Remembered are the last 20 such drawings, not one: two windows closed at once are asked about
+    at two starts, the last one first.
+  - A drawing that was opened again this way still counts as not saved, also after a reload:
+    File > New asks about it, and so does the next start. It has its old name back, without the
+    extension (the autosave is a PNG).
+  - Escape is no answer: asked again at the next start. "Don't save" in File > Exit or File > New is
+    one: not asked again. Somebody who draws before the question can appear is left alone.
+  - Where the browser has no Web Locks (plain http, not localhost) there is no question.
 
 ## D-075 History in Just gets a look of its own
 - Context (owner, 2026-12-24): the History window is upstream's plain list with a `<select>`, also

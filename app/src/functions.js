@@ -1133,6 +1133,7 @@ function are_you_sure(action, canceled, from_session_load) {
 			if (result === "save") {
 				file_save(action, false);
 			} else if (result === "discard") {
+				$G.triggerHandler("changes-discarded"); // sessions.js: not asked about at the next start
 				action();
 			} else {
 				canceled?.();
@@ -3763,7 +3764,7 @@ export {
 	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, redo, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,
 	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
-	update_magnified_canvas_size, view_bitmap, write_image_file
+	update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };
 // Temporary globals until all dependent code is converted to ES Modules
 window.make_history_node = make_history_node; // used by app-state.js

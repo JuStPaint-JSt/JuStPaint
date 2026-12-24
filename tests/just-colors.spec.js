@@ -517,3 +517,34 @@ test("a polygon keeps the colors of its button when another tool finishes it", a
 		expect.soft(await colors(page, [0.5, 0.5]), `${where}: fill`).toBe(other);
 	}
 });
+
+// What a transparent selection leaves out (Q106, the owner's VM): in Just the color that is not
+// selected, in the Win98 UI always the background color.
+for (const theme of ["just-light.css", "classic.css"]) {
+	test(`Transparent selection leaves out the color that is not selected, ${theme}`, async ({ page }) => {
+		await open(page, theme);
+		await reset(page); // Color 1 red, Color 2 blue
+		/** The colors the selection shows of a red, a blue and a white part. */
+		const shown = () => page.evaluate(() => {
+			const { data } = selection.canvas.ctx.getImageData(0, 0, selection.width, selection.height);
+			return ["red", "blue", "white"].filter((_name, i) => data[(i * 20 + 10 + 5 * selection.width) * 4 + 3] > 250);
+		});
+		await page.evaluate(async () => {
+			const { OnCanvasSelection } = await import("/src/OnCanvasSelection.js");
+			main_ctx.fillStyle = "#ff0000";
+			main_ctx.fillRect(100, 100, 20, 20);
+			main_ctx.fillStyle = "#0000ff";
+			main_ctx.fillRect(120, 100, 20, 20);
+			tool_transparent_mode = true;
+			selection = new OnCanvasSelection(100, 100, 60, 20);
+		});
+		expect(await shown()).toEqual(["red", "white"]);
+		if (theme === "classic.css") {
+			return;
+		}
+		await slot(page, "Color 2").click();
+		expect(await shown()).toEqual(["blue", "white"]);
+		await slot(page, "Color 1").click();
+		expect(await shown()).toEqual(["red", "white"]);
+	});
+}

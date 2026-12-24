@@ -42,6 +42,9 @@ Windows 98 interface, as Just needs a mouse and a wide window (D-067).
   page sleeps while the graphics card moves things.
 - Message boxes with sounds of KDE's Ocean theme.
 
+**A drawing you closed without saving is not lost** (D-074): the next start asks whether to open
+it, in both interfaces. "Start new" deletes nothing: it stays in File > Manage Storage.
+
 **Polish everywhere** (D-068): all of Just, and the windows and messages of both interfaces
 that were in English until now (Save As, History, Manage Storage, Recover Document, the
 Clipboard). The language is in Settings > Language, in the Windows 98 interface in Extras.
@@ -49,8 +52,7 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
 ### Changed
 - The title bar of the installed app has the color of the theme (it was always navy).
 - Faster on big pictures: Invert color up to 6 times, Fill of a small area 4 to 5
-  times, of a big one 1.6 times (6000x4000). Undo keeps only the part that Fill
-  changed.
+  times, of a big one about 3 times. Undo keeps only the part that Fill changed.
 - No more freeze when Free-form select, the color eraser, the Color picker or the
   Magnifier of the Windows 98 interface starts on a big picture (0.2-0.3 s at
   4096x3072, now up to 0.03 s).
@@ -63,6 +65,8 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
 - The About window is called "About JuStPaint", in both interfaces.
 
 ### Fixed
+- The last stroke before the window is closed or reloaded is in the autosave. It was lost when that
+  came within a second, with a big picture within more.
 - Fill, a selection, and a new size in Image > Attributes no longer change other pixels by a
   step when the browser adds noise to what a page reads (Brave's fingerprinting protection),
   and the Color picker picks the exact color: black could become #000100.

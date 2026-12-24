@@ -1,12 +1,14 @@
 // @ts-check
+/* global file_name:writable, saved:writable */
 /* global current_history_node, localize, main_canvas, pointer_active, redos, selection, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { open_from_image_info, read_image_file, redo, show_error_message, undo } from "./functions.js";
+import { are_you_sure, open_from_image_info, read_image_file, redo, show_error_message, undo, update_title } from "./functions.js";
 import { $G, debounce, make_canvas } from "./helpers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
 import { autosave_store } from "./storage.js";
+import { get_ui_family } from "./theme.js";
 
 const log = (...args) => {
 	window.console?.log(...args);
@@ -259,6 +261,85 @@ const AUTOSAVE_MAX_WAIT_MS = 10000;
 /** @type {Promise<void>} */
 let last_write = Promise.resolve();
 
+// #region Closed without saving (D-074)
+const UNSAVED_KEY = "jspaint unsaved drawings";
+/** How many of them are remembered. */
+const UNSAVED_MAX = 20;
+/**
+ * The drawings that were left without saving them to a file: their sessions and
+ * names, the last one at the end.
+ * @returns {Map<string, string>}
+ */
+function read_unsaved() {
+	try {
+		return new Map(JSON.parse(localStorage[UNSAVED_KEY] ?? "[]"));
+	} catch {
+		return new Map();
+	}
+}
+/**
+ * @param {string} session_id
+ * @param {string | null} name null: it is not one of them (any more)
+ */
+function note_unsaved(session_id, name) {
+	const unsaved = read_unsaved();
+	const was_there = unsaved.delete(session_id);
+	if (name !== null) {
+		unsaved.set(session_id, name);
+	} else if (!was_there) {
+		return;
+	}
+	try {
+		localStorage[UNSAVED_KEY] = JSON.stringify([...unsaved].slice(-UNSAVED_MAX));
+	} catch { /* no storage: nothing to come back to either */ }
+}
+
+/**
+ * Hands the picture to the Service Worker, which stores it when this page is gone.
+ * WHY (D-074): the autosave copies, encodes and stores in turns, and the browser drops
+ * all of that with the page. A drawing whose window was closed within a second of the
+ * last stroke (more for a big one) came back without that stroke.
+ * @param {string} key of the autosave
+ */
+function hand_over(key) {
+	const { controller } = navigator.serviceWorker ?? {};
+	if (!controller) {
+		return;
+	}
+	try {
+		const { ctx, width, height } = picture_as_shown(false);
+		const { buffer } = ctx.getImageData(0, 0, width, height).data;
+		controller.postMessage({ key, width, height, pixels: buffer, threshold: match_threshold }, [buffer]);
+	} catch (error) {
+		log("Could not hand the picture over:", error);
+	}
+}
+/**
+ * Resolves once the Service Worker has stored what it was handed.
+ * @returns {Promise<void>}
+ */
+function handed_over() {
+	return new Promise((resolve) => {
+		const { controller } = navigator.serviceWorker ?? {};
+		if (!controller) {
+			resolve();
+			return;
+		}
+		const { port1, port2 } = new MessageChannel();
+		// (An older version of the worker, just after an update, does not answer. This one
+		// does at once, then again when it is done: a big picture takes seconds.)
+		const no_answer = setTimeout(resolve, 1000);
+		port1.onmessage = ({ data }) => {
+			clearTimeout(no_answer);
+			if (data === "stored") {
+				resolve();
+			}
+		};
+		controller.postMessage({ stored: "?" }, [port2]);
+	});
+}
+// #endregion
+
 class LocalSession {
 	constructor(session_id) {
 		this.id = session_id;
@@ -319,7 +400,15 @@ class LocalSession {
 		let ended = false;
 		// (From the start: before the stored picture is loaded there is nothing to store.)
 		let stored = get_shown();
-		const is_stored = () => get_shown().every((part, i) => part === stored[i]);
+		/** The same, once it really is in the storage. */
+		let written = stored;
+		const is_stored = (as = stored) => get_shown().every((part, i) => part === as[i]);
+		/** Whether the user was asked and does not want to save it: File > Exit. */
+		let given_up = false;
+		const note = this.note = () => { note_unsaved(session_id, saved || given_up ? null : file_name); };
+		// For other windows: this drawing is open here, until the session or the window ends.
+		const until_the_end = /** @type {Promise<void>} */ (new Promise((resolve) => { this.unlock = resolve; }));
+		navigator.locks?.request(lock_name(session_id), () => until_the_end).catch(() => { });
 		// save image to storage
 		this.save_image_to_storage_immediately = () => {
 			stored = get_shown();
@@ -343,6 +432,10 @@ class LocalSession {
 			log(`Saving image to storage: ${ls_key}`);
 			saving = true;
 			const last = ended;
+			const being_stored = stored;
+			if (!last) {
+				note();
+			}
 			const blob_promise = source_png ?
 				copy_source_png(source_png, last) :
 				// (The last save encodes a copy: if the Worker fails, the main
@@ -358,6 +451,7 @@ class LocalSession {
 				});
 			write_snapshot(blob_promise).then(() => {
 				saving = false;
+				written = being_stored;
 				if (save_again && !ended) {
 					save_again = false;
 					this.save_image_to_storage_immediately();
@@ -397,17 +491,29 @@ class LocalSession {
 			},
 		});
 		this.save_on_hide = () => {
-			if (document.visibilityState === "hidden" && (save_pending || !is_stored())) {
+			if (document.visibilityState !== "hidden") {
+				return;
+			}
+			note();
+			if (save_pending || !is_stored()) {
 				this.save_image_to_storage_soon.cancel();
 				this.save_image_to_storage_immediately();
 			}
 		};
 		document.addEventListener("visibilitychange", this.save_on_hide);
+		// The window closes (or reloads): what is not written now never will be from here.
+		this.save_on_close = () => {
+			note();
+			if (!is_stored(written) && !($recovery_window && !$recovery_window.closed)) {
+				hand_over(ls_key);
+			}
+		};
+		window.addEventListener("pagehide", this.save_on_close);
 		// The final save of end() takes its snapshot at once, even during a save.
 		this.mark_ended = () => {
 			ended = true;
 		};
-		last_write.then(() => autosave_store.get(ls_key)).then((blob) => {
+		last_write.then(handed_over).then(() => autosave_store.get(ls_key)).then((blob) => {
 			if (ended) {
 				return;
 			}
@@ -416,7 +522,16 @@ class LocalSession {
 					if (error) {
 						show_error_message(localize("Failed to open image from local storage."), error);
 					} else if (!ended) {
-						open_from_image_info(info, () => { stored = get_shown(); }, null, true, true);
+						open_from_image_info(info, () => {
+							stored = written = get_shown();
+							const name = read_unsaved().get(session_id);
+							if (name !== undefined) {
+								// It still is in no file. (The autosave is a PNG, whatever it was.)
+								saved = false;
+								file_name = name.replace(/\.[^.]+$/, "");
+								update_title();
+							}
+						}, null, true, true);
 					}
 				});
 			} else {
@@ -434,7 +549,11 @@ class LocalSession {
 			}
 		});
 		$G.on("session-update.session-hook", () => {
+			given_up = false;
 			this.save_image_to_storage_soon();
+		});
+		$G.on("changes-discarded.session-hook", () => {
+			given_up = true;
 		});
 		// WHY: a selection that is moved, nudged or scaled goes on in the same state of the
 		// history, so no "session-update" tells about it. (One for every move would make the
@@ -445,25 +564,35 @@ class LocalSession {
 			}
 		});
 	}
-	end() {
+	/** @param {boolean} [empty] nobody drew on it: it leaves nothing behind */
+	end(empty = false) {
 		// Skip debounce and save immediately
 		this.save_image_to_storage_soon.cancel();
 		this.mark_ended();
-		this.save_image_to_storage_immediately();
+		if (empty) {
+			last_write = last_write.then(() => autosave_store.remove(`image#${this.id}`)).catch(() => { });
+		} else {
+			this.save_image_to_storage_immediately();
+		}
 		// Remove session-related hooks
 		$G.off(".session-hook");
 		document.removeEventListener("visibilitychange", this.save_on_hide);
+		window.removeEventListener("pagehide", this.save_on_close);
+		this.unlock();
 	}
 }
+/** @param {string} session_id */
+const lock_name = (session_id) => `drawing ${session_id}`;
 
 
 // Handle the starting, switching, and ending of sessions from the location.hash
 
 let current_session;
-const end_current_session = () => {
+/** @param {boolean} [empty] see LocalSession.end() */
+const end_current_session = (empty) => {
 	if (current_session) {
 		log("Ending current session");
-		current_session.end();
+		current_session.end(empty);
 		current_session = null;
 	}
 };
@@ -497,6 +626,7 @@ const update_session_from_location_hash = () => {
 			log("Hash changed but the session ID is the same");
 		} else {
 			// @TODO: Ask if you want to save before starting a new session
+			current_session?.note();
 			end_current_session();
 			log(`Starting a new LocalSession, ID: ${session_id}`);
 			current_session = new LocalSession(session_id);
@@ -522,10 +652,78 @@ $G.on("hashchange popstate change-url-params", (e) => {
 });
 
 const new_local_session = () => {
+	// (File > New and Open have asked about saving: not again at the next start.)
+	if (current_session) {
+		note_unsaved(current_session.id, null);
+	}
+	$unsaved_question?.close();
 	end_current_session();
 	log("Changing URL to start new session...");
 	show_session_in_url(generate_session_id(), "pushState");
 };
+
+/** @type {OSGUI$Window | null} */
+let $unsaved_question = null;
+/** Whether the app was started for a new picture, not for one in the address (a reload, a link). */
+const started_new = !/local:./.test(location.hash);
+/**
+ * Whether another window has the drawing open. (One that is just closing lets go in a moment.)
+ * @param {string} session_id
+ */
+const is_open_elsewhere = async (session_id) => {
+	try {
+		await navigator.locks.request(lock_name(session_id), { signal: AbortSignal.timeout(500) }, () => { });
+		return false;
+	} catch {
+		return true; // (also without Web Locks: better no question than one drawing in two windows)
+	}
+};
+/**
+ * At the start: asks about the last drawing whose window was closed without saving it to
+ * a file (D-074). WHY then: a page that is being closed can only show the browser's own
+ * question. "Start new" deletes nothing: the drawing stays in File > Manage Storage.
+ */
+async function ask_about_unsaved() {
+	if (!started_new) {
+		return;
+	}
+	await handed_over();
+	for (const [session_id, name] of [...read_unsaved()].reverse()) {
+		if (await is_open_elsewhere(session_id)) {
+			continue;
+		}
+		if (!await autosave_store.get(`image#${session_id}`).catch(() => null)) {
+			note_unsaved(session_id, null); // (removed in Manage Storage)
+			continue;
+		}
+		if (sessionStorage.getItem("launch file opened") || undos.length || !saved) {
+			return; // (a file was opened with the app, or somebody is drawing already: at the next start)
+		}
+		const just = get_ui_family() === "just";
+		const { promise, $window } = showMessageBox({
+			title: just ? localize("Do you want to open your last drawing?") : undefined,
+			message: localize(just ? "\"%1\" was closed without saving." : "%1 was closed without saving.\nDo you want to open it?", name),
+			buttons: [
+				{ label: localize("Open"), value: "open", default: true },
+				{ label: localize("Start new"), value: "new" },
+			],
+		});
+		$unsaved_question = $window;
+		const answer = await promise;
+		$unsaved_question = null;
+		if (answer === "new") {
+			note_unsaved(session_id, null);
+		} else if (answer === "open") {
+			// (Asks only if something was drawn while the question was there.)
+			are_you_sure(() => {
+				end_current_session(undos.length === 0 && saved);
+				saved = true; // (what was drawn meanwhile was dealt with)
+				show_session_in_url(session_id, "replaceState");
+			});
+		}
+		return; // (closed with Escape: asked again at the next start)
+	}
+}
 
 // @TODO: Session GUI
 // @TODO: Indicate when the session ID is invalid
@@ -537,7 +735,7 @@ const new_local_session = () => {
 log("Initializing with location hash:", location.hash);
 update_session_from_location_hash();
 
-export { new_local_session };
+export { ask_about_unsaved, new_local_session };
 // Temporary globals until all dependent code is converted to ES Modules
 window.new_local_session = new_local_session; // used by functions.js
 

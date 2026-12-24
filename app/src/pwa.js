@@ -7,6 +7,7 @@
 /* global localize */
 import { open_from_file, show_error_message } from "./functions.js";
 import { showMessageBox } from "./msgbox.js";
+import { ask_about_unsaved } from "./sessions.js";
 
 // WHY after "load": precaching downloads the whole app (~2.4 MB); starting it
 // later keeps it from competing with the first start.
@@ -22,6 +23,7 @@ window.addEventListener("load", () => {
 	navigator.storage?.persist?.().catch(() => { });
 	show_hosting_notice();
 	show_canvas_noise_notice();
+	ask_about_unsaved();
 });
 
 // "Open with" (manifest `file_handlers`, installed app only). With

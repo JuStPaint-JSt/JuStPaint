@@ -2,13 +2,19 @@
 /* global $canvas_area, $status_position, $status_size, main_canvas, main_ctx, selected_colors, tool_transparent_mode, transparency */
 import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
-import { get_empty_color } from "./color-slots.js";
+import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
 import { $G, get_icon_for_tool, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 import { replace_colors_with_swatch } from "./image-manipulation.js";
 import { box_of } from "./picture-snapshots.js";
 import { get_ui_family } from "./theme.js";
 import { TOOL_SELECT } from "./tools.js";
+
+/**
+ * The color a transparent selection leaves out: the background color; in the Just UI the one of the
+ * two that is not selected, as in Windows 11 Paint (Q106).
+ */
+const get_see_through_color = () => selected_colors[get_color_slots().other];
 
 class OnCanvasSelection extends OnCanvasObject {
 	/**
@@ -27,16 +33,16 @@ class OnCanvasSelection extends OnCanvasObject {
 
 		this.$el.addClass("selection");
 		let last_tool_transparent_mode = tool_transparent_mode;
-		let last_background_color = selected_colors.background;
+		let last_see_through_color = get_see_through_color();
 		this._on_option_changed = () => {
 			if (!this.source_canvas) {
 				return;
 			}
-			// (The background color matters only while the option is on.)
+			// (The color matters only while the option is on.)
 			if (last_tool_transparent_mode !== tool_transparent_mode ||
-				(tool_transparent_mode && last_background_color !== selected_colors.background)) {
+				(tool_transparent_mode && last_see_through_color !== get_see_through_color())) {
 				last_tool_transparent_mode = tool_transparent_mode;
-				last_background_color = selected_colors.background;
+				last_see_through_color = get_see_through_color();
 				this.update_tool_transparent_mode();
 			}
 		};
@@ -199,14 +205,14 @@ class OnCanvasSelection extends OnCanvasObject {
 		ctx.clearRect(0, 0, this.width, this.height);
 		ctx.drawImage(this.source_canvas, 0, 0);
 		if (tool_transparent_mode) {
-			// Takes out the pixels of the background color.
+			// Takes out the pixels of that color.
 			// @FIXME: work with transparent selected background color
 			// (support treating partially transparent background colors as transparency)
 			// NOTE: In b&w mode, mspaint treats the transparency color as white,
 			// regardless of the pattern selected, even if the selected background color is pure black.
 			// We allow any kind of image data while in our "b&w mode".
 			// Our b&w mode is essentially 'patterns in the palette'.
-			const [r, g, b, a] = get_rgba_from_color(selected_colors.background);
+			const [r, g, b, a] = get_rgba_from_color(get_see_through_color());
 			const match_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
 			const image_data = this.source_canvas.ctx.getImageData(0, 0, this.width, this.height);
 			const { data } = image_data;

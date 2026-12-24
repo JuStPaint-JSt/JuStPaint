@@ -679,6 +679,10 @@ loaded_localizations("pl", {
 	"Background fill": "Wypełnienie tła",
 	// - the engine's windows and messages, in both interfaces
 	"Do you want to save your work?": "Czy chcesz zapisać swoją pracę?",
+	"Do you want to open your last drawing?": "Czy chcesz otworzyć ostatni rysunek?",
+	"\"%1\" was closed without saving.": "Rysunek \"%1\" zamknięto bez zapisania.",
+	"%1 was closed without saving.\nDo you want to open it?": "Rysunek %1 zamknięto bez zapisania.\nCzy chcesz go otworzyć?",
+	"Start new": "Zacznij nowy",
 	"There are unsaved changes in \"%1\".": "W pliku \"%1\" są niezapisane zmiany.",
 	"Don't save": "Nie zapisuj",
 	"File name:": "Nazwa pliku:",
