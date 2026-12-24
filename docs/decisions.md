@@ -2352,3 +2352,23 @@ gets an "Amendment" under it; numbers are never reused.
   quarters of a pixel, the edge fades over 0.73 px, and overlapping stamps do not add up: the
   highest coverage counts. The other brushes, sizes and shapes: from the VM (Q113).
 - Date: 2026-12-24.
+
+## D-073 The audit before 2.0.0: what left the code, and why
+(D-071 and D-072 are on the branch `v2.1`.)
+- Context (owner, 2026-12-24): find what is repeated or too complicated, make it simpler and
+  faster, change no behavior, add no bugs; "no slop".
+- Done in four parts (the Win98 shell, `functions.js`, Just, the tools), each read line by line
+  first, then changed in small commits. `app/` got 49 KB smaller (1,883,688 -> 1,834,487 B),
+  every bug found on the way got a test that fails on the old code.
+- **Removed, because nothing in this app can reach it (D-012):** upstream's hooks for running
+  inside a page of 98.js.org, its test hooks, the developer flags `dev_edit_colors` and
+  `dev_theme_tool_icons`, docking of the Win98 boxes at the right and the bottom, their scale,
+  fallbacks for browsers that cannot run the app, styles and exports without a user.
+- **The interface waits for its stylesheet at the start.** Before, a slow one let Just open the
+  picture at 10 %, and a theme change was signaled up to three times.
+- **Kept on purpose:** leaving full screen on an iPad before a reload; edited colors at a theme
+  change (a "fix" would lose them); File > New with the size of the last start; the page for
+  Internet Explorer (D-023).
+- Not worth it: Just without the Win98 menus (50 KB of heap, 3 ms), fewer toolbar updates while a
+  selection is dragged (0.2 ms).
+- Date: 2026-12-24.
