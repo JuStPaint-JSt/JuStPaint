@@ -923,7 +923,7 @@ $G.on("cut copy paste", (e) => {
 
 	e.preventDefault();
 	// @ts-ignore
-	const cd = e.originalEvent.clipboardData || window.clipboardData;
+	const cd = e.originalEvent.clipboardData;
 	if (!cd) { return; }
 
 	if (e.type === "copy" || e.type === "cut") {

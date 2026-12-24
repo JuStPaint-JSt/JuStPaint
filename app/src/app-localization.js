@@ -47,8 +47,7 @@
 	}
 
 	const language_storage_key = "jspaint language";
-	// @ts-ignore
-	const accepted_languages = Array.from(navigator.languages || [navigator.language || navigator.userLanguage]);
+	const accepted_languages = [...navigator.languages];
 	try {
 		if (localStorage[language_storage_key]) {
 			accepted_languages.unshift(localStorage[language_storage_key]);

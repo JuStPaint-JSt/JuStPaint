@@ -271,7 +271,6 @@ declare const $status_size: JQuery<HTMLDivElement>;
 declare const $status_text: JQuery<HTMLDivElement> & { default: () => void };
 declare const $toolbox: JQuery<HTMLDivElement> & I$Component & I$ToolBox;
 declare const canvas_handles: Handles;
-declare const clipboardData: DataTransfer | null; // old IE?
 declare const debugKeepMenusOpen: boolean; // for debugging (otherwise you need `setTimeout(() => { debugger; }, 4000);`)
 declare const menu_bar: MenuBar;
 declare const systemHookDefaults: SystemHooks;
@@ -381,7 +380,6 @@ interface Window {
 	$status_text: JQuery<HTMLDivElement> & { default: () => void };
 	$toolbox: JQuery<HTMLDivElement> & I$Component & I$ToolBox;
 	canvas_handles: Handles;
-	clipboardData: DataTransfer | null; // old IE?
 	debugKeepMenusOpen: boolean; // for debugging (otherwise you need `setTimeout(() => { debugger; }, 4000);`)
 	menu_bar: MenuBar;
 	systemHookDefaults: SystemHooks;
