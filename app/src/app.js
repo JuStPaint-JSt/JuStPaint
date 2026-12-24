@@ -1164,6 +1164,14 @@ function average_points(points) {
 	average.y /= points.length;
 	return average;
 }
+/** When there are multiple pointers (i.e. for touch); see canvas_pointer_move for other pointer types. */
+function quick_undo() {
+	// If you press two fingers quickly, it shouldn't make a new history entry.
+	// But if you draw something and then press a second finger to clear it, it should let you redo.
+	const discard_document_state = first_pointer_time && performance.now() - first_pointer_time < discard_quick_undo_period;
+	cancel(false, discard_document_state);
+	pointer_active = false; // NOTE: pointer_active used in cancel(); must be set after cancel()
+}
 $canvas_area.on("pointerdown", (event) => {
 	if (
 		document.activeElement instanceof HTMLElement && // exists and (for type checker:) has blur()
@@ -1198,16 +1206,8 @@ $canvas_area.on("pointerdown", (event) => {
 		pan_last_pos = average_points(pointers);
 		// pan_start_magnification = magnification;
 	}
-	// Quick Undo when there are multiple pointers (i.e. for touch)
-	// See pointermove for other pointer types
-	// SEE OTHER POINTERDOWN HANDLER ALSO
 	if (pointers.length >= 2) {
-		// If you press two fingers quickly, it shouldn't make a new history entry.
-		// But if you draw something and then press a second finger to clear it, it should let you redo.
-		const discard_document_state = first_pointer_time && performance.now() - first_pointer_time < discard_quick_undo_period;
-		cancel(false, discard_document_state);
-		pointer_active = false; // NOTE: pointer_active used in cancel(); must be set after cancel()
-		return;
+		quick_undo(); // (here too: the second finger may be next to the canvas)
 	}
 });
 $G.on("pointerup pointercancel", (event) => {
@@ -1271,17 +1271,10 @@ $G.on("pointermove", (event) => {
 $canvas.on("pointerdown", (e) => {
 	update_canvas_rect();
 
-	// Quick Undo when there are multiple pointers (i.e. for touch)
-	// see pointermove for other pointer types
-	// SEE OTHER POINTERDOWN HANDLER ALSO
 	// NOTE: this relies on event handler order for pointerdown
 	// pointer is not added to pointers yet
 	if (pointers.length >= 1) {
-		// If you press two fingers quickly, it shouldn't make a new history entry.
-		// But if you draw something and then press a second finger to clear it, it should let you redo.
-		const discard_document_state = first_pointer_time && performance.now() - first_pointer_time < discard_quick_undo_period;
-		cancel(false, discard_document_state);
-		pointer_active = false; // NOTE: pointer_active used in cancel(); must be set after cancel()
+		quick_undo();
 		return;
 	}
 

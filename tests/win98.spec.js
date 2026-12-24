@@ -1,5 +1,5 @@
 // The Win98 interface: Tool Box, Color Box, menus and Edit Colors, and what they leave behind; the app's start.
-/* global main_canvas */
+/* global current_history_node, main_canvas, main_ctx, pointer_active, pointers */
 import { test, expect } from "./fixtures.js";
 import { menu, openApp, openJust } from "./helpers.js";
 
@@ -124,4 +124,28 @@ test("a new picture has the size of the last one; a damaged stored size is ignor
 	expect(await size_in_a_new_session("2")).toEqual([300, 200]);
 	await page.evaluate(() => { localStorage.height = "{"; });
 	expect(await size_in_a_new_session("3")).toEqual([683, 384]);
+});
+
+test("a second finger takes the first one's fill back: at once for good, later as Undo does", async ({ page }) => {
+	await openApp(page);
+	await page.locator('.tool[title="Fill With Color"]').click();
+	const fill_with_two_fingers = (pause) => page.evaluate(async (pause) => {
+		const { left, top } = main_canvas.getBoundingClientRect();
+		const finger = (type, pointerId) => {
+			main_canvas.dispatchEvent(new PointerEvent(type, {
+				bubbles: true, pointerId, pointerType: "touch", isPrimary: pointerId === 1, buttons: type === "pointerup" ? 0 : 1, clientX: left + 50 * pointerId, clientY: top + 50,
+			}));
+		};
+		finger("pointerdown", 1);
+		const filled = main_ctx.getImageData(9, 9, 1, 1).data[0] < 9;
+		await new Promise((resolve) => { setTimeout(resolve, pause); });
+		finger("pointerdown", 2);
+		const fingers = pointers.length;
+		finger("pointerup", 1);
+		finger("pointerup", 2);
+		const taken_back = main_ctx.getImageData(9, 9, 1, 1).data[0] > 250;
+		return { filled, fingers, taken_back, pointer_active, kept: current_history_node.futures.length };
+	}, pause);
+	expect(await fill_with_two_fingers(0)).toEqual({ filled: true, fingers: 2, taken_back: true, pointer_active: false, kept: 0 });
+	expect(await fill_with_two_fingers(600)).toEqual({ filled: true, fingers: 2, taken_back: true, pointer_active: false, kept: 1 });
 });
