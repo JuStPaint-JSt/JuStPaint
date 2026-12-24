@@ -5,6 +5,14 @@
 // pictures to download. Loaded only when it is shown, its styles too.
 import { button, el, icon, leave, svg_el } from "./just-ui.js";
 
+/** Under the first page. Donate comes in with its address (D-038, D-076). */
+const LINKS = [
+	["Made by WiN", "https://github.com/WszystkoiNic"],
+	["Donate", ""],
+	["GitHub", "https://github.com/JuStPaint-JSt/JuStPaint"],
+	["Privacy Policy", "PRIVACY.txt"],
+];
+
 /** Start with nothing cached, on one computer (docs/MEASURE.md, 3.2a; Intel i5-8250U, 2026-12-24). */
 const START_MS = { "JuStPaint": 304, "JS Paint 1.1.0": 543 };
 
@@ -35,9 +43,17 @@ const PAGES = [
 			logo.alt = "";
 			return [logo];
 		},
-		more: () => [
+		more: (/** @type {() => void} */ close) => [
+			button({ label: "Just Paint!", class_name: "just-accent-button just-welcome-go", action: close }),
 			el("p", "just-welcome-note", [localize("Time to start, on the same computer:")]),
 			make_bars(START_MS, (value) => `${value} ms`),
+			el("div", "just-welcome-links", LINKS.filter(([, href]) => href).map(([label, href]) => {
+				const link = el("a", "", [localize(label)]);
+				link.href = href;
+				link.target = "_blank";
+				link.rel = "noopener noreferrer";
+				return link;
+			})),
 		],
 	},
 	{
@@ -69,7 +85,7 @@ const PAGES = [
 		make: () => [svg_el("svg", { "class": "just-welcome-strokes", viewBox: "0 0 400 160" }, [
 			["#0078d7", "M40 110C110 20 170 150 240 70S340 60 360 90", "1"],
 			["#e3008c", "M50 60C120 130 200 10 270 90S340 130 365 50", "0.5"],
-		].map(([color, d, opacity]) => svg_el("path", { d, opacity, stroke: color, pathLength: "1" })))],
+		].map(([color, d, opacity]) => svg_el("path", { d, opacity, "stroke": color, "pathLength": "1" })))],
 	},
 	{
 		title: "Shapes you can still change",
@@ -123,32 +139,39 @@ function show_welcome() {
 	const picture = el("div", "just-welcome-picture");
 	const words = el("div", "just-welcome-words");
 	const dots = el("div", "just-welcome-dots", PAGES.map(() => el("i")));
-	const close = button({ label: "Just paint", class_name: "just-standard", action: () => { dialog.close(); } });
+	const leave_now = () => { dialog.close(); };
+	const close = button({ label: "Just Paint!", class_name: "just-standard", action: leave_now });
 	const back = button({ icon: "back", tooltip: "Back", class_name: "just-welcome-back", action: () => { show(page - 1); } });
-	const next = button({ label: "Next", class_name: "just-accent-button", action: () => {
-		if (page === PAGES.length - 1) {
-			dialog.close();
-		} else {
-			show(page + 1);
-		}
-	} });
+	const next = button({ label: "Next",
+		class_name: "just-accent-button",
+		action: () => {
+			if (page === PAGES.length - 1) {
+				dialog.close();
+			} else {
+				show(page + 1);
+			}
+		} });
 	const dialog = el("dialog", "jspaint-just just-dialog just-welcome", [
 		picture, back, words, el("div", "just-dialog-footer", [close, dots, next]),
 	]);
 	/** @param {number} to */
 	const show = (to) => {
 		dialog.classList.toggle("back", to < page);
+		dialog.classList.toggle("first", to === 0);
 		page = to;
 		const { title, text, make, more } = PAGES[page];
 		// (New elements each time: their animations start again.)
 		picture.replaceChildren(el("div", "just-welcome-scene", make()));
 		const heading = el("h2", "just-dialog-title", [localize(title)]);
-		words.replaceChildren(el("div", "just-welcome-page", [heading, el("p", "", [localize(text)]), ...(more?.() ?? [])]));
+		words.replaceChildren(el("div", "just-welcome-page", [heading, el("p", "", [localize(text)]), ...(more?.(leave_now) ?? [])]));
 		dialog.setAttribute("aria-label", localize(title));
 		[...dots.children].forEach((dot, i) => { dot.classList.toggle("now", i === page); });
 		back.hidden = page === 0;
-		close.hidden = page === PAGES.length - 1;
-		next.querySelector("span").textContent = localize(page === PAGES.length - 1 ? "Just paint" : page === 0 ? "Take the tour" : "Next");
+		close.hidden = page === 0 || page === PAGES.length - 1;
+		// (One blue button on a page: on the first one that is "Just Paint!".)
+		next.classList.toggle("just-accent-button", page > 0);
+		next.classList.toggle("just-standard", page === 0);
+		next.querySelector("span").textContent = localize(page === PAGES.length - 1 ? "Just Paint!" : page === 0 ? "Take the tour" : "Next");
 	};
 	dialog.addEventListener("keydown", (event) => { event.stopPropagation(); });
 	dialog.addEventListener("click", (event) => {
@@ -166,7 +189,7 @@ function show_welcome() {
 		document.body.append(dialog);
 		show(0);
 		dialog.showModal();
-		next.focus();
+		/** @type {HTMLElement} */ (words.querySelector(".just-welcome-go")).focus();
 	};
 	document.head.append(css);
 	return { show };

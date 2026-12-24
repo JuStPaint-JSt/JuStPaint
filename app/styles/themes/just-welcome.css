@@ -13,7 +13,7 @@
 }
 .just-welcome-picture {
 	position: relative;
-	height: 232px;
+	height: 244px;
 	overflow: hidden;
 	background:
 		radial-gradient(circle at 18% 12%, color-mix(in srgb, #e3008c 26%, transparent), transparent 46%),
@@ -36,9 +36,39 @@
 	visibility: hidden;
 }
 .just-welcome-words {
-	height: 176px;
+	height: 186px;
 	padding: 24px 32px 0;
 	text-align: center;
+}
+/* (As high as the others together: the window keeps its size.) */
+.just-welcome.first .just-welcome-picture {
+	height: 142px;
+}
+.just-welcome.first .just-welcome-words {
+	height: 288px;
+	padding-top: 16px;
+}
+.just-welcome-go {
+	min-width: 220px;
+	height: 44px !important; /* (over a button's own) */
+	margin: 16px 0 0 !important;
+	border-radius: 8px;
+	font-size: 17px;
+	font-weight: 600;
+}
+.just-welcome-links {
+	display: flex;
+	justify-content: center;
+	gap: 20px;
+	margin-top: 18px;
+	font-size: 13px;
+}
+.just-welcome-links a {
+	color: var(--just-accent-text);
+	text-decoration: none;
+}
+.just-welcome-links a:hover {
+	text-decoration: underline;
 }
 .just-welcome-words .just-dialog-title {
 	margin: 0 0 8px;
@@ -77,8 +107,8 @@
 
 /* #region The pictures */
 .just-welcome-logo {
-	width: 168px;
-	height: 168px;
+	width: 116px;
+	height: 116px;
 	filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.28));
 }
 .just-welcome-bars {
