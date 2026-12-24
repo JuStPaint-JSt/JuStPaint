@@ -246,7 +246,7 @@ test("the thumbnail shows the picture as big as its window, each time it is open
 });
 
 test("Edit > Cut, Copy and Paste of a selection, with and without the browser's clipboard", async ({ page, context, guard }) => {
-	guard.allowErrors.push(/Please use the keyboard/);
+	guard.allowErrors.push(/Please use the keyboard|can't be inserted into Paint/);
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await openApp(page);
 	await select_tool(page, "TOOL_SELECT");
@@ -258,6 +258,16 @@ test("Edit > Cut, Copy and Paste of a selection, with and without the browser's 
 	await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.read())[0].types)).toEqual(["image/png"]);
 	await menu(page, "Edit", "Paste");
 	await expect.poll(state).toEqual(["Paste", width]);
+	await page.evaluate(() => {
+		const picture = Object.assign(document.createElement("canvas"), { width: 20, height: 10 }).toDataURL();
+		return navigator.clipboard.writeText(picture);
+	});
+	await menu(page, "Edit", "Paste");
+	await expect.poll(state).toEqual(["Paste", 20]);
+	await page.evaluate(() => navigator.clipboard.writeText("just text"));
+	await menu(page, "Edit", "Paste");
+	const no_picture = page.locator(".window:visible", { hasText: "The information on the Clipboard can't be inserted into Paint." });
+	await no_picture.locator("button", { hasText: "OK" }).click();
 
 	await page.evaluate(() => { Object.defineProperty(navigator, "clipboard", { value: undefined }); });
 	for (const command of ["Cut", "Copy", "Paste"]) {
@@ -265,7 +275,7 @@ test("Edit > Cut, Copy and Paste of a selection, with and without the browser's 
 		const message = page.locator(".window:visible", { hasText: "Please use the keyboard" });
 		await expect(message, command).toHaveCount(1);
 		await message.locator("button", { hasText: "OK" }).click();
-		expect(await state(), command).toEqual(["Paste", width]);
+		expect(await state(), command).toEqual(["Paste", 20]);
 	}
 });
 
