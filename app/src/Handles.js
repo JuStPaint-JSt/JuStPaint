@@ -24,7 +24,7 @@ import { $G, E, make_css_cursor, to_canvas_coords } from "./helpers.js";
  * @property {HTMLElement[]} handles
  * @property {() => void} hide
  * @property {() => void} show
- * @property {HTMLElement[]} handles
+ * @property {() => void} destroy
  */
 function Handles(options) {
 	const { $handles_container, $object_container } = options; // required
@@ -281,12 +281,13 @@ function Handles(options) {
 		const y = get_handles_offset_top();
 		parts.forEach(({ place }, i) => { place(sizes[i], x, y); });
 	};
-	$handles_container.on("update resize scroll", update_handles);
-	$G.on("resize", update_handles);
-	$G.on("theme-load", () => {
+	const on_theme_load = () => {
 		sizes = null;
 		update_handles();
-	});
+	};
+	$handles_container.on("update resize scroll", update_handles);
+	$G.on("resize", update_handles);
+	$G.on("theme-load", on_theme_load);
 	setTimeout(update_handles, 50);
 
 	this.handles = handles;
@@ -294,6 +295,11 @@ function Handles(options) {
 	// It shouldn't scroll when hiding/showing handles, so don't use jQuery hide/show or CSS display.
 	this.hide = () => { $(handles).css({ opacity: 0, pointerEvents: "none" }); };
 	this.show = () => { $(handles).css({ opacity: "", pointerEvents: "" }); };
+	/** WHY: the window would keep the object, with its canvases, as long as the app runs. */
+	this.destroy = () => {
+		$G.off("resize", update_handles);
+		$G.off("theme-load", on_theme_load);
+	};
 }
 
 export { Handles };

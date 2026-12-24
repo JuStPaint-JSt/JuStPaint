@@ -426,6 +426,7 @@ class OnCanvasTextBox extends OnCanvasObject {
 	}
 	destroy() {
 		super.destroy();
+		this.handles.destroy();
 		// Don't want to call close() anymore since the "close" event is handled to toggle `show_font_box` now,
 		// and we don't want to toggle the preference when destroying the textbox.
 		// The window is essentially a lazy-loaded singleton, hidden instead of closed.

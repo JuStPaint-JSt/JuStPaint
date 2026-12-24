@@ -593,7 +593,7 @@ declare class Handles {
 	 * @property {HTMLElement[]} handles
 	 * @property {() => void} hide
 	 * @property {() => void} show
-	 * @property {HTMLElement[]} handles
+	 * @property {() => void} destroy
 	 */
 	constructor(options: {
 		$handles_container: JQuery;
@@ -632,6 +632,7 @@ declare class Handles {
 	handles: HTMLElement[];
 	hide: () => void;
 	show: () => void;
+	destroy: () => void;
 }
 
 interface Rect { x: number; y: number; width: number; height: number; }

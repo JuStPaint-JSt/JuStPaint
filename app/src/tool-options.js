@@ -42,7 +42,9 @@ const ChooserCanvas = (
 		// }
 		c.style.filter = invert ? "invert()" : "";
 	};
-	$(img).on("load", render);
+	if (!img.complete) {
+		$(img).one("load", render);
+	}
 	render();
 	return c;
 };
@@ -123,17 +125,31 @@ const $Choose = (things, display, choose, is_chosen, gray_background_for_unselec
 		choose(thing);
 		$G.trigger("option-changed");
 	};
+	/**
+	 * Shows each option as it is now.
+	 * @type {(() => void)[]}
+	 */
+	let updates = [];
+	const update_all = () => {
+		for (const update of updates) {
+			update();
+		}
+	};
+	$G.on("option-changed theme-load redraw-tool-options-because-webglcontextrestored", update_all);
+
 	$chooser.on("update", () => {
 		if (!$chooser.is(":visible")) {
 			return;
 		}
-		$chooser.empty();
-		for (let i = 0; i < things.length; i++) {
-			((thing) => {
+		// WHY made only once: this comes with every pick of a tool, and options made
+		// anew would leave the old ones listening for ever.
+		if (!updates.length) {
+			updates = things.map((thing) => {
 				const $option_container = $(E("div")).addClass("chooser-option").appendTo($chooser);
 				// @ts-ignore
 				$option_container.data("thing", thing);
 				/**
+				 * An empty canvas (setting the size clears it).
 				 * @param {number} width
 				 * @param {number} height
 				 * @returns {PixelCanvas}
@@ -141,8 +157,8 @@ const $Choose = (things, display, choose, is_chosen, gray_background_for_unselec
 				const reuse_canvas = (width, height) => {
 					let option_canvas = /** @type {PixelCanvas | undefined} */ ($option_container.find("canvas")[0]);
 					if (option_canvas) {
-						if (option_canvas.width !== width) { option_canvas.width = width; }
-						if (option_canvas.height !== height) { option_canvas.height = height; }
+						option_canvas.width = width;
+						option_canvas.height = height;
 					} else {
 						option_canvas = make_canvas(width, height);
 						$option_container.append(option_canvas);
@@ -151,18 +167,15 @@ const $Choose = (things, display, choose, is_chosen, gray_background_for_unselec
 				};
 				const reuse_div = (width, height) => {
 					let option_div = $option_container.find("div")[0];
-					if (option_div) {
-						if (option_div.style.width !== width + "px") { option_div.style.width = width + "px"; }
-						if (option_div.style.height !== height + "px") { option_div.style.height = height + "px"; }
-					} else {
+					if (!option_div) {
 						option_div = E("div");
-						option_div.style.width = width + "px";
-						option_div.style.height = height + "px";
 						$option_container.append(option_div);
 					}
+					option_div.style.width = width + "px";
+					option_div.style.height = height + "px";
 					return option_div;
 				};
-				const update = () => {
+				return () => {
 					const selected_color = getComputedStyle($chooser[0]).getPropertyValue("--Hilight");
 					const unselected_color = gray_background_for_unselected ? "rgb(192, 192, 192)" : "";
 					$option_container.css({
@@ -170,41 +183,42 @@ const $Choose = (things, display, choose, is_chosen, gray_background_for_unselec
 					});
 					display(thing, is_chosen(thing), reuse_canvas, reuse_div);
 				};
-				update();
-				$G.on("option-changed theme-load redraw-tool-options-because-webglcontextrestored", update);
-			})(things[i]);
+			});
 		}
+		update_all();
+	});
 
-		const onpointerover_while_pointer_down = (event) => {
-			const option_container = event.target.closest(".chooser-option");
-			if (option_container) {
-				choose_thing($(option_container).data("thing"));
-			}
-		};
-		const ontouchmove_while_pointer_down = (event) => {
-			const touch = event.originalEvent.changedTouches[0];
-			const target = document.elementFromPoint(touch.clientX, touch.clientY);
-			const option_container = target.closest(".chooser-option");
-			if (option_container) {
-				choose_thing($(option_container).data("thing"));
-			}
-			event.preventDefault();
-		};
-		$chooser.on("pointerdown click", (event) => {
-			const option_container = event.target.closest(".chooser-option");
-			if (option_container) {
-				choose_thing($(option_container).data("thing"));
-			}
-			if (event.type === "pointerdown") {
-				// glide thru tool options
-				$chooser.on("pointerover", onpointerover_while_pointer_down);
-				$chooser.on("touchmove", ontouchmove_while_pointer_down);
-			}
-		});
-		$G.on("pointerup pointercancel", () => {
-			$chooser.off("pointerover", onpointerover_while_pointer_down);
-			$chooser.off("touchmove", ontouchmove_while_pointer_down);
-		});
+	const onpointerover_while_pointer_down = (event) => {
+		const option_container = event.target.closest(".chooser-option");
+		if (option_container) {
+			choose_thing($(option_container).data("thing"));
+		}
+	};
+	const ontouchmove_while_pointer_down = (event) => {
+		const touch = event.originalEvent.changedTouches[0];
+		const target = document.elementFromPoint(touch.clientX, touch.clientY);
+		const option_container = target.closest(".chooser-option");
+		if (option_container) {
+			choose_thing($(option_container).data("thing"));
+		}
+		event.preventDefault();
+	};
+	const stop_gliding = () => {
+		$chooser.off("pointerover", onpointerover_while_pointer_down);
+		$chooser.off("touchmove", ontouchmove_while_pointer_down);
+		$G.off("pointerup pointercancel", stop_gliding);
+	};
+	$chooser.on("pointerdown click", (event) => {
+		const option_container = event.target.closest(".chooser-option");
+		if (option_container) {
+			choose_thing($(option_container).data("thing"));
+		}
+		if (event.type === "pointerdown") {
+			// glide thru tool options
+			$chooser.on("pointerover", onpointerover_while_pointer_down);
+			$chooser.on("touchmove", ontouchmove_while_pointer_down);
+			$G.on("pointerup pointercancel", stop_gliding);
+		}
 	});
 	return $chooser;
 };

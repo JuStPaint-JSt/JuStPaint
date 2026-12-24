@@ -51,6 +51,8 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
 - Faster on big pictures: Invert color up to 6 times, Fill of a small area 4 to 5
   times, of a big one 1.6 times (6000x4000). Undo keeps only the part that Fill
   changed.
+- Selections and text boxes leave the memory when they go: a selected 3000x2000 picture
+  left 48 MB behind every time.
 - The links in About and the Privacy Policy lead to the project's new home on
   GitHub, `JuStPaint-JSt/JuStPaint`.
 

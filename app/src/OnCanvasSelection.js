@@ -352,6 +352,7 @@ class OnCanvasSelection extends OnCanvasObject {
 	}
 	destroy() {
 		super.destroy();
+		this.handles.destroy();
 		$G.off("option-changed", this._on_option_changed);
 		update_helper_layer(); // @TODO: under-grid specific helper layer?
 	}
