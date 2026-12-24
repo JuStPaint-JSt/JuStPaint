@@ -1306,53 +1306,49 @@ $canvas.on("pointerdown", (e) => {
 	shift = e.shiftKey;
 	pointer_start = pointer_previous = pointer = to_canvas_coords(e);
 
-	const pointerdown_action = () => {
-		let interval_ids = [];
-		selected_tools.forEach((selected_tool) => {
-			if (selected_tool.paint || selected_tool.pointerdown) {
-				tool_go(selected_tool, "pointerdown");
-			}
-			if (selected_tool.paint_on_time_interval != null) {
-				interval_ids.push(setInterval(() => {
-					tool_go(selected_tool);
-				}, selected_tool.paint_on_time_interval));
-			}
-		});
+	const interval_ids = [];
+	selected_tools.forEach((selected_tool) => {
+		if (selected_tool.paint || selected_tool.pointerdown) {
+			tool_go(selected_tool, "pointerdown");
+		}
+		if (selected_tool.paint_on_time_interval != null) {
+			interval_ids.push(setInterval(() => {
+				tool_go(selected_tool);
+			}, selected_tool.paint_on_time_interval));
+		}
+	});
 
-		$G.on("pointermove", canvas_pointer_move);
+	$G.on("pointermove", canvas_pointer_move);
 
-		$G.one("pointerup", (e, canceling, no_undoable) => {
-			button = undefined;
-			reverse = false;
+	$G.one("pointerup", (e, canceling, no_undoable) => {
+		button = undefined;
+		reverse = false;
 
-			if (e.clientX !== undefined) { // may be synthetic event without coordinates
-				pointer = to_canvas_coords(e);
-			}
-			// don't create undoables if you're two-finger-panning
-			// @TODO: do any tools use pointerup for cleanup?
-			if (!no_undoable) {
-				selected_tools.forEach((selected_tool) => {
-					selected_tool.pointerup?.(main_ctx, pointer.x, pointer.y);
-				});
-			}
+		if (e.clientX !== undefined) { // may be synthetic event without coordinates
+			pointer = to_canvas_coords(e);
+		}
+		// don't create undoables if you're two-finger-panning
+		// @TODO: do any tools use pointerup for cleanup?
+		if (!no_undoable) {
+			selected_tools.forEach((selected_tool) => {
+				selected_tool.pointerup?.(main_ctx, pointer.x, pointer.y);
+			});
+		}
 
-			if (selected_tools.length === 1) {
-				if (selected_tool.deselect) {
-					select_tools(return_to_tools);
-				}
+		if (selected_tools.length === 1) {
+			if (selected_tool.deselect) {
+				select_tools(return_to_tools);
 			}
-			$G.off("pointermove", canvas_pointer_move);
-			for (const interval_id of interval_ids) {
-				clearInterval(interval_id);
-			}
+		}
+		$G.off("pointermove", canvas_pointer_move);
+		for (const interval_id of interval_ids) {
+			clearInterval(interval_id);
+		}
 
-			if (!canceling) {
-				history_node_to_cancel_to = null;
-			}
-		});
-	};
-
-	pointerdown_action();
+		if (!canceling) {
+			history_node_to_cancel_to = null;
+		}
+	});
 
 	update_helper_layer(e);
 });
