@@ -15,6 +15,8 @@ the app, because that is what an installed copy stores on the device.
 | Installed (precache) | the sum of the files in the `PRECACHE` list of `app/sw.js`: all of `app/` except `sw.js` itself |
 | Download | the live GitHub Pages copy, a fresh browser profile, DevTools > Network with "Disable cache" off, first visit, wait until the Service Worker has installed; the sum of the transferred (compressed) bytes, `sw.js` included |
 
+2.0.0 (2026-12-24): on disk 1,834,487 B in 186 files.
+
 1.8.0 (2026-12-22): on disk 1,758,881 B in 181 files; precache
 1,741,059 B in 180 files; gzip -9 of each file 605,551 B.
 
@@ -224,6 +226,28 @@ Just UI on a CPU slowed down 4x (`frames.mjs`, 2 rounds): dragging the whole
 
 An empty tab alone takes about 57 MB of the page's process: that part no
 change here can reduce.
+
+### 3.2a 2026-12-24: 2.0.0
+
+The same machine and script (Brave Origin 159.0.8154.113), but **not a quiet one**: a virtual
+machine took about 13 % of the CPU, and a browser was open. So only side by side: PSS counts
+shared pages by how many processes share them, and every page here, JS Paint's too, is about
+40 MiB over 3.2. Median (min-max); first series 4 rounds, second one 3.
+
+| | JS Paint 1.1.0 | 2.0.0, Just (default) | 2.0.0, Win98 UI | 1.8.0, Win98 UI | 1.8.0, Just |
+|---|---|---|---|---|---|
+| Series | 1 | 1 | 2 | 2 | 2 |
+| Cold start (ms) | 543 (533-619) | 304 (288-308) | 265 (264-559) | 282 (279-286) | 288 (283-298) |
+| Warm start, installed (ms) | - | 148 (147-149) | 139 (138-140) | 161 (146-179) | 150 (148-150) |
+| JS heap after load (KiB) | 4,432 | 3,238 | 3,027 | 3,122 | 3,233 |
+| JS heap after 50 strokes (KiB) | 5,600 | 4,586 | 4,388 | 4,487 | 4,554 |
+| Renderer PSS (MiB) | 183 (182-183) | 121 (117-122) | 112 (77-113) | 113 (76-113) | 113 (74-115) |
+| Requests at start (+3 s) | 113 | 63 | 57 | 59 | 66 |
+| Bytes received at start | 4,069,325 | 966,137 | 770,217 | 820,994 | 975,467 |
+
+2.0.0 has all of Just's new functions and starts like 1.8.0. A 3072x2048 picture after 50
+strokes (`undo-memory.mjs`, a single run, the page's process + GPU buffers): JS Paint 1,346 +
+1,080 MB, the Win98 UI 95 + 373, Just 103 + 627.
 
 ### 3.3 Interface files on disk (1.7.0, `du -sb` / `wc -c`)
 
