@@ -1141,13 +1141,7 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 		defaultFileName: file_name,
 		defaultPath: typeof system_file_handle === "string" ? system_file_handle : null,
 		defaultFileFormatID: format_id,
-		getBlob: (new_file_type) => {
-			return new Promise((resolve) => {
-				write_image_file(main_canvas, new_file_type, (blob) => {
-					resolve(blob);
-				});
-			});
-		},
+		getBlob: (new_file_type) => get_image_blob(main_canvas, new_file_type),
 		savedCallbackUnreliable: ({ newFileName, newFileFormatID, newFileHandle, newBlob }) => {
 			saved = true;
 			system_file_handle = newFileHandle;
@@ -3639,54 +3633,58 @@ function save_as_prompt({
 function write_image_file(canvas, mime_type, blob_callback) {
 	const ctx = canvas.getContext("2d");
 	const bmp_match = mime_type.match(/^image\/(?:x-)?bmp\s*(?:-(\d+)bpp)?/);
+	/** @param {Blob} blob */
+	const finish = (blob) => {
+		sanity_check_blob(blob, () => { blob_callback(blob); });
+	};
 	// WHY the pixels are read before load_script(): the file must hold the
 	// picture as it was when saving started, not after a later stroke.
 	if (bmp_match) {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
 		load_script("lib/bmp.js").then(() => {
-			const file_content = encodeBMP(image_data, parseInt(bmp_match[1] || "24", 10));
-			const blob = new Blob([file_content]);
-			sanity_check_blob(blob, () => {
-				blob_callback(blob);
-			});
+			finish(new Blob([encodeBMP(image_data, parseInt(bmp_match[1] || "24", 10))]));
 		});
 	} else if (mime_type === "image/png") {
 		// UPNG.js gives better compressed PNGs than the built-in browser PNG encoder
 		// In fact you can use it as a minifier! http://upng.photopea.com/
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
 		import("./png-codec.js").then(({ encode_png }) => encode_png(image_data)).then((array_buffer) => {
-			const blob = new Blob([array_buffer]);
-			sanity_check_blob(blob, () => {
-				blob_callback(blob);
-			});
+			finish(new Blob([array_buffer]));
 		}, (error) => {
 			// WHY (D-048): the encoder loads on the first save. Without a Service
 			// Worker yet and with the server gone it cannot, and a picture must
 			// never be lost for that: the browser's own encoder, a bigger file.
 			window.console?.warn("Saving with the browser's PNG encoder:", error);
-			make_canvas(image_data).toBlob((blob) => {
-				sanity_check_blob(blob, () => {
-					blob_callback(blob);
-				});
-			}, "image/png");
+			make_canvas(image_data).toBlob(finish, "image/png");
 		});
 	} else if (mime_type === "image/tiff") {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
 		import("./tiff-codec.js").then(({ encode_tiff }) => encode_tiff(image_data)).then((array_buffer) => {
-			const blob = new Blob([array_buffer]);
-			sanity_check_blob(blob, () => {
-				blob_callback(blob);
-			});
+			finish(new Blob([array_buffer]));
 		});
 	} else {
 		canvas.toBlob((blob) => {
-			// Note: could check blob.type (mime type) instead
-			const png_magic_bytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-			sanity_check_blob(blob, () => {
-				blob_callback(blob);
-			}, png_magic_bytes, mime_type === "image/png");
+			// (The browser writes a PNG when it does not know the format.)
+			if (blob.type === "image/png") {
+				showMessageBox({
+					message: localize("Your browser does not support writing images in this file format."),
+					iconID: "error",
+				});
+			} else {
+				finish(blob);
+			}
 		}, mime_type);
 	}
+}
+
+/**
+ * write_image_file() for the Save As dialogs.
+ * @param {HTMLCanvasElement} canvas
+ * @param {string} mime_type
+ * @returns {Promise<Blob>} After an error, which is shown, it stays pending.
+ */
+function get_image_blob(canvas, mime_type) {
+	return new Promise((resolve) => { write_image_file(canvas, mime_type, resolve); });
 }
 
 /**
@@ -3994,13 +3992,7 @@ function save_selection_to_file() {
 			defaultFileName: "selection.png",
 			defaultFileFormatID: "image/png",
 			formats: image_formats,
-			getBlob: (new_file_type) => {
-				return new Promise((resolve) => {
-					write_image_file(selection.canvas, new_file_type, (blob) => {
-						resolve(blob);
-					});
-				});
-			},
+			getBlob: (new_file_type) => get_image_blob(selection.canvas, new_file_type),
 		});
 	}
 }
@@ -4008,36 +4000,10 @@ function save_selection_to_file() {
 /**
  * @param {Blob} blob
  * @param {() => void} okay_callback
- * @param {number[]} [magic_number_bytes]
- * @param {boolean} [magic_wanted]
  */
-function sanity_check_blob(blob, okay_callback, magic_number_bytes, magic_wanted = true) {
+function sanity_check_blob(blob, okay_callback) {
 	if (blob.size > 0) {
-		if (magic_number_bytes) {
-			blob.arrayBuffer().then((arrayBuffer) => {
-				const file_bytes = new Uint8Array(arrayBuffer);
-				const magic_found = magic_number_bytes.every((byte, index) => byte === file_bytes[index]);
-				// console.log(file_bytes, magic_number_bytes, magic_found, magic_wanted);
-				if (magic_found === magic_wanted) {
-					okay_callback();
-				} else {
-					showMessageBox({
-						// hackily combining messages that are already localized, in ways they were not meant to be used.
-						// you may have to do some deduction to understand this message.
-						// messageHTML: `
-						// 	<p>${localize("Unexpected file format.")}</p>
-						// 	<p>${localize("An unsupported operation was attempted.")}</p>
-						// `,
-						message: localize("Your browser does not support writing images in this file format."),
-						iconID: "error",
-					});
-				}
-			}, (error) => {
-				show_error_message(localize("An unknown error has occurred."), error);
-			});
-		} else {
-			okay_callback();
-		}
+		okay_callback();
 	} else {
 		show_error_message(localize("Failed to save document."));
 	}
@@ -4049,7 +4015,7 @@ export {
 	latest_news_version,
 	are_you_sure, can_be_picture, cancel, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
-	file_info, file_save_as, getSelectionText, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
+	file_info, file_save_as, getSelectionText, get_history_ancestors, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
 	toggle_thumbnail, tool_painted, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file

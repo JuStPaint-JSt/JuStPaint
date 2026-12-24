@@ -1,6 +1,7 @@
 // The engine's documents, history and autosave (functions.js, sessions.js), in both interfaces.
 // (App globals, read inside page.evaluate().)
 /* global current_history_node, main_canvas, main_ctx, selection, textbox, transparency */
+import { readFile } from "node:fs/promises";
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, menu, openApp, openJust, waitForAutosave } from "./helpers.js";
 
@@ -189,4 +190,28 @@ test("a WebP picture is known by its bytes, whatever it is called", async ({ pag
 		});
 	});
 	expect(format).toBe("image/webp");
+});
+
+test("Save As in a format that the browser cannot write says so and saves nothing", async ({ page }) => {
+	await openApp(page);
+	const downloads = [];
+	page.on("download", (download) => { downloads.push(download.suggestedFilename()); });
+	await page.keyboard.press("Control+Shift+S");
+	await page.locator(".save-as .file-type-select").selectOption("image/gif");
+	await page.locator(".save-as button", { hasText: "Save" }).click();
+	await expect(page.locator(".window:visible", { hasText: "Your browser does not support writing images in this file format." })).toBeVisible();
+	expect(downloads).toEqual([]);
+});
+
+test("Edit > Copy To... saves the selection alone", async ({ page }) => {
+	await openApp(page);
+	await select_tool(page, "TOOL_SELECT");
+	await dragOnCanvas(page, [0.1, 0.1], [0.3, 0.4]);
+	const size = await page.evaluate(() => [selection.width, selection.height]);
+	await menu(page, "Edit", "Copy To...");
+	const download = page.waitForEvent("download");
+	await page.locator(".save-as button", { hasText: "Save" }).click();
+	expect((await download).suggestedFilename()).toBe("selection.png");
+	const png = await readFile(await (await download).path());
+	expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual(size);
 });
