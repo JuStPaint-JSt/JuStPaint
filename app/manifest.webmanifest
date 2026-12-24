@@ -1,7 +1,7 @@
 {
 	"name": "JuStPaint",
 	"short_name": "JSt",
-	"description": "A lightweight, offline MS Paint remake.",
+	"description": "The definitive Paint experience - 100% FOSS, Optimized, No Spyware. Just Paint!",
 	"categories": [
 		"photo",
 		"utilities",
@@ -15,11 +15,11 @@
 	"background_color": "#7b7b7b",
 	"screenshots": [
 		{
-			"src": "images/meta/main-screenshot.png",
-			"sizes": "1280x800",
-			"type": "image/png",
+			"src": "images/meta/main-screenshot.webp",
+			"sizes": "1440x810",
+			"type": "image/webp",
 			"form_factor": "wide",
-			"label": "Just, the Windows 11 style interface"
+			"label": "Just, the Windows 11 style interface, with the About window"
 		}
 	],
 	"icons": [

@@ -2359,7 +2359,7 @@ gets an "Amendment" under it; numbers are never reused.
   Paint experience - 100% FOSS, Optimized, No Spyware. Just Paint!", with the release picture
   (Just with the logo and About) as its screenshot.
   Next to Windows 11 Paint (the owner's VM): its package takes 436.4 MB, JuStPaint under
-  2 MB; but it starts about 0.4 s sooner and needs less memory (about 86 MB against 120 MB,
+  2 MB; but it starts about 0.3 s sooner (medians 1.9 and 2.2 s) and needs less memory (about 86 MB against 120 MB,
   Edge's processes with ours). So the size is what we may say, "lighter" and "faster" not.
 
 ## D-070 Just's brushes get soft edges, the first thing in v2.1

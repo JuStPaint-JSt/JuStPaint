@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Dev-only: the README screenshots in docs/images (D-040) and the picture the browser
-// shows when it offers to install the app (the manifest's, a PNG).
+// Dev-only: the README screenshots in docs/images (D-040). (The picture the browser shows
+// when it offers to install the app: release-shot.mjs.)
 // Usage: node scripts/screenshots.mjs
 // Serves app/ with python on 127.0.0.1:8711, drives Brave Origin (headless,
 // fresh profile, 1280x800, no request outside the origin) and, for each UI,
@@ -19,8 +19,6 @@ const PORT = 8711; // tests use 8710, manual dev 8700
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const OUT = "docs/images";
 const CANVAS = [760, 440];
-
-const INSTALL_PICTURE = "app/images/meta/main-screenshot.png";
 
 // (The dark ones are shown when GitHub uses its dark theme.)
 const SHOTS = [
@@ -57,10 +55,6 @@ try {
 		const webp = join(OUT, `${shot.file}.webp`);
 		execFileSync("magick", [png, "-define", "webp:lossless=true", "-define", "webp:method=6", webp]);
 		console.log(`${webp}: ${statSync(webp).size} B`);
-		if (shot === SHOTS[0]) {
-			execFileSync("magick", [png, "-colors", "256", "-define", "png:compression-level=9", `PNG8:${INSTALL_PICTURE}`]);
-			console.log(`${INSTALL_PICTURE}: ${statSync(INSTALL_PICTURE).size} B`);
-		}
 		await context.close();
 	}
 	await browser.close();

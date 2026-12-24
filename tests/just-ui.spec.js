@@ -187,7 +187,7 @@ test("Settings > About: credits, local documents, Donate, Send feedback (D-038)"
 	await expect(about).toContainText(/JuStPaint \d+\.\d+\.\d+/);
 	await expect(about).toContainText("\u{1F12F} 2026 WiN - Wszystko i Nic. All rights reversed.");
 	await expect(about).toContainText("Based on JS Paint by Isaiah Odhner.");
-	await expect(about).toContainText("The Paint you know, 1:1, on every system.");
+	await expect(about).not.toContainText("on every system"); // (D-069 Am. 1)
 	const documents = [
 		["License Terms", "GNU GENERAL PUBLIC LICENSE"],
 		["Privacy Policy", "JuStPaint - Privacy Policy"],

@@ -5,10 +5,7 @@
 <h1 align="center">JuStPaint</h1>
 
 <p align="center">
-  <b>Works like the Paint of Windows 11. On every system.</b><br>
-  Under 2 MB, one click to install from your browser, works offline, updates itself.<br>
-  No Copilot, no account, no telemetry.<br>
-  <sub>JSt - JS Paint without the Pain</sub>
+  JSt - JS Paint without the Pain: the Paint workflow you know, on every system and phone. Light, offline, no telemetry, no Copilot.
 </p>
 
 <p align="center">
@@ -25,11 +22,9 @@
 </p>
 
 <p align="center">
-  <a href="#why-justpaint">Why</a> ·
-  <a href="#just-todays-paint">Just</a> ·
-  <a href="#thanks-to-js-paint">JS Paint</a> ·
   <a href="#install">Install</a> ·
   <a href="#features">Features</a> ·
+  <a href="#two-interfaces">Interfaces</a> ·
   <a href="#what-justpaint-does-not-do">Limits</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#performance">Performance</a> ·
@@ -43,86 +38,35 @@
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/just-dark.webp">
     <img src="docs/images/just-light.webp" width="800" alt="JuStPaint with its default interface, Just: menus and a toolbar with tools, brushes, shapes and colors at the top, a size slider on the left and a picture of a house on the canvas">
   </picture>
+  <br><sub>Just, the Windows 11 style interface it opens in: light or dark, as your system.</sub>
 </p>
+
+> [!NOTE]
+> The complete Windows 98 style interface of JS Paint is still there, one
+> click away - see [Two interfaces](#two-interfaces).
+
+> [!IMPORTANT]
+> The only official copy is **<https://justpaint-jst.github.io/JuStPaint/>**
+> (and copies you host yourself). JuStPaint is free and needs no account. A
+> copy on another site may be modified: its privacy promises are not ours.
 
 ## Why JuStPaint
 
-**You already know it**
-
-- The toolbar, menus, shortcuts and behavior of today's Windows 11 Paint,
-  checked side by side with the original. Nothing to learn again.
-- Microsoft makes Paint only for Windows. JuStPaint runs on Linux, Windows,
-  macOS, ChromeOS and Android, in any modern Chromium browser.
-
-**Nothing to set up**
-
-- One click in the browser installs it: no store, no installer, no account.
-- Under 2 MB. A photo from your phone is often bigger.
-- 100 % offline after install. A new version downloads in the background and
+- **One Paint everywhere:** Linux, Windows, macOS, ChromeOS and Android, in
+  any modern Chromium browser.
+- **Installs from a link.** No store, no installer, no account. Under
+  2 MB in total.
+- **100 % offline after install.** Starting, drawing and saving need no
+  network.
+- **Updates itself, quietly:** a new version downloads in the background and
   starts with the next launch, never in the middle of your work.
-- It runs smoothly on a 14-year-old laptop, and every version is
-  [measured](#performance), so it stays that way.
-
-**You can check it, not just trust it**
-
-- No telemetry, no accounts, no AI. The app talks to nothing but the site it
-  was installed from: the browser itself blocks any other connection (a strict
-  Content Security Policy).
-- Open source (GPL-3.0-or-later): plain JavaScript, no framework, no build step.
-- About 280 automated tests run in a real browser before every change goes in.
-  They fail if a single request leaves the app's site.
-
-## Just: today's Paint
-
-**Just** is the interface JuStPaint opens in: the look and the workflow of
-Windows 11 Paint, light or dark as your system. Some things it does better:
-
-- **Custom colors stay** after you close the app.
-- **The Magnifier gets there:** from 100 % to 200 % in 4 clicks, not 10.
-- **The Size slider** also sets the thickness of lines and shapes, 1-248 px.
-
-> [!NOTE]
-> **Not there yet:** layers, opacity, some of the brushes and shapes. Their
-> buttons are in place and say "Coming soon!" ([roadmap](#roadmap)). And Just
-> needs a mouse and a wide window: a phone opens in the classic interface until
-> there is a touch one (v2.5).
-
-## Thanks to JS Paint
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/win98-dark.webp">
-    <img src="docs/images/win98-classic.webp" width="620" alt="JuStPaint with the Windows 98 interface of JS Paint: the tool box on the left, the color box at the bottom">
-  </picture>
-</p>
-
-There would be no JuStPaint without **[JS Paint](https://github.com/1j01/jspaint)**
-by **Isaiah Odhner**: the Paint of Windows 98, in a browser. It is a great app. I
-used it for years myself, and then thought that something like this could be
-cool: the Paint of today, lighter, installed with one click. JuStPaint is built
-on JS Paint 1.1.0.
-
-**Its look stays for good,** Classic and Modern, light and dark: as a tribute to
-its author, and for everyone who likes the old workflow better. You can change at
-any time, also in the middle of a picture:
-
-- to the classic look: **Settings** (the gear) **> Classic interface**;
-- back to Just: **Extras > Themes > Just Light**.
-
-**Coming from JS Paint?** This is what you get on top, also in the classic look:
-
-- it starts in half the time and needs half the memory. JS Paint already runs
-  well on old computers, so it is our [benchmark](#performance);
-- an installed app that works offline and updates itself, in under 2 MB (JS
-  Paint's desktop downloads: 84-117 MB);
-- Undo that does not fill the memory, big pictures without freezes;
-- zoom at the pointer with Ctrl+mouse wheel or a touchpad pinch.
-
-New features go to Just. **Not here any more:** multi-user (Firebase), Imgur
-upload, Load From URL, Render History As GIF, PDF import, Help Topics, speech
-recognition, head tracker, dwell clicker, the Winter, Occult and Bubblegum
-themes, the easter eggs, and 24 of the 26 languages. If you need one of these,
-JS Paint is the better choice.
+- **No telemetry, no accounts, no AI.** The app talks to nothing but the
+  site it was installed from. Not "we promise": the browser itself blocks
+  any other connection (a strict Content Security Policy), and every test
+  fails if a request leaves the app's site.
+- **No bloat.** Paint's tools, menus and dialogs, and nothing that is not
+  Paint.
+- **Open source** under GPL-3.0-or-later.
 
 ## Install
 
@@ -135,11 +79,6 @@ Open **<https://justpaint-jst.github.io/JuStPaint/>**, then:
 | macOS: Safari 17 or newer [untested] | **File > Add to Dock** |
 | iPhone, iPad: Safari [untested] | **Share > Add to Home Screen** |
 | Firefox and others [untested] | Use it in a normal tab and bookmark it |
-
-> [!IMPORTANT]
-> This address (and a copy you host yourself) is the only official one.
-> JuStPaint is free and needs no account. A copy on another site may be
-> modified: its privacy promises are not ours.
 
 Tested regularly in Brave on Linux and Android; other Chromium browsers
 should work the same. On Linux the installed app is also in the file
@@ -167,19 +106,21 @@ versions quickly.
 - **Paint's tools:** free-form and rectangle select, eraser, fill, pick
   color, magnifier, pencil, brush, airbrush, text, line, curve, rectangle,
   polygon, ellipse, rounded rectangle.
-- **Image:** crop, flip and rotate (any angle), resize and skew, invert
-  colors, a new size.
+- **Image menu:** flip and rotate (any angle), stretch and skew, invert
+  colors, attributes, clear image.
 - **Files:** opens PNG, JPEG, GIF, BMP, WebP and TIFF; saves PNG, JPEG,
   BMP (monochrome to 24-bit), WebP and TIFF. Paste a screenshot with
   Ctrl+V, or drag and drop a file.
 - **Text** (Just): fonts, sizes, colors and styles mixed in one text box.
-- **Colors:** Edit colors with a spectrum, hex, RGB and HSV (Just); Get
-  Colors and Save Colors for palette files (Windows 98).
+- **Colors:** Edit Colors, and Get Colors / Save Colors for palette files. In
+  Just: a spectrum, hex, RGB and HSV.
 - **Rulers and gridlines** (Just) that adapt to the zoom.
 - **Undo without limit** and without filling the memory, plus **Edit >
   History**, which goes back to any earlier state, even one Undo cannot reach.
 - **Autosave:** every picture you open, paste or draw is kept on your
   device. **File > Manage Storage** shows and deletes these copies.
+- **Themes:** Just, Classic and Modern, each light and dark, or as your
+  system's setting.
 - **Zoom** at the pointer with Ctrl+mouse wheel or a touchpad pinch.
 - **Print** prints only the picture.
 - **Keyboard:** the installed app uses the real Windows 98 shortcuts
@@ -201,18 +142,47 @@ any website. Turn on Brave settings > Downloads > **Ask where to save each
 file before downloading** to pick the folder and name each time, and to
 overwrite the original. (Chrome and Edge have the same setting.)
 
+## Two interfaces
+
+**Just** is the interface JuStPaint opens in, made after today's Windows 11
+Paint. Three things Windows 11 Paint does not do: custom colors stay after you close
+the app, the Magnifier gets from 100 % to 200 % in 4 clicks instead of 10, and the Size
+slider also sets the thickness of lines and shapes, 1-248 px.
+
+Not there yet: layers, opacity, some of the brushes and shapes. Their buttons
+say "Coming soon!" ([roadmap](#roadmap)).
+
+**The Windows 98 style interface** of JS Paint has its complete menus, Tool Box and
+Color Box. A phone starts in it, as Just needs a mouse and a wide window.
+
+- To the Windows 98 style: **Settings** (the gear) **> Classic interface**.
+- Back to Just: **Extras > Themes > Just Light** (or Just Dark).
+
+You can change it at any time, also in the middle of a picture.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/win98-dark.webp">
+    <img src="docs/images/win98-classic.webp" width="620" alt="JuStPaint with the Windows 98 style interface: the tool box on the left, the color box at the bottom and a picture of a house on the canvas">
+  </picture>
+  <br><sub>The Windows 98 style interface, Classic Light (Classic Dark if GitHub is dark).</sub>
+</p>
+
 ## What JuStPaint does not do
 
 Better to know before you start:
 
 - **No layers yet** (planned for v3) and **no phone interface yet** (planned
-  for v2.5): a phone gets the classic interface, with touch.
+  for v2.5): a phone gets the Windows 98 style interface, with touch.
 - **No sync, no cloud.** Your pictures and autosaves stay in one browser on
   one device. Moving them means saving files.
 - **Tested only in Chromium browsers.** Firefox cannot install it as an app.
 - **File > Save does not overwrite the original** unless you change a
   browser setting ([how](#two-settings-for-brave)).
-- **Some features of JS Paint are gone** ([the list](#thanks-to-js-paint)).
+- **Removed from JS Paint 1.1.0:** multi-user (Firebase), Imgur upload, Load
+  From URL, Render History As GIF, PDF import, Help Topics, speech
+  recognition, head tracker, dwell clicker, the Winter, Occult and
+  Bubblegum themes, the easter eggs, and 24 of the 26 languages.
 
 ## Privacy
 
@@ -280,8 +250,10 @@ Brave; JuStPaint 2.0.0):
 | Memory after 50 strokes on a 3072x2048 picture, graphics memory included | 2.4 GB | 0.7 GB | 0.5 GB |
 | Received at start (no compression) | 4.1 MB in 113 requests, plus 23 to other sites (blocked) | 1.0 MB in 63 requests | 0.8 MB in 57 requests |
 
-The same next to Windows 11 Paint follows after measurements in a virtual
-machine.
+Next to Windows 11 Paint, in a virtual machine (2026-12-24, JuStPaint installed in
+Edge): Paint's package takes 436 MB, JuStPaint under 2 MB. But Paint starts about
+0.3 s sooner (1.9 against 2.2 s, with Edge starting too) and needs less memory:
+JuStPaint brings no engine of its own, it uses the browser's.
 
 ## FAQ
 

@@ -17,7 +17,9 @@ on the owner's explicit OK for that release.
    lead phrase (D-043).
    The Win98 news indicator and the Just megaphone dot show that version
    until the user opens News (D-042); nothing else to edit.
-3. **Service Worker:** `npm run sw` (the cache version is a hash of
+3. **The picture in the browser's install window** (it shows the version):
+   `node scripts/release-shot.mjs app <the owner's logo> install`.
+   Then the **Service Worker:** `npm run sw` (the cache version is a hash of
    `app/`; any change in `app/` without it keeps users on the old
    version).
 4. **Checks** - all must pass:

@@ -4,6 +4,9 @@
 // 2026-12-24), with the About window of the Windows 98 interface, which gets
 // Just's look too: Just itself has About in its Settings.
 //   node scripts/release-shot.mjs <app folder> <picture> <output folder> [light theme] [dark theme]
+// The dark one is also the picture the browser shows when it offers to install the app
+// (the manifest's, D-069 Am. 1): with "install" as the output folder only that is written,
+// to app/images/meta/ (then `npm run sw`).
 // An older version: git archive v1.7.0 app | tar x -C /tmp/v170
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { launch, open_app, serve } from "./bench/common.mjs";
@@ -15,10 +18,15 @@ const MARGIN = 24;
 
 const variants = [{ name: "app", dir }];
 await serve(variants, 8870);
-mkdirSync(out, { recursive: true });
+const install = out === "install";
+/** Of what the browser shows about 290 px wide: small, but sharp at a scale of 2. */
+const INSTALL_PICTURE = "app/images/meta/main-screenshot.webp";
+if (!install) {
+	mkdirSync(out, { recursive: true });
+}
 const browser = await launch({ gpu: false });
-for (const [name, theme] of [["light", light], ["dark", dark]]) {
-	const { context, page } = await open_app(browser, variants[0].url, { theme, viewport: SIZE, scale: 2 });
+for (const [name, theme] of install ? [["dark", dark]] : [["light", light], ["dark", dark]]) {
+	const { context, page } = await open_app(browser, variants[0].url, { theme, viewport: SIZE, scale: install ? 1 : 2 });
 	const version = await page.evaluate(async (data) => {
 		const app = await import("./src/functions.js");
 		const blob = await (await fetch(data)).blob();
@@ -38,6 +46,14 @@ for (const [name, theme] of [["light", light], ["dark", dark]]) {
 		about.style.top = `${Math.round((innerHeight - about.offsetHeight) / 2)}px`;
 	}, theme.startsWith("just"));
 	await page.waitForTimeout(500);
+	if (install) {
+		// (The window alone: the browser puts it in a frame of its own.)
+		const cdp = await context.newCDPSession(page);
+		const { data } = await cdp.send("Page.captureScreenshot", { format: "webp", quality: 85 });
+		writeFileSync(INSTALL_PICTURE, Buffer.from(data, "base64"));
+		console.log(INSTALL_PICTURE, statSync(INSTALL_PICTURE).size);
+		break;
+	}
 	const shot = (await page.screenshot({ type: "png" })).toString("base64");
 	// Round corners and a shadow on a transparent ground, as a window has.
 	const frame = await context.newPage();

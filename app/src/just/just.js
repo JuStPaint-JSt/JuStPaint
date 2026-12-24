@@ -790,18 +790,13 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			]),
 			el("div", "just-settings-column just-settings-about", [
 				el("h2", "", [localize("About JuStPaint")]),
-				// Texts and links: D-037, D-038, D-069; 1j01's credit and the MIT
+				// Texts and links: D-037, D-038; 1j01's credit and the MIT
 				// license always stay (D-003).
 				el("p", "", [
 					version, el("br", ""),
 					// U+1F12F is the copyleft sign (owner, D-038 Amendment 3).
 					"\u{1F12F} 2026 WiN - Wszystko i Nic. All rights reversed.", el("br", ""),
 					localize("Based on JS Paint by Isaiah Odhner."),
-				]),
-				el("p", "", [
-					localize("The Paint you know, 1:1, on every system."), el("br", ""),
-					localize("Under 2 MB, works offline, updates itself."), el("br", ""),
-					localize("No telemetry, no account, no Copilot."),
 				]),
 				el("div", "just-settings-links", [
 					doc_link("License Terms", "GPL-3.0.txt"),
