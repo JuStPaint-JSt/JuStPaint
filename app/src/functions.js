@@ -3930,7 +3930,7 @@ function read_image_file(blob, callback) {
 				bmp: [0x42, 0x4D], // "BM" in ASCII
 				jpeg: [0xFF, 0xD8, 0xFF],
 				gif: [0x47, 0x49, 0x46, 0x38], // "GIF8" in ASCII, fully either "GIF87a" or "GIF89a"
-				webp: [0x57, 0x45, 0x42, 0x50], // "WEBP" in ASCII
+				webp: [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50], // "RIFF" in ASCII, the file's size, "WEBP"
 				tiff_be: [0x4D, 0x4D, 0x0, 0x2A],
 				tiff_le: [0x49, 0x49, 0x2A, 0x0],
 				ico: [0x00, 0x00, 0x01, 0x00],
@@ -3940,7 +3940,7 @@ function read_image_file(blob, callback) {
 			const file_bytes = new Uint8Array(arrayBuffer);
 			let detected_type_id;
 			for (const [type_id, magic_bytes] of Object.entries(magics)) {
-				const magic_found = magic_bytes.every((byte, index) => byte === file_bytes[index]);
+				const magic_found = magic_bytes.every((byte, index) => byte === null || byte === file_bytes[index]);
 				if (magic_found) {
 					detected_type_id = type_id;
 				}

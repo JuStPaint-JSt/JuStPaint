@@ -178,3 +178,15 @@ test("Attributes in centimeters: OK keeps the size of the picture", async ({ pag
 	await expect(page.locator(".attributes-window")).toBeHidden();
 	expect(await page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([251, 253]);
 });
+
+test("a WebP picture is known by its bytes, whatever it is called", async ({ page }) => {
+	await openApp(page);
+	const format = await page.evaluate(async () => {
+		const { read_image_file } = await import("/src/functions.js");
+		const webp = await new Promise((resolve) => { main_canvas.toBlob(resolve, "image/webp"); });
+		return new Promise((resolve) => {
+			read_image_file(new File([webp], "photo.jpg", { type: "image/jpeg" }), (error, info) => { resolve(error?.message ?? info.file_format); });
+		});
+	});
+	expect(format).toBe("image/webp");
+});
