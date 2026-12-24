@@ -134,7 +134,8 @@ body {
 	border-color: var(--just-stroke);
 	border-bottom-color: var(--just-stroke-strong);
 }
-.just-dropdown .just-icon + .just-icon {
+.just-dropdown .just-icon + .just-icon,
+.just-group-collapsed .just-icon + .just-icon {
 	width: 12px;
 	height: 12px;
 	color: var(--just-text-secondary);

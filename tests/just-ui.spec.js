@@ -240,6 +240,8 @@ test("a narrow window collapses toolbar groups into flyouts", async ({ page }) =
 	const tools = page.locator(".just-group-tools");
 	await expect(tools.locator(".just-group-collapsed")).toBeVisible();
 	await expect(tools.locator(".just-group-body")).toBeHidden();
+	// Its chevron is as small as those of the other lists.
+	await expect(tools.locator(".just-group-collapsed .just-icon").last()).toHaveCSS("width", "12px");
 	await tools.locator(".just-group-collapsed").click();
 	await page.locator('.just-group-flyout [aria-label="Eraser"]').click();
 	expect(await toolId(page)).toBe("TOOL_ERASER");
