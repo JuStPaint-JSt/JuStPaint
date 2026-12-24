@@ -37,6 +37,7 @@ html, body, .jspaint {
 .component-area,
 .selection,
 .textbox,
+.open-shape,
 .helper-layer,
 button {
 	display: none !important;

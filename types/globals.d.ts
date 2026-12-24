@@ -578,8 +578,13 @@ interface Tool {
 	y_min?: number,
 	/** Used by Free-Form Select tool */
 	y_max?: number,
-	/** Used by Free-Form Select, Curve, and Polygon tools */
+	/** Used by Free-Form Select, Curve, and Polygon tools; with `shape`: where it is drawn from and to */
 	points?: { x: number, y: number }[],
+	/** With `shape`: these three draw it on `shape_canvas`, then on the picture (just-open-shape.js does too). */
+	begin_shape?(): void,
+	draw_shape?(from: { x: number, y: number }, to: { x: number, y: number }): void,
+	/** Returns the part of the picture it is on. */
+	end_shape?(): import("../app/src/picture-snapshots.js").PictureBox,
 	/** Used by Polygon tool */
 	last_click_pointerdown?: { x: number, y: number, time: number },
 	/** (Polygon) whether the right button draws it */

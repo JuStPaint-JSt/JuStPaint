@@ -13,11 +13,12 @@ import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js
 import { follow_window_shortcuts } from "../menus.js";
 import { set_message_sounds } from "../msgbox.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, set_magnifier_zoom, set_soft_brush, set_stroke_opacity } from "../tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity } from "../tools.js";
 import { MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { close_just_dialog, radios, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { soft_brush } from "./just-brush.js";
+import { close_open_shape, handle_open_shape_key, keep_shape_open } from "./just-open-shape.js";
 import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
@@ -916,7 +917,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	 * its default and skips its own keys)
 	 */
 	const handle_key = (event) => {
-		if (handle_zoom_key(event)) {
+		if (handle_zoom_key(event) || handle_open_shape_key(event)) {
 			return true;
 		}
 		const ctrl = event.ctrlKey || event.metaKey;
@@ -1069,6 +1070,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_dialog_hooks({ image_properties: show_image_properties, resize_and_skew: show_resize_and_skew });
 				set_magnifier_zoom((out) => { magnifier_step(out, last_press); });
 				set_soft_brush(soft_brush);
+				set_shape_keeper(keep_shape_open);
 				set_message_sounds({ error: "audio/ocean/dialog-warning-auth.opus", other: "audio/ocean/dialog-question.opus" });
 				window.$Window.leave = leave;
 				set_animations_active(true);
@@ -1101,6 +1103,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_dialog_hooks(null);
 				set_magnifier_zoom(null);
 				set_soft_brush(null);
+				close_open_shape();
+				set_shape_keeper(null);
 				set_message_sounds(null);
 				window.$Window.leave = null;
 				set_animations_active(false);

@@ -190,6 +190,17 @@ function stamp_brush(ctx, tool) {
 const draws_nothing = ({ $options }) => $options?.stroke === false && $options.fill === false;
 
 /**
+ * Called with a shape that was just drawn, where, and with which color as the outline: the Just
+ * UI keeps it open to changes (D-072).
+ * @type {((tool: Tool, from: { x: number, y: number }, to: { x: number, y: number }, outline: import("./color-slots.js").MainColorSlot) => void) | null}
+ */
+let keep_shape_open = null;
+/** @param {typeof keep_shape_open} keep */
+function set_shape_keeper(keep) {
+	keep_shape_open = keep;
+}
+
+/**
  * Draws a part of the picture with its colors inverted, inside the current path;
  * white where the picture is transparent.
  * WHY not from its pixels: see read_part(). (The graphics card inverts exactly, D-063.)
@@ -1505,21 +1516,46 @@ tools.forEach((tool) => {
 		};
 	}
 	if (tool.shape) {
+		// A canvas for rendering a preview of the shape
 		tool.shape_canvas = null;
-		/** Where the shape was drawn last. @type {import("./picture-snapshots.js").PictureBox} */
-		let shape_box;
-		tool.pointerdown = () => {
+		// Where it was drawn from and to
+		tool.points = [];
+		/** @type {import("./color-slots.js").MainColorSlot} */
+		let outline;
+
+		tool.begin_shape = () => {
 			tool.shape_canvas = make_canvas(main_canvas.width, main_canvas.height);
 		};
-		tool.paint = () => {
-			tool.shape_canvas.ctx.clearRect(0, 0, tool.shape_canvas.width, tool.shape_canvas.height);
-			tool.shape_canvas.ctx.fillStyle = main_ctx.fillStyle;
-			tool.shape_canvas.ctx.strokeStyle = main_ctx.strokeStyle;
-			tool.shape_canvas.ctx.lineWidth = main_ctx.lineWidth;
+		tool.draw_shape = (from, to) => {
+			tool.points = [from, to];
+			const { ctx } = tool.shape_canvas;
+			ctx.clearRect(0, 0, tool.shape_canvas.width, tool.shape_canvas.height);
+			ctx.fillStyle = main_ctx.fillStyle;
+			ctx.strokeStyle = main_ctx.strokeStyle;
+			ctx.lineWidth = main_ctx.lineWidth;
 			if (!draws_nothing(tool)) {
-				tool.shape(tool.shape_canvas.ctx, pointer_start.x, pointer_start.y, pointer.x - pointer_start.x, pointer.y - pointer_start.y);
+				tool.shape(ctx, from.x, from.y, to.x - from.x, to.y - from.y);
 			}
-			shape_box = box_around([pointer_start, pointer], stroke_size * 2);
+		};
+		/** Puts it on the picture. @returns {import("./picture-snapshots.js").PictureBox} where */
+		tool.end_shape = () => {
+			const box = box_around(tool.points, stroke_size * 2);
+			main_ctx.drawImage(tool.shape_canvas, 0, 0);
+			tool.cancel();
+			return box;
+		};
+		tool.cancel = () => {
+			free_canvas(tool.shape_canvas);
+			tool.shape_canvas = null;
+			tool.points = [];
+		};
+		tool.pointerdown = () => {
+			outline = get_color_slots(reverse).main;
+			tool.begin_shape();
+		};
+		tool.paint = () => {
+			if (!tool.shape_canvas) { return; } // (the tool was picked during another tool's stroke)
+			tool.draw_shape(pointer_start, pointer);
 			const signed_width = pointer.x - pointer_start.x || 1;
 			const signed_height = pointer.y - pointer_start.y || 1;
 			$status_size.text(`${signed_width}x${signed_height}`);
@@ -1527,22 +1563,22 @@ tools.forEach((tool) => {
 		tool.pointerup = () => {
 			$status_size.text(""); // also handles canceling with two mouse buttons or escape key
 			if (!tool.shape_canvas) { return; }
-			if (draws_nothing(tool)) {
-				free_canvas(tool.shape_canvas);
-				tool.shape_canvas = null;
+			const [from, to] = tool.points;
+			// (A click that puts down the shape before it draws none.)
+			if (draws_nothing(tool) || (keep_shape_open && from.x === to.x && from.y === to.y)) {
+				tool.cancel();
 				return;
 			}
+			let box;
 			undoable({
 				name: tool.name,
 				icon: get_icon_for_tool(tool),
 			}, () => {
-				main_ctx.drawImage(tool.shape_canvas, 0, 0);
-				free_canvas(tool.shape_canvas);
-				tool.shape_canvas = null;
-			}, () => shape_box);
+				box = tool.end_shape();
+			}, () => box);
+			keep_shape_open?.(tool, from, to, outline);
 		};
 		tool.drawPreviewUnderGrid = (ctx) => {
-			if (!pointer_active) { return; }
 			if (!tool.shape_canvas) { return; }
 
 			ctx.drawImage(tool.shape_canvas, 0, 0);
@@ -1652,7 +1688,7 @@ tools.forEach((tool) => {
 
 
 export {
-	set_magnifier_zoom, set_soft_brush, set_stroke_opacity,
+	set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,

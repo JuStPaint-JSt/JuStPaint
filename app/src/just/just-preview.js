@@ -1,5 +1,5 @@
 // @ts-check
-/* global $canvas_area, magnification, main_canvas, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, selected_tools, selection, stroke_size, textbox */
+/* global $canvas_area, magnification, main_canvas, pointer, pointer_active, pointer_over_canvas, pointer_previous, selected_tools, selection, stroke_size, textbox */
 // How the Just UI shows the picture where one picture pixel is not a whole
 // number of device pixels (D-037): below 100 % smoothly scaled, without
 // dropping thin lines, and at every such zoom with what is being drawn (a
@@ -20,7 +20,7 @@
 import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../functions.js";
 import { box_around, union } from "../picture-snapshots.js";
 import { $G } from "../helpers.js";
-import { TOOL_CURVE, TOOL_ELLIPSE, TOOL_LINE, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "../tools.js";
+import { SHAPE_TOOLS } from "./just-toolbar.js";
 
 /**
  * Below this, plain smooth scaling ("low": bilinear, like the browser's CSS
@@ -39,24 +39,8 @@ const MARGIN = 64;
  * leaves them out), and how to tell what changed between two frames: the mask
  * tools paint around the pointer's path, and the brush and eraser show their
  * footprint at the pointer (`mask_reach()`: how far, in picture px); shapes
- * lie within their points.
+ * lie within `tool.points`, with `stroke_size` around.
  */
-/** @returns {{ x: number, y: number }[]} */
-const dragged = () => (pointer_active && pointer_start && pointer ? [pointer_start, pointer] : []);
-/**
- * Shapes: the points their preview lies within, with `stroke_size` around.
- * @type {Record<string, (tool: Tool) => { x: number, y: number }[]>}
- */
-const SHAPE_POINTS = {
-	[TOOL_LINE]: dragged,
-	[TOOL_RECTANGLE]: dragged,
-	[TOOL_ELLIPSE]: dragged,
-	[TOOL_ROUNDED_RECTANGLE]: dragged,
-	// @ts-ignore (Curve and Polygon keep their points on the tool)
-	[TOOL_CURVE]: (tool) => tool.points,
-	// @ts-ignore
-	[TOOL_POLYGON]: (tool) => tool.points,
-};
 
 /** @typedef {import("../picture-snapshots.js").PictureBox} Box */
 
@@ -115,7 +99,7 @@ let objects_dirty = false;
 let last_objects = /** @type {Box | null} */ (null);
 
 /** @param {Tool} tool */
-const shows_preview = (tool) => shown && Boolean(tool.mask_reach || tool.id in SHAPE_POINTS);
+const shows_preview = (tool) => shown && Boolean(tool.mask_reach || SHAPE_TOOLS.includes(tool.id));
 
 /** The selection and the text box, if any. */
 const objects = () => [selection, textbox].filter((object) => object?.canvas);
@@ -133,7 +117,7 @@ function preview_extent() {
 		if (tool.mask_reach && pointer && (pointer_active || pointer_over_canvas)) {
 			extent = union(extent, box_around([pointer], tool.mask_reach()));
 		}
-		const points = SHAPE_POINTS[tool.id]?.(tool);
+		const points = SHAPE_TOOLS.includes(tool.id) && tool.points;
 		if (points?.length) {
 			extent = union(extent, box_around(points, stroke_size));
 		}

@@ -97,9 +97,9 @@ In this order (D-029, D-037, D-041):
   account features; features the engine lacks are "Coming soon!" dummies
   (`JUST-INVENTORY.md`). Fluent UI System Icons (MIT), system fonts, no
   Microsoft assets.
-- **v2.1 - drawing features behind the dummies:** soft brush edges first (D-070); new
-  brush types, the remaining shapes, outline and fill styles, opacity; a new shape
-  stays open to changes until a click elsewhere (D-059); a rotate handle on
+- **v2.1 - drawing features behind the dummies:** soft brush edges (D-070), opacity (D-071)
+  and a new shape that stays open to changes until a click elsewhere (D-072): built; new
+  brush types, the remaining shapes, outline and fill styles; a rotate handle on
   selections and text boxes.
 - **v2.5 - mobile:** a touch UI for phones.
 - **v3 - layers** (upstream has a single canvas).

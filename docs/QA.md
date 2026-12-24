@@ -49,6 +49,90 @@ keeps the version the Service Worker holds until every tab of it is closed
 5. Just, Transparent selection on, Color 1 and then Color 2 selected -> a moved selection leaves
    out the color that is **not** selected, as in your VM.
 
+**Q106 For the VM (Windows 11 Paint).** Color 2 red. Draw a red patch and, beside it, a black
+one; on both a green dot. Selection > Transparent selection on. Select each patch with some
+white around it and drag it onto something blue. What does not come along: the red, the
+white, or neither? (Ours: the red, Color 2.)
+
+**Q107 JuStPaint starts in Just (D-067).** The first four in a private window (Ctrl+Shift+N).
+1. Open the app -> Just, light or dark as KDE. Change the KDE color scheme -> it follows.
+2. Settings (the gear) > Classic interface > Classic Light -> Windows 98. Extras > Themes >
+   Just Dark -> Just again. Reload -> still Just Dark.
+3. The installed app, Just Light, then Just Dark, then Classic Light -> the title bar is
+   light gray, dark gray, navy; at the start it never flashes another color.
+4. Your own installed app with the theme you chose earlier -> that theme, nothing changed.
+5. (M) A phone, first start -> the Windows 98 interface.
+
+**Q108 Just in Polish (D-068).** Settings > Language > Polski, OK.
+1. Everything is in Polish: toolbar, tooltips, menus, windows, Settings (About keeps your
+   texts). Say which words to change; the list: `app/localization/pl/localizations.js`.
+2. Alt+P, Alt+E, Alt+W -> the menus Plik, Edycja, Widok.
+3. Draw, close the window -> the question is in Polish. Save As, Edit > History, File > Manage
+   Storage -> Polish.
+4. Ustawienia > Język > English -> asks, reloads, English.
+
+**Q109 Lists in a narrow window.** Just, the window about 800 px wide.
+1. Shapes > pick a rectangle > Outline, then Fill, then Size -> each list opens at its button (it
+   was in the window's top left corner). The same for Image > Rotate and Flip.
+2. A text box open, type, open Rotate with the mouse, Escape, type on -> the letters go into the
+   text.
+
+**Q110 For the VM: is it lighter than Windows 11 Paint? (D-069)** Two numbers for the README, and a recording:
+1. Settings > Apps > Installed apps > Paint > ... > Advanced options: the app's size. (Ours: 1.8 MB.)
+2. Task Manager > Details, column "Memory (private working set)": Paint, empty, 30 seconds after
+   its start; then JuStPaint installed in Edge, the only window open: the sum of all `msedge.exe`.
+   (The whole comparison: `MEASURE.md` 2.)
+3. For the welcome window (D-076): a screen recording in the VM, `captures/reference/start.webm`.
+   Paint, started from the Start menu and closed, 3 times; then JuStPaint installed in Edge, the
+   same way, 3 times, all Edge windows closed before. I count the time from the click to a window
+   one can draw in. (Both on the same machine: only that is a fair comparison.)
+
+**Q111 README and About (D-069).** Read them as a friend who asks "what is it, and why?":
+1. GitHub, the README down to "Install": one sentence, three points, Just with what it lacks, the
+   thanks to JS Paint (your story in it is a draft from your words) -> say what to change.
+2. The app: Settings > About, and Help > About Paint in the classic look -> three new lines.
+3. The old i7 laptop: draw, zoom, Fill -> smooth, as the README says.
+
+**Q112 The tools after the clean-up (D-063 Am. 3).** All should look and feel as before:
+1. Classic Light, then Modern Dark: the options under the Tool Box of every tool; press the
+   button on one brush and glide over the others -> the choice follows, the pictures are right.
+2. A big photo, both interfaces: Free-form select -> the path in inverted colors, the cutout
+   and the hole follow it; the eraser with the right button; the Magnifier in Classic Light ->
+   no freeze at the start.
+3. Pick black with the Color picker, open Edit colors -> #000000.
+4. Just: type a text and, without clicking outside, Rotate right -> the text is on the
+   picture, turned with it. The same with a polygon you have not finished.
+
+**Q113 For the VM: how today's brushes draw (D-070; for v2.1, not needed for 2.0.0).** In Windows
+11 Paint, saved there as PNG (File > Save as; no screenshot: I need the exact pixels):
+1. `captures/reference/brushes-1.png`: a new white picture, 1600 x 1000, Color 1 black. One row for
+   each brush of the list. In a row four times, with the Size slider at its lowest place, then at
+   about 10, 30 and 80 px: one click, a slow slanted line, a quick wave.
+2. `captures/reference/brushes-2.png`: the Pencil, a Line, a Curve, an ellipse and a triangle, each
+   at 1, 3, 8 and 30 px; the eraser over a black patch; the Brush in red across a blue patch.
+3. `captures/reference/shapes-1.png`: each of the 23 shapes, outline only, 1 px, dragged about 200 px
+   wide and 150 px high. `shapes-2.png`: the same with Thickness 8 px and Solid fill in another color.
+4. Tell me: the size the slider shows at its lowest place for each brush; the lowest value of the
+   Opacity slider; whether it is there with the eraser; whether it remembers a value for each tool.
+
+**Q115 What the audit fixed (2.0.0).** Both interfaces, unless said otherwise:
+1. Select a part, drag it, drag it again, nudge it with an arrow key; wait 2 seconds, reload -> it
+   is where you left it.
+2. Image Properties > Transparent, then File > New -> the eraser leaves white, not see-through.
+3. Save As > 256 Color Bitmap, draw, Ctrl+S -> it stays a 256 color bitmap.
+4. Classic Light, Edit Colors: add two custom colors, a click on a basic color between them ->
+   both are there. Alt+B and Alt+C go to the two lists.
+5. Modern Light: Alt+E, then the arrow keys -> the item you are on is marked.
+6. Everything else in both interfaces looks and works as before: this release has 970 lines
+   less code than a day ago.
+**Q114 A new shape stays open (D-072).** In Just, and the last point also in Windows 11 Paint:
+1. Draw a rectangle -> a dashed frame with 8 handles. Drag the inside: it moves; drag a handle: it
+   follows at once. Pick another palette color, Fill > Solid fill, another Size -> it changes.
+2. Click beside it -> the frame goes, the shape stays, nothing new is drawn. Drag beside it -> the
+   next shape. Escape, Delete or Ctrl+Z while the frame is there -> the shape is gone.
+3. Windows 11 Paint: do the arrow keys move the shape? What does Enter do, and Delete? Does a line
+   get the same frame, or only a handle at each end? A curve and a polygon?
+
 ## Release run
 
 ### Installed app

@@ -2534,3 +2534,22 @@ gets an "Amendment" under it; numbers are never reused.
   543 ms (one computer, `MEASURE.md` 3.2a); seven pages of the tour. The animated strokes are the one
   exception to "only `opacity` and `transform`": a line that draws itself needs `stroke-dashoffset`; it
   runs once, for a second, in a small picture. Open to the owner's OK.
+
+## D-072 A new shape stays open to changes
+- Context: D-059 Am. 1, the owner's answers from the VM (Q92): a shape that was just drawn has a
+  frame with handles. It can be moved, resized, and gets another color, outline, fill and size;
+  Escape or Ctrl+Z take it away; a click outside or another tool puts it on the picture, and
+  from then on only Undo helps. Planned for v2.1.
+- Decision (`just-open-shape.js`): **the picture always has the shape**, from the first moment;
+  the frame only takes it off and draws it again, into the same step of the history. So saving,
+  autosave, Undo and every command of the Image menu need to know nothing about it, and nothing
+  can get lost. Rejected: a shape that lies over the picture until it is put down, like a
+  selection: a second state that every one of those would have to handle.
+- For the shapes drawn by one drag: Line, Rectangle, Rounded rectangle, Oval, and later the ones
+  that are dummies now. Curve and Polygon are drawn as before.
+- The Colors: the outline keeps the place (Color 1 or Color 2) of the button it was drawn with,
+  so choosing another color for that place changes it, whichever is selected by then.
+- Ours, to check in the VM (Q114): the arrow keys move it by a pixel, Enter puts it down,
+  Delete takes it away; a click without a drag draws no shape (it only puts the last one down).
+- The Win98 interface keeps its way (D-031).
+- Date: 2026-12-24.

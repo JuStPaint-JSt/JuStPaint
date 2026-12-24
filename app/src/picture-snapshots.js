@@ -117,21 +117,45 @@ function extend_snapshot(snapshot, previous, changed) {
 	return take_snapshot(base, union({ x1: x, y1: y, x2: x + image.width, y2: y + image.height }, changed));
 }
 
+/** @param {PictureSnapshot} snapshot @returns {PictureSnapshot[]} the whole picture first, then what lies over it */
+function parts_of(snapshot) {
+	const parts = [];
+	for (let part = snapshot; part; part = part.base) {
+		parts.unshift(part);
+	}
+	return parts;
+}
+
+/** @param {PixelContext} ctx @param {PictureSnapshot} part */
+function draw_part(ctx, { image, x, y }) {
+	ctx.clearRect(x, y, image.width, image.height);
+	ctx.drawImage(image, x, y);
+}
+
 /**
  * Makes the canvas show a state again, at its size.
  * @param {PixelContext} ctx
  * @param {PictureSnapshot} snapshot
  */
 function draw_snapshot(ctx, snapshot) {
-	const parts = [];
-	for (let part = snapshot; part; part = part.base) {
-		parts.push(part);
-	}
-	ctx.copy(parts.pop().image);
-	for (const { image, x, y } of parts.reverse()) {
-		ctx.clearRect(x, y, image.width, image.height);
-		ctx.drawImage(image, x, y);
-	}
+	const [whole, ...parts] = parts_of(snapshot);
+	ctx.copy(whole.image);
+	parts.forEach((part) => { draw_part(ctx, part); });
 }
 
-export { box_around, box_of, draw_snapshot, extend_snapshot, take_snapshot, union, whole_picture };
+/**
+ * Makes a part of the canvas show a state of the same size again.
+ * @param {PixelContext} ctx
+ * @param {PictureSnapshot} snapshot
+ * @param {PictureBox} box
+ */
+function draw_part_of_snapshot(ctx, snapshot, { x1, y1, x2, y2 }) {
+	ctx.save();
+	ctx.beginPath();
+	ctx.rect(x1, y1, x2 - x1, y2 - y1);
+	ctx.clip();
+	parts_of(snapshot).forEach((part) => { draw_part(ctx, part); });
+	ctx.restore();
+}
+
+export { box_around, box_of, draw_part_of_snapshot, draw_snapshot, extend_snapshot, take_snapshot, union, whole_picture };

@@ -21,7 +21,8 @@ async function open(page, theme) {
 }
 
 /** An empty white picture, Color 1 red and Color 2 blue. */
-const reset = (page) => page.evaluate(([foreground, background]) => {
+const reset = (page) => page.evaluate(async ([foreground, background]) => {
+	(await import("/src/functions.js")).deselect(); // (a new shape is still open to changes, D-072)
 	Object.assign(selected_colors, { foreground, background });
 	main_ctx.fillStyle = "white";
 	main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
@@ -36,11 +37,10 @@ const colors = (page, at) => page.evaluate((at) => {
 	const { data } = at ? main_ctx.getImageData(Math.round(at[0] * width), Math.round(at[1] * height), 1, 1) : main_ctx.getImageData(0, 0, width, height);
 	const found = new Set();
 	for (let i = 0; i < data.length; i += 4) {
-		// (Brave's noise in what is read from a canvas.)
-		const [r, g, b] = [data[i] > 250, data[i + 1] > 250, data[i + 2] > 250];
-		const low = [data[i], data[i + 1], data[i + 2]].filter((value) => value < 5).length;
-		if (!(r && g && b)) {
-			found.add(low === 2 && r ? "red" : low === 2 && b ? "blue" : "other");
+		// (Brave's noise in what is read from a canvas; a soft edge is mixed with the white, D-070.)
+		const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+		if (Math.min(r, g, b) <= 250) {
+			found.add(r > 250 && Math.abs(g - b) < 5 ? "red" : b > 250 && Math.abs(r - g) < 5 ? "blue" : "other");
 		}
 	}
 	return [...found].sort().join(" ");

@@ -986,12 +986,22 @@ body {
 	color: HighlightText;
 }
 .selection::after,
-.textbox::after {
+.textbox::after,
+.open-shape::after {
 	content: "";
 	position: absolute;
 	inset: 0;
 	outline: 1px dashed black;
 	box-shadow: 0 0 0 1px white;
+}
+/* A new shape, open to changes (just-open-shape.js): it follows its handles at once. */
+.open-shape {
+	z-index: 3;
+	cursor: move;
+	touch-action: none;
+}
+.canvas-area:has(.open-shape) .resize-ghost {
+	display: none;
 }
 .canvas-area {
 	padding: 8px;
