@@ -1,7 +1,7 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
-/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, MenuBar:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
-/* global $colorbox, $toolbox, current_history_node, default_airbrush_size, default_brush_shape, default_brush_size, default_canvas_height, default_canvas_width, default_eraser_size, default_magnification, default_pencil_size, default_stroke_size, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, transparency */
+/* global airbrush_size:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, MenuBar:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
+/* global $colorbox, $toolbox, current_history_node, default_canvas_height, default_canvas_width, default_magnification, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, transparency */
 
 import { Handles } from "./Handles.js";
 // import { localize } from "./app-localization.js";
@@ -14,7 +14,7 @@ import { is_app_window } from "./menus.js";
 import { rotate } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
-import { get_ui_family, set_theme, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
+import { get_ui_family, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "./tools.js";
 
 // #region Exports
@@ -532,33 +532,13 @@ $("body").on("dragover dragenter", (/** @type {JQuery.DragOverEvent | JQuery.Dra
 							return;
 						}
 						open_from_file(file, handle);
-						if (window._open_images_serially) {
-							// For testing a suite of files:
-							await new Promise((resolve) => setTimeout(resolve, 500));
-						} else {
-							// Normal behavior: only open one file.
-							return;
-						}
+						return; // only one file
 					}
 					// else if (handle.kind === "directory") {}
 				}
 			}
-		} else if (dt.files && dt.files.length) {
-			if (window._open_images_serially) {
-				// For testing a suite of files, such as http://www.schaik.com/pngsuite/
-				let i = 0;
-				const iid = setInterval(() => {
-					console.log("opening", dt.files[i].name);
-					open_from_file(dt.files[i]);
-					i++;
-					if (i >= dt.files.length) {
-						clearInterval(iid);
-					}
-				}, 1500);
-			} else {
-				// Normal behavior: only open one file.
-				open_from_file(dt.files[0]);
-			}
+		} else if (dt.files?.length) {
+			open_from_file(dt.files[0]);
 		}
 	}
 });
@@ -1479,24 +1459,4 @@ $G.on("fullscreenchange webkitfullscreenchange", () => {
 	// $status_text.text(`fullscreen: ${fullscreen}`);
 	$("html").toggleClass("fullscreen", fullscreen);
 });
-// #endregion
-
-// #region Testing Helpers
-// Note: this is defined here so the app is loaded when this is defined.
-window.api_for_cypress_tests = {
-	reset_for_next_test() {
-		selected_colors.foreground = "#000";
-		selected_colors.background = "#fff";
-		brush_shape = default_brush_shape;
-		brush_size = default_brush_size;
-		eraser_size = default_eraser_size;
-		airbrush_size = default_airbrush_size;
-		pencil_size = default_pencil_size;
-		stroke_size = default_stroke_size;
-		clear();
-	},
-	selected_colors,
-	set_theme,
-	$,
-};
 // #endregion

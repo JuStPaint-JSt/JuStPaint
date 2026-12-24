@@ -257,7 +257,6 @@ declare function showMessageBox(options: MessageBoxOptions): Promise<string>;
 declare const systemHooks: SystemHooks;
 declare const systemHookDefaults: SystemHooks;
 declare const canvas_bounding_client_rect: DOMRect;
-declare const _open_images_serially: boolean; // for testing
 declare const $app: JQuery<HTMLDivElement>;
 declare const $left: JQuery<HTMLDivElement>;
 declare const $right: JQuery<HTMLDivElement>;
@@ -368,7 +367,6 @@ interface Window {
 	TOOL_PENCIL: "TOOL_PENCIL";
 	// app.js
 	canvas_bounding_client_rect: DOMRect;
-	_open_images_serially: boolean; // for testing
 	$app: JQuery<HTMLDivElement>;
 	$left: JQuery<HTMLDivElement>;
 	$right: JQuery<HTMLDivElement>;
@@ -388,53 +386,6 @@ interface Window {
 	menu_bar: MenuBar;
 	systemHookDefaults: SystemHooks;
 	systemHooks: SystemHooks;
-	// app-state.js
-	selection: OnCanvasSelection;
-	textbox: OnCanvasTextBox;
-	helper_layer: OnCanvasHelperLayer;
-	selected_tool: Tool;
-	selected_tools: Tool[];
-	return_to_tools: Tool[];
-	selected_colors: {
-		foreground: string | CanvasPattern,
-		background: string | CanvasPattern,
-		ternary: string | CanvasPattern,
-	};
-	text_tool_font: {
-		family: string, // should be an exact value detected by Font Detective
-		size: number,
-		line_scale: number,
-		bold: boolean,
-		italic: boolean,
-		underline: boolean,
-		vertical: boolean,
-		color: string,
-		background: string,
-	};
-	brush_shape: BrushShape;
-	brush_size: number
-	eraser_size: number;
-	airbrush_size: number;
-	pencil_size: number;
-	stroke_size: number;
-	default_brush_shape: BrushShape;
-	default_brush_size: number
-	default_eraser_size: number;
-	default_airbrush_size: number;
-	default_pencil_size: number;
-	default_stroke_size: number;
-
-	api_for_cypress_tests: {
-		reset_for_next_test: () => void;
-		selected_colors: {
-			foreground: string | CanvasPattern,
-			background: string | CanvasPattern,
-			ternary: string | CanvasPattern,
-		};
-		set_theme: (theme_file_name: string) => void;
-		$: JQueryStatic;
-	};
-
 	// app-localization.js
 	available_languages: string[];
 	loaded_localizations: (language: string, mapping: Record<string, string>) => void; // JSONP callback in the localization files
