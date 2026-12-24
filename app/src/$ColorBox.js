@@ -15,8 +15,6 @@ function $Swatch(color) {
 	const swatch_canvas = make_canvas();
 	$(swatch_canvas).css({ pointerEvents: "none" }).appendTo($swatch);
 
-	// @TODO: clean up event listener
-	$G.on("theme-load", () => { update_$swatch($swatch); });
 	$swatch.data("swatch", color);
 	update_$swatch($swatch, color);
 
@@ -24,7 +22,7 @@ function $Swatch(color) {
 }
 
 /**
- * @param {JQuery<HTMLDivElement>} $swatch
+ * @param {JQuery<HTMLElement>} $swatch
  * @param {string | CanvasPattern | undefined=} new_color
  */
 function update_$swatch($swatch, new_color) {
@@ -51,6 +49,10 @@ function update_$swatch($swatch, new_color) {
 		}
 	});
 }
+// (One listener for all: a palette made anew would leave its old swatches listening.)
+$G.on("theme-load", () => {
+	$(".swatch").each((_i, swatch) => { update_$swatch($(swatch)); });
+});
 
 /**
  * @returns {JQuery<HTMLDivElement> & I$Component & I$ColorBox}
@@ -141,7 +143,6 @@ function $ColorBox() {
 	$c.appendTo($bottom);
 
 	build_palette();
-	$(window).on("theme-change", build_palette);
 
 	$c.rebuild_palette = build_palette;
 
