@@ -54,6 +54,7 @@ export async function open_app(browser, url, { theme = "", viewport = { width: 1
 	await context.route((address) => address.protocol.startsWith("http") && address.host !== host, (route) => route.abort());
 	await page.addInitScript(([theme, animations]) => {
 		localStorage["canvas noise notice off"] = "1";
+		localStorage["jspaint just welcome shown"] = "1";
 		localStorage["jspaint just animations"] = animations;
 		if (theme) {
 			localStorage["jspaint theme"] = theme;

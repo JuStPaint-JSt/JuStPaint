@@ -2544,11 +2544,20 @@ gets an "Amendment" under it; numbers are never reused.
   each: Windows 11 Paint 1.7-2.2 s, JuStPaint in Edge 2.1-2.7 s, Edge starting with it. So two bars
   against Windows 11 Paint would show us losing. Left for the first page: our own start, live, and
   the bar next to JS Paint 1.1.0. The owner decides with the pictures.
-- First version (2026-12-24, branch `v2.1-welcome`, pictures shown to the owner): the first page with the
-  owner's sentence of the install window and a race of two bars, JuStPaint 304 ms and JS Paint 1.1.0
-  543 ms (one computer, `MEASURE.md` 3.2a); seven pages of the tour. The animated strokes are the one
-  exception to "only `opacity` and `transform`": a line that draws itself needs `stroke-dashoffset`; it
-  runs once, for a second, in a small picture. Open to the owner's OK.
+- Amendment 2 (owner, 2026-12-24, after the pictures: "ogień"): **built, with a first page of the owner's.**
+  - In the middle a big blue **"Just Paint!"**, under it the race of two bars, JuStPaint 304 ms and JS
+    Paint 1.1.0 543 ms (one computer, `MEASURE.md` 3.2a), under that the links: Made by WiN, Donate (once
+    it has an address), GitHub, Privacy Policy. "Take the tour" is the quiet button in the corner.
+  - Seven pages of the tour, one thing on each, ending with the owner's why and the thanks to JS Paint.
+  - Shown once per browser: at the first start in Just or the first change to it, also after an update
+    from an older version. The question about an unsaved drawing (D-074) and a picture opened with
+    the app come first; then it waits for the next start. Not in a window too small for it.
+    Settings > About opens it again.
+  - At the start one window at a time: Brave's notice waits for the next start, the one about
+    GitHub Pages is a part of the first page.
+  - The strokes that draw themselves are the one exception to "only `opacity` and `transform`": they need
+    `stroke-dashoffset`, once, for a second, in a small picture.
+  - The words are open to the owner's changes: `just-welcome.js`, in Polish `pl/localizations.js`.
 
 ## D-072 A new shape stays open to changes
 - Context: D-059 Am. 1, the owner's answers from the VM (Q92): a shape that was just drawn has a

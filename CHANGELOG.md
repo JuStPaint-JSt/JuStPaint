@@ -7,6 +7,12 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 ## Unreleased (v2.1)
 
 ### Added
+**A welcome window** at the first start in Just, with a short tour of what it can do (D-076). Again:
+Settings > About > Take the tour.
+
+**History in Just** (D-075): every step in one list, with a small picture of what it changed; steps you
+undid and left behind stand on a line of their own.
+
 **Just**, as in Windows 11 Paint:
 - The Brush has soft edges. Everything else and the Windows 98 interface keep their sharp ones.
 - The Calligraphy brushes write with a thin slanted line, the Airbrush sprays evenly over its

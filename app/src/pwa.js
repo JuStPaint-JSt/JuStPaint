@@ -4,10 +4,11 @@
 // shows a one-time privacy notice (D-006). When the browser alters the
 // pixels the app reads (Brave's fingerprinting protection) it says so (D-035).
 
-/* global localize */
+/* global localize, undos */
 import { open_from_file, show_error_message } from "./functions.js";
 import { showMessageBox } from "./msgbox.js";
 import { ask_about_unsaved } from "./sessions.js";
+import { get_ui_family } from "./theme.js";
 
 // WHY after "load": precaching downloads the whole app (~2.4 MB); starting it
 // later keeps it from competing with the first start.
@@ -21,9 +22,41 @@ window.addEventListener("load", () => {
 	// WHY: without it the browser may evict the cache and autosaves under
 	// storage pressure. Chromium grants or denies it silently, no prompt.
 	navigator.storage?.persist?.().catch(() => { });
+	show_start_windows();
+});
+
+/** One window at a time at the start, the one that matters most first. */
+async function show_start_windows() {
+	const asked = await ask_about_unsaved();
+	if (!asked && !sessionStorage.getItem(LAUNCH_HANDLED_KEY) && await show_welcome_once()) {
+		return;
+	}
 	show_hosting_notice();
 	show_canvas_noise_notice();
-	ask_about_unsaved();
+}
+
+// The welcome window (D-076): once per browser, at the first start in the Just UI or
+// the first change to it. Not on a small screen, and not over a picture in progress.
+const WELCOME_KEY = "jspaint just welcome shown";
+/** @returns {Promise<boolean>} whether it is there now */
+async function show_welcome_once() {
+	try {
+		if (get_ui_family() !== "just" || undos.length || localStorage.getItem(WELCOME_KEY) || !matchMedia("(width >= 600px) and (height >= 560px)").matches) {
+			return false;
+		}
+		const { show_welcome } = await import("./just/just-welcome.js");
+		localStorage.setItem(WELCOME_KEY, "1");
+		show_welcome(take_hosting_notice());
+		return true;
+	} catch (error) {
+		console.log("No welcome window:", error); // (nothing the app needs)
+		return false;
+	}
+}
+$(window).on("ui-family-change", (_event, family) => {
+	if (family === "just" && document.readyState === "complete") {
+		show_welcome_once();
+	}
 });
 
 // "Open with" (manifest `file_handlers`, installed app only). With
@@ -50,22 +83,32 @@ window.launchQueue?.setConsumer(async ({ files }) => {
 // check), so GitHub sees the IP address. Say so once, on the first launch.
 // Exported for the test, which cannot run the app on a github.io host.
 const HOSTING_NOTICE_KEY = "github pages notice shown";
-export function show_hosting_notice(hostname = location.hostname) {
-	if (!hostname.endsWith(".github.io")) return;
+/**
+ * The notice, if it is due; from then on it counts as shown.
+ * @returns {string[]} its paragraphs
+ */
+function take_hosting_notice(hostname = location.hostname) {
+	if (!hostname.endsWith(".github.io")) return [];
 	try {
-		if (localStorage.getItem(HOSTING_NOTICE_KEY)) return;
+		if (localStorage.getItem(HOSTING_NOTICE_KEY)) return [];
 		localStorage.setItem(HOSTING_NOTICE_KEY, "1");
 	} catch {
-		return; // storage blocked: better no notice than one on every launch
+		return []; // storage blocked: better no notice than one on every launch
 	}
-	showMessageBox({
-		title: localize("Privacy"),
-		iconID: "info",
-		messageHTML: `
-			<p>${localize("This copy of JuStPaint runs on GitHub Pages. While you are online, every launch checks for updates, so GitHub (Microsoft) sees your IP address.")}</p>
-			<p>${localize("The app sends nothing else: your images stay on this device. To avoid GitHub, host your own copy (see the README).")}</p>
-		`,
-	});
+	return [
+		localize("This copy of JuStPaint runs on GitHub Pages. While you are online, every launch checks for updates, so GitHub (Microsoft) sees your IP address."),
+		localize("The app sends nothing else: your images stay on this device. To avoid GitHub, host your own copy (see the README)."),
+	];
+}
+export function show_hosting_notice(hostname = location.hostname) {
+	const paragraphs = take_hosting_notice(hostname);
+	if (paragraphs.length) {
+		showMessageBox({
+			title: localize("Privacy"),
+			iconID: "info",
+			messageHTML: paragraphs.map((text) => `<p>${text}</p>`).join(""),
+		});
+	}
 }
 
 // D-035: Brave's fingerprinting protection ("farbling") changes a few pixels

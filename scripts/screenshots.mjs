@@ -41,6 +41,7 @@ try {
 			localStorage["jspaint just animations"] = "off";
 			// The one-time Brave notice would cover the picture.
 			localStorage["canvas noise notice off"] = "1";
+			localStorage["jspaint just welcome shown"] = "1";
 		}, shot.theme);
 		const page = await context.newPage();
 		await page.goto(`${ORIGIN}/`);

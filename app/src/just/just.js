@@ -829,6 +829,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				el("div", "just-settings-buttons", [
 					make_dummy(button({ label: "Donate", class_name: "just-standard" }), "Donate"),
 					button({ label: "Send feedback", class_name: "just-standard", action: () => { window.open(FEEDBACK_URL, "_blank", "noopener,noreferrer"); } }),
+					button({ label: "Take the tour", class_name: "just-standard", action: async () => { (await import("./just-welcome.js")).show_welcome(); } }),
 				]),
 			]),
 		]),

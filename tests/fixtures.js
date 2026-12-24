@@ -62,6 +62,7 @@ export const test = base.extend({
 		await context.addInitScript(() => {
 			try {
 				localStorage.setItem("canvas noise notice off", "1");
+				localStorage.setItem("jspaint just welcome shown", "1"); // (D-076: its own tests clear it)
 			} catch {
 				// no localStorage (about:blank)
 			}

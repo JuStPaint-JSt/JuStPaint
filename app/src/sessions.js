@@ -682,10 +682,11 @@ const is_open_elsewhere = async (session_id) => {
  * At the start: asks about the last drawing whose window was closed without saving it to
  * a file (D-074). WHY then: a page that is being closed can only show the browser's own
  * question. "Start new" deletes nothing: the drawing stays in File > Manage Storage.
+ * @returns {Promise<boolean>} whether it asked; once that is answered
  */
 async function ask_about_unsaved() {
 	if (!started_new) {
-		return;
+		return false;
 	}
 	await handed_over();
 	for (const [session_id, name] of [...read_unsaved()].reverse()) {
@@ -697,7 +698,7 @@ async function ask_about_unsaved() {
 			continue;
 		}
 		if (sessionStorage.getItem("launch file opened") || undos.length || !saved) {
-			return; // (a file was opened with the app, or somebody is drawing already: at the next start)
+			return false; // (a file was opened with the app, or somebody is drawing already: at the next start)
 		}
 		const just = get_ui_family() === "just";
 		const { promise, $window } = showMessageBox({
@@ -721,8 +722,9 @@ async function ask_about_unsaved() {
 				show_session_in_url(session_id, "replaceState");
 			});
 		}
-		return; // (closed with Escape: asked again at the next start)
+		return true; // (closed with Escape: asked again at the next start)
 	}
+	return false;
 }
 
 // @TODO: Session GUI

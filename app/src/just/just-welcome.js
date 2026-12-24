@@ -131,7 +131,8 @@ const PAGES = [
 	},
 ];
 
-function show_welcome() {
+/** @param {string[]} [notice] what has to be said on the first page (pwa.js: GitHub Pages) */
+function show_welcome(notice = []) {
 	const css = el("link");
 	css.rel = "stylesheet";
 	css.href = "styles/themes/just-welcome.css";
@@ -163,7 +164,7 @@ function show_welcome() {
 		// (New elements each time: their animations start again.)
 		picture.replaceChildren(el("div", "just-welcome-scene", make()));
 		const heading = el("h2", "just-dialog-title", [localize(title)]);
-		words.replaceChildren(el("div", "just-welcome-page", [heading, el("p", "", [localize(text)]), ...(more?.(leave_now) ?? [])]));
+		words.replaceChildren(el("div", "just-welcome-page", [heading, el("p", "", [localize(text)]), ...(more?.(leave_now) ?? []), ...(page === 0 ? notice.map((text) => el("p", "just-welcome-notice", [text])) : [])]));
 		dialog.setAttribute("aria-label", localize(title));
 		[...dots.children].forEach((dot, i) => { dot.classList.toggle("now", i === page); });
 		back.hidden = page === 0;

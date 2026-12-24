@@ -45,8 +45,14 @@
 	height: 142px;
 }
 .just-welcome.first .just-welcome-words {
-	height: 288px;
-	padding-top: 16px;
+	height: auto;
+	min-height: 288px;
+	padding: 16px 32px;
+}
+.just-welcome .just-welcome-notice {
+	margin-top: 10px;
+	font-size: 12px;
+	line-height: 16px;
 }
 .just-welcome-go {
 	min-width: 220px;
