@@ -195,10 +195,12 @@ function handle_zoom_key(event) {
  */
 function zoom_by_wheel(event) {
 	const factor = 1 + Math.min(0.5, Math.abs(event.deltaY) / 100);
-	// WHY: a wheel notch (deltaY 100 or 120 in Chromium) animates and adds to
-	// the running animation's target; a touchpad pinch sends a stream of
-	// small fractional deltas and follows the fingers directly.
-	const notch = Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
+	// WHY: a wheel notch (100 or 120 device pixels in Chromium) animates and adds to
+	// the running animation's target; a touchpad pinch sends a stream of small
+	// deltas and follows the fingers directly. WHY in device pixels: deltaY is
+	// divided by the display's scale (120 is 104.35 at 115 %), and asking for a
+	// whole number left the animation out on such a display.
+	const notch = Math.abs(event.deltaY) * window.devicePixelRatio >= 50;
 	const from = notch ? target_zoom() : magnification;
 	zoom_to(event.deltaY < 0 ? from * factor : from / factor, event, notch);
 }

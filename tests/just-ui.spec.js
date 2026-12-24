@@ -355,6 +355,29 @@ test("zoom keeps the point under the cursor (D-037)", async ({ page }) => {
 	expect(Math.abs(after[1] - before[1])).toBeLessThan(1);
 });
 
+test.describe("on a display with a scale of 115 %", () => {
+	test.use({ deviceScaleFactor: 1.15 });
+	test("smooth zoom: a wheel notch is animated there too (its delta is no whole number)", async ({ page }) => {
+		await openJust(page, "just-light.css", { animation: "on" });
+		await page.evaluate(() => {
+			window.zoom_frames = [];
+			window.deltas = [];
+			addEventListener("wheel", (event) => { window.deltas.push(event.deltaY); }, true);
+			$(window).on("magnification-changed", () => { window.zoom_frames.push(magnification); });
+		});
+		const area = await page.locator(".canvas-area").boundingBox();
+		await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+		const from = await page.evaluate(() => magnification);
+		await page.keyboard.down("Control");
+		await page.mouse.wheel(0, -120);
+		await page.keyboard.up("Control");
+		await page.waitForFunction((from) => magnification === from * 1.5, from);
+		const [delta] = await page.evaluate(() => window.deltas);
+		expect(Number.isInteger(delta)).toBe(false);
+		expect(await page.evaluate(() => window.zoom_frames.length)).toBeGreaterThan(3);
+	});
+});
+
 test("smooth zoom: one movement per wheel series, Animations setting (D-037)", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await openJust(page, "just-light.css", { animation: null });

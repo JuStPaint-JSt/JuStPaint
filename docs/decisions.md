@@ -2201,6 +2201,14 @@ gets an "Amendment" under it; numbers are never reused.
     does: an opaque one is read in 1024x1024 pixels, not whole (refines D-035).
   - Tried and taken back: reading all of the picture through a copy too. Fill took 820 ms
     instead of 640, and nothing else got faster in the app.
+- Amendment 4 (2026-12-24, owner: Fill takes 1-2 s on the 2nd generation i7, a picture of
+  3000x2600): twice as fast, nothing else changes. The background of a big picture always
+  leaves the first 2048x2048 pixels, so they were read and filled for nothing: now two thin
+  lines through the click tell. Which pixels are alike is found for all of them at once,
+  not by asking a function while filling. An area that is a full rectangle is just painted.
+  3000x2600, until it is on the screen: 496 -> 208 ms with the graphics card, 848 -> 384 ms
+  without it and slowed down 2x. The rest is reading the pixels. Undo could not be made slow
+  here (16-72 ms); tried and left: one read instead of two in the autosave's thread (no gain).
 
 ## D-064 Color 1 and Color 2: the selected one is the main color, in one place
 - Context: mistakes with Color 1 and 2 came back again and again (D-059 Am. 1 and 2,
@@ -2343,6 +2351,16 @@ gets an "Amendment" under it; numbers are never reused.
     Windows 11 Paint: not yet; public numbers contradict each other and a web app also needs its
     browser's engine. The owner's VM decides (Q110, `MEASURE.md` 2).
 - Date: 2026-12-24.
+- Amendment 1 (owner, 2026-12-24, Q111): **the README's earlier text comes back, it was
+  better;** the points above are kept in `archive/pitch-ideas.md` for the stage before going
+  public. What 2.0.0 made untrue in it is corrected (Just is the interface it opens in).
+  **The three lines in both About windows go:** nobody asked for them.
+  The description of the app in the browser's install window is the owner's: "The definitive
+  Paint experience - 100% FOSS, Optimized, No Spyware. Just Paint!", with the release picture
+  (Just with the logo and About) as its screenshot.
+  Next to Windows 11 Paint (the owner's VM): its package takes 436.4 MB, JuStPaint under
+  2 MB; but it starts about 0.4 s sooner and needs less memory (about 86 MB against 120 MB,
+  Edge's processes with ours). So the size is what we may say, "lighter" and "faster" not.
 
 ## D-070 Just's brushes get soft edges, the first thing in v2.1
 - Context (owner, 2026-12-24): what tells the Paint of today from the one up to Vista at first

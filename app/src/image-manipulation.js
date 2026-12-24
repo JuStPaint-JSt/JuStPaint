@@ -21,34 +21,45 @@ let fill_tolerance = 0;
 function set_fill_tolerance(percent) {
 	fill_tolerance = Math.max(0, Math.min(100, percent));
 }
+/** In a map of the picture: another color; like the start; like it, and to be filled. */
+const CLOSED = 0;
+const OPEN = 1;
+const FILLED = 2;
 /**
+ * The pixels like the one at the start: OPEN in a map with a byte for each.
  * Pixels are whole here, one number each: which channel is in which byte does not
  * matter, the four are treated alike.
+ * WHY a map of all of them first, in one plain loop: asking a function about every
+ * pixel while filling took several times as long (D-063 Am. 4).
+ * @param {Int32Array} pixels
  * @param {number} start
  * @param {number} tolerance 0-100 %
- * @returns {(pixel: number) => boolean} whether it is like the start pixel
  */
-function make_fill_matcher(start, tolerance) {
+function map_like(pixels, start, tolerance) {
+	const map = new Uint8Array(pixels.length);
 	const a = start & 255;
 	const b = start >> 8 & 255;
 	const c = start >> 16 & 255;
 	const d = start >>> 24;
 	const max_squared = (tolerance * 5.1) ** 2;
-	// WHY one function for both, on numbers with a sign (Int32Array): it runs for
-	// every pixel, and only so it stays fast. With a function for each, or unsigned
-	// numbers, the browser gave its fast code up after a few fills (5 times slower).
-	return (pixel) => {
-		if (pixel === start) {
-			return true;
+	let last = start;
+	let last_like = OPEN;
+	for (let i = 0; i < pixels.length; i++) {
+		const pixel = pixels[i];
+		if (pixel !== last) {
+			const da = (pixel & 255) - a;
+			const db = (pixel >> 8 & 255) - b;
+			const dc = (pixel >> 16 & 255) - c;
+			const dd = (pixel >>> 24) - d;
+			const like = tolerance > 0 ? da * da + db * db + dc * dc + dd * dd <= max_squared :
+				Math.abs(da) <= fill_threshold && Math.abs(db) <= fill_threshold &&
+				Math.abs(dc) <= fill_threshold && Math.abs(dd) <= fill_threshold;
+			last = pixel;
+			last_like = like ? OPEN : CLOSED;
 		}
-		const da = (pixel & 255) - a;
-		const db = (pixel >> 8 & 255) - b;
-		const dc = (pixel >> 16 & 255) - c;
-		const dd = (pixel >>> 24) - d;
-		return tolerance > 0 ? da * da + db * db + dc * dc + dd * dd <= max_squared :
-			Math.abs(da) <= fill_threshold && Math.abs(db) <= fill_threshold &&
-			Math.abs(dc) <= fill_threshold && Math.abs(dd) <= fill_threshold;
-	};
+		map[i] = last_like;
+	}
+	return map;
 }
 
 /**
@@ -420,8 +431,9 @@ function bresenham_dense_line(x1, y1, x2, y2, callback) {
 }
 
 /**
- * Pixels of a picture that belong together: 1 in `mask` (a byte per pixel), all within `box`.
- * @typedef {{ mask: Uint8Array, box: import("./picture-snapshots.js").PictureBox }} Area
+ * Pixels of a picture that belong together: FILLED in `map` (a byte per pixel), `count`
+ * of them, all within `box`.
+ * @typedef {{ map: Uint8Array, count: number, box: import("./picture-snapshots.js").PictureBox }} Area
  */
 
 /**
@@ -435,28 +447,28 @@ function bresenham_dense_line(x1, y1, x2, y2, callback) {
  */
 function find_connected_area({ data, width, height }, start_x, start_y, tolerance) {
 	const pixels = new Int32Array(data.buffer);
-	const mask = new Uint8Array(pixels.length);
 	const start = start_y * width + start_x;
-	const matches = make_fill_matcher(pixels[start], tolerance);
-	/** @param {number} i */
-	const is_open = (i) => mask[i] === 0 && matches(pixels[i]);
+	const map = map_like(pixels, pixels[start], tolerance);
 	const box = { x1: start_x, y1: start_y, x2: start_x + 1, y2: start_y + 1 };
+	let count = 0;
 	const stack = [start]; // a pixel of every stretch still to fill
 	while (stack.length) {
 		let end = stack.pop();
-		if (!is_open(end)) {
+		if (map[end] !== OPEN) {
 			continue; // (reached another way meanwhile)
 		}
 		const y = Math.floor(end / width);
 		const row = y * width;
+		const row_end = row + width;
 		let from = end;
-		while (from > row && is_open(from - 1)) {
+		while (from > row && map[from - 1] === OPEN) {
 			from--;
 		}
-		while (end < row + width && is_open(end)) {
+		while (end < row_end && map[end] === OPEN) {
 			end++;
 		}
-		mask.fill(1, from, end);
+		map.fill(FILLED, from, end);
+		count += end - from;
 		box.x1 = Math.min(box.x1, from - row);
 		box.y1 = Math.min(box.y1, y);
 		box.x2 = Math.max(box.x2, end - row);
@@ -466,17 +478,17 @@ function find_connected_area({ data, width, height }, start_x, start_y, toleranc
 			if (from + shift < 0 || from + shift >= width * height) {
 				continue;
 			}
-			let open = false;
+			let before = CLOSED;
 			for (let i = from + shift; i < end + shift; i++) {
-				const was_open = open;
-				open = is_open(i);
-				if (open && !was_open) {
+				const here = map[i];
+				if (here === OPEN && before !== OPEN) {
 					stack.push(i);
 				}
+				before = here;
 			}
 		}
 	}
-	return { mask, box };
+	return { map, count, box };
 }
 
 /**
@@ -488,16 +500,17 @@ function find_connected_area({ data, width, height }, start_x, start_y, toleranc
  */
 function find_color_everywhere({ data, width, height }, start_x, start_y) {
 	const pixels = new Int32Array(data.buffer);
-	const mask = new Uint8Array(pixels.length);
-	const matches = make_fill_matcher(pixels[start_y * width + start_x], 0);
+	const map = map_like(pixels, pixels[start_y * width + start_x], 0);
 	const box = { x1: start_x, y1: start_y, x2: start_x + 1, y2: start_y + 1 };
+	let count = 0;
 	for (let y = 0; y < height; y++) {
 		const row = y * width;
 		let first = -1;
 		let last = -1;
 		for (let x = 0; x < width; x++) {
-			if (matches(pixels[row + x])) {
-				mask[row + x] = 1;
+			if (map[row + x] === OPEN) {
+				map[row + x] = FILLED;
+				count++;
 				last = x;
 				if (first < 0) {
 					first = x;
@@ -511,7 +524,7 @@ function find_color_everywhere({ data, width, height }, start_x, start_y) {
 			box.y2 = Math.max(box.y2, y + 1);
 		}
 	}
-	return { mask, box };
+	return { map, count, box };
 }
 
 /**
@@ -525,22 +538,35 @@ function find_color_everywhere({ data, width, height }, start_x, start_y) {
  * @param {string | CanvasPattern} swatch
  * @returns {import("./picture-snapshots.js").PictureBox} what has changed in the picture
  */
-function paint_area(ctx, { mask, box: { x1, y1, x2, y2 } }, image_data, place, swatch) {
+function paint_area(ctx, { map, count, box: { x1, y1, x2, y2 } }, image_data, place, swatch) {
 	const width = x2 - x1;
 	const height = y2 - y1;
+	const x = place.x + x1;
+	const y = place.y + y1;
+	const see_through = typeof swatch === "string" && get_rgba_from_color(swatch)[3] < 255;
+	const changed = { x1: x, y1: y, x2: x + width, y2: y + height };
+	if (count === width * height) {
+		// (A rectangle, e.g. an empty picture: nothing to cut out.)
+		ctx.save();
+		if (see_through) {
+			ctx.clearRect(x, y, width, height);
+		}
+		ctx.fillStyle = swatch;
+		ctx.fillRect(x, y, width, height);
+		ctx.restore();
+		return changed;
+	}
 	// (The image data becomes the picture of the mask: no more memory than it has.)
 	const pixels = new Int32Array(image_data.data.buffer);
-	for (let y = y1; y < y2; y++) {
-		for (let i = y * image_data.width + x1, end = i + width; i < end; i++) {
-			pixels[i] = -mask[i]; // (-1: all bits set, opaque white)
+	for (let row = y1; row < y2; row++) {
+		for (let i = row * image_data.width + x1, end = i + width; i < end; i++) {
+			pixels[i] = map[i] === FILLED ? -1 : 0; // (-1: all bits set, opaque white)
 		}
 	}
 	const cutout = make_canvas(width, height);
 	cutout.ctx.putImageData(image_data, -x1, -y1, x1, y1, width, height);
-	const x = place.x + x1;
-	const y = place.y + y1;
 	ctx.save();
-	if (typeof swatch === "string" && get_rgba_from_color(swatch)[3] < 255) {
+	if (see_through) {
 		ctx.globalCompositeOperation = "destination-out";
 		ctx.drawImage(cutout, x, y);
 		ctx.globalCompositeOperation = "source-over";
@@ -548,7 +574,7 @@ function paint_area(ctx, { mask, box: { x1, y1, x2, y2 } }, image_data, place, s
 	replace_colors_with_swatch(cutout.ctx, swatch, x, y);
 	ctx.drawImage(cutout, x, y);
 	ctx.restore();
-	return { x1: x, y1: y, x2: x + width, y2: y + height };
+	return changed;
 }
 
 /**
@@ -564,6 +590,31 @@ const pixel_at = ({ width, height }, x, y) => ({
 
 /** How much of the picture Fill reads first, around the point (D-063). */
 const FIRST_LOOK = 2048;
+
+/**
+ * Whether the pixels like the one at the start go on past the part, straight to the
+ * side or up and down. WHY asked first: the background of a big picture always does,
+ * and then the part would be read for nothing (two thin lines are read instead).
+ * @param {HTMLCanvasElement} canvas
+ * @param {{ x: number, y: number }} start
+ * @param {{ x: number, y: number, width: number, height: number }} part
+ */
+function leaves_part(canvas, start, part) {
+	/**
+	 * @param {ImageData} line
+	 * @param {number} at the start on it
+	 * @param {number} from the part on it
+	 * @param {number} to
+	 */
+	const leaves = ({ data }, at, from, to) => {
+		const pixels = new Int32Array(data.buffer);
+		const map = map_like(pixels, pixels[at], fill_tolerance);
+		const end = map.indexOf(CLOSED, at);
+		return map.lastIndexOf(CLOSED, at) + 1 < from || (end < 0 ? map.length : end) > to;
+	};
+	return (part.width < canvas.width && leaves(read_part(canvas, 0, start.y, canvas.width, 1), start.x, part.x, part.x + part.width)) ||
+		(part.height < canvas.height && leaves(read_part(canvas, start.x, 0, 1, canvas.height), start.y, part.y, part.y + part.height));
+}
 
 /**
  * Flood-fills a region in the canvas with a specified color or pattern.
@@ -583,12 +634,14 @@ function draw_fill(ctx, start_x, start_y, swatch) {
 	const height = Math.min(FIRST_LOOK, canvas.height);
 	const x = Math.max(0, Math.min(Math.floor(start.x - width / 2), canvas.width - width));
 	const y = Math.max(0, Math.min(Math.floor(start.y - height / 2), canvas.height - height));
-	const part = read_part(canvas, x, y, width, height);
-	const area = find_connected_area(part, start.x - x, start.y - y, fill_tolerance);
-	const { x1, y1, x2, y2 } = area.box;
-	if ((x1 > 0 || x === 0) && (y1 > 0 || y === 0) &&
-		(x2 < width || x + width === canvas.width) && (y2 < height || y + height === canvas.height)) {
-		return paint_area(ctx, area, part, { x, y }, swatch);
+	if (!leaves_part(canvas, start, { x, y, width, height })) {
+		const part = read_part(canvas, x, y, width, height);
+		const area = find_connected_area(part, start.x - x, start.y - y, fill_tolerance);
+		const { x1, y1, x2, y2 } = area.box;
+		if ((x1 > 0 || x === 0) && (y1 > 0 || y === 0) &&
+			(x2 < width || x + width === canvas.width) && (y2 < height || y + height === canvas.height)) {
+			return paint_area(ctx, area, part, { x, y }, swatch);
+		}
 	}
 	const whole = ctx.getImageData(0, 0, canvas.width, canvas.height);
 	return paint_area(ctx, find_connected_area(whole, start.x, start.y, fill_tolerance), whole, { x: 0, y: 0 }, swatch);

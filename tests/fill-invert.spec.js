@@ -279,3 +279,48 @@ test("Invert color: exact, and one pixel that is not opaque is enough to keep tr
 		expect(result[name].read, name).toBeGreaterThan(0);
 	}
 });
+
+test("Fill: the background of a big picture is read once, an empty one is just painted (D-063 Am. 4)", async ({ page }) => {
+	await openLab(page);
+	const result = await page.evaluate(async () => {
+		const { make_canvas, difference, im } = window.lab;
+		const { resize_canvas_without_saving_dimensions } = await import("/src/functions.js");
+		resize_canvas_without_saving_dimensions(3000, 2600);
+		const { prototype } = CanvasRenderingContext2D;
+		const { getImageData, putImageData } = prototype;
+		const count = { read: 0, written: 0 };
+		prototype.getImageData = function (...args) {
+			count.read += args[2] * args[3];
+			return getImageData.apply(this, args);
+		};
+		prototype.putImageData = function (...args) {
+			count.written += 1;
+			return putImageData.apply(this, args);
+		};
+		const fill = (draw) => {
+			main_ctx.fillStyle = "white";
+			main_ctx.fillRect(0, 0, 3000, 2600);
+			draw();
+			count.read = 0;
+			count.written = 0;
+			im.draw_fill(main_ctx, 1500, 1300, "rgb(0, 40, 90)");
+			return { ...count };
+		};
+		const empty = fill(() => {});
+		const expected = make_canvas(3000, 2600);
+		expected.ctx.fillStyle = "rgb(0, 40, 90)";
+		expected.ctx.fillRect(0, 0, 3000, 2600);
+		const off = difference(make_canvas(main_canvas), expected);
+		const with_a_box = fill(() => {
+			main_ctx.fillStyle = "red";
+			main_ctx.fillRect(100, 100, 300, 300);
+		});
+		Object.assign(prototype, { getImageData, putImageData });
+		return { empty, with_a_box, off };
+	});
+	const once = 3000 * 2600 + 3000 + 2600; // (and two lines through the point)
+	expect(result.empty.read).toBeLessThanOrEqual(once);
+	expect(result.with_a_box.read).toBeLessThanOrEqual(once);
+	expect(result.empty.written).toBe(0);
+	expect(result.off).toBeLessThan(1);
+});
