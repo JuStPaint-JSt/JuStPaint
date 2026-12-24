@@ -1,11 +1,10 @@
 // @ts-check
-/* global $G, AccessKeys, are_you_sure, exit_fullscreen_if_ios, show_error_message, showMessageBox */
+/* global AccessKeys, are_you_sure, exit_fullscreen_if_ios, show_error_message, showMessageBox */
 
 // const { are_you_sure, exit_fullscreen_if_ios, show_error_message } = require("./functions.js");
-// const { $G } = require("./helpers.js");
 // const { showMessageBox } = require("./msgbox.js");
-// These globals (at least $G) may not exist yet.
-// const { are_you_sure, exit_fullscreen_if_ios, show_error_message, $G, showMessageBox } = window;
+// These globals may not exist yet.
+// const { are_you_sure, exit_fullscreen_if_ios, show_error_message, showMessageBox } = window;
 
 ((exports) => {
 	let localizations = {};
@@ -114,22 +113,6 @@
 	}
 	function load_language(language) {
 		// const prev_language = current_language;
-
-		// WHY kept after the RTL stylesheet swap was removed (R08): this fires
-		// "theme-load" once the layout stylesheets have loaded at startup (theme.js
-		// fires it only on a theme change); handles and tool options re-measure on it.
-		const stylesheets = [...document.querySelectorAll(".flippable-layout-stylesheet")];
-		for (const stylesheet of stylesheets) {
-			const href = stylesheet.getAttribute("href");
-			// hack to wait for stylesheet to load
-			const img = document.createElement("img");
-			img.onerror = () => {
-				$(() => {
-					$G.triggerHandler("theme-load"); // signal layout change
-				});
-			};
-			img.src = href;
-		}
 
 		if (language === base_language) {
 			localizations = {};

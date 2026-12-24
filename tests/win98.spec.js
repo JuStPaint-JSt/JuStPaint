@@ -1,7 +1,7 @@
 // The Win98 interface: Tool Box, Color Box, menus and Edit Colors, and what they leave behind; the app's start.
 /* global $colorbox, current_history_node, main_canvas, main_ctx, palette:writable, pointer_active, pointers */
 import { test, expect } from "./fixtures.js";
-import { dragOnCanvas, menu, openApp, openJust, selectTool } from "./helpers.js";
+import { dragOnCanvas, menu, openApp, openJust, selectTool, start_in } from "./helpers.js";
 
 const EDIT_COLORS = ".edit-colors-window";
 
@@ -62,6 +62,24 @@ test("a new theme resets the palette together with the look, not before", async 
 	release();
 	await expect.poll(first_color).toEqual(["rgb(0,0,0)", "rgb(0,0,0)"]);
 });
+
+for (const theme of ["modern.css", "classic.css"]) {
+	test(`${theme} that comes late at the start: everything is measured under it`, async ({ page, context }) => {
+		await start_in(page, theme);
+		const sizes = async () => {
+			await page.goto("/");
+			await page.waitForFunction((theme) => document.querySelector(".tool.selected") && getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded").includes(theme), theme);
+			await page.waitForTimeout(200);
+			return page.evaluate(() => [...document.querySelectorAll(".handle, .grab-region, .swatch canvas, .palette")].map((element) => {
+				const { x, y, width, height } = element.getBoundingClientRect();
+				return [element.className, x, y, width, height, element.width].join(" ");
+			}));
+		};
+		const in_time = await sizes();
+		await context.route(`**/styles/themes/${theme}`, async (route) => { await new Promise((resolve) => { setTimeout(resolve, 1000); }); await route.continue(); });
+		expect(await sizes()).toEqual(in_time);
+	});
+}
 
 test("a closed Edit Colors window draws nothing any more", async ({ page }) => {
 	await openApp(page);

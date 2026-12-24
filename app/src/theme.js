@@ -79,6 +79,8 @@ theme_link.type = "text/css";
 theme_link.href = href_for(current_stylesheet);
 theme_link.id = "theme-link";
 document.head.appendChild(theme_link);
+// What was measured or drawn before the theme's stylesheet came does it again.
+theme_link.onload = () => { $(window).triggerHandler("theme-load"); };
 
 update_not_for_modern_theme();
 update_title_bar();
