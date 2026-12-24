@@ -245,10 +245,22 @@ const english_menus = (view) => ({
 /** @param {Parameters<typeof english_menus>[0]} view */
 const make_just_menus = (view) => Object.fromEntries(Object.entries(english_menus(view)).map(([label, items]) => [menu_text(label), in_user_language(items)]));
 
+/** Image > Rotate and Flip: the toolbar's lists and the canvas menu's submenus. */
+const ROTATE_ITEMS = [
+	{ label: "Rotate right 90°", icon: "rotate", action: () => { rotate(TAU / 4); } },
+	{ label: "Rotate left 90°", icon: "rotate-left", action: () => { rotate(-TAU / 4); } },
+	{ label: "Rotate 180°", icon: "rotate-180", action: () => { rotate(TAU / 2); } },
+	{ label: "Custom rotation", icon: "rotate-custom", action: () => { image_flip_and_rotate(); } },
+];
+const FLIP_ITEMS = [
+	{ label: "Flip vertical", icon: "flip", action: () => { flip_vertical(); } },
+	{ label: "Flip horizontal", icon: "flip-horizontal", action: () => { flip_horizontal(); } },
+];
+
 /**
  * The canvas's context menu (D-037 D6), as in Windows 11 Paint
  * (`captures/reference/just/context-menu.png`) without its AI items (Remove
- * background, Generative erase). Rotate and Flip as the toolbar's.
+ * background, Generative erase).
  * @returns {OSGUIMenuFragment[]}
  */
 const make_canvas_menu = () => in_user_language([
@@ -300,19 +312,11 @@ const make_canvas_menu = () => in_user_language([
 	MENU_DIVIDER,
 	{
 		label: "Rotate",
-		submenu: [
-			{ label: "Rotate right 90°", action: () => { rotate(TAU / 4); } },
-			{ label: "Rotate left 90°", action: () => { rotate(-TAU / 4); } },
-			{ label: "Rotate 180°", action: () => { rotate(TAU / 2); } },
-			{ label: "Custom rotation", action: () => { image_flip_and_rotate(); } },
-		],
+		submenu: ROTATE_ITEMS,
 	},
 	{
 		label: "Flip",
-		submenu: [
-			{ label: "Flip vertical", action: () => { flip_vertical(); } },
-			{ label: "Flip horizontal", action: () => { flip_horizontal(); } },
-		],
+		submenu: FLIP_ITEMS,
 	},
 	{
 		// Windows 11's Resize and Skew (D8, just-dialogs.js), as the
@@ -328,33 +332,10 @@ const make_canvas_menu = () => in_user_language([
 ]);
 
 /**
- * The canvas context menu's icons by item label (in English), as Windows 11 Paint's
- * (owner, after Q55; Fluent icons as in the toolbar's flyouts). Rotate 180°
- * and Custom rotation have none there either.
+ * The menus' icons by item label (in English), as Windows 11 Paint's (D-057, `3-file-menu.png`,
+ * `4-*-menu.png`; the canvas menu's: owner, after Q55).
  * @type {Record<string, string>}
  */
-const CANVAS_MENU_ICONS = {
-	"Cut": "cut",
-	"Copy": "copy",
-	"Paste": "paste",
-	"Copy visible layers": "copy-layers",
-	"Crop": "crop",
-	"Select all": "select-all",
-	"Invert selection": "invert-selection",
-	"Delete": "delete",
-	"Rotate": "rotate",
-	"Rotate right 90°": "rotate",
-	"Rotate left 90°": "rotate-left",
-	"Rotate 180°": "rotate-180",
-	"Custom rotation": "rotate-custom",
-	"Flip": "flip",
-	"Flip vertical": "flip",
-	"Flip horizontal": "flip-horizontal",
-	"Resize": "resize",
-	"Invert color": "invert-colors",
-};
-
-/** The same for File, Edit and View (D-057; `3-file-menu.png`, `4-*-menu.png`). */
 const MENU_ICONS = {
 	"New": "new",
 	"Open": "open",
@@ -374,6 +355,16 @@ const MENU_ICONS = {
 	"Zoom": "magnifier",
 	"Full screen": "full-screen",
 	"Thumbnail": "thumbnail",
+	// The canvas menu:
+	"Crop": "crop",
+	"Select all": "select-all",
+	"Invert selection": "invert-selection",
+	"Delete": "delete",
+	"Rotate": "rotate",
+	"Flip": "flip",
+	"Resize": "resize",
+	"Invert color": "invert-colors",
+	...Object.fromEntries([...ROTATE_ITEMS, ...FLIP_ITEMS].map(({ label, icon }) => [label, icon])),
 };
 
-export { CANVAS_MENU_ICONS, MENU_ICONS, make_canvas_menu, make_just_menus };
+export { FLIP_ITEMS, MENU_ICONS, ROTATE_ITEMS, make_canvas_menu, make_just_menus };

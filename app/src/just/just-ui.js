@@ -5,12 +5,34 @@
 // English; they show in the user's language (D-068).
 
 const ICONS = "images/just/icons.svg";
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** Shown by every dummy button and menu item (D-036). */
 const COMING_SOON = localize("Coming soon!");
 
 const ANIMATIONS_KEY = "jspaint just animations";
+
+/**
+ * @param {string} key
+ * @returns {string | undefined}
+ */
+function read_option(key) {
+	try {
+		return localStorage[key];
+	} catch {
+		return undefined; // storage blocked: the defaults
+	}
+}
+/**
+ * @param {string} key
+ * @param {string} value
+ */
+function write_option(key, value) {
+	try {
+		localStorage[key] = value;
+	} catch {
+		// Storage blocked: kept for this visit only.
+	}
+}
 
 /**
  * Settings > "Animations" (D-037): the user's choice once made,
@@ -19,13 +41,8 @@ const ANIMATIONS_KEY = "jspaint just animations";
  * @returns {boolean}
  */
 function animations_on() {
-	try {
-		const stored = localStorage[ANIMATIONS_KEY];
-		if (stored === "on" || stored === "off") {
-			return stored === "on";
-		}
-	} catch (_error) { /* ignore */ }
-	return !matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const stored = read_option(ANIMATIONS_KEY);
+	return stored === "on" || (stored !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 
 /** Whether the Just UI is there, and has been painted once. */
@@ -70,25 +87,41 @@ function leave(element, remove) {
 
 /** @param {boolean} on */
 function set_animations(on) {
-	try {
-		localStorage[ANIMATIONS_KEY] = on ? "on" : "off";
-	} catch (_error) { /* ignore */ }
+	write_option(ANIMATIONS_KEY, on ? "on" : "off");
 	mark_animations();
+}
+
+/**
+ * @template {keyof SVGElementTagNameMap} K
+ * @param {K} tag
+ * @param {Record<string, string>} attributes
+ * @param {Element[]} [children]
+ * @returns {SVGElementTagNameMap[K]}
+ */
+function svg_el(tag, attributes, children = []) {
+	const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+	for (const [name, value] of Object.entries(attributes)) {
+		element.setAttribute(name, value);
+	}
+	element.append(...children);
+	return element;
 }
 
 /**
  * An icon from the Fluent sprite (scripts/gen-just-icons.mjs), in the text color.
  * @param {string} id
- * @returns {SVGSVGElement}
  */
 function icon(id) {
-	const svg = document.createElementNS(SVG_NS, "svg");
-	svg.setAttribute("class", "just-icon");
-	svg.setAttribute("aria-hidden", "true");
-	const use = document.createElementNS(SVG_NS, "use");
-	use.setAttribute("href", `${ICONS}#${id}`);
-	svg.append(use);
-	return svg;
+	return svg_el("svg", { "class": "just-icon", "aria-hidden": "true" }, [svg_el("use", { href: `${ICONS}#${id}` })]);
+}
+
+/**
+ * Another icon in a button.
+ * @param {Element} element
+ * @param {string} id
+ */
+function set_icon(element, id) {
+	element.querySelector("use")?.setAttribute("href", `${ICONS}#${id}`);
 }
 
 /**
@@ -395,4 +428,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { COMING_SOON, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, set_animations, set_animations_active, show_tooltip, toggle_flyout };
+export { COMING_SOON, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, read_option, set_animations, set_animations_active, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };

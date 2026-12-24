@@ -136,6 +136,7 @@ function show_edit_colors(initial_color, on_ok) {
 	spectrum.tabIndex = 0;
 	spectrum.setAttribute("role", "slider");
 	spectrum.setAttribute("aria-label", localize("Hue and saturation"));
+	spectrum.setAttribute("aria-valuemax", "360");
 	const preview = el("div", "just-color-preview");
 	const value_slider = el("input", "just-slider just-value-slider");
 	value_slider.type = "range";
@@ -176,7 +177,6 @@ function show_edit_colors(initial_color, on_ok) {
 		const full = hsv_to_rgb([h, s, 1]);
 		thumb.classList.toggle("just-on-dark", full[0] * 0.3 + full[1] * 0.59 + full[2] * 0.11 < 128);
 		spectrum.setAttribute("aria-valuenow", String(Math.round(h)));
-		spectrum.setAttribute("aria-valuemax", "360");
 		spectrum.setAttribute("aria-valuetext", hex);
 		preview.style.background = hex;
 		value_slider.value = String(v * 100);

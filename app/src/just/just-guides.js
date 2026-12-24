@@ -292,4 +292,4 @@ function build_guides(app, canvas_area) {
 	};
 }
 
-export { RULER_SIZE, build_guides, grid_cell, label_step };
+export { build_guides, grid_cell, label_step };

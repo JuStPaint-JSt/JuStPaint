@@ -5,41 +5,12 @@
 // Windows 11 Paint, wired to the engine. Features the engine lacks are
 // dummies ("Coming soon!").
 import { get_color_slots, select_color_slot, set_color_slots_selectable } from "../color-slots.js";
-import { crop_to_selection, delete_selection, get_tool_by_id, image_flip_and_rotate, image_stretch_and_skew, invert_selection, select_all, select_tool } from "../functions.js";
-import { $G, TAU } from "../helpers.js";
-import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
+import { crop_to_selection, delete_selection, get_tool_by_id, image_stretch_and_skew, invert_selection, select_all, select_tool } from "../functions.js";
+import { $G } from "../helpers.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
-import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, toggle_flyout } from "./just-ui.js";
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-/**
- * @param {string} d path data
- * @param {Record<string, string>} attributes
- */
-function svg_path(d, attributes) {
-	const path = document.createElementNS(SVG_NS, "path");
-	path.setAttribute("d", d);
-	for (const [name, value] of Object.entries(attributes)) {
-		path.setAttribute(name, value);
-	}
-	return path;
-}
-
-/**
- * A small inline SVG drawn by us (shape glyphs, brush strokes).
- * @param {string} view_box
- * @param {SVGPathElement[]} paths
- * @returns {SVGSVGElement}
- */
-function glyph(view_box, paths) {
-	const svg = document.createElementNS(SVG_NS, "svg");
-	svg.setAttribute("viewBox", view_box);
-	svg.setAttribute("aria-hidden", "true");
-	svg.append(...paths);
-	return svg;
-}
+import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
+import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, set_icon, svg_el, toggle_flyout } from "./just-ui.js";
 
 /**
  * Path of an n-point star centered in a 16 x 16 box.
@@ -120,7 +91,8 @@ const BRUSHES = [
 /** @param {string} name a brush, or the texture of an outline or fill */
 function stroke_preview(name) {
 	const { d, lines = [] } = BRUSHES.find((brush) => brush.name === name);
-	const preview = glyph("0 0 56 14", d ? [svg_path(d, { fill: "currentColor" })] : lines.map(([thickness, opacity, shift, dots]) => svg_path(STROKE, {
+	return svg_el("svg", { "class": "just-stroke-preview", viewBox: "0 0 56 14", "aria-hidden": "true" }, d ? [svg_el("path", { d, fill: "currentColor" })] : lines.map(([thickness, opacity, shift, dots]) => svg_el("path", {
+		d: STROKE,
 		fill: "none",
 		stroke: "currentColor",
 		"stroke-width": String(thickness),
@@ -129,8 +101,6 @@ function stroke_preview(name) {
 		opacity: String(opacity),
 		transform: `translate(0 ${shift})`,
 	})));
-	preview.classList.add("just-stroke-preview");
-	return preview;
 }
 
 /** Windows 11 Paint's two fixed color rows (measured from the reference screenshots). */
@@ -147,7 +117,6 @@ const COLOR_NAMES = [
  * @param {string} name group label under the controls, in English
  * @param {string} icon_id icon of the button the group collapses into
  * @param {HTMLElement[]} controls
- * @returns {{ group: HTMLElement, body: HTMLElement }}
  */
 function make_group(name, icon_id, controls) {
 	const body = el("div", "just-group-body", controls);
@@ -168,7 +137,7 @@ function make_group(name, icon_id, controls) {
 			group.prepend(body);
 		}, event.detail === 0);
 	});
-	return { group, body };
+	return group;
 }
 
 /**
@@ -240,7 +209,21 @@ function split_button({ icon: icon_id, tooltip, flyout, action }) {
 	const more = button({ icon: "chevron-down", tooltip: localize("%1 options", localize(tooltip)), class_name: "just-split-more" });
 	attach_flyout(more, flyout);
 	const split = el("div", "just-split", [main, more]);
-	return { split, main, more };
+	return { split, main };
+}
+
+/**
+ * A button with a small chevron, which opens a list.
+ * @param {string} icon_id
+ * @param {string} tooltip
+ * @param {HTMLElement} flyout
+ * @param {string} [class_name]
+ */
+function dropdown(icon_id, tooltip, flyout, class_name = "") {
+	const b = button({ icon: icon_id, tooltip, class_name: `just-dropdown ${class_name}` });
+	b.append(icon("chevron-down"));
+	attach_flyout(b, flyout);
+	return b;
 }
 
 /**
@@ -255,69 +238,76 @@ function build_toolbar(set_text_color) {
 	const on_update = (fn) => { updates.push(fn); };
 
 	/**
+	 * A click picks the tool; the button is pressed in while the tool is in use.
+	 * @param {HTMLButtonElement} b
+	 * @param {ToolID} tool_id
+	 */
+	const picks_tool = (b, tool_id) => {
+		b.addEventListener("click", () => { select_tool(get_tool_by_id(tool_id)); });
+		on_update(() => { b.setAttribute("aria-pressed", String(selected_tool.id === tool_id)); });
+		return b;
+	};
+	/**
 	 * @param {ToolID} tool_id
 	 * @param {string} icon_id
 	 * @param {string} name
 	 * @param {string} [key] its letter (just.js handles the key)
 	 */
-	const tool_button = (tool_id, icon_id, name, key) => {
-		const b = button({ icon: icon_id, tooltip: name, shortcut: key, action: () => { select_tool(get_tool_by_id(tool_id)); } });
-		b.setAttribute("aria-pressed", "false");
-		on_update(() => {
-			b.setAttribute("aria-pressed", String(selected_tool.id === tool_id));
-		});
-		return b;
+	const tool_button = (tool_id, icon_id, name, key) => picks_tool(button({ icon: icon_id, tooltip: name, shortcut: key }), tool_id);
+	/**
+	 * A row of a list that shows what is chosen: its mark follows the engine.
+	 * @param {Parameters<typeof flyout_item>[0]} options
+	 * @param {() => boolean} is_chosen
+	 * @param {string} [role]
+	 */
+	const choice_item = (options, is_chosen, role = "menuitemradio") => {
+		const item = flyout_item(options);
+		item.setAttribute("role", role);
+		on_update(() => { item.setAttribute("aria-checked", String(is_chosen())); });
+		return item;
 	};
 
 	// #region Selection
 	/** @type {ToolID} */
 	let select_tool_id = TOOL_SELECT;
 	const selection_flyout = make_flyout();
-	const transparent_item = flyout_item({
-		label: "Transparent selection",
-		action: () => {
-			tool_transparent_mode = !tool_transparent_mode;
-			$G.trigger("option-changed");
-		},
-	});
-	const delete_item = flyout_item({ label: "Delete", icon: "delete", shortcut: "Delete", action: () => { delete_selection(); } });
-	const invert_item = flyout_item({ label: "Invert selection", icon: "invert-selection", action: () => { invert_selection(); } });
-	const rectangle_item = flyout_item({ label: "Rectangle", icon: "select", action: () => { select_tool(get_tool_by_id(TOOL_SELECT)); } });
-	const free_form_item = flyout_item({ label: "Free-form", icon: "free-form", action: () => { select_tool(get_tool_by_id(TOOL_FREE_FORM_SELECT)); } });
-	for (const item of [rectangle_item, free_form_item]) {
-		item.setAttribute("role", "menuitemradio");
-	}
-	selection_flyout.append(
-		rectangle_item,
-		free_form_item,
-		el("hr"),
-		flyout_item({ label: "Select all", icon: "select-all", shortcut: "Ctrl+A", action: () => { select_all(); } }),
-		invert_item,
-		transparent_item,
-		delete_item,
-	);
 	const selection_split = split_button({
 		icon: "select",
 		tooltip: "Selection",
 		flyout: selection_flyout,
 		action: () => { select_tool(get_tool_by_id(select_tool_id)); },
 	});
-	selection_split.split.classList.add("just-big");
+	const delete_item = flyout_item({ label: "Delete", icon: "delete", shortcut: "Delete", action: () => { delete_selection(); } });
+	const invert_item = flyout_item({ label: "Invert selection", icon: "invert-selection", action: () => { invert_selection(); } });
+	// (Before the rows below: their marks read select_tool_id.)
 	on_update(() => {
-		if (selected_tool.id === TOOL_SELECT || selected_tool.id === TOOL_FREE_FORM_SELECT) {
-			select_tool_id = selected_tool.id;
+		const { id } = selected_tool;
+		const is_select = id === TOOL_SELECT || id === TOOL_FREE_FORM_SELECT;
+		if (is_select && id !== select_tool_id) {
+			select_tool_id = id;
+			// WHY only then: the browser builds an icon anew every time it is set.
+			set_icon(selection_split.main, id === TOOL_SELECT ? "select" : "free-form");
 		}
-		const is_select = selected_tool.id === select_tool_id;
 		selection_split.main.setAttribute("aria-pressed", String(is_select));
 		selection_split.split.classList.toggle("just-selected", is_select);
-		selection_split.main.querySelector("use")?.setAttribute("href", `images/just/icons.svg#${select_tool_id === TOOL_SELECT ? "select" : "free-form"}`);
-		rectangle_item.setAttribute("aria-checked", String(select_tool_id === TOOL_SELECT));
-		free_form_item.setAttribute("aria-checked", String(select_tool_id === TOOL_FREE_FORM_SELECT));
-		transparent_item.setAttribute("aria-checked", String(tool_transparent_mode));
-		transparent_item.setAttribute("role", "menuitemcheckbox");
 		delete_item.disabled = !selection;
 		invert_item.disabled = !selection;
 	});
+	selection_flyout.append(
+		choice_item({ label: "Rectangle", icon: "select", action: () => { select_tool(get_tool_by_id(TOOL_SELECT)); } }, () => select_tool_id === TOOL_SELECT),
+		choice_item({ label: "Free-form", icon: "free-form", action: () => { select_tool(get_tool_by_id(TOOL_FREE_FORM_SELECT)); } }, () => select_tool_id === TOOL_FREE_FORM_SELECT),
+		el("hr"),
+		flyout_item({ label: "Select all", icon: "select-all", shortcut: "Ctrl+A", action: () => { select_all(); } }),
+		invert_item,
+		choice_item({
+			label: "Transparent selection",
+			action: () => {
+				tool_transparent_mode = !tool_transparent_mode;
+				$G.trigger("option-changed");
+			},
+		}, () => tool_transparent_mode, "menuitemcheckbox"),
+		delete_item,
+	);
 	const selection_group = make_group("Selection", "select", [selection_split.split]);
 	// #endregion
 
@@ -325,23 +315,11 @@ function build_toolbar(set_text_color) {
 	const crop = button({ icon: "crop", tooltip: "Crop", action: () => { crop_to_selection(); } });
 	on_update(() => { crop.disabled = !selection; });
 	const rotate_flyout = make_flyout();
-	rotate_flyout.append(
-		flyout_item({ label: "Rotate right 90°", icon: "rotate", action: () => { rotate(TAU / 4); } }),
-		flyout_item({ label: "Rotate left 90°", icon: "rotate-left", action: () => { rotate(-TAU / 4); } }),
-		flyout_item({ label: "Rotate 180°", icon: "rotate-180", action: () => { rotate(TAU / 2); } }),
-		flyout_item({ label: "Custom rotation", icon: "rotate-custom", action: () => { image_flip_and_rotate(); } }),
-	);
-	const rotate_button = button({ icon: "rotate", tooltip: "Rotate", class_name: "just-dropdown" });
-	rotate_button.append(icon("chevron-down"));
-	attach_flyout(rotate_button, rotate_flyout);
+	rotate_flyout.append(...ROTATE_ITEMS.map((item) => flyout_item(item)));
+	const rotate_button = dropdown("rotate", "Rotate", rotate_flyout);
 	const flip_flyout = make_flyout();
-	flip_flyout.append(
-		flyout_item({ label: "Flip vertical", icon: "flip", action: () => { flip_vertical(); } }),
-		flyout_item({ label: "Flip horizontal", icon: "flip-horizontal", action: () => { flip_horizontal(); } }),
-	);
-	const flip_button = button({ icon: "flip", tooltip: "Flip", class_name: "just-dropdown" });
-	flip_button.append(icon("chevron-down"));
-	attach_flyout(flip_button, flip_flyout);
+	flip_flyout.append(...FLIP_ITEMS.map((item) => flyout_item(item)));
+	const flip_button = dropdown("flip", "Flip", flip_flyout);
 	const resize = button({ icon: "resize", tooltip: "Resize and skew", class_name: "just-big", action: () => { image_stretch_and_skew(); } });
 	const image_group = make_group("Image", "resize", [
 		// Column by column: Crop over the empty place of Remove background (omitted, D-036).
@@ -365,22 +343,12 @@ function build_toolbar(set_text_color) {
 
 	// #region Brushes
 	let last_brush = BRUSHES[0];
-	const brushes_flyout = make_flyout("just-brushes-flyout");
+	const brushes_flyout = make_flyout();
 	for (const brush of BRUSHES) {
-		const item = flyout_item({
-			label: brush.name,
-			preview: stroke_preview(brush.name),
-			action: brush.tool ? () => { choose_brush(brush); } : undefined,
-		});
-		if (!brush.tool) {
-			make_dummy(item, brush.name);
-		} else {
-			on_update(() => {
-				item.setAttribute("aria-checked", String(is_brush(brush)));
-			});
-			item.setAttribute("role", "menuitemradio");
-		}
-		brushes_flyout.append(item);
+		const row = { label: brush.name, preview: stroke_preview(brush.name) };
+		brushes_flyout.append(brush.tool ?
+			choice_item({ ...row, action: () => { choose_brush(brush); } }, () => is_brush(brush)) :
+			make_dummy(flyout_item(row), brush.name));
 	}
 	/** @param {typeof BRUSHES[number]} brush */
 	function is_brush(brush) {
@@ -401,7 +369,6 @@ function build_toolbar(set_text_color) {
 		flyout: brushes_flyout,
 		action: () => { choose_brush(last_brush); },
 	});
-	brushes_split.split.classList.add("just-big");
 	on_update(() => {
 		const current = BRUSHES.find((brush) => brush.tool && is_brush(brush));
 		if (current) {
@@ -421,17 +388,8 @@ function build_toolbar(set_text_color) {
 	shapes_grid.setAttribute("aria-label", localize("Shapes"));
 	for (const shape of SHAPES) {
 		const b = button({ tooltip: shape.name, class_name: "just-shape" });
-		b.append(glyph("0 0 16 16", [svg_path(shape.d, { fill: "none", stroke: "currentColor", "stroke-width": "1.1", "stroke-linejoin": "round" })]));
-		if (shape.tool) {
-			b.addEventListener("click", () => { select_tool(get_tool_by_id(shape.tool)); });
-			b.setAttribute("aria-pressed", "false");
-			on_update(() => {
-				b.setAttribute("aria-pressed", String(selected_tool.id === shape.tool));
-			});
-		} else {
-			make_dummy(b, shape.name);
-		}
-		shapes_grid.append(b);
+		b.append(svg_el("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }, [svg_el("path", { d: shape.d, fill: "none", stroke: "currentColor", "stroke-width": "1.1", "stroke-linejoin": "round" })]));
+		shapes_grid.append(shape.tool ? picks_tool(b, shape.tool) : make_dummy(b, shape.name));
 	}
 
 	/** The shape style ($options of the engine's shape tools), shared by all four as in Windows 11 Paint. */
@@ -450,49 +408,32 @@ function build_toolbar(set_text_color) {
 	 */
 	const style_flyout = (part, none_label, solid_label) => {
 		const flyout = make_flyout();
-		const none = flyout_item({ label: none_label, preview: el("span", "just-none-preview"), action: () => { set_shape_style({ [part]: false }); } });
 		const solid_preview = el("span", "just-thickness-line");
 		solid_preview.style.height = part === "stroke" ? "4px" : "14px";
-		const solid = flyout_item({ label: solid_label, preview: solid_preview, action: () => { set_shape_style({ [part]: true }); } });
-		for (const item of [none, solid]) {
-			item.setAttribute("role", "menuitemradio");
-		}
-		on_update(() => {
-			none.setAttribute("aria-checked", String(!shape_options()[part]));
-			solid.setAttribute("aria-checked", String(shape_options()[part]));
-		});
-		flyout.append(none, solid);
-		for (const texture of TEXTURES) {
-			flyout.append(make_dummy(flyout_item({ label: texture, preview: stroke_preview(texture) }), texture));
-		}
+		flyout.append(
+			choice_item({ label: none_label, preview: el("span", "just-none-preview"), action: () => { set_shape_style({ [part]: false }); } }, () => !shape_options()[part]),
+			choice_item({ label: solid_label, preview: solid_preview, action: () => { set_shape_style({ [part]: true }); } }, () => shape_options()[part]),
+			...TEXTURES.map((texture) => make_dummy(flyout_item({ label: texture, preview: stroke_preview(texture) }), texture)),
+		);
 		return flyout;
 	};
-	const outline_button = button({ icon: "outline", tooltip: "Outline", class_name: "just-dropdown" });
-	outline_button.append(icon("chevron-down"));
-	attach_flyout(outline_button, style_flyout("stroke", "No outline", "Solid outline"));
-	const fill_button = button({ icon: "shape-fill", tooltip: "Fill", class_name: "just-dropdown" });
-	fill_button.append(icon("chevron-down"));
-	attach_flyout(fill_button, style_flyout("fill", "No fill", "Solid fill"));
+	const outline_button = dropdown("outline", "Outline", style_flyout("stroke", "No outline", "Solid outline"));
+	const fill_button = dropdown("shape-fill", "Fill", style_flyout("fill", "No fill", "Solid fill"));
 
 	const thickness_flyout = make_flyout("just-thickness-flyout");
 	for (const size of THICKNESSES) {
 		const line = el("span", "just-thickness-line");
 		line.style.height = `${size}px`;
-		const item = flyout_item({
+		thickness_flyout.append(choice_item({
 			label: `${size}px`,
 			preview: line,
 			action: () => {
 				stroke_size = size;
 				$G.trigger("option-changed");
 			},
-		});
-		item.setAttribute("role", "menuitemradio");
-		on_update(() => { item.setAttribute("aria-checked", String(stroke_size === size)); });
-		thickness_flyout.append(item);
+		}, () => stroke_size === size));
 	}
-	const thickness_button = button({ icon: "thickness", tooltip: "Size", class_name: "just-dropdown just-big" });
-	thickness_button.append(icon("chevron-down"));
-	attach_flyout(thickness_button, thickness_flyout);
+	const thickness_button = dropdown("thickness", "Size", thickness_flyout, "just-big");
 
 	on_update(() => {
 		// As in Windows 11 Paint, the shape options wait for a shape.
@@ -591,13 +532,13 @@ function build_toolbar(set_text_color) {
 	// #endregion
 
 	const toolbar = el("div", "just-toolbar", [
-		selection_group.group,
-		image_group.group,
-		tools_group.group,
-		brushes_group.group,
-		shapes_group.group,
-		colors_group.group,
-		layers_group.group,
+		selection_group,
+		image_group,
+		tools_group,
+		brushes_group,
+		shapes_group,
+		colors_group,
+		layers_group,
 	]);
 	toolbar.setAttribute("role", "toolbar");
 	toolbar.setAttribute("aria-label", localize("Tools"));

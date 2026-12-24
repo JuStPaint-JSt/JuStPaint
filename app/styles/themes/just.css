@@ -57,6 +57,11 @@ body {
 	--just-ink-orange: #e8562e;
 }
 
+/* (Their own `display` would win over the browser's rule for `hidden`.) */
+:is(.just-show-toolbar, .just-flyout, .just-text-bar, .just-side, .just-slider-card, .just-status-bar)[hidden] {
+	display: none;
+}
+
 /* #region Buttons */
 .just-button {
 	display: inline-flex;
@@ -134,8 +139,11 @@ body {
 	border-color: var(--just-stroke);
 	border-bottom-color: var(--just-stroke-strong);
 }
+/* The small chevrons of what opens a list. */
 .just-dropdown .just-icon + .just-icon,
-.just-group-collapsed .just-icon + .just-icon {
+.just-group-collapsed .just-icon + .just-icon,
+.just-split .just-split-more .just-icon,
+.just-combo-more .just-icon {
 	width: 12px;
 	height: 12px;
 	color: var(--just-text-secondary);
@@ -152,13 +160,11 @@ body {
 	flex-flow: column;
 	gap: 2px;
 }
-.just-dummy {
-	opacity: 1;
-}
 /* #endregion */
 
 /* #region Menu row */
 .just-top {
+	position: relative;
 	flex: 0 0 auto;
 	background: var(--just-window);
 }
@@ -170,23 +176,11 @@ body {
 	padding: 0 8px 0 4px;
 	border-bottom: 1px solid var(--just-divider);
 }
-.just-menu-row .menus {
-	display: flex;
-	background: transparent;
-	box-shadow: none;
-	color: var(--just-text);
-	font: inherit;
-	border: 0;
-}
 .just-menu-row .menu-button {
 	height: 32px;
-	margin: 0;
 	padding: 0 11px;
-	border: 0;
 	border-radius: var(--just-radius);
 	line-height: 32px;
-	background: transparent;
-	color: inherit;
 }
 .just-menu-row .menu-button:hover,
 .just-menu-row .menu-button.highlight {
@@ -195,10 +189,6 @@ body {
 .just-menu-row .menu-button.active,
 .just-menu-row .menu-button:active {
 	background: var(--just-subtle-pressed);
-}
-/* Windows 11 shows access keys only as key tips; the keys still work. */
-.just-menu-row .menu-hotkey {
-	text-decoration: none;
 }
 .just-divider {
 	width: 1px;
@@ -219,9 +209,6 @@ body {
    edge (D-054), which cuts it off. Room for the shadow on the other sides. */
 .menu-popup {
 	clip-path: inset(0 -24px -32px);
-	color: var(--just-text);
-	font-family: var(--just-font);
-	font-size: 14px;
 }
 .menu-popup-table {
 	border: 1px solid var(--just-flyout-stroke);
@@ -275,9 +262,6 @@ body {
 .menu-item-submenu-area::after {
 	mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m6 4 4 4-4 4' fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
-.menu-item-submenu-area.point-right::after {
-	transform: scaleX(-1);
-}
 .menu-item[aria-checked="true"] .menu-item-checkbox-area::after,
 .menu-item.has-submenu .menu-item-submenu-area::after {
 	background: currentColor;
@@ -286,9 +270,6 @@ body {
 	padding-left: 32px;
 	color: var(--just-text-secondary);
 	font-size: 12px;
-}
-.menu-item .menu-hotkey {
-	text-decoration: none;
 }
 .menu-popup .menu-hr {
 	margin: 2px -4px;
@@ -303,7 +284,6 @@ body {
 /* WHY 18: Fluent leaves a tenth of the box empty on each side; what is drawn is
    then 14-15 px, as in Windows 11 Paint (D-057). In File, Edit and View over the
    check marks' 16 px. */
-.just-context-menu .menu-item-checkbox-area .just-icon,
 .just-menu-item-icon .menu-item-checkbox-area .just-icon {
 	display: block;
 	width: 18px;
@@ -314,7 +294,6 @@ body {
 	margin: 0;
 }
 /* (The checkmark's empty box would sit under the icon: no checkboxes here.) */
-.just-context-menu .menu-item-checkbox-area::after,
 .just-menu-item-icon .menu-item-checkbox-area::after {
 	display: none;
 }
@@ -334,9 +313,6 @@ body {
 /* View > Automatically hide toolbar (D-037 D7): the toolbar goes away and
    the canvas area takes its place; "Show toolbar" shows it over the canvas,
    so that nothing moves. */
-.just-top {
-	position: relative;
-}
 .just-toolbar-auto:not(.just-toolbar-over) > .just-toolbar {
 	display: none;
 }
@@ -355,9 +331,6 @@ body {
 }
 .just-show-toolbar {
 	margin-left: 8px;
-}
-.just-show-toolbar[hidden] {
-	display: none;
 }
 .just-group {
 	position: relative;
@@ -425,11 +398,6 @@ body {
 .just-split .just-split-more {
 	height: 18px;
 	border-radius: 0 0 var(--just-radius) var(--just-radius);
-}
-.just-split .just-split-more .just-icon {
-	width: 12px;
-	height: 12px;
-	color: var(--just-text-secondary);
 }
 .just-split.just-selected .just-split-more {
 	box-shadow: 0 -1px var(--just-stroke);
@@ -662,15 +630,9 @@ body {
 	padding: 4px;
 	box-sizing: border-box;
 	background: var(--just-flyout);
-	color: var(--just-text);
 	border: 1px solid var(--just-flyout-stroke);
 	border-radius: var(--just-radius-large);
 	box-shadow: var(--just-shadow);
-	font-family: var(--just-font);
-	font-size: 14px;
-}
-.just-flyout[hidden] {
-	display: none;
 }
 .just-flyout hr {
 	width: calc(100% + 8px);
@@ -761,7 +723,6 @@ body {
 	grid-template-columns: repeat(7, 22px);
 }
 .just-group-flyout .just-group-body {
-	display: flex;
 	height: auto;
 	padding: 4px;
 }
@@ -774,17 +735,12 @@ body {
 	max-width: 320px;
 	padding: 5px 8px 6px;
 	background: var(--just-tooltip);
-	color: var(--just-text);
 	border: 1px solid var(--just-flyout-stroke);
 	border-radius: var(--just-radius);
 	box-shadow: var(--just-shadow);
-	font-family: var(--just-font);
 	font-size: 12px;
 	pointer-events: none;
 	white-space: nowrap;
-}
-.just-tooltip[hidden] {
-	display: none;
 }
 /* #endregion */
 
@@ -809,11 +765,7 @@ body {
 	border: 1px solid var(--just-card-stroke);
 	border-radius: var(--just-radius-large);
 	box-shadow: var(--just-shadow);
-	font-size: 14px;
 	white-space: nowrap;
-}
-.just-text-bar[hidden] {
-	display: none;
 }
 .just-text-bar-group {
 	display: flex;
@@ -825,7 +777,8 @@ body {
 	margin: 0 8px;
 	background: var(--just-divider);
 }
-.just-combo {
+.just-combo,
+.just-zoom-box {
 	display: inline-flex;
 	align-items: center;
 	height: 30px;
@@ -845,24 +798,22 @@ body {
 .just-size {
 	width: 64px;
 }
-.just-combo-input {
-	flex: 1;
-	min-width: 0;
+.just-combo-input,
+.just-zoom-input {
 	border: 0;
 	background: transparent;
 	color: inherit;
 	font: inherit;
 	outline: none;
 }
+.just-combo-input {
+	flex: 1;
+	min-width: 0;
+}
 .just-text-bar .just-combo-more {
 	min-width: 28px;
 	height: 28px;
 	padding: 0;
-}
-.just-combo-more .just-icon {
-	width: 12px;
-	height: 12px;
-	color: var(--just-text-secondary);
 }
 .just-combo-flyout {
 	max-height: min(400px, calc(100vh - 8px));
@@ -875,18 +826,19 @@ body {
 	padding: 0 4px;
 }
 /* A Fluent checkbox: rounded box, accent fill with a check mark when on. */
-.just-check {
+.just-check,
+.just-switch {
 	position: relative;
 	width: 20px;
 	height: 20px;
 	margin: 0;
-	-webkit-appearance: none;
 	appearance: none;
 	border: 1px solid var(--just-text-secondary);
 	border-radius: var(--just-radius);
 	background: var(--just-control-fill);
 }
-.just-check:checked {
+.just-check:checked,
+.just-switch:checked {
 	border-color: var(--just-accent);
 	background: var(--just-accent);
 }
@@ -901,7 +853,11 @@ body {
 	border-width: 0 2px 2px 0;
 	transform: rotate(45deg);
 }
-.just-check:focus-visible {
+.just-check:focus-visible,
+.just-switch:focus-visible,
+.just-spectrum:focus-visible,
+.just-color-choice:focus-visible,
+.window-content :is(button, select, input[type="radio"], input[type="checkbox"], a, summary):focus-visible {
 	outline: 2px solid var(--just-focus);
 	outline-offset: 2px;
 }
@@ -938,10 +894,6 @@ body {
 	--just-off-screen: calc(-200% - 22px); /* (from the second place) */
 	grid-column: 2;
 }
-.just-side[hidden],
-.just-slider-card[hidden] {
-	display: none;
-}
 .just-slider-card {
 	display: flex;
 	flex-flow: column;
@@ -956,24 +908,28 @@ body {
 	border: 1px solid var(--just-card-stroke);
 	border-radius: var(--just-radius-large);
 }
-.just-slider {
+/* (.just-zoom-slider, of the status bar: the same, lying down.) */
+.just-slider,
+.just-zoom-slider {
 	--fill: 0%;
-	flex: 1;
-	width: 20px;
 	margin: 0;
-	writing-mode: vertical-lr;
-	direction: rtl;
-	-webkit-appearance: none;
 	appearance: none;
 	background: transparent;
 	outline: none;
+}
+.just-slider {
+	flex: 1;
+	width: 20px;
+	writing-mode: vertical-lr;
+	direction: rtl;
 }
 .just-slider::-webkit-slider-runnable-track {
 	width: 4px;
 	border-radius: 2px;
 	background: linear-gradient(to top, var(--just-accent) var(--fill), var(--just-slider-track) var(--fill));
 }
-.just-slider::-webkit-slider-thumb {
+.just-slider::-webkit-slider-thumb,
+.just-zoom-slider::-webkit-slider-thumb {
 	-webkit-appearance: none;
 	width: 20px;
 	height: 20px;
@@ -982,15 +938,13 @@ body {
 	background: var(--just-accent);
 	box-shadow: 0 0 0 4px var(--just-control-solid) inset, 0 0 0 1px var(--just-stroke);
 }
-.just-slider:disabled::-webkit-slider-thumb {
-	background: var(--just-accent);
-}
 .just-slider::-moz-range-track {
 	width: 4px;
 	border-radius: 2px;
 	background: linear-gradient(to top, var(--just-accent) var(--fill), var(--just-slider-track) var(--fill));
 }
-.just-slider::-moz-range-thumb {
+.just-slider::-moz-range-thumb,
+.just-zoom-slider::-moz-range-thumb {
 	width: 12px;
 	height: 12px;
 	border: 4px solid var(--just-control-solid);
@@ -1002,7 +956,6 @@ body {
 	position: fixed;
 	z-index: 5;
 	pointer-events: none;
-	image-rendering: auto;
 	/* WHY dark and light, not a theme color: it lies on the picture, so it
 	   must show on any color there, e.g. the white eraser on white. */
 	filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.7)) drop-shadow(0 0 1px rgb(255 255 255 / 0.7));
@@ -1019,9 +972,7 @@ body {
 	background-size: 8px;
 }
 @media (resolution: 1x), (resolution: 2x), (min-resolution: 3x) {
-	.canvas-area canvas,
-	.selection canvas,
-	.selection img {
+	.canvas-area canvas {
 		image-rendering: pixelated;
 	}
 }
@@ -1088,11 +1039,6 @@ body {
 	width: 18px;
 	height: 18px;
 }
-.just-ruler[hidden],
-.just-ruler-corner[hidden],
-.just-gridlines[hidden] {
-	display: none;
-}
 /* Gridlines: over the picture, selections and the helper layer (z-index 3,
    later in the page), under the text box's field and the sliders. */
 .just-gridlines {
@@ -1110,10 +1056,6 @@ body {
 	box-sizing: border-box;
 	background: var(--just-control-solid);
 	border: 1px solid var(--just-text-secondary);
-}
-.canvas-area .useless-handle {
-	background: var(--just-control-solid);
-	box-shadow: none;
 }
 /* #endregion */
 
@@ -1159,8 +1101,6 @@ html[data-just-cursor="text"] .main-canvas {
 	top: 0;
 	width: 0;
 	height: 0;
-	padding: 0;
-	border: 0;
 }
 
 /* #region Status bar */
@@ -1174,9 +1114,6 @@ html[data-just-cursor="text"] .main-canvas {
 	background: var(--just-window);
 	font-size: 12px;
 	white-space: nowrap;
-}
-.just-status-bar[hidden] {
-	display: none;
 }
 .just-status-fields {
 	display: flex;
@@ -1193,14 +1130,8 @@ html[data-just-cursor="text"] .main-canvas {
 	height: 16px;
 }
 .just-status-bar .status-coordinates {
-	display: inline;
 	flex: none;
 	padding: 0;
-	border: 0;
-	box-shadow: none;
-	background: transparent;
-	min-width: 0;
-	width: auto;
 }
 .just-status-bar .just-button {
 	min-width: 28px;
@@ -1208,39 +1139,19 @@ html[data-just-cursor="text"] .main-canvas {
 	padding: 0 4px;
 }
 .just-zoom-box {
-	display: inline-flex;
-	align-items: center;
-	height: 30px;
 	margin: 0 4px;
 	padding-left: 8px;
-	box-sizing: border-box;
-	background: var(--just-control-fill);
-	border: 1px solid var(--just-stroke);
-	border-bottom-color: var(--just-stroke-strong);
-	border-radius: var(--just-radius);
 }
 .just-zoom-input {
 	width: 56px;
-	border: 0;
-	background: transparent;
-	color: inherit;
-	font: inherit;
-	outline: none;
 }
 .just-zoom-box .just-zoom-more .just-icon {
 	width: 12px;
 	height: 12px;
 }
-/* The horizontal twin of .just-slider; width measured from the VM (~100 px). */
 .just-zoom-slider {
-	--fill: 0%;
-	width: 100px;
+	width: 100px; /* measured from the VM */
 	height: 20px;
-	margin: 0;
-	-webkit-appearance: none;
-	appearance: none;
-	background: transparent;
-	outline: none;
 }
 .just-zoom-slider::-webkit-slider-runnable-track {
 	height: 4px;
@@ -1248,25 +1159,12 @@ html[data-just-cursor="text"] .main-canvas {
 	background: linear-gradient(to right, var(--just-accent) var(--fill), var(--just-slider-track) var(--fill));
 }
 .just-zoom-slider::-webkit-slider-thumb {
-	-webkit-appearance: none;
-	width: 20px;
-	height: 20px;
-	margin-top: -8px;
-	border-radius: 50%;
-	background: var(--just-accent);
-	box-shadow: 0 0 0 4px var(--just-control-solid) inset, 0 0 0 1px var(--just-stroke);
+	margin: -8px 0 0;
 }
 .just-zoom-slider::-moz-range-track {
 	height: 4px;
 	border-radius: 2px;
 	background: linear-gradient(to right, var(--just-accent) var(--fill), var(--just-slider-track) var(--fill));
-}
-.just-zoom-slider::-moz-range-thumb {
-	width: 12px;
-	height: 12px;
-	border: 4px solid var(--just-control-solid);
-	border-radius: 50%;
-	background: var(--just-accent);
 }
 @media (max-width: 640px) {
 	.just-status-fields .just-status-selection,
@@ -1299,9 +1197,6 @@ html[data-just-cursor="text"] .main-canvas {
 	background: var(--just-window);
 	-webkit-user-select: text;
 	user-select: text;
-}
-.just-settings[hidden] {
-	display: none;
 }
 .just-settings-header {
 	display: flex;
@@ -1359,13 +1254,10 @@ html[data-just-cursor="text"] .main-canvas {
 	padding: 0 16px;
 	list-style: none;
 	background: var(--just-card);
-	border: 0;
 	border-radius: var(--just-radius-large);
-	color: inherit;
 	cursor: default;
 }
 .just-expander[open] > summary {
-	border-bottom: 0;
 	border-radius: var(--just-radius-large) var(--just-radius-large) 0 0;
 }
 .just-expander summary:hover {
@@ -1422,11 +1314,13 @@ html[data-just-cursor="text"] .main-canvas {
 	gap: 6px;
 	margin-bottom: 20px;
 }
-.just-link {
+.just-link,
+.window-content a {
 	color: var(--just-accent-text);
 	text-decoration: none;
 }
-.just-link:hover {
+.just-link:hover,
+.window-content a:hover {
 	text-decoration: underline;
 }
 .just-link:focus-visible {
@@ -1453,15 +1347,8 @@ html[data-just-cursor="text"] .main-canvas {
 	font-size: 12px;
 }
 .just-switch {
-	position: relative;
 	width: 40px;
-	height: 20px;
-	margin: 0;
-	-webkit-appearance: none;
-	appearance: none;
-	border: 1px solid var(--just-text-secondary);
 	border-radius: 10px;
-	background: var(--just-control-fill);
 }
 .just-switch::before {
 	content: "";
@@ -1473,17 +1360,9 @@ html[data-just-cursor="text"] .main-canvas {
 	border-radius: 50%;
 	background: var(--just-text-secondary);
 }
-.just-switch:checked {
-	border-color: var(--just-accent);
-	background: var(--just-accent);
-}
 .just-switch:checked::before {
 	transform: translateX(19px);
 	background: var(--just-text-on-accent);
-}
-.just-switch:focus-visible {
-	outline: 2px solid var(--just-focus);
-	outline-offset: 2px;
 }
 /* #endregion */
 
@@ -1565,7 +1444,6 @@ under black dashes, so it shows on any picture, as the box's outline. */
 	border-radius: var(--just-radius-large);
 	background: var(--just-dialog);
 	box-shadow: var(--just-shadow);
-	font-size: 14px;
 	overflow: auto;
 }
 .just-dialog::backdrop {
@@ -1615,19 +1493,22 @@ under black dashes, so it shows on any picture, as the box's outline. */
 	gap: 6px;
 	min-width: 0;
 }
-.just-text-input {
+.just-text-input,
+.window-content select,
+.window-content :is(input[type="text"], input[type="number"]) {
 	height: var(--just-control);
 	box-sizing: border-box;
 	padding: 0 10px;
 	border: 1px solid var(--just-stroke);
 	border-bottom-color: var(--just-stroke-strong);
 	border-radius: var(--just-radius);
-	background: var(--just-input-fill);
+	background-color: var(--just-input-fill);
 	color: var(--just-text);
 	font: inherit;
 	outline: none;
 }
-.just-text-input:focus {
+.just-text-input:focus,
+.window-content :is(input[type="text"], input[type="number"]):focus {
 	border-bottom: 2px solid var(--just-accent);
 }
 /* A field of a window: the button that empties it, the red frame of a value
@@ -1746,11 +1627,6 @@ under black dashes, so it shows on any picture, as the box's outline. */
 		linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
 	touch-action: none;
 }
-.just-spectrum:focus-visible,
-.just-color-choice:focus-visible {
-	outline: 2px solid var(--just-focus);
-	outline-offset: 2px;
-}
 .just-spectrum-thumb {
 	position: absolute;
 	width: 14px;
@@ -1838,7 +1714,6 @@ under black dashes, so it shows on any picture, as the box's outline. */
 	width: 18px;
 	height: 18px;
 	margin: 0;
-	-webkit-appearance: none;
 	appearance: none;
 	border-radius: 50%;
 	box-shadow: inset 0 0 0 1px var(--just-swatch-stroke);
@@ -1858,10 +1733,7 @@ under black dashes, so it shows on any picture, as the box's outline. */
 	border: 1px solid var(--just-flyout-stroke);
 	border-radius: var(--just-radius-large);
 	background: var(--just-dialog);
-	color: var(--just-text);
 	box-shadow: var(--just-shadow);
-	font-family: var(--just-font);
-	font-size: 14px;
 }
 .window-titlebar {
 	height: 32px;
@@ -1945,31 +1817,11 @@ under black dashes, so it shows on any picture, as the box's outline. */
 	background: var(--just-control-fill);
 	color: var(--just-text-disabled);
 }
-.window-content :is(button, select, input[type="radio"], input[type="checkbox"], a, summary):focus-visible {
-	outline: 2px solid var(--just-focus);
-	outline-offset: 2px;
-}
-.window-content select,
-.window-content :is(input[type="text"], input[type="number"]) {
-	height: var(--just-control);
-	box-sizing: border-box;
-	padding: 0 10px;
-	border: 1px solid var(--just-stroke);
-	border-bottom-color: var(--just-stroke-strong);
-	border-radius: var(--just-radius);
-	background-color: var(--just-input-fill);
-	color: var(--just-text);
-	font: inherit;
-	outline: none;
-}
 .window-content select {
 	background-color: var(--just-control-fill);
 }
 .window-content option {
 	background: var(--just-flyout);
-}
-.window-content :is(input[type="text"], input[type="number"]):focus {
-	border-bottom: 2px solid var(--just-accent);
 }
 .window-content :is(input[type="radio"], input[type="checkbox"]) {
 	flex: none;
@@ -1993,13 +1845,6 @@ input:invalid {
 	margin-bottom: 8px;
 	padding: 0;
 	font-weight: 600;
-}
-.window-content a {
-	color: var(--just-accent-text);
-	text-decoration: none;
-}
-.window-content a:hover {
-	text-decoration: underline;
 }
 .window-content details {
 	border: 1px solid var(--just-card-stroke);
@@ -2307,9 +2152,7 @@ input:invalid {
 .just-animations .just-settings-open :is(.just-top, .horizontal, .just-status-bar) {
 	transition: visibility 0s 83ms;
 }
-.just-animations .just-toolbar {
-	transition: opacity 83ms linear;
-}
+.just-animations .just-toolbar,
 .just-animations .just-side {
 	transition: opacity 83ms linear;
 }

@@ -11,7 +11,7 @@
 import { can_be_picture, file_info, has_any_transparency, make_opaque, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
 import { TAU } from "../helpers.js";
 import { stretch_and_skew } from "../image-manipulation.js";
-import { el, icon, leave } from "./just-ui.js";
+import { button, el, icon, leave } from "./just-ui.js";
 
 /** Windows 11 Paint's resolution: Image Properties says "96 DPI". */
 const DPI = 96;
@@ -44,14 +44,13 @@ function close_just_dialog() {
  */
 function make_dialog(title, class_name, sections, on_ok, get_wrong = () => []) {
 	close_just_dialog();
-	const form = el("form", "just-dialog-form");
+	const form = el("form");
 	form.method = "dialog";
 	const heading = el("h2", "just-dialog-title", [localize(title)]);
 	heading.id = `${class_name}-title`;
 	const ok = el("button", "just-button just-accent-button", [localize("OK")]);
 	ok.type = "submit";
-	const cancel = el("button", "just-button just-standard", [localize("Cancel")]);
-	cancel.type = "button";
+	const cancel = button({ label: "Cancel", class_name: "just-standard", action: () => { dialog.close(); } });
 	form.append(
 		el("div", "just-dialog-body", [heading, ...sections]),
 		el("div", "just-dialog-footer", [ok, cancel]),
@@ -70,7 +69,6 @@ function make_dialog(title, class_name, sections, on_ok, get_wrong = () => []) {
 		form.addEventListener(type, check);
 	}
 	form.addEventListener("submit", () => { on_ok(); });
-	cancel.addEventListener("click", () => { dialog.close(); });
 	// WHY: the app's keys (tool letters, Delete, arrows) listen on the
 	// window; keys in the window are its own (Escape and Enter stay native).
 	// Ctrl+"+"/"-" must not zoom the whole page behind it either (D-039).
@@ -115,8 +113,7 @@ const field = (label, value) => {
 	input.value = value;
 	input.setAttribute("autocomplete", "off");
 	input.placeholder = " "; // (:placeholder-shown = empty, in just.css)
-	const clear = el("button", "just-button just-clear", [icon("exit")]);
-	clear.type = "button";
+	const clear = button({ icon: "exit", class_name: "just-clear" });
 	// As in Windows 11, for the mouse only: keys have Ctrl+A and Delete.
 	clear.tabIndex = -1;
 	clear.setAttribute("aria-hidden", "true");
@@ -130,10 +127,10 @@ const field = (label, value) => {
 };
 
 /**
- * Radio buttons in a column, as in the Settings page.
+ * Radio buttons in a column (also the Settings page's).
  * @param {string} name
  * @param {[string, string][]} choices value, label
- * @param {string} checked
+ * @param {string} [checked]
  * @returns {HTMLDivElement}
  */
 const radios = (name, choices, checked) => el("div", "just-radios", choices.map(([value, label]) => {
@@ -145,8 +142,8 @@ const radios = (name, choices, checked) => el("div", "just-radios", choices.map(
 	return el("label", "just-radio", [radio, el("span", "", [localize(label)])]);
 }));
 
-/** @param {HTMLElement} container */
-const checked_value = (container, name) => /** @type {HTMLInputElement | null} */ (container.querySelector(`input[name="${name}"]:checked`))?.value ?? "";
+/** @param {HTMLElement} container of one group */
+const checked_value = (container) => /** @type {HTMLInputElement | null} */ (container.querySelector("input:checked"))?.value ?? "";
 
 /**
  * A number for a field: at most 2 decimals, none when whole.
@@ -209,7 +206,7 @@ function show_image_properties() {
 	});
 	const units = radios("just-units", [["in", "Inches"], ["cm", "Centimeters"], ["px", "Pixels"]], current_unit);
 	units.addEventListener("change", () => {
-		current_unit = checked_value(units, "just-units");
+		current_unit = checked_value(units);
 		show_size_in_unit();
 	});
 	show_size_in_unit();
@@ -226,7 +223,7 @@ function show_image_properties() {
 		section("Transparency", [transparency_radios]),
 	], () => {
 		const [new_width, new_height] = get_size();
-		transparency = checked_value(transparency_radios, "just-transparency") === "transparent";
+		transparency = checked_value(transparency_radios) === "transparent";
 		if (new_width !== main_canvas.width || new_height !== main_canvas.height) {
 			resize_canvas_and_save_dimensions(new_width, new_height);
 		}
@@ -274,7 +271,7 @@ function show_resize_and_skew() {
 		// The same size in the other mode.
 		const x_scale = (parseFloat(horizontal.value) || 0) / (mode === "percent" ? 100 : target_width);
 		const y_scale = (parseFloat(vertical.value) || 0) / (mode === "percent" ? 100 : target_height);
-		mode = checked_value(modes, "just-resize-by");
+		mode = checked_value(modes);
 		horizontal.value = show_number(mode === "percent" ? x_scale * 100 : x_scale * target_width);
 		vertical.value = show_number(mode === "percent" ? y_scale * 100 : y_scale * target_height);
 	});
@@ -311,8 +308,7 @@ function show_resize_and_skew() {
 		const skewed = [width + Math.abs(Math.tan(h_skew)) * height, height + Math.abs(Math.tan(v_skew)) * width];
 		return [...wrong, ...wrong_sides([skew_x, skew_y], skewed, [width, height])];
 	});
-	dialog.classList.toggle("just-dialog-selection", !!selection);
 	horizontal.select();
 }
 
-export { close_just_dialog, make_dialog, show_image_properties, show_resize_and_skew };
+export { close_just_dialog, make_dialog, radios, show_image_properties, show_resize_and_skew };

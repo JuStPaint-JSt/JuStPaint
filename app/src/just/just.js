@@ -14,13 +14,13 @@ import { follow_window_shortcuts } from "../menus.js";
 import { set_message_sounds } from "../msgbox.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, set_magnifier_zoom } from "../tools.js";
-import { CANVAS_MENU_ICONS, MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
-import { close_just_dialog, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
+import { MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
+import { close_just_dialog, radios, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
-import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, set_animations, set_animations_active, show_tooltip } from "./just-ui.js";
+import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, read_option, set_animations, set_animations_active, set_icon, show_tooltip, write_option } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The size slider's range (px), as in Windows 11 Paint (D-037). */
@@ -115,28 +115,6 @@ const VIEW_KEYS = {
 	gridlines: "jspaint just gridlines",
 	toolbar: "jspaint just toolbar",
 };
-/**
- * @param {string} key
- * @returns {string | undefined}
- */
-const read_option = (key) => {
-	try {
-		return localStorage[key];
-	} catch {
-		return undefined; // storage blocked: the defaults
-	}
-};
-/**
- * @param {string} key
- * @param {string} value
- */
-const write_option = (key, value) => {
-	try {
-		localStorage[key] = value;
-	} catch {
-		// Storage blocked: kept for this visit only.
-	}
-};
 
 /**
  * Builds the Just chrome into the app layout.
@@ -154,24 +132,19 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 
 	// #region View options (D-037 D7)
 	const guides = build_guides(app, canvas_area);
-	let rulers_on = read_option(VIEW_KEYS.rulers) === "on";
-	let gridlines_on = read_option(VIEW_KEYS.gridlines) === "on";
+	const guides_on = { rulers: read_option(VIEW_KEYS.rulers) === "on", gridlines: read_option(VIEW_KEYS.gridlines) === "on" };
 	let toolbar_auto = read_option(VIEW_KEYS.toolbar) === "auto";
 	/** In the Automatically hide mode: the toolbar is shown, over the canvas. */
 	let toolbar_over = false;
 	const show_guides = () => {
 		// The rulers take room beside the canvas area (CSS), like a frame.
-		app.classList.toggle("just-rulers-on", is_active && rulers_on);
-		guides.set(is_active && rulers_on, is_active && gridlines_on);
+		app.classList.toggle("just-rulers-on", is_active && guides_on.rulers);
+		guides.set(is_active && guides_on.rulers, is_active && guides_on.gridlines);
 	};
-	const toggle_rulers = () => {
-		rulers_on = !rulers_on;
-		write_option(VIEW_KEYS.rulers, rulers_on ? "on" : "off");
-		show_guides();
-	};
-	const toggle_gridlines = () => {
-		gridlines_on = !gridlines_on;
-		write_option(VIEW_KEYS.gridlines, gridlines_on ? "on" : "off");
+	/** @param {"rulers" | "gridlines"} guide */
+	const toggle_guide = (guide) => {
+		guides_on[guide] = !guides_on[guide];
+		write_option(VIEW_KEYS[guide], guides_on[guide] ? "on" : "off");
 		show_guides();
 	};
 	// (Defined with the menu row and the toolbar, below.)
@@ -214,8 +187,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			toggle: () => { status_bar.hidden = !status_bar.hidden; },
 			check: () => !status_bar.hidden,
 		},
-		rulers: { toggle: toggle_rulers, check: () => rulers_on },
-		gridlines: { toggle: toggle_gridlines, check: () => gridlines_on },
+		rulers: { toggle: () => { toggle_guide("rulers"); }, check: () => guides_on.rulers },
+		gridlines: { toggle: () => { toggle_guide("gridlines"); }, check: () => guides_on.gridlines },
 		toolbar: {
 			get: () => (toolbar_auto ? "auto" : "always"),
 			set: (mode) => { set_toolbar_auto(mode === "auto"); },
@@ -226,10 +199,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	/**
 	 * Puts icons where a menu's check marks are, as Windows 11 Paint.
 	 * @param {Element | null} popup
-	 * @param {Record<string, string>} icons by item, in English
 	 */
-	const add_menu_icons = (popup, icons) => {
-		const by_label = new Map(Object.entries(icons).map(([label, id]) => [localize(label), id]));
+	const add_menu_icons = (popup) => {
+		const by_label = new Map(Object.entries(MENU_ICONS).map(([label, id]) => [localize(label), id]));
 		for (const item of popup?.querySelectorAll(".menu-item") ?? []) {
 			const id = by_label.get(item.getAttribute("aria-label") ?? "");
 			if (id) {
@@ -240,7 +212,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	for (const button of menu_bar.element.querySelectorAll(".menu-button")) {
 		// (Not their submenus: Windows 11 Paint has no icons there.)
-		add_menu_icons(document.getElementById(button.getAttribute("aria-controls") ?? ""), MENU_ICONS);
+		add_menu_icons(document.getElementById(button.getAttribute("aria-controls") ?? ""));
 	}
 	follow_window_shortcuts(menu_bar, just_menus);
 	// Dummy menu items (D-036) describe themselves as "Coming soon!".
@@ -280,7 +252,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// empty checkbox column), in the menu and its Rotate and Flip submenus.
 	for (const popup of [context_popup, ...[...context_popup.querySelectorAll(".menu-item[aria-controls]")].map((item) => document.getElementById(item.getAttribute("aria-controls") ?? ""))]) {
 		popup?.classList.add("just-context-menu");
-		add_menu_icons(popup, CANVAS_MENU_ICONS);
+		add_menu_icons(popup);
 	}
 	context_button.addEventListener("focus", () => {
 		if (context_button.getAttribute("aria-expanded") !== "true") {
@@ -418,7 +390,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		top.classList.toggle("just-toolbar-auto", toolbar_auto);
 		top.classList.toggle("just-toolbar-over", toolbar_auto && (toolbar_over || toolbar_leaving !== null));
 		show_toolbar_button.hidden = !toolbar_auto;
-		show_toolbar_button.querySelector("use")?.setAttribute("href", `images/just/icons.svg#${toolbar_over ? "eye-off" : "eye"}`);
+		set_icon(show_toolbar_button, toolbar_over ? "eye-off" : "eye");
 		show_toolbar_button.querySelector(".just-button-label").textContent = localize(toolbar_over ? "Hide toolbar" : "Show toolbar");
 	};
 	show_toolbar_mode();
@@ -437,19 +409,15 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// #region Sliders
 	const size_slider = el("input", "just-slider");
 	size_slider.type = "range";
-	size_slider.min = "0";
 	size_slider.max = String(SIZE_STEPS);
 	size_slider.setAttribute("aria-label", localize("Size"));
-	const update_fill = () => {
-		size_slider.style.setProperty("--fill", `${Number(size_slider.value) / SIZE_STEPS * 100}%`);
-	};
 	/** Shows a size on the slider, unless its position already gives it. */
 	const show_size = (size) => {
 		if (size_at(Number(size_slider.value)) !== size) {
 			size_slider.value = String(position_of(clamp_size(size)));
 		}
 		size_slider.setAttribute("aria-valuetext", `${size}px`);
-		update_fill();
+		size_slider.style.setProperty("--fill", `${Number(size_slider.value) / SIZE_STEPS * 100}%`);
 	};
 	/** @param {number} size */
 	const set_size = (size) => {
@@ -458,7 +426,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			return;
 		}
 		tool_size.set(size);
-		show_size(size);
 		$G.trigger("option-changed");
 		size_slider.dataset.tooltip = `${size}px`;
 		show_tooltip(size_slider);
@@ -558,8 +525,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// sizes. The engine gets it only while Just is active (set_active).
 	const tolerance_slider = el("input", "just-slider");
 	tolerance_slider.type = "range";
-	tolerance_slider.min = "0";
-	tolerance_slider.max = "100";
 	tolerance_slider.value = "0";
 	tolerance_slider.setAttribute("aria-label", localize("Tolerance"));
 	const show_tolerance = () => {
@@ -598,7 +563,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// #endregion
 
 	// #region Status bar
-	const canvas_size = el("span", "just-status-text");
+	const canvas_size = el("span");
 	const zoom_input = el("input", "just-zoom-input");
 	zoom_input.setAttribute("aria-label", localize("Zoom"));
 	zoom_input.addEventListener("change", () => {
@@ -644,7 +609,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		zoom_slider,
 		button({ icon: "zoom-in", tooltip: "Zoom in", action: () => { zoom_step(1); } }),
 	);
-	const position_field = el("span", "just-status-field just-status-position", [icon("pointer")]);
+	const position_field = el("span", "just-status-field", [icon("pointer")]);
 	const size_field = el("span", "just-status-field just-status-selection", [icon("select")]);
 	status_fields.append(position_field, size_field);
 	const update_status = () => {
@@ -707,7 +672,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			update_canvas_rect();
 			$G.triggerHandler("resize");
 		}
-		guides.update(); // (a new picture size moves no padding when it is scrolled)
 		update_status();
 	};
 	// WHY a frame later: changing the padding inside the observer callback
@@ -730,41 +694,33 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	settings.setAttribute("role", "region");
 	settings.setAttribute("aria-label", localize("Settings"));
 	/**
-	 * @param {string} name radio group
-	 * @param {[string, string][]} choices [theme, label]
+	 * Choices that apply at once.
+	 * @param {string} name
+	 * @param {[string, string][]} choices value, label
+	 * @param {(value: string) => void} [on_choice]
 	 */
-	const theme_radios = (name, choices) => choices.map(([theme, label]) => {
-		const radio = el("input");
-		radio.type = "radio";
-		radio.name = name;
-		radio.value = theme;
-		radio.addEventListener("change", () => { set_theme(theme); });
-		return el("label", "just-radio", [radio, localize(label)]);
-	});
+	const live_radios = (name, choices, on_choice = set_theme) => {
+		const box = radios(name, choices);
+		box.addEventListener("change", (event) => { on_choice(/** @type {HTMLInputElement} */ (event.target).value); });
+		return box;
+	};
 	const app_theme = el("details", "just-card just-expander", [
 		el("summary", "", [icon("brush"), el("span", "", [localize("App theme")]), icon("chevron-down")]),
-		el("div", "just-radios", theme_radios("just-app-theme", [
+		live_radios("just-app-theme", [
 			["just-light.css", "Light"],
 			["just-dark.css", "Dark"],
 			[JUST_SYSTEM_THEME, "Use system setting"],
-		])),
+		]),
 	]);
 	app_theme.open = true;
 	// (The Win98 UI has it in Extras.) The language changes with a reload, which asks
 	// first: until then the one in use stays marked.
 	const language = el("details", "just-card just-expander", [
 		el("summary", "", [icon("language"), el("span", "", [localize("Language")]), icon("chevron-down")]),
-		el("div", "just-radios", available_languages.map((code) => {
-			const radio = el("input");
-			radio.type = "radio";
-			radio.name = "just-language";
-			radio.value = code;
-			radio.addEventListener("change", () => {
-				show_choices();
-				set_language(code);
-			});
-			return el("label", "just-radio", [radio, get_language_endonym(code)]);
-		})),
+		live_radios("just-language", available_languages.map((code) => [code, get_language_endonym(code)]), (code) => {
+			show_choices();
+			set_language(code);
+		}),
 	]);
 	const show_choices = () => {
 		for (const input of settings.querySelectorAll("input")) {
@@ -777,7 +733,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const animation_switch = el("input", "just-switch");
 	animation_switch.type = "checkbox";
 	animation_switch.setAttribute("role", "switch");
-	const animation_state = el("span", "just-switch-state");
+	const animation_state = el("span");
 	const show_animation_state = () => {
 		animation_state.textContent = localize(animation_switch.checked ? "On" : "Off");
 	};
@@ -823,13 +779,13 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				el("h2", "", [localize("Classic interface")]),
 				el("div", "just-card", [
 					el("p", "just-card-text", [localize("The Windows 98 look of JS Paint. It stays, as a tribute to its author, Isaiah Odhner, and for everyone who likes it better.")]),
-					el("div", "just-radios", theme_radios("just-classic-theme", [
+					live_radios("just-classic-theme", [
 						[SYSTEM_THEME, "Modern - follows the system setting"],
 						["classic.css", "Classic Light"],
 						["dark.css", "Classic Dark"],
 						["modern.css", "Modern Light"],
 						["modern-dark.css", "Modern Dark"],
-					])),
+					]),
 				]),
 			]),
 			el("div", "just-settings-column just-settings-about", [
@@ -997,11 +953,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		// and its grid at 400 % and up).
 		if (ctrl && !event.shiftKey && (letter === "R" || letter === "G")) {
 			if (!event.repeat) {
-				if (letter === "R") {
-					toggle_rulers();
-				} else {
-					toggle_gridlines();
-				}
+				toggle_guide(letter === "R" ? "rulers" : "gridlines");
 			}
 			return true;
 		}
