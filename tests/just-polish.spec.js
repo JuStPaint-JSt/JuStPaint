@@ -120,6 +120,7 @@ test("Settings > Language asks before the reload; the Polish menus have Polish l
 	await language.getByText("Polski").click();
 	await Promise.all([page.waitForEvent("load"), question.getByRole("button", { name: "OK" }).click()]);
 	await expect(page.locator("html")).toHaveAttribute("lang", "pl");
+	await expect(page.locator(".menu-button", { hasText: "Plik" })).toBeVisible(); // (Just comes after the page's "load")
 	for (const [letter, menu, item] of [["p", "Plik", "Zapisz"], ["e", "Edycja", "Wklej"], ["w", "Widok", "Linijki"]]) {
 		await page.keyboard.press(`Alt+${letter}`);
 		const button = page.locator(".menu-button[aria-expanded=true]");

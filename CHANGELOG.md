@@ -54,6 +54,8 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
 - No more freeze when Free-form select, the color eraser, the Color picker or the
   Magnifier of the Windows 98 interface starts on a big picture (0.2-0.3 s at
   4096x3072, now up to 0.03 s).
+- Smaller: about 50 KB less code in the engine and the Windows 98 interface, without a
+  change in what they do.
 - Selections and text boxes leave the memory when they go: a selected 3000x2000 picture
   left 48 MB behind every time.
 - The links in About and the Privacy Policy lead to the project's new home on
@@ -66,6 +68,21 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
 - Flip, Rotate, Resize and Skew and Invert color keep the text that is being typed and the
   polygon that is being drawn; both were lost.
 - Rotating a see-through picture by any angle keeps its opacity.
+- A selection that was moved, nudged, scaled or smeared is still there after a reload, where
+  you left it, not where it was cut out.
+- A picture saved as a 256, 16 or 2 color bitmap keeps that format the next time you save.
+- A new picture after a see-through one is white again, not see-through.
+- Undo while a selection or a text box is being dragged out leaves nothing of it behind.
+- Image > Attributes in centimeters: OK without a change no longer changes the size.
+- Convert to Black and White: Cancel right after a move of the slider cancels.
+- Edit Colors of the Windows 98 interface: a new custom color no longer replaces the last one,
+  Alt+B and Alt+C go to their list, and the window leaves nothing running when it is closed.
+- A WebP picture is known by its content: one without an extension could not be saved, one
+  called .jpg was taken for a JPEG.
+- The Modern themes show which menu item the arrow keys are on.
+- After a pan with two fingers Redo still gives what was undone before (the Fill tool).
+- A start with a slow connection: the picture is no longer shown at 10 % (Just) or with
+  parts in the wrong places.
 - A tool's letter key does nothing while you draw (Just); Delete or Escape while a selection
   is being resized leaves nothing behind; no "-Infinityx-Infinity" in the status bar after a
   polygon.

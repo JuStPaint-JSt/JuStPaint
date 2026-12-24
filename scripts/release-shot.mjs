@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { launch, open_app, serve } from "./bench/common.mjs";
 
-const [dir, picture, out, light = "classic.css", dark = "dark.css"] = process.argv.slice(2);
+const [dir, picture, out, light = "just-light.css", dark = "just-dark.css"] = process.argv.slice(2);
 const SIZE = { width: 1200, height: 740 };
 /** Room for the shadow around the window. */
 const MARGIN = 24;

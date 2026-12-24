@@ -240,7 +240,7 @@ Paint > Privacy Policy).
   the origin.
 - **No remote code:** no CDNs, analytics, error reporting or remote fonts.
   The libraries in `app/lib/` are local copies, checked against the OSV
-  vulnerability database at each audit (none known in 1.8.0).
+  vulnerability database at each audit (none known in 2.0.0).
 - **External links** open only on a click, in a new tab, without a referrer.
 - **Malformed files:** a fuzz test feeds truncated and corrupted pictures and
   palettes to the decoders; none may hang the tab or throw an uncaught error.

@@ -96,7 +96,10 @@ white, or neither? (Ours: the red, Color 2.)
    about 10, 30 and 80 px: one click, a slow slanted line, a quick wave.
 2. `captures/reference/brushes-2.png`: the Pencil, a Line, a Curve, an ellipse and a triangle, each
    at 1, 3, 8 and 30 px; the eraser over a black patch; the Brush in red across a blue patch.
-3. Tell me the size the slider shows at its lowest place for each brush.
+3. `captures/reference/shapes-1.png`: each of the 23 shapes, outline only, 1 px, dragged about 200 px
+   wide and 150 px high. `shapes-2.png`: the same with Thickness 8 px and Solid fill in another color.
+4. Tell me: the size the slider shows at its lowest place for each brush; the lowest value of the
+   Opacity slider; whether it is there with the eraser; whether it remembers a value for each tool.
 
 ## Release run
 
