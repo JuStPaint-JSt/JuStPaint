@@ -2568,3 +2568,34 @@ gets an "Amendment" under it; numbers are never reused.
   Delete takes it away; a click without a drag draws no shape (it only puts the last one down).
 - The Win98 interface keeps its way (D-031).
 - Date: 2026-12-24.
+
+## D-077 Windows 11 Paint's other 17 shapes
+- Context: the shape grid had 6 working shapes and 17 dummies. The owner drew all 23 in the VM
+  (2026-12-24): once with a 1 px outline, once with 8 px and a solid fill.
+- Measured there, pixel by pixel: every shape has a fixed outline in a box of 100 x 100, with
+  corners at whole percents (fitted to 0.1). Curves: the rounded callout's corners are 17 % wide,
+  the oval callout is an ellipse down to 88 %, the cloud is 11 arcs that go on a little inside each
+  other and three bubbles, the heart is four curves. No pixel is half covered. A 1 px line has one
+  pixel per column or row; a thicker outline is round at the corners.
+- Options for the drawing: (a) the engine's polygon (WebGL, thick lines stamped with a round
+  brush), as the Oval; (b) the canvas's own paths, their soft edges made hard afterwards: reading
+  the pixels back is slow, and Brave changes them; **(c) rows of whole pixels worked out from the
+  outline (chosen):** exact in every size. A shape of 3000 x 2000 px in a test browser without a
+  graphics card: 7-35 ms, the engine's Oval 370-4200 ms.
+- Decision (`app/src/just/just-shapes.js`):
+  - **One table of SVG paths, for the picture and for the toolbar's icons.**
+  - They are tools like the engine's, made by the same function (`set_up_tool` in `tools.js`), but
+    **not in its list `tools`: the Windows 98 Tool Box is made from that one** (D-031). Changing to
+    a Windows 98 theme with such a shape chosen picks the Rectangle.
+  - Colors (D-064), outline, fill, Size, the open shape with its frame (D-072), Undo (D-047) and
+    the preview below 100 % come from there; nothing was written twice.
+- Compared with the owner's two pictures: no pixel of an outline is further than 1 px from Paint's;
+  of the cloud a few are 1 px sideways and 1 px down.
+- **Assumed, open to the VM (Q119):** a thick outline lies inside the box, as our Rectangle's; in a
+  flat box everything is stretched with it, also the callouts' round corners (all shapes were drawn
+  square); a shape is upright whichever corner the drag starts from; without an outline the fill
+  has the whole box; a shape smaller than its outline is thick gets the outline's color all over,
+  as our Oval.
+- Seen, not changed: Paint's Rounded rectangle has corners of 1/6 of its side; ours has the 8 px of
+  Windows 98.
+- Date: 2026-12-24.

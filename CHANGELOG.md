@@ -14,6 +14,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - The Opacity slider works, for the pencil, the brushes and the eraser. Each remembers its own.
 - A new shape stays open to changes until a click elsewhere: move it, resize it, give it
   another color, outline, fill or size. Escape, Delete or Ctrl+Z take it away.
+- The other 17 shapes: triangles, diamond, pentagon, hexagon, arrows, stars, callouts, heart
+  and lightning, with the outlines of Windows 11 Paint.
 
 ## 2.0.0 - not released yet
 

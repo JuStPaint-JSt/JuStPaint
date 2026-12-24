@@ -1456,7 +1456,12 @@ function draw_mask_result(ctx, mask, color, stamp) {
 	ctx.restore();
 }
 
-tools.forEach((tool) => {
+/**
+ * Gives a tool what all tools of its kind share. Also for the shapes of the Just UI (D-077):
+ * they are not in `tools`, which the Win98 Tool Box shows.
+ * @param {Tool} tool
+ */
+function set_up_tool(tool) {
 	if (tool.selectBox) {
 		// TODO: is drag_start_x/y redundant with pointer_start.x/y?
 		let drag_start_x = 0;
@@ -1693,11 +1698,12 @@ tools.forEach((tool) => {
 			tool.render_from_mask(ctx, true);
 		};
 	}
-});
+}
+tools.forEach(set_up_tool);
 
 
 export {
-	has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity,
+	has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity, set_up_tool,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,

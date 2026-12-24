@@ -488,7 +488,9 @@ type ToolID =
 	"TOOL_RECTANGLE" |
 	"TOOL_POLYGON" |
 	"TOOL_ELLIPSE" |
-	"TOOL_ROUNDED_RECTANGLE";
+	"TOOL_ROUNDED_RECTANGLE" |
+	// The Just UI's own shapes (just-shapes.js, D-077).
+	`TOOL_JUST_${string}`;
 
 // This is very silly!
 // This isn't a coherent API, but rather a layered set of functionality

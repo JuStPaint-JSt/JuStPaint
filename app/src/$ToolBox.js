@@ -88,7 +88,7 @@ function $ToolBox(tools) {
 	$c.update_selected_tool = () => {
 		$buttons.removeClass("selected");
 		selected_tools.forEach((selected_tool) => {
-			selected_tool.$button.addClass("selected");
+			selected_tool.$button?.addClass("selected"); // (the Just UI's own shapes have none, D-077)
 		});
 		$tool_options.children().detach();
 		$tool_options.append(selected_tool.$options);

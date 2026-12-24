@@ -126,7 +126,7 @@ test("dummies only say Coming soon! (D-036)", async ({ page }) => {
 	const before = await canvasSample(page);
 	const dummies = toolbar(page).locator(".just-dummy");
 	const count = await dummies.count();
-	expect(count).toBe(17 + 1); // 17 shapes + Layers
+	expect(count).toBe(1); // Layers
 	for (let i = 0; i < count; i++) {
 		await dummies.nth(i).click();
 		await expect(page.locator(".just-tooltip")).toBeVisible();

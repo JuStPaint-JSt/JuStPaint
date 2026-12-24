@@ -15,7 +15,7 @@ import { rotate } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
 import { first_theme_load, get_ui_family, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "./tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON } from "./tools.js";
 
 // #region Exports
 
@@ -694,11 +694,8 @@ $G.on("keydown", (e) => {
 			} else if (selected_tool.id === TOOL_PENCIL) {
 				pencil_size = step(pencil_size, 50);
 			} else if (
-				selected_tool.id === TOOL_LINE ||
+				selected_tool.shape ||
 				selected_tool.id === TOOL_CURVE ||
-				selected_tool.id === TOOL_RECTANGLE ||
-				selected_tool.id === TOOL_ROUNDED_RECTANGLE ||
-				selected_tool.id === TOOL_ELLIPSE ||
 				selected_tool.id === TOOL_POLYGON
 			) {
 				stroke_size = step(stroke_size, 500);

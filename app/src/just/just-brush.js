@@ -242,4 +242,4 @@ const soft_brush = {
 	},
 };
 
-export { soft_brush };
+export { row_inside, soft_brush };

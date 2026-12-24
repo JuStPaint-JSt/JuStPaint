@@ -1,5 +1,5 @@
 // @ts-check
-/* global brush_shape:writable, stroke_size:writable, tool_transparent_mode:writable */
+/* global brush_shape:writable, return_to_tools:writable, stroke_size:writable, tool_transparent_mode:writable */
 /* global localize, selected_colors, selected_tool, selection */
 // The Just toolbar (D-036, docs/JUST-INVENTORY.md section 3): the groups of
 // Windows 11 Paint, wired to the engine. Features the engine lacks are
@@ -10,60 +10,31 @@ import { $G } from "../helpers.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
+import { path_shapes } from "./just-shapes.js";
 import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, set_icon, svg_el, toggle_flyout } from "./just-ui.js";
 
 /**
- * Path of an n-point star centered in a 16 x 16 box.
- * @param {number} points
- * @param {number} inner ratio of the inner radius
- */
-function star(points, inner) {
-	const corners = [];
-	for (let i = 0; i < points * 2; i++) {
-		const r = (i % 2 ? 7 * inner : 7);
-		const angle = Math.PI * i / points - Math.PI / 2;
-		corners.push(`${(8 + r * Math.cos(angle)).toFixed(2)} ${(8.4 + r * Math.sin(angle)).toFixed(2)}`);
-	}
-	return `M${corners.join("L")}Z`;
-}
-
-/**
- * Windows 11 Paint's 23 shapes in gallery order; the first six exist in the engine.
- * @type {{ name: string, tool?: ToolID, d: string }[]}
+ * Windows 11 Paint's 23 shapes in gallery order; the first six are the engine's.
+ * @type {{ name: string, tool: Tool, d: string, view?: string }[]}
  */
 const SHAPES = [
-	{ name: "Line", tool: TOOL_LINE, d: "M2 2l12 12" },
-	{ name: "Curve", tool: TOOL_CURVE, d: "M2 12C5 1 9 17 14 4" },
-	{ name: "Oval", tool: TOOL_ELLIPSE, d: "M2 8a6 5 0 1 0 12 0a6 5 0 1 0-12 0" },
-	{ name: "Rectangle", tool: TOOL_RECTANGLE, d: "M2 3h12v10H2z" },
-	{ name: "Rounded rectangle", tool: TOOL_ROUNDED_RECTANGLE, d: "M4.5 3h7a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 10.5v-5A2.5 2.5 0 0 1 4.5 3z" },
-	{ name: "Polygon", tool: TOOL_POLYGON, d: "M5.5 2H12l-1.5 6.5L14 10v4H2z" },
-	{ name: "Triangle", d: "M8 2l6 12H2z" },
-	{ name: "Right triangle", d: "M2 2v12h12z" },
-	{ name: "Diamond", d: "M8 1.5L14.5 8 8 14.5 1.5 8z" },
-	{ name: "Pentagon", d: "M8 1.5l6.5 4.8-2.5 7.7H4l-2.5-7.7z" },
-	{ name: "Hexagon", d: "M4.5 2h7L15 8l-3.5 6h-7L1 8z" },
-	{ name: "Right arrow", d: "M1.5 5.5h7v-3L14.5 8l-6 5.5v-3h-7z" },
-	{ name: "Left arrow", d: "M14.5 5.5h-7v-3L1.5 8l6 5.5v-3h7z" },
-	{ name: "Up arrow", d: "M5.5 14.5v-7h-3L8 1.5l5.5 6h-3v7z" },
-	{ name: "Down arrow", d: "M5.5 1.5v7h-3L8 14.5l5.5-6h-3v-7z" },
-	{ name: "Four-point star", d: star(4, 0.38) },
-	{ name: "Five-point star", d: star(5, 0.45) },
-	{ name: "Six-point star", d: star(6, 0.55) },
-	{ name: "Rounded rectangular callout", d: "M3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3 3v-3h-.5A1.5 1.5 0 0 1 2 9.5v-6A1.5 1.5 0 0 1 3.5 2z" },
-	{ name: "Oval callout", d: "M8 2c3.6 0 6.5 2.1 6.5 4.7S11.6 11.4 8 11.4l-1.3-.1L3 14l1.2-3.6C2.5 9.6 1.5 8.2 1.5 6.7 1.5 4.1 4.4 2 8 2z" },
-	{ name: "Cloud callout", d: "M4.6 11a2.8 2.8 0 0 1-.5-5.6 4 4 0 0 1 7.5-.9A3.2 3.2 0 1 1 12 11zM3.5 14.2a1 1 0 1 1 0-.1" },
-	{ name: "Heart", d: "M8 14C2.5 10.3 1 7.3 2.3 4.6 3.7 2.2 6.8 2.6 8 5c1.2-2.4 4.3-2.8 5.7-.4C15 7.3 13.5 10.3 8 14z" },
-	{ name: "Lightning", d: "M9.5 1L3 9.2h4.6L5.8 15 13 6.4H8.3z" },
+	{ name: "Line", tool: get_tool_by_id(TOOL_LINE), d: "M2 2l12 12" },
+	{ name: "Curve", tool: get_tool_by_id(TOOL_CURVE), d: "M2 12C5 1 9 17 14 4" },
+	{ name: "Oval", tool: get_tool_by_id(TOOL_ELLIPSE), d: "M2 8a6 5 0 1 0 12 0a6 5 0 1 0-12 0" },
+	{ name: "Rectangle", tool: get_tool_by_id(TOOL_RECTANGLE), d: "M2 3h12v10H2z" },
+	{ name: "Rounded rectangle", tool: get_tool_by_id(TOOL_ROUNDED_RECTANGLE), d: "M4.5 3h7a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 10.5v-5A2.5 2.5 0 0 1 4.5 3z" },
+	{ name: "Polygon", tool: get_tool_by_id(TOOL_POLYGON), d: "M5.5 2H12l-1.5 6.5L14 10v4H2z" },
+	// (11 px wide, from the middle of a pixel: sharp straight lines. Three are lower, as there.)
+	...path_shapes.map(({ name, tool, path }) => ({
+		name,
+		tool,
+		d: path,
+		view: ["Rounded rectangular callout", "Oval callout", "Heart"].includes(name) ? "-22.7 -25 145.5 160" : "-22.7 -22.7 145.5 145.5",
+	})),
 ];
 
-/**
- * The shape tools with an outline / fill choice ($ChooseShapeStyle in the engine).
- * @type {ToolID[]}
- */
-const STYLED_SHAPE_TOOLS = [TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_ELLIPSE, TOOL_POLYGON];
 /** @type {ToolID[]} */
-const SHAPE_TOOLS = [TOOL_LINE, TOOL_CURVE, ...STYLED_SHAPE_TOOLS];
+const SHAPE_TOOLS = SHAPES.map(({ tool }) => tool.id);
 
 /** Texture names of the outline and fill dropdowns: dummies until v2.1. */
 const TEXTURES = ["Crayon", "Marker", "Oil brush", "Natural pencil", "Watercolor brush"];
@@ -240,11 +211,11 @@ function build_toolbar(set_text_color) {
 	/**
 	 * A click picks the tool; the button is pressed in while the tool is in use.
 	 * @param {HTMLButtonElement} b
-	 * @param {ToolID} tool_id
+	 * @param {Tool} tool
 	 */
-	const picks_tool = (b, tool_id) => {
-		b.addEventListener("click", () => { select_tool(get_tool_by_id(tool_id)); });
-		on_update(() => { b.setAttribute("aria-pressed", String(selected_tool.id === tool_id)); });
+	const picks_tool = (b, tool) => {
+		b.addEventListener("click", () => { select_tool(tool); });
+		on_update(() => { b.setAttribute("aria-pressed", String(selected_tool === tool)); });
 		return b;
 	};
 	/**
@@ -253,7 +224,7 @@ function build_toolbar(set_text_color) {
 	 * @param {string} name
 	 * @param {string} [key] its letter (just.js handles the key)
 	 */
-	const tool_button = (tool_id, icon_id, name, key) => picks_tool(button({ icon: icon_id, tooltip: name, shortcut: key }), tool_id);
+	const tool_button = (tool_id, icon_id, name, key) => picks_tool(button({ icon: icon_id, tooltip: name, shortcut: key }), get_tool_by_id(tool_id));
 	/**
 	 * A row of a list that shows what is chosen: its mark follows the engine.
 	 * @param {Parameters<typeof flyout_item>[0]} options
@@ -386,18 +357,20 @@ function build_toolbar(set_text_color) {
 	const gallery = el("div", "just-shapes-gallery", [shapes_grid]);
 	shapes_grid.setAttribute("role", "listbox");
 	shapes_grid.setAttribute("aria-label", localize("Shapes"));
-	for (const shape of SHAPES) {
-		const b = button({ tooltip: shape.name, class_name: "just-shape" });
-		b.append(svg_el("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }, [svg_el("path", { d: shape.d, fill: "none", stroke: "currentColor", "stroke-width": "1.1", "stroke-linejoin": "round" })]));
-		shapes_grid.append(shape.tool ? picks_tool(b, shape.tool) : make_dummy(b, shape.name));
+	for (const { name, tool, d, view = "0 0 16 16" } of SHAPES) {
+		const b = button({ tooltip: name, class_name: "just-shape" });
+		b.append(svg_el("svg", { viewBox: view, preserveAspectRatio: "none", "aria-hidden": "true" }, [svg_el("path", { d, fill: "none", stroke: "currentColor", "stroke-width": "1.1", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" })]));
+		shapes_grid.append(picks_tool(b, tool));
 	}
 
-	/** The shape style ($options of the engine's shape tools), shared by all four as in Windows 11 Paint. */
+	/** The outline and fill ($options of the shape tools), shared by all of them as in Windows 11 Paint. */
 	const shape_options = () => /** @type {{ stroke: boolean, fill: boolean }} */(/** @type {unknown} */(get_tool_by_id(TOOL_RECTANGLE).$options));
 	/** @param {{ stroke?: boolean, fill?: boolean }} style */
 	const give_all_shapes = (style) => {
-		for (const id of STYLED_SHAPE_TOOLS) {
-			Object.assign(get_tool_by_id(id).$options, style);
+		for (const { tool } of SHAPES) {
+			if (!tool.stroke_only) {
+				Object.assign(tool.$options, style);
+			}
 		}
 	};
 	/** @param {{ stroke?: boolean, fill?: boolean }} style */
@@ -442,7 +415,7 @@ function build_toolbar(set_text_color) {
 	on_update(() => {
 		// As in Windows 11 Paint, the shape options wait for a shape.
 		const is_shape = SHAPE_TOOLS.includes(selected_tool.id);
-		const is_styled = STYLED_SHAPE_TOOLS.includes(selected_tool.id);
+		const is_styled = is_shape && !selected_tool.stroke_only;
 		outline_button.disabled = !is_styled;
 		fill_button.disabled = !is_styled;
 		thickness_button.disabled = !is_shape;
@@ -562,9 +535,18 @@ function build_toolbar(set_text_color) {
 			// (The Win98 UI has a style for each, here one is shown for all. Not signaled: an open
 			// text box would take the color for a new one.)
 			give_all_shapes({ stroke, fill });
-		} else if (!stroke && !fill) {
+			return;
+		}
+		if (!stroke && !fill) {
 			set_shape_style({ stroke: true }); // the Win98 UI has no empty shapes
 		}
+		// Nor the shapes of just-shapes.js: a Rectangle is the nearest, also as the tool that
+		// comes back after a click with the Magnifier.
+		const in_tool_box = (/** @type {Tool} */ tool) => get_tool_by_id(tool.id) ?? get_tool_by_id(TOOL_RECTANGLE);
+		if (selected_tool !== in_tool_box(selected_tool)) {
+			select_tool(in_tool_box(selected_tool));
+		}
+		return_to_tools = return_to_tools.map(in_tool_box);
 	};
 	return { toolbar, update, set_active };
 }

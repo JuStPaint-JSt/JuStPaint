@@ -77,54 +77,6 @@ white, or neither? (Ours: the red, Color 2.)
 2. A text box open, type, open Rotate with the mouse, Escape, type on -> the letters go into the
    text.
 
-**Q110 For the VM: is it lighter than Windows 11 Paint? (D-069)** Two numbers for the README, and a recording:
-1. Settings > Apps > Installed apps > Paint > ... > Advanced options: the app's size. (Ours: 1.8 MB.)
-2. Task Manager > Details, column "Memory (private working set)": Paint, empty, 30 seconds after
-   its start; then JuStPaint installed in Edge, the only window open: the sum of all `msedge.exe`.
-   (The whole comparison: `MEASURE.md` 2.)
-3. For the welcome window (D-076): a screen recording in the VM, `captures/reference/start.webm`.
-   Paint, started from the Start menu and closed, 3 times; then JuStPaint installed in Edge, the
-   same way, 3 times, all Edge windows closed before. I count the time from the click to a window
-   one can draw in. (Both on the same machine: only that is a fair comparison.)
-
-**Q111 README and About (D-069).** Read them as a friend who asks "what is it, and why?":
-1. GitHub, the README down to "Install": one sentence, three points, Just with what it lacks, the
-   thanks to JS Paint (your story in it is a draft from your words) -> say what to change.
-2. The app: Settings > About, and Help > About Paint in the classic look -> three new lines.
-3. The old i7 laptop: draw, zoom, Fill -> smooth, as the README says.
-
-**Q112 The tools after the clean-up (D-063 Am. 3).** All should look and feel as before:
-1. Classic Light, then Modern Dark: the options under the Tool Box of every tool; press the
-   button on one brush and glide over the others -> the choice follows, the pictures are right.
-2. A big photo, both interfaces: Free-form select -> the path in inverted colors, the cutout
-   and the hole follow it; the eraser with the right button; the Magnifier in Classic Light ->
-   no freeze at the start.
-3. Pick black with the Color picker, open Edit colors -> #000000.
-4. Just: type a text and, without clicking outside, Rotate right -> the text is on the
-   picture, turned with it. The same with a polygon you have not finished.
-
-**Q113 For the VM: how today's brushes draw (D-070; for v2.1, not needed for 2.0.0).** In Windows
-11 Paint, saved there as PNG (File > Save as; no screenshot: I need the exact pixels):
-1. `captures/reference/brushes-1.png`: a new white picture, 1600 x 1000, Color 1 black. One row for
-   each brush of the list. In a row four times, with the Size slider at its lowest place, then at
-   about 10, 30 and 80 px: one click, a slow slanted line, a quick wave.
-2. `captures/reference/brushes-2.png`: the Pencil, a Line, a Curve, an ellipse and a triangle, each
-   at 1, 3, 8 and 30 px; the eraser over a black patch; the Brush in red across a blue patch.
-3. `captures/reference/shapes-1.png`: each of the 23 shapes, outline only, 1 px, dragged about 200 px
-   wide and 150 px high. `shapes-2.png`: the same with Thickness 8 px and Solid fill in another color.
-4. Tell me: the size the slider shows at its lowest place for each brush; the lowest value of the
-   Opacity slider; whether it is there with the eraser; whether it remembers a value for each tool.
-
-**Q115 What the audit fixed (2.0.0).** Both interfaces, unless said otherwise:
-1. Select a part, drag it, drag it again, nudge it with an arrow key; wait 2 seconds, reload -> it
-   is where you left it.
-2. Image Properties > Transparent, then File > New -> the eraser leaves white, not see-through.
-3. Save As > 256 Color Bitmap, draw, Ctrl+S -> it stays a 256 color bitmap.
-4. Classic Light, Edit Colors: add two custom colors, a click on a basic color between them ->
-   both are there. Alt+B and Alt+C go to the two lists.
-5. Modern Light: Alt+E, then the arrow keys -> the item you are on is marked.
-6. Everything else in both interfaces looks and works as before: this release has 970 lines
-   less code than a day ago.
 **Q114 A new shape stays open (D-072).** In Just, and the last point also in Windows 11 Paint:
 1. Draw a rectangle -> a dashed frame with 8 handles. Drag the inside: it moves; drag a handle: it
    follows at once. Pick another palette color, Fill > Solid fill, another Size -> it changes.
@@ -139,6 +91,17 @@ white, or neither? (Ours: the red, Color 2.)
 3. Airbrush: hold still -> an even round spot; the Size slider at the bottom -> 4 px.
 4. Opacity: 30 % for the Brush, 60 % for the eraser, change tools -> each has its own. 0 % -> nothing is
    drawn. In Paint: do the Calligraphy brushes have an Opacity and a Size of their own? (Ours: the Brush's.)
+
+**Q119 The other 17 shapes (D-077).** In Just, and the last point in Windows 11 Paint:
+1. Draw each new shape, from the Triangle to the Lightning -> it looks as in Paint, fills the box
+   you drag (Shift: a square), and stays open with its frame as a rectangle does.
+2. The right button -> outline and fill swap colors. 21 % and 130 % zoom -> it does not jump when you
+   let go.
+3. Choose the Heart, then a Windows 98 theme -> the Tool Box is as always, the Rectangle is chosen.
+4. Windows 11 Paint, 8 px, Solid fill: a rounded rectangle, a rounded callout and a cloud in a flat box
+   (400 x 100) -> are the corners still round, or stretched? An up arrow dragged from the lower right
+   to the upper left -> which way does it point? A heart with No outline, and a star of 20 x 20 px
+   with 30 px Size -> how do they look? As PNG, please.
 
 ## Release run
 
