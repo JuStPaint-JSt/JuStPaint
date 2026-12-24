@@ -1,6 +1,5 @@
 // @ts-check
-/* global MenuBar:writable */
-/* global localize */
+/* global localize, MenuBar */
 // The Windows 98 Paint chrome (D-031): menu bar, Tool Box, Color Box and
 // status bar of the four upstream themes. Moved out of app.js unchanged
 // (D-036) so that it is built only when a Win98-family theme is in use; the
@@ -65,23 +64,9 @@ function build_win98_chrome({ $V, $status_position, $status_size, prevent_select
 	// #endregion
 
 	// #region Menu Bar
-	let menu_bar_outside_frame = false;
-	if (frameElement) {
-		try {
-			if (parent.MenuBar) {
-				// @ts-ignore
-				MenuBar = parent.MenuBar;
-				menu_bar_outside_frame = true;
-			}
-		} catch (_error) { /* ignore */ }
-	}
 	const menu_bar = MenuBar(menus);
 	window.menu_bar = menu_bar;
-	if (menu_bar_outside_frame) {
-		$(menu_bar.element).insertBefore(frameElement);
-	} else {
-		$(menu_bar.element).prependTo($V);
-	}
+	$(menu_bar.element).prependTo($V);
 
 	$(menu_bar.element).on("info", (event) => {
 		// @ts-ignore
@@ -102,13 +87,12 @@ function build_win98_chrome({ $V, $status_position, $status_size, prevent_select
 	// - It makes the menu data cleaner.
 	// - It allows aligning the emoji nicely, even when some don't show as emoji, depending on the platform.
 
-	const menu_document = menu_bar.element.ownerDocument;
 	// WHY: the menus key (and the button class) is the localized label, so it is
 	// not "E&xtras" once Extras is translated (D-024 Amendment). Buttons follow
 	// the key order.
 	const extras_menu_key = localize("E&xtras");
 	const extras_menu_button = menu_bar.element.querySelectorAll(".menu-button")[Object.keys(menus).indexOf(extras_menu_key)];
-	const extras_menu_popup = menu_document.getElementById(extras_menu_button.getAttribute("aria-controls"));
+	const extras_menu_popup = document.getElementById(extras_menu_button.getAttribute("aria-controls"));
 
 	let emoji_css = `
 		.menu-item .menu-item-label::before {
@@ -127,7 +111,7 @@ function build_win98_chrome({ $V, $status_position, $status_size, prevent_select
 			`;
 		}
 	}
-	$("<style>").text(emoji_css).appendTo(menu_document.head);
+	$("<style>").text(emoji_css).appendTo(document.head);
 
 	follow_window_shortcuts(menu_bar, menus);
 

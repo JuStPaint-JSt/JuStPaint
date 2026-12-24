@@ -253,7 +253,6 @@ declare function showMessageBox(options: MessageBoxOptions): Promise<string>;
 
 // app.js
 declare const systemHooks: SystemHooks;
-declare const systemHookDefaults: SystemHooks;
 declare const canvas_bounding_client_rect: DOMRect;
 declare const $app: JQuery<HTMLDivElement>;
 declare const $left: JQuery<HTMLDivElement>;
@@ -271,8 +270,6 @@ declare const $toolbox: JQuery<HTMLDivElement> & I$Component & I$ToolBox;
 declare const canvas_handles: Handles;
 declare const debugKeepMenusOpen: boolean; // for debugging (otherwise you need `setTimeout(() => { debugger; }, 4000);`)
 declare const menu_bar: MenuBar;
-declare const systemHookDefaults: SystemHooks;
-declare const systemHooks: SystemHooks;
 
 declare function update_fill_and_stroke_colors_and_lineWidth(tool: Tool, right_button?: boolean): void;
 declare function tool_go(tool: Tool, event_name?: string): void;
@@ -380,14 +377,12 @@ interface Window {
 	canvas_handles: Handles;
 	debugKeepMenusOpen: boolean; // for debugging (otherwise you need `setTimeout(() => { debugger; }, 4000);`)
 	menu_bar: MenuBar;
-	systemHookDefaults: SystemHooks;
 	systemHooks: SystemHooks;
 	// app-localization.js
 	available_languages: string[];
 	loaded_localizations: (language: string, mapping: Record<string, string>) => void; // JSONP callback in the localization files
 	// msgbox.js
 	showMessageBox: (options: MessageBoxOptions) => Promise<string>;
-	defaultMessageBoxTitle: string;
 	// color-data.js
 	default_palette: (string | CanvasPattern)[];
 	// file-format-data.js
@@ -431,7 +426,6 @@ interface SystemHooks {
 	showSaveFileDialog(options: SaveFileDialogOptions): Promise<void>;
 	showOpenFileDialog(options: OpenFileDialogOptions): Promise<{ file: Blob; fileHandle?: UserFileHandle; }>;
 	writeBlobToHandle(fileHandle: UserFileHandle, blob: Blob): Promise<boolean | undefined>;
-	readBlobFromHandle(fileHandle: UserFileHandle): Promise<Blob | undefined>;
 	setWallpaperTiled(canvas: HTMLCanvasElement): void;
 	setWallpaperCentered(canvas: HTMLCanvasElement): void;
 }
@@ -443,7 +437,7 @@ interface MessageBoxOptions {
 	message?: string;
 	messageHTML?: string;
 	buttons?: { label: string, value: string, default?: boolean, action?: () => void }[];
-	iconID?: "error" | "warning" | "info";
+	iconID?: "error" | "warning" | "info" | "question";
 	windowOptions?: OSGUIWindowOptions;
 }
 

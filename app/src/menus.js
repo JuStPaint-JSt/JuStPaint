@@ -71,7 +71,7 @@ function* traverse_menu(menu_items, menu_element) {
 		}
 		yield [menu_item, menu_item_element];
 		if (menu_item.submenu) {
-			yield* traverse_menu(menu_item.submenu, menu_element.ownerDocument.getElementById(menu_item_element.getAttribute("aria-controls")));
+			yield* traverse_menu(menu_item.submenu, document.getElementById(menu_item_element.getAttribute("aria-controls")));
 		}
 		// if (menu_item.radioItems) {
 		// 	yield* traverse_menu(menu_item.radioItems, menu_element);
@@ -88,11 +88,10 @@ function* traverse_menu(menu_items, menu_element) {
  * @param {OSGUITopLevelMenus} top_level_menus the menus the bar was made from
  */
 function follow_window_shortcuts(menu_bar, top_level_menus) {
-	const menu_document = menu_bar.element.ownerDocument;
 	app_window_query.addEventListener("change", () => {
 		const menu_buttons = menu_bar.element.querySelectorAll(".menu-button");
 		Object.keys(top_level_menus).forEach((menu_key, index) => {
-			const menu_popup = menu_document.getElementById(menu_buttons[index].getAttribute("aria-controls"));
+			const menu_popup = document.getElementById(menu_buttons[index].getAttribute("aria-controls"));
 			for (const [menu_item, menu_item_element] of traverse_menu(top_level_menus[menu_key], menu_popup)) {
 				if (!menu_item.window_shortcuts) {
 					continue;

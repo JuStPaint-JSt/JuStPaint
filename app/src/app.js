@@ -1,6 +1,6 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
-/* global airbrush_size:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, MenuBar:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
+/* global airbrush_size:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
 /* global $colorbox, $toolbox, current_history_node, default_canvas_height, default_canvas_width, default_magnification, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, transparency */
 
 import { Handles } from "./Handles.js";
@@ -35,7 +35,7 @@ window.tool_go = tool_go;
 // #endregion
 
 
-// #region System Hooks and default implementations
+// #region System Hooks
 
 /**
  * @param {string} extension
@@ -48,23 +48,11 @@ const prependDot = (extension) => `.${extension}`;
  */
 const getMimeType = (format) => "mimeType" in format ? format.mimeType : `application/x-${format.formatID}`;
 
-// Note: JSDoc type annotations don't seem to actually work on window.*
-/**
- * @type {SystemHooks}
- * The methods in systemHooks can be overridden by a containing page like 98.js.org which hosts jspaint in a same-origin iframe.
- * This allows integrations like setting the wallpaper as the background of the host page, or saving files to a server.
- * This API may be removed at any time (and perhaps replaced by something based around postMessage)
- * The API is documented in the README.md file.
- */
-// WHY the cast: the empty object is filled from systemHookDefaults below. Upstream's
-// electron-injected.js (removed, R10) repeated this `x = x || {}` pattern, which made
-// TypeScript treat it as a JS container declaration and hid this type error.
-window.systemHooks = window.systemHooks || /** @type {SystemHooks} */ ({});
-/** @type {SystemHooks} */
-window.systemHookDefaults = {
+/** Opening and saving files, and the wallpaper. @type {SystemHooks} */
+window.systemHooks = {
 	// named to be distinct from various platform APIs (showSaveFilePicker, saveAs, electron's showSaveDialog; and saveFile is too ambiguous)
 	// could call it saveFileAs maybe but then it'd be weird that you don't pass in the file directly
-	showSaveFileDialog: async ({ formats, defaultFileName, defaultPath, defaultFileFormatID, getBlob, savedCallbackUnreliable, dialogTitle }) => {
+	showSaveFileDialog: async ({ formats, defaultFileName, defaultFileFormatID, getBlob, savedCallbackUnreliable, dialogTitle }) => {
 
 		// Note: showSaveFilePicker currently doesn't support suggesting a filename,
 		// or retrieving which file type was selected in the dialog (you have to get it (guess it) from the file name)
@@ -115,10 +103,9 @@ window.systemHookDefaults = {
 						],
 					});
 					if (button_value === "show-save-as-dialog-again") {
-						return window.systemHookDefaults.showSaveFileDialog({
+						return systemHooks.showSaveFileDialog({
 							formats,
 							defaultFileName,
-							defaultPath,
 							defaultFileFormatID,
 							getBlob,
 							savedCallbackUnreliable,
@@ -255,15 +242,6 @@ window.systemHookDefaults = {
 			return undefined;
 		}
 	},
-	readBlobFromHandle: async (file_handle) => {
-		if (file_handle && file_handle.getFile) {
-			const file = await file_handle.getFile();
-			return file;
-		} else {
-			throw new Error(`Unknown file handle (${file_handle})`);
-			// show_error_message(`${localize("Failed to open document.")}\n${localize("An unsupported operation was attempted.")}`, error);
-		}
-	},
 	setWallpaperTiled: (canvas) => {
 		const wallpaperCanvas = make_canvas(screen.width, screen.height);
 		const pattern = wallpaperCanvas.ctx.createPattern(canvas, "repeat");
@@ -288,10 +266,6 @@ window.systemHookDefaults = {
 		});
 	},
 };
-
-for (const [key, defaultValue] of Object.entries(window.systemHookDefaults)) {
-	window.systemHooks[key] = window.systemHooks[key] || defaultValue;
-}
 
 // #endregion
 
