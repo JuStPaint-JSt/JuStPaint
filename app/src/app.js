@@ -1003,19 +1003,13 @@ localStore.get({
 // WHY not on a system light/dark switch (D-032): the "System" theme changes
 // the stylesheet on its own; that must not throw away an edited or
 // black-and-white palette, so theme.js marks that load as from_system.
-const update_palette_from_theme = (_event, info) => {
+$G.on("theme-load", (_event, info) => {
 	if (info?.from_system) {
 		return;
 	}
 	palette = default_palette;
 	$G.triggerHandler("palette-changed");
-};
-
-$G.on("theme-load", update_palette_from_theme);
-// #region Initialization (continued)
-update_palette_from_theme();
-// #endregion
-
+});
 // #endregion
 
 function update_fill_and_stroke_colors_and_lineWidth(selected_tool, right_button = reverse) {
