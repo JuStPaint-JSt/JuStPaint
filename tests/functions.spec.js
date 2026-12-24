@@ -1,6 +1,6 @@
 // The engine's documents, history and autosave (functions.js, sessions.js), in both interfaces.
 // (App globals, read inside page.evaluate().)
-/* global main_canvas, main_ctx, selection, transparency */
+/* global current_history_node, main_canvas, main_ctx, selection, transparency */
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, openApp, openJust, waitForAutosave } from "./helpers.js";
 
@@ -118,4 +118,17 @@ test("hiding the app before the stored picture has loaded stores nothing over it
 	await hide_app(page);
 	await page.waitForTimeout(1500);
 	expect(await page.evaluate(() => window.writes)).toBe(0);
+});
+
+test("a picture saved as a 256 Color Bitmap stays one when it is saved again", async ({ page }) => {
+	await openApp(page);
+	await page.keyboard.press("Control+Shift+S");
+	const type = page.locator(".save-as .file-type-select");
+	await type.selectOption("image/x-bmp-8bpp");
+	const download = page.waitForEvent("download");
+	await page.locator(".save-as button", { hasText: "Save" }).click();
+	await download;
+	await expect.poll(() => page.evaluate(() => current_history_node.name)).toBe("Save As 256 Color Bitmap");
+	await page.keyboard.press("Control+S");
+	await expect(type).toHaveValue("image/x-bmp-8bpp");
 });

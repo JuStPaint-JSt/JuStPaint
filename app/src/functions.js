@@ -1019,7 +1019,8 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 		set_magnification(default_magnification);
 
 		main_ctx.copy(info.image || info.image_data);
-		apply_file_format_and_palette_info(info);
+		file_format = info.file_format;
+		apply_palette_info(info);
 		// WHY no readbacks here (D-035): each full-canvas getImageData of a 4K
 		// image costs ~105 ms in Brave (farbling) and adds pixel noise.
 		transparency = info.opaque ? false : has_any_transparency(main_ctx);
@@ -1105,9 +1106,7 @@ function open_from_file(file, source_file_handle) {
 /**
  * @param {ImageInfo} info
  */
-function apply_file_format_and_palette_info(info) {
-	file_format = info.file_format;
-
+function apply_palette_info(info) {
 	if (!enable_palette_loading_from_indexed_images) {
 		return;
 	}
@@ -3949,8 +3948,9 @@ function read_image_file(blob, callback) {
 				const header = new DataView(arrayBuffer);
 				check_picture_size(Math.abs(header.getInt32(18, true)), Math.abs(header.getInt32(22, true)));
 				await load_script("lib/bmp.js");
-				const { colorTable, bitsPerPixel, imageData } = decodeBMP(arrayBuffer);
-				file_format = bitsPerPixel === 24 ? "image/bmp" : `image/bmp;bpp=${bitsPerPixel}`;
+				const { colorTable, imageData } = decodeBMP(arrayBuffer);
+				// (24-bit, also if this one has fewer colors: what is drawn on it must keep its own.)
+				file_format = "image/bmp";
 				if (colorTable.length >= 2) {
 					if (colorTable.length === 2) {
 						palette = make_monochrome_palette(...colorTable.map((color) => [color.r, color.g, color.b, 255]));
@@ -4084,10 +4084,10 @@ function update_from_saved_file(blob) {
 			show_error_message("The file has been saved, however... " + localize("Paint cannot read this file."), error);
 			return;
 		}
-		apply_file_format_and_palette_info(info);
-		const format = image_formats.find(({ mimeType }) => mimeType === info.file_format);
+		apply_palette_info(info);
+		const format = image_formats.find(({ formatID }) => formatID === file_format);
 		undoable({
-			name: `${localize("Save As")} ${format ? format.name : info.file_format}`,
+			name: `${localize("Save As")} ${format ? format.name : file_format}`,
 			icon: get_help_folder_icon("p_save.png"),
 			assume_saved: true, // prevent setting saved to false
 		}, () => {
@@ -4156,7 +4156,7 @@ export {
 	$this_version_news,
 	is_latest_news_unseen,
 	latest_news_version,
-	apply_file_format_and_palette_info, are_you_sure, can_be_picture, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
+	are_you_sure, can_be_picture, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
