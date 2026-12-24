@@ -2138,11 +2138,29 @@ function try_exec_command(commandId) {
 	if (document.queryCommandEnabled(commandId)) { // not a reliable source for whether it'll work, if I recall
 		document.execCommand(commandId);
 		if (!navigator.userAgent.includes("Firefox") || commandId === "paste") {
-			return show_error_message(`That ${commandId} probably didn't work. ${recommendationForClipboardAccess}`);
+			show_error_message(`That ${commandId} probably didn't work. ${recommendationForClipboardAccess}`);
 		}
 	} else {
-		return show_error_message(`Cannot perform ${commandId}. ${recommendationForClipboardAccess}`);
+		show_error_message(`Cannot perform ${commandId}. ${recommendationForClipboardAccess}`);
 	}
+}
+
+/**
+ * @param {"read" | "readText" | "write" | "writeText"} method of navigator.clipboard
+ * @param {string} commandId
+ * @param {boolean} [execCommandFallback]
+ * @returns {boolean} false: the browser does not have it, and that was dealt with
+ */
+function can_use_clipboard(method, commandId, execCommandFallback) {
+	if (navigator.clipboard?.[method]) {
+		return true;
+	}
+	if (execCommandFallback) {
+		try_exec_command(commandId);
+	} else {
+		show_error_message(`${localize("Error getting the Clipboard Data!")} ${recommendationForClipboardAccess}`);
+	}
+	return false;
 }
 
 function getSelectionText() {
@@ -2163,33 +2181,14 @@ function edit_copy(execCommandFallback) {
 	const text = getSelectionText();
 
 	if (text.length > 0) {
-		if (!navigator.clipboard || !navigator.clipboard.writeText) {
-			if (execCommandFallback) {
-				return try_exec_command("copy");
-			} else {
-				show_error_message(`${localize("Error getting the Clipboard Data!")} ${recommendationForClipboardAccess}`);
-				// show_error_message(`The Async Clipboard API is not supported by this browser. ${browserRecommendationForClipboardAccess}`);
-				return;
-			}
+		if (can_use_clipboard("writeText", "copy", execCommandFallback)) {
+			navigator.clipboard.writeText(text);
 		}
-		navigator.clipboard.writeText(text);
-	} else if (selection && selection.canvas) {
-		if (!navigator.clipboard || !navigator.clipboard.write) {
-			if (execCommandFallback) {
-				return try_exec_command("copy");
-			} else {
-				show_error_message(`${localize("Error getting the Clipboard Data!")} ${recommendationForClipboardAccess}`);
-				// show_error_message(`The Async Clipboard API is not supported by this browser. ${browserRecommendationForClipboardAccess}`);
-				return;
-			}
-		}
+	} else if (selection && selection.canvas && can_use_clipboard("write", "copy", execCommandFallback)) {
 		selection.canvas.toBlob((blob) => {
 			sanity_check_blob(blob, () => {
 				navigator.clipboard.write([
-					new ClipboardItem(Object.defineProperty({}, blob.type, {
-						value: blob,
-						enumerable: true,
-					})),
+					new ClipboardItem({ [blob.type]: blob }),
 				]).then(() => {
 					window.console?.log("Copied image to the clipboard.");
 				}, (error) => {
@@ -2203,14 +2202,8 @@ function edit_copy(execCommandFallback) {
  * @param {boolean} [execCommandFallback]
  */
 function edit_cut(execCommandFallback) {
-	if (!navigator.clipboard || !navigator.clipboard.write) {
-		if (execCommandFallback) {
-			return try_exec_command("cut");
-		} else {
-			show_error_message(`${localize("Error getting the Clipboard Data!")} ${recommendationForClipboardAccess}`);
-			// show_error_message(`The Async Clipboard API is not supported by this browser. ${browserRecommendationForClipboardAccess}`);
-			return;
-		}
+	if (!can_use_clipboard("write", "cut", execCommandFallback)) {
+		return;
 	}
 	edit_copy();
 	delete_selection({
@@ -2241,27 +2234,14 @@ async function edit_paste(execCommandFallback) {
 		document.activeElement instanceof HTMLInputElement ||
 		document.activeElement instanceof HTMLTextAreaElement
 	) {
-		if (!navigator.clipboard || !navigator.clipboard.readText) {
-			if (execCommandFallback) {
-				return try_exec_command("paste");
-			} else {
-				show_error_message(`${localize("Error getting the Clipboard Data!")} ${recommendationForClipboardAccess}`);
-				// show_error_message(`The Async Clipboard API is not supported by this browser. ${browserRecommendationForClipboardAccess}`);
-				return;
-			}
+		if (can_use_clipboard("readText", "paste", execCommandFallback)) {
+			const clipboardText = await navigator.clipboard.readText();
+			document.execCommand("InsertText", false, clipboardText);
 		}
-		const clipboardText = await navigator.clipboard.readText();
-		document.execCommand("InsertText", false, clipboardText);
 		return;
 	}
-	if (!navigator.clipboard || !navigator.clipboard.read) {
-		if (execCommandFallback) {
-			return try_exec_command("paste");
-		} else {
-			show_error_message(`${localize("Error getting the Clipboard Data!")} ${recommendationForClipboardAccess}`);
-			// show_error_message(`The Async Clipboard API is not supported by this browser. ${browserRecommendationForClipboardAccess}`);
-			return;
-		}
+	if (!can_use_clipboard("read", "paste", execCommandFallback)) {
+		return;
 	}
 	try {
 		const clipboardItems = await navigator.clipboard.read();

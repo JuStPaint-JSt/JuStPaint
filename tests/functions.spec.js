@@ -244,3 +244,27 @@ test("the thumbnail shows the picture as big as its window, each time it is open
 		expect(await page.evaluate(() => show_thumbnail), time).toBe(false);
 	}
 });
+
+test("Edit > Cut, Copy and Paste of a selection, with and without the browser's clipboard", async ({ page, context, guard }) => {
+	guard.allowErrors.push(/Please use the keyboard/);
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await openApp(page);
+	await select_tool(page, "TOOL_SELECT");
+	await dragOnCanvas(page, [0.1, 0.1], [0.3, 0.4]);
+	const state = () => page.evaluate(() => [current_history_node.name, selection ? selection.width : 0]);
+	const [, width] = await state();
+	await menu(page, "Edit", "Cut");
+	expect(await state()).toEqual(["Cut", 0]);
+	await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.read())[0].types)).toEqual(["image/png"]);
+	await menu(page, "Edit", "Paste");
+	await expect.poll(state).toEqual(["Paste", width]);
+
+	await page.evaluate(() => { Object.defineProperty(navigator, "clipboard", { value: undefined }); });
+	for (const command of ["Cut", "Copy", "Paste"]) {
+		await menu(page, "Edit", command);
+		const message = page.locator(".window:visible", { hasText: "Please use the keyboard" });
+		await expect(message, command).toHaveCount(1);
+		await message.locator("button", { hasText: "OK" }).click();
+		expect(await state(), command).toEqual(["Paste", width]);
+	}
+});
