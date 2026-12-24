@@ -1,0 +1,175 @@
+// @ts-check
+/* global localize */
+// The first time in Just: a welcome window, and a tour for who wants it (D-076). Every page is
+// one thing, shown by a small moving picture made of our own icons and shapes: no videos, no
+// pictures to download. Loaded only when it is shown, its styles too.
+import { button, el, icon, leave, svg_el } from "./just-ui.js";
+
+/** Start with nothing cached, on one computer (docs/MEASURE.md, 3.2a; Intel i5-8250U, 2026-12-24). */
+const START_MS = { "JuStPaint": 304, "JS Paint 1.1.0": 543 };
+
+/**
+ * Bars that shoot out from the left, each as long and as slow as its number.
+ * @param {Record<string, number>} values
+ * @param {(value: number) => string} format
+ */
+function make_bars(values, format) {
+	const most = Math.max(...Object.values(values));
+	return el("div", "just-welcome-bars", Object.entries(values).flatMap(([name, value], i) => {
+		const bar = el("div", `just-welcome-bar${i ? "" : " ours"}`);
+		bar.style.setProperty("--share", String(value / most));
+		return [el("span", "", [localize(name)]), bar, el("span", "just-welcome-value", [format(value)])];
+	}));
+}
+
+const COLORS = ["#e81224", "#f7630c", "#ffb900", "#16c60c", "#0078d7", "#886ce4", "#e3008c"];
+
+/** What moves on each page, and what it says. */
+const PAGES = [
+	{
+		title: "JuStPaint",
+		text: "The definitive Paint experience - 100% FOSS, Optimized, No Spyware. Just Paint!",
+		make: () => {
+			const logo = el("img", "just-welcome-logo");
+			logo.src = "images/icons/512x512.png";
+			logo.alt = "";
+			return [logo];
+		},
+		more: () => [
+			el("p", "just-welcome-note", [localize("Time to start, on the same computer:")]),
+			make_bars(START_MS, (value) => `${value} ms`),
+		],
+	},
+	{
+		title: "Your colors stay",
+		text: "The colors you make in Edit colors are still there after you close the app.",
+		make: () => [el("div", "just-welcome-colors", COLORS.map((color, i) => {
+			const swatch = el("div");
+			swatch.style.cssText = `--color: ${color}; --i: ${i}`;
+			return swatch;
+		}))],
+	},
+	{
+		title: "A Magnifier that gets there",
+		text: "From 100 % to 200 % in 4 clicks. The right button zooms out, and Ctrl+wheel zooms at the pointer.",
+		make: () => [el("div", "just-welcome-zoom", [
+			el("div", "just-welcome-house", [svg_el("svg", { viewBox: "0 0 120 90" }, [
+				svg_el("path", { d: "M0 70h120v20H0z", fill: "#69b96c" }),
+				svg_el("path", { d: "M35 40h50v40H35z", fill: "#ffc98a" }),
+				svg_el("path", { d: "M28 42l32-26 32 26z", fill: "#c0392b" }),
+				svg_el("path", { d: "M54 58h12v22H54z", fill: "#a04a2a" }),
+				svg_el("circle", { cx: "102", cy: "16", r: "9", fill: "#ffd43b" }),
+			])]),
+			icon("magnifier"),
+		])],
+	},
+	{
+		title: "Soft brushes, and Opacity",
+		text: "Strokes have the soft edges of today's Paint, and a slider makes them as see-through as you like.",
+		make: () => [svg_el("svg", { "class": "just-welcome-strokes", viewBox: "0 0 400 160" }, [
+			["#0078d7", "M40 110C110 20 170 150 240 70S340 60 360 90", "1"],
+			["#e3008c", "M50 60C120 130 200 10 270 90S340 130 365 50", "0.5"],
+		].map(([color, d, opacity]) => svg_el("path", { d, opacity, stroke: color, pathLength: "1" })))],
+	},
+	{
+		title: "Shapes you can still change",
+		text: "A new shape keeps its handles until you click elsewhere: move it, stretch it, change its colors and its line.",
+		make: () => [el("div", "just-welcome-shape", [
+			svg_el("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none" }, [
+				svg_el("path", {
+					"d": "M50 0 62 38 100 39 70 62 81 100 50 78 19 100 30 62 0 39 38 38z",
+					"fill": "#ffd43b",
+					"stroke": "#f08c00",
+					"stroke-width": "3",
+					"stroke-linejoin": "round",
+					"vector-effect": "non-scaling-stroke",
+				}),
+			]),
+			...["0% 0%", "50% 0%", "100% 0%", "0% 50%", "100% 50%", "0% 100%", "50% 100%", "100% 100%"].map((at) => {
+				const handle = el("i");
+				[handle.style.left, handle.style.top] = at.split(" ");
+				return handle;
+			}),
+		])],
+	},
+	{
+		title: "Undo without limit",
+		text: "Undo takes back every step, and Edit > History goes to any of them - also to those you left behind.",
+		make: () => [svg_el("svg", { "class": "just-welcome-history", viewBox: "0 0 400 160" }, [
+			svg_el("path", { "class": "left", d: "M130 80C160 80 150 40 180 40H260" }),
+			svg_el("path", { d: "M50 80H350" }),
+			...[[180, 40], [220, 40], [260, 40]].map(([x, y]) => svg_el("circle", { "class": "left", cx: String(x), cy: String(y), r: "6" })),
+			...[50, 90, 130, 290, 350].map((x) => svg_el("circle", { cx: String(x), cy: "80", r: "7" })),
+			svg_el("circle", { "class": "now", cx: "50", cy: "80", r: "12" }),
+		])],
+	},
+	{
+		title: "Tiny, and yours",
+		text: "Under 2 MB, offline, updates itself. No account, no telemetry: the browser itself blocks every other connection.",
+		make: () => [make_bars({ "JuStPaint": 2, "JS Paint (desktop)": 84, "Windows 11 Paint": 436 }, (value) => (value === 2 ? "< 2 MB" : `${value} MB`))],
+	},
+	{
+		title: "Why I made this",
+		text: "Everybody knows Paint. It should be there for everybody, on every system: free, light and open, with no store, no AI and no sign-in button.",
+		make: () => [el("div", "just-welcome-thanks", [icon("brush"), el("p", "", [localize("Thank you, Isaiah Odhner, for JS Paint. Without it there would be no JuStPaint.")])])],
+	},
+];
+
+function show_welcome() {
+	const css = el("link");
+	css.rel = "stylesheet";
+	css.href = "styles/themes/just-welcome.css";
+	let page = 0;
+	const picture = el("div", "just-welcome-picture");
+	const words = el("div", "just-welcome-words");
+	const dots = el("div", "just-welcome-dots", PAGES.map(() => el("i")));
+	const close = button({ label: "Just paint", class_name: "just-standard", action: () => { dialog.close(); } });
+	const back = button({ icon: "back", tooltip: "Back", class_name: "just-welcome-back", action: () => { show(page - 1); } });
+	const next = button({ label: "Next", class_name: "just-accent-button", action: () => {
+		if (page === PAGES.length - 1) {
+			dialog.close();
+		} else {
+			show(page + 1);
+		}
+	} });
+	const dialog = el("dialog", "jspaint-just just-dialog just-welcome", [
+		picture, back, words, el("div", "just-dialog-footer", [close, dots, next]),
+	]);
+	/** @param {number} to */
+	const show = (to) => {
+		dialog.classList.toggle("back", to < page);
+		page = to;
+		const { title, text, make, more } = PAGES[page];
+		// (New elements each time: their animations start again.)
+		picture.replaceChildren(el("div", "just-welcome-scene", make()));
+		const heading = el("h2", "just-dialog-title", [localize(title)]);
+		words.replaceChildren(el("div", "just-welcome-page", [heading, el("p", "", [localize(text)]), ...(more?.() ?? [])]));
+		dialog.setAttribute("aria-label", localize(title));
+		[...dots.children].forEach((dot, i) => { dot.classList.toggle("now", i === page); });
+		back.hidden = page === 0;
+		close.hidden = page === PAGES.length - 1;
+		next.querySelector("span").textContent = localize(page === PAGES.length - 1 ? "Just paint" : page === 0 ? "Take the tour" : "Next");
+	};
+	dialog.addEventListener("keydown", (event) => { event.stopPropagation(); });
+	dialog.addEventListener("click", (event) => {
+		if (event.target === dialog) { // (beside the window)
+			dialog.close();
+		}
+	});
+	dialog.addEventListener("close", () => {
+		leave(dialog, () => {
+			dialog.remove();
+			css.remove();
+		});
+	});
+	css.onload = () => {
+		document.body.append(dialog);
+		show(0);
+		dialog.showModal();
+		next.focus();
+	};
+	document.head.append(css);
+	return { show };
+}
+
+export { show_welcome };

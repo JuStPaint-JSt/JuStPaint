@@ -1,0 +1,312 @@
+/*
+	The welcome window of the Just UI and its tour (D-076, src/just/just-welcome.js, which
+	loads this). Only `opacity` and `transform` move, and only while Settings > "Animations"
+	is on; without them every page shows its picture as it ends.
+*/
+.just-welcome {
+	width: 560px;
+	border-radius: 12px;
+	overflow: hidden;
+}
+.just-welcome::backdrop {
+	background: rgb(0 0 0 / 0.3);
+}
+.just-welcome-picture {
+	position: relative;
+	height: 232px;
+	overflow: hidden;
+	background:
+		radial-gradient(circle at 18% 12%, color-mix(in srgb, #e3008c 26%, transparent), transparent 46%),
+		radial-gradient(circle at 84% 20%, color-mix(in srgb, #ffb900 24%, transparent), transparent 44%),
+		radial-gradient(circle at 60% 110%, color-mix(in srgb, #0078d7 42%, transparent), transparent 62%),
+		var(--just-window);
+}
+.just-welcome-scene {
+	display: grid;
+	place-items: center;
+	height: 100%;
+}
+.just-welcome-back {
+	position: absolute;
+	left: 8px;
+	top: 8px;
+}
+/* (Their places stay: the dots are in the middle on every page.) */
+.just-welcome .just-button[hidden] {
+	visibility: hidden;
+}
+.just-welcome-words {
+	height: 176px;
+	padding: 24px 32px 0;
+	text-align: center;
+}
+.just-welcome-words .just-dialog-title {
+	margin: 0 0 8px;
+	font-size: 24px;
+}
+.just-welcome-words p {
+	margin: 0;
+	line-height: 20px;
+	text-wrap: balance;
+	color: var(--just-text-secondary);
+}
+.just-welcome .just-welcome-note {
+	margin: 16px 0 8px;
+	font-size: 12px;
+}
+.just-welcome .just-dialog-footer {
+	align-items: center;
+	padding: 16px 24px;
+}
+.just-welcome-dots {
+	display: flex;
+	flex: 1;
+	justify-content: center;
+	gap: 8px;
+}
+.just-welcome-dots i {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--just-text-disabled);
+}
+.just-welcome-dots .now {
+	background: var(--just-accent);
+	transform: scale(1.5);
+}
+
+/* #region The pictures */
+.just-welcome-logo {
+	width: 168px;
+	height: 168px;
+	filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.28));
+}
+.just-welcome-bars {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 8px 12px;
+	width: 400px;
+	margin: 0 auto;
+	font-size: 13px;
+	text-align: left;
+}
+.just-welcome-bar {
+	height: 10px;
+	border-radius: 5px;
+	background: var(--just-text-disabled);
+	transform: scaleX(var(--share));
+	transform-origin: left;
+}
+.just-welcome-bar.ours {
+	background: var(--just-accent);
+}
+.just-welcome-value {
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+.just-welcome-scene > .just-welcome-bars {
+	gap: 20px 14px;
+	width: 440px;
+	font-size: 15px;
+}
+.just-welcome-scene .just-welcome-bar {
+	height: 16px;
+	border-radius: 8px;
+}
+.just-welcome-colors {
+	display: flex;
+	gap: 14px;
+}
+.just-welcome-colors div {
+	width: 46px;
+	height: 46px;
+	border-radius: 50%;
+	background: var(--color);
+	box-shadow: 0 0 0 3px var(--just-layer), 0 0 0 4px var(--just-swatch-stroke), 0 6px 12px rgb(0 0 0 / 0.2);
+}
+.just-welcome-zoom {
+	position: relative;
+	width: 240px;
+	height: 168px;
+	border-radius: 8px;
+	background: #a0d4f4;
+	box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+	overflow: hidden;
+}
+.just-welcome-house {
+	position: absolute;
+	inset: 0;
+	transform: scale(2);
+	transform-origin: 50% 62%;
+}
+.just-welcome-house svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.just-welcome-zoom > .just-icon {
+	--just-ink-blue: #0067c0;
+	position: absolute;
+	left: 126px;
+	top: 84px;
+	width: 44px;
+	height: 44px;
+	color: #1a1a1a;
+}
+.just-welcome-strokes {
+	width: 400px;
+	height: 160px;
+	fill: none;
+	stroke-width: 24;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.just-welcome-shape {
+	position: relative;
+	width: 170px;
+	height: 150px;
+	outline: 1px dashed var(--just-text-secondary);
+}
+.just-welcome-shape svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+.just-welcome-shape i {
+	position: absolute;
+	width: 8px;
+	height: 8px;
+	margin: -5px;
+	border: 1px solid #1a1a1a;
+	background: #fff;
+}
+.just-welcome-history {
+	width: 400px;
+	height: 160px;
+	fill: none;
+	stroke: var(--just-accent);
+	stroke-width: 2.5;
+}
+.just-welcome-history circle {
+	fill: var(--just-accent);
+	stroke: none;
+}
+.just-welcome-history path.left {
+	stroke: var(--just-text-disabled);
+}
+.just-welcome-history circle.left {
+	fill: var(--just-window);
+	stroke: var(--just-text-disabled);
+}
+.just-welcome-history .now {
+	fill: none;
+	stroke: var(--just-accent);
+	transform: translateX(300px);
+}
+.just-welcome-thanks {
+	display: grid;
+	place-items: center;
+	gap: 16px;
+	max-width: 380px;
+	text-align: center;
+	font-size: 15px;
+}
+.just-welcome-thanks .just-icon {
+	width: 72px;
+	height: 72px;
+	color: var(--just-accent);
+}
+/* #endregion */
+
+/* #region What moves */
+@keyframes just-welcome-in {
+	from {
+		transform: translateX(var(--from, 32px));
+		opacity: 0;
+	}
+}
+@keyframes just-welcome-pop {
+	from {
+		transform: scale(0.3) rotate(-14deg);
+		opacity: 0;
+	}
+	60% {
+		transform: scale(1.08) rotate(3deg);
+		opacity: 1;
+	}
+}
+@keyframes just-welcome-shoot {
+	from {
+		transform: scaleX(0);
+	}
+}
+@keyframes just-welcome-zoom {
+	from {
+		transform: scale(1);
+	}
+}
+@keyframes just-welcome-click {
+	12.5% {
+		transform: scale(0.86);
+	}
+}
+@keyframes just-welcome-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+@keyframes just-welcome-stretch {
+	from {
+		transform: scale(0.45, 0.6);
+	}
+}
+@keyframes just-welcome-walk {
+	from {
+		transform: none;
+	}
+}
+.just-animations .just-welcome-page,
+.just-animations .just-welcome-scene {
+	animation: just-welcome-in 333ms var(--just-brake);
+}
+.just-animations .just-welcome.back {
+	--from: -32px;
+}
+.just-animations .just-welcome-logo {
+	animation: just-welcome-pop 700ms var(--just-brake) backwards 100ms;
+}
+/* (Both start together, and each takes as long as its number: a small race.) */
+.just-animations .just-welcome-bar {
+	animation: just-welcome-shoot calc(var(--share) * 1200ms) cubic-bezier(0.2, 0, 0.3, 1) backwards 500ms;
+}
+.just-animations .just-welcome-colors div {
+	animation: just-welcome-pop 500ms var(--just-brake) backwards calc(var(--i) * 70ms + 150ms);
+}
+.just-animations .just-welcome-house {
+	animation: just-welcome-zoom 1600ms steps(4, end) backwards 500ms;
+}
+.just-animations .just-welcome-zoom > .just-icon {
+	animation: just-welcome-click 400ms ease-out 4 500ms;
+}
+.just-animations .just-welcome-strokes path {
+	stroke-dasharray: 1;
+	animation: just-welcome-draw 900ms ease-in-out backwards 250ms;
+}
+.just-animations .just-welcome-strokes path + path {
+	animation-delay: 900ms;
+}
+.just-animations .just-welcome-shape {
+	animation: just-welcome-stretch 900ms var(--just-brake) backwards 350ms;
+}
+.just-animations .just-welcome-history .now {
+	animation: just-welcome-walk 1200ms steps(4, end) backwards 400ms;
+}
+.just-animations .just-welcome-dots i {
+	transition: transform 250ms var(--just-brake);
+}
+/* #endregion */
