@@ -2462,3 +2462,7 @@ gets an "Amendment" under it; numbers are never reused.
   - **When (left to me): v2.1**, not 2.0.0. The tour shows what v2.1 brings (soft brushes, Opacity,
     shapes with handles, History), 2.0.0 is otherwise done, and nobody but the owner sees it before
     the project goes public. It has to be ready by then.
+- Measured (2026-12-24, Q110, the owner's VM): from the click to a window one can draw in, 3 starts
+  each: Windows 11 Paint 1.7-2.2 s, JuStPaint in Edge 2.1-2.7 s, Edge starting with it. So two bars
+  against Windows 11 Paint would show us losing. Left for the first page: our own start, live, and
+  the bar next to JS Paint 1.1.0. The owner decides with the pictures.
