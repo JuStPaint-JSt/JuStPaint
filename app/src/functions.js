@@ -723,83 +723,25 @@ function reset_canvas_and_history() {
 
 // TODO: fix inconsistent use of ancestry metaphor (parent vs futures); could use the term "basis" for the parent, or "children" for the futures
 /**
- * @param {object} options
- * @param {HistoryNode | null=} options.parent - the state before this state (its basis), or null if this is the first state
- * @param {HistoryNode[]=} options.futures - the states branching off from this state (its children)
- * @param {number=} options.timestamp - when this state was created
- * @param {boolean=} options.soft - indicates that undo should skip this state; it can still be accessed with the History window
- * @param {import("./picture-snapshots.js").PictureSnapshot | null=} options.picture - the picture (D-047)
- * @param {HTMLCanvasElement | null=} options.selection_image - a copy of the selection's pixels, if any
- * @param {SelectionOutline | null=} options.selection_outline - a free-form selection's outline, if any
- * @param {number=} options.selection_x - the x position of the selection, if any
- * @param {number=} options.selection_y - the y position of the selection, if any
- * @param {string=} options.textbox_text - the text in the textbox, if any
- * @param {TextRun[]=} options.textbox_runs - the same text with its styles, in the Just UI (D-045)
- * @param {number=} options.textbox_x - the x position of the textbox, if any
- * @param {number=} options.textbox_y - the y position of the textbox, if any
- * @param {number=} options.textbox_width - the width of the textbox, if any
- * @param {number=} options.textbox_height - the height of the textbox, if any
- * @param {TextToolFontOptions | null=} options.text_tool_font - the font of the Text tool (important to restore a textbox-containing state, but persists without a textbox)
- * @param {boolean=} options.tool_transparent_mode - whether transparent mode is on for Select/Free-Form Select/Text tools; otherwise box is opaque
- * @param {string | CanvasPattern=} options.foreground_color - selected foreground color (left click)
- * @param {string | CanvasPattern=} options.background_color - selected background color (right click)
- * @param {string | CanvasPattern=} options.ternary_color - selected ternary color (ctrl+click)
- * @param {import("./color-slots.js").MainColorSlot=} options.color_slot - which of the first two is selected, in the Just UI (D-064)
- * @param {string=} options.name - the name of the operation, shown in the history window, e.g. localize("Resize Canvas")
- * @param {HTMLImageElement |HTMLCanvasElement | null=} options.icon - a visual representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png")
+ * @param {Partial<HistoryNode>} fields
  * @returns {HistoryNode}
  */
-function make_history_node({
-	parent = null, // the state before this state (its basis), or null if this is the first state
-	futures = [], // the states branching off from this state (its children)
-	timestamp = Date.now(), // when this state was created
-	soft = false, // indicates that undo should skip this state; it can still be accessed with the History window
-	picture = null, // the picture, whole or what changed (picture-snapshots.js)
-	selection_image = null, // a copy of the selection's pixels, if any
-	selection_outline = null, // a free-form selection's outline, if any
-	selection_x, // the x position of the selection, if any
-	selection_y, // the y position of the selection, if any
-	textbox_text, // the text in the textbox, if any
-	textbox_runs, // the same text with its styles, in the Just UI (D-045)
-	textbox_x, // the x position of the textbox, if any
-	textbox_y, // the y position of the textbox, if any
-	textbox_width, // the width of the textbox, if any
-	textbox_height, // the height of the textbox, if any
-	text_tool_font = null, // the font of the Text tool (important to restore a textbox-containing state, but persists without a textbox)
-	tool_transparent_mode = false, // whether transparent mode is on for Select/Free-Form Select/Text tools; otherwise box is opaque
-	foreground_color, // selected foreground color (left click)
-	background_color, // selected background color (right click)
-	ternary_color, // selected ternary color (ctrl+click)
-	color_slot = "foreground", // which of the first two is selected, in the Just UI (D-064)
-	name, // the name of the operation, shown in the history window, e.g. localize("Resize Canvas")
-	icon = null, // an Image representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png")
-}) {
-	return {
-		parent,
-		futures,
-		timestamp,
-		soft,
-		picture,
-		selection_image,
-		selection_outline,
+function make_history_node(fields) {
+	return /** @type {HistoryNode} */ ({
+		parent: null,
+		futures: [],
+		timestamp: Date.now(),
+		soft: false,
+		picture: null,
+		selection_image: null,
+		selection_outline: null,
 		source_png: null,
-		selection_x,
-		selection_y,
-		textbox_text,
-		textbox_runs,
-		textbox_x,
-		textbox_y,
-		textbox_width,
-		textbox_height,
-		text_tool_font,
-		tool_transparent_mode,
-		foreground_color,
-		background_color,
-		ternary_color,
-		color_slot,
-		name,
-		icon,
-	};
+		text_tool_font: null,
+		tool_transparent_mode: false,
+		color_slot: "foreground",
+		icon: null,
+		...fields,
+	});
 }
 
 function update_title() {
@@ -1817,7 +1759,6 @@ function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 		tool_transparent_mode,
 		foreground_color: selected_colors.foreground,
 		background_color: selected_colors.background,
-		ternary_color: selected_colors.ternary,
 		color_slot: get_color_slots().main,
 		parent: current_history_node,
 		name,
