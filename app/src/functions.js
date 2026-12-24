@@ -698,6 +698,13 @@ function reset_canvas_and_history() {
 	$G.triggerHandler("history-update"); // update history view
 }
 
+function reset_document() {
+	reset_file();
+	reset_selected_colors();
+	reset_canvas_and_history(); // (with newly reset colors)
+	set_magnification(default_magnification);
+}
+
 // TODO: fix inconsistent use of ancestry metaphor (parent vs futures); could use the term "basis" for the parent, or "children" for the futures
 /**
  * @param {Partial<HistoryNode>} fields
@@ -808,10 +815,7 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 			new_local_session();
 		}
 
-		reset_file();
-		reset_selected_colors();
-		reset_canvas_and_history(); // (with newly reset colors)
-		set_magnification(default_magnification);
+		reset_document();
 
 		main_ctx.copy(info.image || info.image_data);
 		file_format = info.file_format;
@@ -941,10 +945,7 @@ function file_new() {
 		$G.triggerHandler("session-update"); // autosave old session
 		new_local_session();
 
-		reset_file();
-		reset_selected_colors();
-		reset_canvas_and_history(); // (with newly reset colors)
-		set_magnification(default_magnification);
+		reset_document();
 		$G.triggerHandler("view-reset");
 
 		$G.triggerHandler("session-update"); // autosave
@@ -3798,7 +3799,7 @@ export {
 	are_you_sure, can_be_picture, cancel, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, read_image_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, read_image_file, redo, reset_canvas_and_history, reset_document, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
 	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
 	update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };
