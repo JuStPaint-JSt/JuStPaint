@@ -1817,15 +1817,18 @@ function go_to_history_node(target_history_node, canceling) {
 	} finally {
 		leaving_state = false;
 	}
+	// (cancel() finishes a selection or text box that is being dragged out.)
+	selection?.destroy();
+	selection = null;
+	textbox?.destroy();
+	textbox = null;
+
 	current_history_node = target_history_node;
 	saved = false;
 	update_title();
 
 	draw_snapshot(main_ctx, target_history_node.picture);
 	if (target_history_node.selection_image) {
-		if (selection) {
-			selection.destroy();
-		}
 		// @TODO maybe: could store whether a selection is from Free-Form Select
 		// so it selects Free-Form Select when you jump to e.g. Move Selection
 		// (or could traverse history to figure it out)
@@ -1844,9 +1847,6 @@ function go_to_history_node(target_history_node, canceling) {
 		selection.set_outline(target_history_node.selection_outline);
 	}
 	if (target_history_node.textbox_text != null) {
-		if (textbox) {
-			textbox.destroy();
-		}
 		// @# text_tool_font =
 		for (const [k, v] of Object.entries(target_history_node.text_tool_font)) {
 			text_tool_font[k] = v;

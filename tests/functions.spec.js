@@ -1,6 +1,6 @@
 // The engine's documents, history and autosave (functions.js, sessions.js), in both interfaces.
 // (App globals, read inside page.evaluate().)
-/* global current_history_node, main_canvas, main_ctx, selection, transparency */
+/* global current_history_node, main_canvas, main_ctx, selection, textbox, transparency */
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, openApp, openJust, waitForAutosave } from "./helpers.js";
 
@@ -76,6 +76,23 @@ for (const [name, open] of /** @type {const} */ ([["Win98", openApp], ["Just", o
 		await dragOnCanvas(page, [0.2, 0.2], [0.5, 0.2]);
 		const erased = await page.evaluate(() => [...main_ctx.getImageData(main_canvas.width * 0.3, main_canvas.height * 0.2, 1, 1).data]);
 		expect(Math.min(...erased)).toBeGreaterThan(252);
+	});
+
+	test(`${name}: undo while a selection or a text box is dragged out leaves neither over the picture`, async ({ page }) => {
+		await open(page);
+		const on_canvas = page.locator(".selection, .textbox");
+		for (const tool of ["TOOL_SELECT", "TOOL_TEXT"]) {
+			await paint(page, "red", 60, 60, 60, 40);
+			await select_tool(page, tool);
+			const { x, y } = await page.locator(".main-canvas").boundingBox();
+			await page.mouse.move(x + 40, y + 40);
+			await page.mouse.down();
+			await page.mouse.move(x + 200, y + 150, { steps: 5 });
+			await page.keyboard.press("Control+z");
+			await page.mouse.up();
+			await expect(on_canvas, tool).toHaveCount(0);
+			expect(await page.evaluate(() => [current_history_node.name, Boolean(selection || textbox)]), tool).toEqual(["New", false]);
+		}
 	});
 }
 
