@@ -1,6 +1,8 @@
 // The Win98 interface: Tool Box, Color Box, menus and Edit Colors, and what they leave behind.
 import { test, expect } from "./fixtures.js";
-import { openApp } from "./helpers.js";
+import { menu, openApp } from "./helpers.js";
+
+const EDIT_COLORS = ".edit-colors-window";
 
 /** @param {import("@playwright/test").Page} page */
 const set_theme = async (page, name) => {
@@ -39,4 +41,23 @@ test("every color swatch is drawn again when the theme changes", async ({ page }
 	expect(await drawn()).toBe(0);
 	await set_theme(page, "classic.css");
 	await expect.poll(drawn).toBe(30);
+});
+
+test("a closed Edit Colors window draws nothing any more", async ({ page }) => {
+	await openApp(page);
+	await menu(page, "Colors", "Edit Colors...");
+	const drawn_at_a_pointer_release = () => page.evaluate(() => {
+		let drawn = 0;
+		const { fillRect } = CanvasRenderingContext2D.prototype;
+		CanvasRenderingContext2D.prototype.fillRect = function (...args) {
+			drawn++;
+			fillRect.apply(this, args);
+		};
+		$(window).triggerHandler("pointerup");
+		CanvasRenderingContext2D.prototype.fillRect = fillRect;
+		return drawn;
+	});
+	expect(await drawn_at_a_pointer_release()).toBeGreaterThan(1000);
+	await page.locator(EDIT_COLORS).getByRole("button", { name: "Cancel" }).click();
+	expect(await drawn_at_a_pointer_release()).toBe(0);
 });

@@ -315,7 +315,7 @@ function choose_color(initial_color, callback) {
 			$define_custom_colors_button.removeAttr("disabled");
 		}
 	};
-	$(window).on("resize", maybe_reenable_button_for_mobile_navigation);
+	$G.on("resize.edit-colors", maybe_reenable_button_for_mobile_navigation);
 
 	const $color_solid_label = $(`<label for="color-solid-canvas">${render_access_key("Color|S&olid")}</label>`);
 	$color_solid_label.css({
@@ -394,12 +394,6 @@ function choose_color(initial_color, callback) {
 		$(rainbow_canvas).on("pointermove", select_hue_sat);
 		rainbow_canvas.setPointerCapture(event.pointerId);
 	});
-	$G.on("pointerup pointercancel", () => {
-		$(rainbow_canvas).off("pointermove", select_hue_sat);
-		// rainbow_canvas.releasePointerCapture(event.pointerId);
-		mouse_down_on_rainbow_canvas = false;
-		draw();
-	});
 
 	const select_lum = (event) => {
 		lum_percent = Math.min(1, Math.max(0, (1 - event.offsetY / luminosity_canvas.height))) * 100;
@@ -413,10 +407,13 @@ function choose_color(initial_color, callback) {
 		$(luminosity_canvas).on("pointermove", select_lum);
 		luminosity_canvas.setPointerCapture(event.pointerId);
 	});
-	$G.on("pointerup pointercancel", () => {
+	$G.on("pointerup.edit-colors pointercancel.edit-colors", () => {
+		$(rainbow_canvas).off("pointermove", select_hue_sat);
 		$(luminosity_canvas).off("pointermove", select_lum);
-		// luminosity_canvas.releasePointerCapture(event.pointerId);
+		mouse_down_on_rainbow_canvas = false;
+		draw();
 	});
+	$w.on("closed", () => { $G.off(".edit-colors"); });
 
 	const inputs_by_component_letter = {};
 
