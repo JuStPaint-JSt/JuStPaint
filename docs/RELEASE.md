@@ -57,7 +57,8 @@ on the owner's explicit OK for that release.
    gh release create vX.Y.Z <folder>/*.webp --verify-tag \
      --title "JuStPaint X.Y.Z - <a short, nice name>" --notes-file <file>
    ```
-   The picture is the owner's logo (local, never in the repository: hard
+   Always in Just, light and dark, with the About window beside the picture (owner,
+   2026-12-24; the script does it, look at the result). The picture is the owner's logo (local, never in the repository: hard
    rule 7); the results are files of the release. The notes, without our
    internal numbers (D-xxx, Q-xx):
    - **Header:** the picture (light and dark) and four badges - version,

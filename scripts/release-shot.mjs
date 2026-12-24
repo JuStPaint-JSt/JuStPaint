@@ -1,13 +1,15 @@
 // Dev-only: the picture at the top of a GitHub release (docs/RELEASE.md): a
 // picture open in the app and About, which shows the version, next to it. Once
-// for GitHub's light theme, once for its dark one.
+// for GitHub's light theme, once for its dark one. From 2.0.0 on in Just (owner,
+// 2026-12-24), with the About window of the Windows 98 interface, which gets
+// Just's look too: Just itself has About in its Settings.
 //   node scripts/release-shot.mjs <app folder> <picture> <output folder> [light theme] [dark theme]
 // An older version: git archive v1.7.0 app | tar x -C /tmp/v170
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { launch, open_app, serve } from "./bench/common.mjs";
 
 const [dir, picture, out, light = "just-light.css", dark = "just-dark.css"] = process.argv.slice(2);
-const SIZE = { width: 1200, height: 740 };
+const SIZE = { width: 1440, height: 810 };
 /** Room for the shadow around the window. */
 const MARGIN = 24;
 
@@ -24,13 +26,17 @@ for (const [name, theme] of [["light", light], ["dark", dark]]) {
 		return document.querySelector("#jspaint-version").textContent.replace("Version ", "");
 	}, `data:image/png;base64,${readFileSync(picture, "base64")}`);
 	await page.waitForTimeout(1000);
-	await page.evaluate(async () => {
-		(await import("./src/functions.js")).show_about_paint();
+	await page.evaluate(async (in_just) => {
+		const { set_magnification, show_about_paint } = await import("./src/functions.js");
+		if (in_just) {
+			set_magnification(0.8); // (it has the picture in the middle: room for About beside it)
+		}
+		show_about_paint();
 		const about = document.querySelector(".window.about-paint, .about-paint");
 		// Beside the picture, as if dragged there.
 		about.style.left = `${innerWidth - about.offsetWidth - 40}px`;
 		about.style.top = `${Math.round((innerHeight - about.offsetHeight) / 2)}px`;
-	});
+	}, theme.startsWith("just"));
 	await page.waitForTimeout(500);
 	const shot = (await page.screenshot({ type: "png" })).toString("base64");
 	// Round corners and a shadow on a transparent ground, as a window has.
