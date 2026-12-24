@@ -3280,6 +3280,7 @@ function show_convert_to_black_and_white() {
 		$w.close();
 	}, { type: "submit" }).focus();
 	$w.$Button(localize("Cancel"), () => {
+		update_threshold_soon.cancel();
 		if (current_history_node.name === "Make Monochrome") {
 			undo();
 		} else {

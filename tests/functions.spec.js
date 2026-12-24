@@ -2,7 +2,7 @@
 // (App globals, read inside page.evaluate().)
 /* global current_history_node, main_canvas, main_ctx, selection, textbox, transparency */
 import { test, expect } from "./fixtures.js";
-import { dragOnCanvas, openApp, openJust, waitForAutosave } from "./helpers.js";
+import { dragOnCanvas, menu, openApp, openJust, waitForAutosave } from "./helpers.js";
 
 const select_tool = (page, id) => page.evaluate(async (id) => {
 	const { get_tool_by_id, select_tool } = await import("/src/functions.js");
@@ -148,4 +148,21 @@ test("a picture saved as a 256 Color Bitmap stays one when it is saved again", a
 	await expect.poll(() => page.evaluate(() => current_history_node.name)).toBe("Save As 256 Color Bitmap");
 	await page.keyboard.press("Control+S");
 	await expect(type).toHaveValue("image/x-bmp-8bpp");
+});
+
+test("Convert to Black and White: Cancel right after a move of the slider brings the colors back", async ({ page }) => {
+	await openApp(page);
+	await paint(page, "red", 60, 60, 60, 40);
+	await menu(page, "Image", "Attributes...");
+	await page.locator("label[for=attribute-monochrome]").click();
+	await page.locator(".attributes-window button", { hasText: "OK" }).click();
+	const name = () => page.evaluate(() => current_history_node.name);
+	expect(await name()).toBe("Make Monochrome");
+	await page.evaluate(() => {
+		const dialog = document.querySelector(".convert-to-black-and-white");
+		dialog.querySelector("input").dispatchEvent(new Event("input"));
+		[...dialog.querySelectorAll("button")].find((button) => button.textContent === "Cancel").click();
+	});
+	await page.waitForTimeout(300);
+	expect(await name()).toBe("Test");
 });
