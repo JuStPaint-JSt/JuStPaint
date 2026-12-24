@@ -1018,7 +1018,6 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 		// So only mark the file as saved if it's definite.
 		if (success === true) {
 			saved = true;
-			update_title();
 		}
 		// However, we can still apply format-specific color reduction to the canvas,
 		// and call the "maybe saved" callback, which, as the name implies, is intended to handle the uncertainty.
@@ -1615,7 +1614,6 @@ function go_to_history_node(target_history_node, canceling) {
 
 	current_history_node = target_history_node;
 	saved = false;
-	update_title();
 
 	draw_snapshot(main_ctx, target_history_node.picture);
 	if (target_history_node.selection_image) {
@@ -1688,7 +1686,6 @@ let leaving_state = false;
 function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 	if (!assume_saved) { // flag is used for undoable file reloading on save, for reduction in color depth
 		saved = false;
-		update_title();
 	}
 
 	const before_callback_history_node = current_history_node;
@@ -2296,9 +2293,6 @@ function clear() {
 		name: localize("Clear Image"),
 		icon: get_help_folder_icon("p_blank.png"),
 	}, () => {
-		saved = false;
-		update_title();
-
 		if (transparency) {
 			main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
 		} else {

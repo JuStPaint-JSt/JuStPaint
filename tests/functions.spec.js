@@ -299,3 +299,27 @@ test("the size a picture was resized to is the size of the first one after a res
 		expect(await page.evaluate(() => [main_canvas.width, main_canvas.height]), method).toEqual(method.endsWith("sides") ? [250, 150] : [300, 200]);
 	}
 });
+
+test("the title is the name of the file that was opened or saved", async ({ page }) => {
+	await openApp(page);
+	const is_called = (name) => expect.poll(() => page.title()).toBe(`${name} - Paint`);
+	await is_called("untitled");
+	await page.evaluate(async () => {
+		const { clear, open_from_file, undo } = await import("/src/functions.js");
+		const blob = await new Promise((resolve) => { main_canvas.toBlob(resolve); });
+		open_from_file(new File([blob], "cat.png"));
+		window.after_opening = () => { clear(); undo(); };
+	});
+	await is_called("cat.png");
+	await page.evaluate(() => { window.after_opening(); });
+	await is_called("cat.png");
+	expect(await page.evaluate(() => saved)).toBe(false);
+	await page.keyboard.press("Control+Shift+S");
+	await page.locator(".save-as .file-name").fill("dog");
+	const download = page.waitForEvent("download");
+	await page.locator(".save-as button", { hasText: "Save" }).click();
+	await download;
+	await is_called("dog.png");
+	await menu(page, "File", "New");
+	await is_called("untitled");
+});
