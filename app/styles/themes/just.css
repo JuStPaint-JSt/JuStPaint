@@ -1989,37 +1989,130 @@ input:invalid {
 	margin-right: 8px;
 }
 
-/* Document History */
-.history-window .window-content {
-	padding: 12px;
+/* History (D-075, just-history.js) */
+.just-history .window-content {
+	width: 320px;
+	padding: 0 8px 8px;
 }
-#history-view-mode {
-	margin: 0 0 8px !important; /* (functions.js styles it) */
+.just-history-count {
+	padding: 10px 8px;
+	font-size: 12px;
+	color: var(--just-text-secondary);
 }
-.history-entry {
-	align-items: center;
-	padding: 6px 10px;
-	border-radius: var(--just-radius);
-}
-.history-entry.current {
-	background: var(--just-subtle-selected);
-	font-weight: 600;
-}
-/* The list takes the focus and the arrow keys: its current entry shows it. */
-.history-view {
+.just-history-list {
+	position: relative;
+	height: min(432px, 100vh - 220px); /* 9 steps */
+	overflow: hidden auto;
+	scrollbar-width: thin;
 	outline: none;
 }
-.history-view:focus-visible .history-entry.current {
+.just-history-step {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 48px;
+	padding: 0 12px 0 var(--just-history-lines);
+	border-radius: var(--just-radius);
+	content-visibility: auto;
+	contain-intrinsic-height: 48px;
+}
+.just-history-step:hover {
+	background: var(--just-subtle-hover);
+}
+.just-history-step > .just-icon {
+	width: 16px;
+	height: 16px;
+	color: var(--just-text-secondary);
+}
+.just-history-thumbnail {
+	display: grid;
+	place-items: center;
+	flex: 0 0 auto;
+	width: 52px;
+	height: 36px;
+	border-radius: var(--just-radius);
+	box-shadow: 0 0 0 1px var(--just-swatch-stroke);
+	overflow: hidden;
+}
+.just-history-thumbnail > * {
+	grid-area: 1 / 1;
+}
+.just-history-thumbnail > canvas {
+	width: 52px;
+	height: 36px;
+	background: #fff;
+}
+.just-history-text {
+	flex: 1;
+	min-width: 0;
+}
+.just-history-name {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.just-history-time {
+	font-size: 12px;
+	color: var(--just-text-secondary);
+}
+.just-history-undone > * {
+	opacity: 0.45;
+}
+.just-history-step[aria-selected="true"] .just-history-name {
+	font-weight: 600;
+}
+/* The current step: a list's selected item, with the accent bar at its edge. */
+.just-history-mark {
+	position: absolute;
+	inset: 0 0 auto;
+	height: 48px;
+	border-radius: var(--just-radius);
+	background: var(--just-subtle-selected);
+}
+.just-history-mark::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 16px;
+	width: 3px;
+	height: 16px;
+	border-radius: 2px;
+	background: var(--just-accent);
+}
+.just-history-list:focus-visible .just-history-mark {
 	outline: 2px solid var(--just-focus);
 	outline-offset: -2px;
 }
-.history-entry:not(.current):not(.ancestor-of-current) {
-	color: var(--just-text-secondary);
+.just-history-lines {
+	position: absolute;
+	inset: 0 auto auto 0;
+	fill: none;
+	stroke: var(--just-text-disabled);
+	stroke-width: 1.5;
+	pointer-events: none;
 }
-.history-entry:hover:hover:hover { /* (as in layout.css) */
-	background: var(--just-subtle-hover);
-	color: inherit;
-	text-decoration: none;
+.just-history-lines .done {
+	stroke: var(--just-accent);
+}
+.just-history-lines circle {
+	fill: var(--just-dialog);
+}
+.just-history-lines circle:is(.done, .current) {
+	fill: var(--just-accent);
+}
+.just-animations .just-history-mark {
+	transition: transform 250ms var(--just-brake);
+}
+.just-animations .just-history-step {
+	transition: transform 250ms var(--just-brake), opacity 167ms linear;
+	@starting-style {
+		transform: translateY(-16px);
+		opacity: 0;
+	}
+}
+.just-animations .just-history-step > * {
+	transition: opacity 167ms linear;
 }
 
 /* Manage Storage */

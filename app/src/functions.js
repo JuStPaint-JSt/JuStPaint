@@ -45,8 +45,9 @@ function set_canvas_layout_hook(hook) {
  * A UI family's own windows for Image > Attributes and Stretch/Skew (D-037
  * D8: the Just UI's Image Properties and Resize and Skew). Every way in
  * (menus, keys, toolbar) goes through image_attributes() and
- * image_stretch_and_skew(), so they all open the active family's window.
- * @typedef {{ image_properties: () => void, resize_and_skew: () => void }} DialogHooks
+ * image_stretch_and_skew(), so they all open the active family's window. The same
+ * for Edit > History (D-075).
+ * @typedef {{ image_properties: () => void, resize_and_skew: () => void, history: () => void }} DialogHooks
  * @type {DialogHooks | null}
  */
 let dialog_hooks = null;
@@ -1776,6 +1777,10 @@ let $document_history_window;
 function show_document_history() {
 	if ($document_history_prompt_window) {
 		$document_history_prompt_window.close();
+	}
+	if (dialog_hooks) {
+		dialog_hooks.history();
+		return;
 	}
 	if ($document_history_window) {
 		$document_history_window.close();

@@ -1076,7 +1076,11 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				canvas_observer.observe(canvas_area);
 				canvas_observer.observe(main_canvas);
 				set_canvas_layout_hook({ place: place_canvas, follow: follow_canvas });
-				set_dialog_hooks({ image_properties: show_image_properties, resize_and_skew: show_resize_and_skew });
+				set_dialog_hooks({
+					image_properties: show_image_properties,
+					resize_and_skew: show_resize_and_skew,
+					history: async () => { (await import("./just-history.js")).show_history(); }, // (rarely used: D-048)
+				});
 				set_magnifier_zoom((out) => { magnifier_step(out, last_press); });
 				set_soft_brush(soft_brush);
 				set_shape_keeper(keep_shape_open);

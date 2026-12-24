@@ -461,6 +461,8 @@ loaded_localizations("pl", {
 	// (D-024 Amendment). "OK", "Paint" and "Cm" are the same in Polish.
 	"Extras": "Dodatki",
 	"History": "Historia",
+	"Steps: %1": "Kroki: %1",
+	"Start": "Początek",
 	"Shows the document history and lets you navigate to states not accessible with Undo or Repeat.": "Pokazuje historię dokumentu i pozwala przejść do stanów niedostępnych przez Cofnij i Powtórz.",
 	"Themes": "Motywy",
 	"System": "Systemowy",
