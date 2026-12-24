@@ -165,6 +165,11 @@ function picture_as_shown(copy) {
 	picture.ctx.drawImage(selection.canvas, selection.x, selection.y);
 	return picture;
 }
+/**
+ * What picture_as_shown() is made of, to tell whether it changed. (The history and the
+ * selection make a new image for every change of the pixels.)
+ */
+const get_shown = () => [current_history_node.picture, selection?.get_image(), selection?.x, selection?.y];
 
 let $recovery_window;
 function show_recovery_window(no_longer_blank) {
@@ -312,8 +317,12 @@ class LocalSession {
 		let saving = false;
 		let save_again = false;
 		let ended = false;
+		// (From the start: before the stored picture is loaded there is nothing to store.)
+		let stored = get_shown();
+		const is_stored = () => get_shown().every((part, i) => part === stored[i]);
 		// save image to storage
 		this.save_image_to_storage_immediately = () => {
+			stored = get_shown();
 			// WHY (D-035): while the current state is a PNG just opened (or restored),
 			// the canvas holds exactly that file: it is stored as is, with no
 			// full-canvas readback for the blank check and no PNG encoding.
@@ -388,7 +397,7 @@ class LocalSession {
 			},
 		});
 		this.save_on_hide = () => {
-			if (document.visibilityState === "hidden" && save_pending) {
+			if (document.visibilityState === "hidden" && (save_pending || !is_stored())) {
 				this.save_image_to_storage_soon.cancel();
 				this.save_image_to_storage_immediately();
 			}
@@ -407,7 +416,7 @@ class LocalSession {
 					if (error) {
 						show_error_message("Failed to open image from local storage.", error);
 					} else if (!ended) {
-						open_from_image_info(info, null, null, true, true);
+						open_from_image_info(info, () => { stored = get_shown(); }, null, true, true);
 					}
 				});
 			} else {
@@ -426,6 +435,14 @@ class LocalSession {
 		});
 		$G.on("session-update.session-hook", () => {
 			this.save_image_to_storage_soon();
+		});
+		// WHY: a selection that is moved, nudged or scaled goes on in the same state of the
+		// history, so no "session-update" tells about it. (One for every move would make the
+		// Just UI draw its whole view again each time.)
+		$G.on("pointerup.session-hook keyup.session-hook", () => {
+			if (!is_stored()) {
+				this.save_image_to_storage_soon();
+			}
 		});
 	}
 	end() {

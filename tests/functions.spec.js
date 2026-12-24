@@ -1,0 +1,107 @@
+// The engine's documents, history and autosave (functions.js, sessions.js), in both interfaces.
+// (App globals, read inside page.evaluate().)
+/* global main_canvas, main_ctx, selection */
+import { test, expect } from "./fixtures.js";
+import { dragOnCanvas, openApp, openJust, waitForAutosave } from "./helpers.js";
+
+const select_tool = (page, id) => page.evaluate(async (id) => {
+	const { get_tool_by_id, select_tool } = await import("/src/functions.js");
+	select_tool(get_tool_by_id(id));
+}, id);
+
+/** Fills a part of the picture, as a step of the history. */
+const paint = (page, color, x, y, width, height) => page.evaluate(async ([color, ...rect]) => {
+	(await import("/src/functions.js")).undoable({ name: "Test" }, () => {
+		main_ctx.fillStyle = color;
+		main_ctx.fillRect(...rect);
+	});
+}, [color, x, y, width, height]);
+
+const hide_app = (page) => page.evaluate(() => {
+	Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+	document.dispatchEvent(new Event("visibilitychange"));
+	delete document.visibilityState;
+});
+
+/** How far the stored autosave is from what is shown: the picture with the selection on it. */
+const autosave_difference = (page) => page.evaluate(async () => {
+	const { autosave_store } = await import("/src/storage.js");
+	const { make_canvas } = await import("/src/helpers.js");
+	const blob = await autosave_store.get(location.hash.replace("#local:", "image#"));
+	if (!blob) {
+		return Infinity;
+	}
+	const stored = make_canvas(await createImageBitmap(blob));
+	const shown = make_canvas(main_canvas);
+	if (selection) {
+		shown.ctx.drawImage(selection.canvas, selection.x, selection.y);
+	}
+	const [a, b] = [stored, shown].map(({ ctx, width, height }) => ctx.getImageData(0, 0, width, height).data);
+	return a.length === b.length ? a.reduce((max, value, i) => Math.max(max, Math.abs(value - b[i])), 0) : Infinity;
+});
+
+for (const [name, open] of /** @type {const} */ ([["Win98", openApp], ["Just", openJust]])) {
+	test(`${name}: the autosave has a selection where it was moved, nudged, smeared and scaled to`, async ({ page }) => {
+		await open(page);
+		await paint(page, "red", 60, 60, 60, 40);
+		await select_tool(page, "TOOL_SELECT");
+		await dragOnCanvas(page, [0.05, 0.1], [0.25, 0.35]);
+		await dragOnCanvas(page, [0.12, 0.2], [0.4, 0.4]);
+		const is_stored = (what) => expect.poll(() => autosave_difference(page), { message: what, timeout: 8000 }).toBeLessThanOrEqual(2);
+		await is_stored("moved");
+		await dragOnCanvas(page, [0.4, 0.4], [0.6, 0.6]);
+		await is_stored("moved again");
+		await page.keyboard.press("ArrowLeft", { delay: 50 });
+		await page.keyboard.press("ArrowUp", { delay: 50 });
+		await is_stored("nudged");
+		await page.keyboard.down("Shift");
+		await dragOnCanvas(page, [0.6, 0.6], [0.3, 0.6]);
+		await is_stored("smeared");
+		await dragOnCanvas(page, [0.3, 0.6], [0.3, 0.3]);
+		await page.keyboard.up("Shift");
+		await is_stored("smeared on");
+		await page.keyboard.press("NumpadAdd");
+		await is_stored("scaled");
+	});
+}
+
+test("a nudged selection is stored at once when the app is hidden, also with the key still down", async ({ page }) => {
+	await openApp(page);
+	await paint(page, "red", 60, 60, 60, 40);
+	await select_tool(page, "TOOL_SELECT");
+	await dragOnCanvas(page, [0.05, 0.1], [0.25, 0.35]);
+	await expect.poll(() => autosave_difference(page)).toBeLessThanOrEqual(2);
+	await page.keyboard.down("ArrowRight");
+	await page.waitForTimeout(1500);
+	expect(await autosave_difference(page)).toBeGreaterThan(200);
+	await hide_app(page);
+	await expect.poll(() => autosave_difference(page)).toBeLessThanOrEqual(2);
+});
+
+test("hiding the app before the stored picture has loaded stores nothing over it", async ({ page }) => {
+	await openApp(page);
+	await paint(page, "red", 60, 60, 60, 40);
+	await waitForAutosave(page);
+	await page.addInitScript(() => {
+		window.writes = 0;
+		const { get, put } = IDBObjectStore.prototype;
+		IDBObjectStore.prototype.put = function (...args) {
+			window.writes++;
+			return put.apply(this, args);
+		};
+		IDBObjectStore.prototype.get = function (key) {
+			// (Now the database is asked, and has not answered.)
+			Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+			document.dispatchEvent(new Event("visibilitychange"));
+			delete document.visibilityState;
+			window.dispatchEvent(new PointerEvent("pointerup"));
+			return get.call(this, key);
+		};
+	});
+	await page.reload();
+	await expect.poll(() => page.evaluate(() => main_ctx.getImageData(80, 80, 1, 1).data[1])).toBeLessThan(5);
+	await page.mouse.click(5, 5);
+	await hide_app(page);
+	await page.waitForTimeout(1500);
+	expect(await page.evaluate(() => window.writes)).toBe(0);
+});
