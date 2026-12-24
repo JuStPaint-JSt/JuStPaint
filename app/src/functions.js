@@ -153,10 +153,7 @@ function update_helper_layer(e) {
 		canvas_view?.objects_changed();
 	}
 	if (helper_layer_update_queued) {
-		// window.console?.log("update_helper_layer - nah, already queued");
 		return;
-	} else {
-		// window.console?.log("update_helper_layer");
 	}
 	helper_layer_update_queued = true;
 	requestAnimationFrame(() => {
@@ -926,8 +923,6 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 		if (info.source_blob instanceof File) {
 			set_file_info(info.source_blob);
 			file_name = info.source_blob.name;
-			// A plain File has no handle to save back to (upstream read Electron's file.path here).
-			system_file_handle = null;
 		}
 		if (info.source_file_handle) {
 			system_file_handle = info.source_file_handle;
@@ -1128,7 +1123,6 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 		dialogTitle: localize("Save As"),
 		formats: image_formats,
 		defaultFileName: file_name,
-		defaultPath: typeof system_file_handle === "string" ? system_file_handle : null,
 		defaultFileFormatID: format_id,
 		getBlob: (new_file_type) => get_image_blob(main_canvas, new_file_type),
 		savedCallbackUnreliable: ({ newFileName, newFileFormatID, newFileHandle, newBlob }) => {
@@ -3798,7 +3792,6 @@ function read_image_file(blob, callback) {
 						monochrome = true;
 					} else {
 						palette = colorTable.map((color) => `rgb(${color.r}, ${color.g}, ${color.b})`);
-						monochrome = false;
 					}
 				}
 				// if (bitsPerPixel !== 32 && bitsPerPixel !== 16) {
@@ -3831,7 +3824,6 @@ function read_image_file(blob, callback) {
 								palette[i] = `rgb(${PLTE[i * 3 + 0]}, ${PLTE[i * 3 + 1]}, ${PLTE[i * 3 + 2]})`;
 							}
 						}
-						monochrome = false;
 					}
 				}
 				file_format = "image/png";
@@ -3850,15 +3842,10 @@ function read_image_file(blob, callback) {
 				file_format = "image/tiff";
 				reply(null, { file_format, monochrome, palette, image_data, source_blob: blob });
 			} else {
-				monochrome = false;
 				file_format = {
-					// bmp: "image/bmp",
-					png: "image/png",
 					webp: "image/webp",
 					jpeg: "image/jpeg",
 					gif: "image/gif",
-					tiff_be: "image/tiff",
-					tiff_le: "image/tiff", // can also be image/x-canon-cr2 etc.
 					ico: "image/x-icon",
 					cur: "image/x-win-bitmap",
 					icns: "image/icns",
@@ -3962,15 +3949,14 @@ function sanity_check_blob(blob, okay_callback) {
 }
 
 export {
-	$this_version_news,
 	is_latest_news_unseen,
 	latest_news_version,
-	are_you_sure, can_be_picture, cancel, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
+	are_you_sure, can_be_picture, cancel, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
-	file_info, file_save_as, getSelectionText, get_history_ancestors, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
-	toggle_thumbnail, tool_painted, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
-	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
+	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, read_image_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
+	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
+	update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };
 // Temporary globals until all dependent code is converted to ES Modules
 window.make_history_node = make_history_node; // used by app-state.js
