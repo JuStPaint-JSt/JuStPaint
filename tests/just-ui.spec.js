@@ -3059,6 +3059,58 @@ test("the Magnifier goes to the next level from between two (D-061)", async ({ p
 	}
 });
 
+for (const animation of ["on", "off"]) {
+	test(`a list opened in a folded group appears at its button, animations ${animation} (D-056)`, async ({ page }) => {
+		await page.setViewportSize({ width: 800, height: 700 });
+		await openJust(page, "just-light.css", { animation });
+		await page.locator(".just-group-shapes .just-group-collapsed").click();
+		await page.locator(".just-shape").nth(3).click(); // (the three lists wait for a shape)
+		await page.keyboard.press("Escape");
+		for (const [group, name] of [["shapes", "Outline"], ["shapes", "Fill"], ["shapes", "Size"], ["image", "Rotate"], ["image", "Flip"]]) {
+			await expect(page.locator(".just-flyout:visible")).toHaveCount(0);
+			await page.locator(`.just-group-${group} .just-group-collapsed`).click();
+			const button = page.locator(`.just-group-flyout [aria-haspopup="true"][aria-label="${name}"]`);
+			await page.waitForTimeout(animation === "on" ? 350 : 0); // (the group's list slides in first)
+			const { x, y, height } = await button.boundingBox();
+			await button.click();
+			const list = page.locator(".just-flyout:visible:not(.just-group-flyout)");
+			await expect.poll(async () => {
+				const box = await list.boundingBox();
+				return box && [Math.round(box.x - x), Math.round(box.y - y - height)];
+			}, name).toEqual([0, 4]);
+			await page.keyboard.press("Escape");
+		}
+	});
+}
+
+test("Escape in a list: the focus goes back to its button only when it was in the list", async ({ page }) => {
+	await openJust(page);
+	// A text box is open and the list was opened with the mouse: the user goes on typing.
+	await page.locator('.just-toolbar [aria-label="Text"]').click();
+	const canvas = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.move(canvas.x + 60, canvas.y + 60);
+	await page.mouse.down();
+	await page.mouse.move(canvas.x + 260, canvas.y + 160, { steps: 3 });
+	await page.mouse.up();
+	await page.keyboard.type("a");
+	const rotate = page.locator('.just-toolbar [aria-label="Rotate"]');
+	await rotate.click();
+	await expect(page.locator(".just-flyout:visible")).toHaveCount(1);
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".just-flyout:visible")).toHaveCount(0);
+	await page.keyboard.type("b"); // (with the focus on the toolbar this key would pick Fill)
+	await expect(page.locator(".textbox")).toContainText("ab");
+	expect(await page.evaluate(() => selected_tool.id)).toBe("TOOL_TEXT");
+	// Opened from the keyboard, the focus is in the list, and Escape brings it back.
+	for (const more of [page.locator(".just-size .just-combo-more"), rotate]) {
+		await more.focus();
+		await page.keyboard.press("Enter");
+		await expect(page.locator(".just-flyout:visible :focus")).toHaveCount(1);
+		await page.keyboard.press("Escape");
+		await expect(more).toBeFocused();
+	}
+});
+
 test("a wider window takes a folded group's controls back at once (D-056)", async ({ page }) => {
 	await page.setViewportSize({ width: 800, height: 700 });
 	await openJust(page, "just-light.css", { animation: "on" });

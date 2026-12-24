@@ -283,17 +283,20 @@ function toggle_flyout(anchor, flyout, on_close, focus_first = false) {
 		close_flyout();
 		return;
 	}
+	// WHY first: a button in a folded group's list goes away with that list.
+	const rect = anchor.getBoundingClientRect();
 	close_flyout();
 	hide_tooltip();
 	if (!flyout.isConnected) {
-		document.body.append(flyout_clip);
+		if (!flyout_clip.isConnected) { // (moved again, it would cut short what is leaving)
+			document.body.append(flyout_clip);
+		}
 		flyout_clip.append(flyout);
 	}
 	flyout.hidden = false;
 	anchor.setAttribute("aria-expanded", "true");
 	anchor.classList.add("just-open");
 	open_flyout = { flyout, anchor, on_close };
-	const rect = anchor.getBoundingClientRect();
 	const box = flyout.getBoundingClientRect();
 	let top = Math.max(4, rect.bottom + 4);
 	const up = top + box.height > innerHeight - 4 && rect.top - box.height - 4 >= 4;
@@ -329,9 +332,12 @@ document.addEventListener("pointerdown", (event) => {
 }, true);
 document.addEventListener("keydown", (event) => {
 	if (event.key === "Escape" && open_flyout) {
-		const { anchor } = open_flyout;
+		const { flyout, anchor } = open_flyout;
+		const from_list = flyout.contains(document.activeElement); // (else it was opened with the mouse)
 		close_flyout();
-		anchor.focus();
+		if (from_list) {
+			(anchor.querySelector("button") ?? anchor).focus(); // (the font and size lists hang on their whole field)
+		}
 		event.stopPropagation();
 	}
 }, true);
