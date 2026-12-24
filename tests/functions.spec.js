@@ -1,6 +1,6 @@
 // The engine's documents, history and autosave (functions.js, sessions.js), in both interfaces.
 // (App globals, read inside page.evaluate().)
-/* global current_history_node, main_canvas, main_ctx, selection, show_thumbnail, textbox, transparency */
+/* global current_history_node, main_canvas, main_ctx, saved, selection, show_thumbnail, textbox, transparency */
 import { readFile } from "node:fs/promises";
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, menu, openApp, openJust, waitForAutosave } from "./helpers.js";
@@ -266,5 +266,26 @@ test("Edit > Cut, Copy and Paste of a selection, with and without the browser's 
 		await expect(message, command).toHaveCount(1);
 		await message.locator("button", { hasText: "OK" }).click();
 		expect(await state(), command).toEqual(["Paste", width]);
+	}
+});
+
+test("File > New with unsaved changes: Yes saves the picture, then starts the new one", async ({ page }) => {
+	await openApp(page);
+	await paint(page, "red", 60, 60, 60, 40);
+	await menu(page, "File", "New");
+	await page.locator(".window:visible button", { hasText: "Yes" }).click();
+	const download = page.waitForEvent("download");
+	await page.locator(".save-as button", { hasText: "Save" }).click();
+	expect((await download).suggestedFilename()).toBe("untitled.png");
+	await expect.poll(() => page.evaluate(() => [current_history_node.name, saved])).toEqual(["New", true]);
+});
+
+test("the size a picture was resized to is the size of the first one after a restart", async ({ page }) => {
+	for (const [method, ...args] of [["resize_canvas_and_save_dimensions", 300, 200], ["resize_canvas_from_sides", { x: 5, y: 5, width: 250, height: 150 }]]) {
+		await openApp(page);
+		await page.evaluate(async ([method, args]) => { (await import("/src/functions.js"))[method](...args); }, [method, args]);
+		await page.goto("about:blank");
+		await openApp(page);
+		expect(await page.evaluate(() => [main_canvas.width, main_canvas.height]), method).toEqual(method.endsWith("sides") ? [250, 150] : [300, 200]);
 	}
 });

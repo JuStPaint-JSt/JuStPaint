@@ -1097,9 +1097,7 @@ function are_you_sure(action, canceled, from_session_load) {
 			// @TODO: not closable with Escape or close button
 		}).then((result) => {
 			if (result === "save") {
-				file_save(() => {
-					action();
-				}, false);
+				file_save(action, false);
 			} else if (result === "discard") {
 				action({ canvas_modified_while_loading: true });
 			} else {
@@ -1134,9 +1132,7 @@ function are_you_sure(action, canceled, from_session_load) {
 			],
 		}).then((result) => {
 			if (result === "save") {
-				file_save(() => {
-					action();
-				}, false);
+				file_save(action, false);
 			} else if (result === "discard") {
 				action();
 			} else {
@@ -2656,6 +2652,26 @@ function change_canvas_size(x, y, width, height) {
 	free_canvas(old_picture);
 }
 
+/** @param {Error} exception */
+function show_operation_error(exception) {
+	if (exception.name === "NS_ERROR_FAILURE") {
+		// or localize("There is not enough memory or resources to complete operation.")
+		show_error_message(localize("Insufficient memory to perform operation."), exception);
+	} else {
+		show_error_message(localize("An unknown error has occurred."), exception);
+	}
+}
+
+/** The size becomes the default for new pictures. */
+function save_dimensions() {
+	localStore.set({
+		width: main_canvas.width.toString(),
+		height: main_canvas.height.toString(),
+	}, (_error) => {
+		// oh well
+	});
+}
+
 /**
  * Resizes the canvas without saving the dimensions to local storage.
  *
@@ -2674,12 +2690,7 @@ function resize_canvas_without_saving_dimensions(unclamped_width, unclamped_heig
 			try {
 				change_canvas_size(0, 0, new_width, new_height);
 			} catch (exception) {
-				if (exception.name === "NS_ERROR_FAILURE") {
-					// or localize("There is not enough memory or resources to complete operation.")
-					show_error_message(localize("Insufficient memory to perform operation."), exception);
-				} else {
-					show_error_message(localize("An unknown error has occurred."), exception);
-				}
+				show_operation_error(exception);
 				// @TODO: undo and clean up undoable
 				// maybe even keep Attributes dialog open if that's what's triggering the resize
 				return;
@@ -2699,12 +2710,7 @@ function resize_canvas_without_saving_dimensions(unclamped_width, unclamped_heig
  */
 function resize_canvas_and_save_dimensions(unclamped_width, unclamped_height, undoable_meta = {}) {
 	resize_canvas_without_saving_dimensions(unclamped_width, unclamped_height, undoable_meta);
-	localStore.set({
-		width: main_canvas.width.toString(),
-		height: main_canvas.height.toString(),
-	}, (_error) => {
-		// oh well
-	});
+	save_dimensions();
 }
 
 /**
@@ -2732,12 +2738,7 @@ function resize_canvas_from_sides({ x, y, width, height }) {
 		change_canvas_size(x, y, new_width, new_height);
 		$canvas_area.trigger("resize");
 	});
-	localStore.set({
-		width: main_canvas.width.toString(),
-		height: main_canvas.height.toString(),
-	}, (_error) => {
-		// oh well
-	});
+	save_dimensions();
 }
 
 function image_attributes() {
@@ -3183,12 +3184,7 @@ function image_stretch_and_skew() {
 		try {
 			stretch_and_skew(x_scale, y_scale, h_skew, v_skew);
 		} catch (exception) {
-			if (exception.name === "NS_ERROR_FAILURE") {
-				// or localize("There is not enough memory or resources to complete operation.")
-				show_error_message(localize("Insufficient memory to perform operation."), exception);
-			} else {
-				show_error_message(localize("An unknown error has occurred."), exception);
-			}
+			show_operation_error(exception);
 			// @TODO: undo and clean up undoable
 			return;
 		}
