@@ -177,7 +177,7 @@ function choose_color(initial_color, callback) {
 	let sat_percent = 50;
 	let lum_percent = 50;
 
-	let custom_colors_index = 0;
+	let custom_colors_index = 0; // where the next custom color goes
 
 	const get_current_color = () => `hsl(${hue_degrees}deg, ${sat_percent}%, ${lum_percent}%)`;
 	const set_color_from_rgb = (r, g, b) => {
@@ -194,10 +194,9 @@ function choose_color(initial_color, callback) {
 		$w.$content.find(".swatch").removeClass("selected");
 		$swatch.addClass("selected");
 		set_color($swatch[0].dataset.color);
-		if ($swatch.closest("#custom-colors")) {
-			custom_colors_index = Math.max(0, custom_colors_swatches_list_order.indexOf(
-				$custom_colors_grid.find(".swatch.selected")[0]
-			));
+		const custom_index = custom_colors_swatches_list_order.indexOf($swatch[0]);
+		if (custom_index > -1) {
+			custom_colors_index = custom_index;
 		}
 		update_inputs("hslrgb");
 	};
@@ -646,9 +645,6 @@ function choose_color(initial_color, callback) {
 			break;
 		}
 	}
-	custom_colors_index = Math.max(0, custom_colors_swatches_list_order.indexOf(
-		$custom_colors_grid.find(".swatch.selected")[0]
-	));
 	// If no color cell matches the color to edit,
 	// focus the first color cell, without changing the selected color value as displayed if you expand the dialog.
 	// This supports workflows:

@@ -80,3 +80,15 @@ test("Edit Colors: Alt+B and Alt+C go to the basic and the custom colors, to the
 	await page.keyboard.press("Alt+c");
 	expect(await focus()).toEqual(["custom-colors", 1]);
 });
+
+test("Edit Colors: a click on a basic color does not make the next custom color overwrite the first", async ({ page }) => {
+	await openApp(page);
+	await menu(page, "Colors", "Edit Colors...");
+	await page.locator(EDIT_COLORS).getByRole("button", { name: "Define Custom Colors" }).click();
+	for (const i of [0, 1, 2]) {
+		await page.locator("#basic-colors .swatch").nth(i).click();
+		await page.locator(EDIT_COLORS).getByRole("button", { name: "Add To Custom Colors" }).click();
+	}
+	const taken = await page.locator("#custom-colors .swatch").evaluateAll((swatches) => swatches.flatMap((swatch, i) => swatch.dataset.color === "#FFFFFF" ? [] : i));
+	expect(taken).toEqual([0, 1, 8]); // (first down, then to the right: 8 is under 0)
+});
