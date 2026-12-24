@@ -1,6 +1,6 @@
 // The engine's documents, history and autosave (functions.js, sessions.js), in both interfaces.
 // (App globals, read inside page.evaluate().)
-/* global main_canvas, main_ctx, selection */
+/* global main_canvas, main_ctx, selection, transparency */
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, openApp, openJust, waitForAutosave } from "./helpers.js";
 
@@ -62,6 +62,20 @@ for (const [name, open] of /** @type {const} */ ([["Win98", openApp], ["Just", o
 		await is_stored("smeared on");
 		await page.keyboard.press("NumpadAdd");
 		await is_stored("scaled");
+	});
+
+	test(`${name}: the eraser leaves white in a new picture, also after a transparent one`, async ({ page }) => {
+		await open(page);
+		await page.evaluate(async () => {
+			const { make_canvas } = await import("/src/helpers.js");
+			(await import("/src/functions.js")).open_from_image_info({ image: make_canvas(100, 80), file_format: "image/png" });
+		});
+		expect(await page.evaluate(() => transparency)).toBe(true);
+		await page.evaluate(async () => (await import("/src/functions.js")).file_new());
+		await select_tool(page, "TOOL_ERASER");
+		await dragOnCanvas(page, [0.2, 0.2], [0.5, 0.2]);
+		const erased = await page.evaluate(() => [...main_ctx.getImageData(main_canvas.width * 0.3, main_canvas.height * 0.2, 1, 1).data]);
+		expect(Math.min(...erased)).toBeGreaterThan(252);
 	});
 }
 

@@ -837,6 +837,7 @@ function reset_canvas_and_history() {
 	main_ctx.disable_image_smoothing();
 	main_ctx.fillStyle = get_empty_color();
 	main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+	transparency = false;
 
 	current_history_node.picture = take_snapshot();
 
