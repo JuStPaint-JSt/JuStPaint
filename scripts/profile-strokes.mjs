@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Dev-only: profiles fast strokes on a big picture (Q46).
 // Usage: node scripts/profile-strokes.mjs <port> <theme|-> <width> <height> [tool] [trace.json]
+//   <theme>: a Just one; -: the Win98 UI
 //   e.g. HEADED=1 node scripts/profile-strokes.mjs 8720 just-light.css 3000 2000 Brush captures/q46.json
 // Serve app/ on <port> first. HEADED=1 opens a Brave window on Wayland (real
 // frame pacing); headless (--enable-gpu) uses the GPU too, but its frame swap
@@ -26,10 +27,7 @@ const browser = await chromium.launch({
 });
 const context = await browser.newContext({ viewport: { width: 1920, height: 1000 } });
 await context.addInitScript(([theme, w, h]) => {
-	if (theme !== "-") {
-		localStorage["jspaint dev just"] = "true";
-		localStorage["jspaint theme"] = theme;
-	}
+	localStorage["jspaint theme"] = theme === "-" ? "system" : theme;
 	localStorage.setItem("width", JSON.stringify(+w));
 	localStorage.setItem("height", JSON.stringify(+h));
 	window.__events = [];

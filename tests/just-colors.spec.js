@@ -12,7 +12,6 @@ const BLUE = "#0000ff"; // Color 2, the background color
 
 async function open(page, theme) {
 	await page.addInitScript((theme) => {
-		localStorage["jspaint dev just"] = "true";
 		localStorage["jspaint theme"] = theme;
 		localStorage["jspaint just animations"] = "off";
 	}, theme);

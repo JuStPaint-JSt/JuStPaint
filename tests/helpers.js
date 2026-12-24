@@ -1,7 +1,15 @@
 import { expect } from "./fixtures.js";
 
-/** Opens the app with a fresh profile and waits until the canvas is ready. */
+/** The theme a page starts in, unless one was chosen before (the default is Just, D-067). */
+export const start_in = (page, theme) => page.addInitScript((theme) => {
+	try {
+		localStorage["jspaint theme"] ??= theme;
+	} catch { /* a frame that the CSP blocked has no storage */ }
+}, theme);
+
+/** Opens the app in the Win98 UI with a fresh profile and waits until the canvas is ready. */
 export async function openApp(page, hash = "") {
+	await start_in(page, "system");
 	await page.goto(`/${hash}`);
 	await expect(page.locator(".main-canvas")).toBeVisible();
 	// WHY: app.js finishes setting up (tools, session) after the canvas exists.
@@ -9,6 +17,27 @@ export async function openApp(page, hash = "") {
 	// global, but not properties of `window`.
 	await page.waitForFunction(() => document.readyState === "complete" &&
 		typeof selected_tool !== "undefined" && document.querySelector(".tool.selected"));
+}
+
+/**
+ * Opens the app in the Just UI.
+ * WHY animation off by default: most tests read the zoom right after a
+ * zoom action; the animation (D-037) has its own test.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} [theme]
+ * @param {{ animation?: "on" | "off" | null }} [options] null: no choice stored
+ */
+export async function openJust(page, theme = "just-light.css", { animation = "off" } = {}) {
+	await page.addInitScript(([theme, animation]) => {
+		localStorage["jspaint theme"] = theme;
+		if (animation) {
+			localStorage["jspaint just animations"] = animation;
+		}
+	}, [theme, animation]);
+	await page.goto("/");
+	await expect(page.locator(".main-canvas")).toBeVisible();
+	await page.waitForFunction(() => document.readyState === "complete" &&
+		typeof selected_tool !== "undefined" && document.querySelector(".just-toolbar"));
 }
 
 /**

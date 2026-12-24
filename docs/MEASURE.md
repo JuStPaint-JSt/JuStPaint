@@ -141,8 +141,9 @@ aborted, `python -m http.server` (no compression) on 127.0.0.1.
   were closed.
 - Command, 4 rounds in ABBA order (23:23-23:29):
   `node scripts/measure-runtime.mjs ref/jspaint-1.1.0:8702 app:8703 app:8704:just-light.css --no-bench --rounds=4`
-- "Win98 UI" = the app's default (theme "System", light here, Just flag
-  off). "Just UI" = `just-light.css` with the Just dev flag (D-036).
+- "Win98 UI" = the app's default then (theme "System", light here, Just flag
+  off). "Just UI" = `just-light.css` with the Just dev flag (D-036). Since 2.0 Just is
+  the default: the Win98 UI needs its theme named, e.g. `app:8703:modern.css` (D-067).
 - Values: median (min-max). Start times: 5 runs per round, n=20. Heap and
   PSS: one value per round, n=4. Raw output: `captures/measure/` (not in
   the repo).

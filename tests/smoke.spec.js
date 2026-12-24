@@ -19,7 +19,7 @@ const MENUS = {
 	"Colors": ["Edit Colors...", "Get Colors", "Save Colors"],
 	"Help": ["About Paint"],
 	"Extras": ["History", "Themes >", "Language >", "Manage Storage", "Project News"],
-	"Extras > Themes": ["System", "Classic Light", "Classic Dark", "Modern Light", "Modern Dark"],
+	"Extras > Themes": ["System", "Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Just Light", "Just Dark"],
 	"Extras > Language": ["English", "Język Polski"],
 };
 
@@ -517,21 +517,10 @@ test("the four themes switch", async ({ page }) => {
 	await expect.poll(() => themeLoaded(page)).toBe("classic.css");
 });
 
-// Themes: only the four of D-008 are left (R09); "System" is the default
-// (D-032), and nothing seasonal overrides the saved choice (D-023 Q3).
-test("first launch follows the system, no seasonal override (R09, D-032)", async ({ page }) => {
-	await page.clock.setFixedTime(new Date("2026-12-24T12:00:00"));
-	await page.emulateMedia({ colorScheme: "dark" });
-	await openApp(page);
-	await expect.poll(() => themeLoaded(page)).toBe("modern-dark.css");
-	await expect(page.locator(".grinch-button")).toHaveCount(0);
-	await page.emulateMedia({ colorScheme: "light" });
-	await expect.poll(() => themeLoaded(page)).toBe("modern.css");
-});
-
 test("System follows the system setting live; a chosen theme does not (D-032)", async ({ page }) => {
 	await page.emulateMedia({ colorScheme: "light" });
 	await openApp(page);
+	await expect.poll(() => themeLoaded(page)).toBe("modern.css");
 	await menu(page, "Extras", "Themes", "Classic Dark");
 	await expect.poll(() => themeLoaded(page)).toBe("dark.css");
 	await page.emulateMedia({ colorScheme: "dark" });
@@ -561,16 +550,6 @@ test("a system light/dark switch keeps an edited palette (D-032)", async ({ page
 	await menu(page, "Extras", "Themes", "Classic Light");
 	// eslint-disable-next-line no-undef
 	await expect.poll(() => page.evaluate(() => palette[0])).not.toBe("rgb(1, 2, 3)");
-});
-
-test("a removed saved theme falls back to System (R09, D-032)", async ({ page }) => {
-	const requests = [];
-	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
-	await page.emulateMedia({ colorScheme: "dark" });
-	await page.addInitScript(() => { localStorage["jspaint theme"] = "winter.css"; });
-	await openApp(page);
-	await expect.poll(() => themeLoaded(page)).toBe("modern-dark.css");
-	expect(requests.filter((p) => /winter|occult|bubblegum|red-wine|blue\.css/.test(p))).toEqual([]);
 });
 
 test("reload restores the autosave", async ({ page }) => {
@@ -959,7 +938,7 @@ test("Polish: JS Paint strings translated, Alt+letter works (D-024)", async ({ p
 	await page.keyboard.press("t");
 	const themes = page.locator(`[id="${await popup.locator('.menu-item[aria-label="Motywy"]').getAttribute("aria-controls")}"]`);
 	await expect(themes).toBeVisible();
-	expect(stripState(await menuLabels(themes))).toEqual(["Systemowy", "Klasyczny jasny", "Klasyczny ciemny (D)", "Nowoczesny jasny (M)", "Nowoczesny ciemny"]);
+	expect(stripState(await menuLabels(themes))).toEqual(["Systemowy", "Klasyczny jasny", "Klasyczny ciemny (D)", "Nowoczesny jasny (M)", "Nowoczesny ciemny", "Just Light", "Just Dark"]);
 	await closeMenus(page);
 	await page.keyboard.press("Alt+f");
 	await expect(page.locator(".menu-button[aria-expanded=true]")).toHaveText("Plik (F)");

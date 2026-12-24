@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect } from "./fixtures.js";
-import { openApp, waitForAutosave } from "./helpers.js";
+import { openApp, start_in, waitForAutosave } from "./helpers.js";
 import { build } from "../scripts/build-libs.mjs";
 import { generate } from "../scripts/gen-sw.mjs";
 
@@ -59,12 +59,7 @@ test("the Service Worker precaches the whole app, the app runs offline", async (
 
 for (const family of ["win98", "just"]) {
 	test(`the ${family} UI works offline, with everything that loads on first use (D-048)`, async ({ page, context }) => {
-		await page.addInitScript((family) => {
-			if (family === "just") {
-				localStorage["jspaint dev just"] = "true";
-				localStorage["jspaint theme"] = "just-light.css";
-			}
-		}, family);
+		await start_in(page, family === "just" ? "just-light.css" : "system");
 		const ready = () => page.waitForFunction((family) => document.readyState === "complete" && document.querySelector(family === "just" ? ".just-toolbar" : ".tool.selected"), family);
 		await page.goto("/");
 		await ready();

@@ -1,23 +1,80 @@
 // UI families (D-031, D-036): the Win98 chrome and the Just chrome share one
 // engine; each is built only when its family is in use.
 import { test, expect } from "./fixtures.js";
-import { canvasHash, closeMenus, dragOnCanvas, menu, openApp } from "./helpers.js";
-
-const JUST_FLAG = () => { localStorage["jspaint dev just"] = "true"; };
+import { canvasHash, closeMenus, dragOnCanvas, menu, openApp, openJust, start_in } from "./helpers.js";
 
 const family = (page) => page.evaluate(() => document.documentElement.dataset.uiFamily);
 /** The Win98 menu bar (the Just one lives in .just-menu-row). */
 const WIN98_MENUS = ".vertical > .menus";
 
-/** Opens the app in a Just theme (no Tool Box to wait for). */
-async function openJust(page) {
-	await page.addInitScript(JUST_FLAG);
-	await page.addInitScript(() => { localStorage["jspaint theme"] = "just-light.css"; });
-	await page.goto("/");
-	await expect(page.locator(".main-canvas")).toBeVisible();
-	await page.waitForFunction(() => document.readyState === "complete" &&
-		typeof selected_tool !== "undefined" && document.querySelector(".just-status-bar"));
+/** The stylesheet that is loaded. */
+const stylesheet = (page) => page.evaluate(() =>
+	getComputedStyle(document.documentElement).getPropertyValue("--theme-loaded").replace(/['"]+/g, "").trim());
+
+/** The color the page gives the installed app's title bar. */
+const title_bar = (page) => page.evaluate(() => /** @type {HTMLMetaElement[]} */ ([...document.querySelectorAll("meta[name='theme-color']")])
+	.find((meta) => matchMedia(meta.media || "all").matches)?.content);
+/** The Just window's color, from its stylesheet. */
+const window_color = (page) => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--just-window").trim());
+
+// Which interface a start shows (D-067).
+for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
+	test(`the first start: the Just UI, ${colorScheme} as the system`, async ({ page }) => {
+		// (Upstream had a theme for the season: R09.)
+		await page.clock.setFixedTime(new Date("2026-12-24T12:00:00"));
+		await page.emulateMedia({ colorScheme });
+		await page.goto("/");
+		await expect(page.locator(".just-toolbar")).toBeVisible();
+		expect(await family(page)).toBe("just");
+		await expect.poll(() => stylesheet(page)).toBe(`just-${colorScheme}.css`);
+		// The title bar has that color already before any script runs.
+		expect(await title_bar(page)).toBe(await window_color(page));
+		expect(await (await page.request.get("/")).text())
+			.toContain(`<meta name="theme-color" content="${await window_color(page)}" media="(prefers-color-scheme: ${colorScheme})">`);
+		await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+		await expect(page.locator(".just-settings").getByLabel("Use system setting")).toBeChecked();
+		// It follows the system at once, and is not stored: nobody chose it.
+		await page.emulateMedia({ colorScheme: colorScheme === "dark" ? "light" : "dark" });
+		await expect.poll(() => stylesheet(page)).toBe(`just-${colorScheme === "dark" ? "light" : "dark"}.css`);
+		expect(await page.evaluate(() => localStorage.getItem("jspaint theme"))).toBe(null);
+	});
 }
+
+test("a theme chosen before 2.0 stays, one that is gone does not (R09, D-032)", async ({ page }) => {
+	const requests = [];
+	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.goto("/");
+	for (const [saved, shown] of [["system", "modern-dark.css"], ["classic.css", "classic.css"], ["dark.css", "dark.css"], ["modern.css", "modern.css"],
+		["modern-dark.css", "modern-dark.css"], ["just-light.css", "just-light.css"], ["just-system", "just-dark.css"], ["winter.css", "just-dark.css"]]) {
+		await page.evaluate((saved) => { localStorage["jspaint theme"] = saved; }, saved);
+		await page.reload();
+		await expect(page.locator(shown.startsWith("just") ? ".just-toolbar" : ".tool.selected")).toBeVisible();
+		await expect.poll(() => stylesheet(page), saved).toBe(shown);
+		expect(await title_bar(page), saved).toBe(shown.startsWith("just") ? await window_color(page) : "#000080");
+	}
+	expect(requests.filter((p) => /winter|occult|bubblegum|red-wine|blue\.css/.test(p))).toEqual([]);
+});
+
+test.describe("on a phone (D-067)", () => {
+	test.use({ viewport: { width: 412, height: 780 }, isMobile: true, hasTouch: true });
+
+	test("the first start is the Win98 UI; the Just UI can be chosen", async ({ page }) => {
+		await page.goto("/");
+		await expect(page.locator(".tool.selected")).toBeVisible();
+		expect(await family(page)).toBe("win98");
+		await menu(page, "Extras", "Themes", "Just Light");
+		await expect(page.locator(".just-toolbar")).toBeVisible();
+		await page.reload();
+		await expect(page.locator(".just-toolbar")).toBeVisible();
+	});
+});
+
+test("a small window with a mouse is not a phone", async ({ page }) => {
+	await page.setViewportSize({ width: 500, height: 450 });
+	await page.goto("/");
+	await expect(page.locator(".just-toolbar")).toBeVisible();
+});
 
 test("the Win98 family never loads the Just UI", async ({ page }) => {
 	const requests = [];
@@ -26,9 +83,6 @@ test("the Win98 family never loads the Just UI", async ({ page }) => {
 	expect(await family(page)).toBe("win98");
 	await expect(page.locator(WIN98_MENUS)).toBeVisible();
 	expect(requests.filter((p) => p.includes("/src/just/"))).toEqual([]);
-	// Without the dev flag the Themes menu has no Just entries (D-036).
-	const themes = await menu(page, "Extras", "Themes");
-	await expect(themes.locator('.menu-item[aria-label="Just Light"]')).toHaveCount(0);
 });
 
 test("a Just theme starts without building the Win98 chrome", async ({ page }) => {
@@ -44,7 +98,6 @@ test("a Just theme starts without building the Win98 chrome", async ({ page }) =
 });
 
 test("switching families is live and keeps the Win98 state", async ({ page }) => {
-	await page.addInitScript(JUST_FLAG);
 	await openApp(page);
 	// A Win98 choice that must survive the trip: Color Box hidden.
 	await menu(page, "View", "Color Box");
@@ -78,19 +131,11 @@ test("switching families is live and keeps the Win98 state", async ({ page }) =>
 	await expect(page.locator(".menu-popup:visible .menu-item[aria-label='Manage Storage']")).toHaveCount(1);
 });
 
-test("without the dev flag a saved Just theme falls back to System (D-036)", async ({ page }) => {
-	await page.emulateMedia({ colorScheme: "light" });
-	await page.addInitScript(() => { localStorage["jspaint theme"] = "just-dark.css"; });
-	await openApp(page);
-	expect(await family(page)).toBe("win98");
-});
-
 test("if the Just UI cannot load, the Win98 UI is used for now (D-036)", async ({ page, context, guard }) => {
 	guard.allowErrors.push(/just\.js|Failed to load|Failed to fetch|Service Worker/);
 	// WHY context.route: it also sees the Service Worker's requests.
 	await context.route("**/src/just/just.js", (route) => route.abort());
-	await page.addInitScript(JUST_FLAG);
-	await page.addInitScript(() => { localStorage["jspaint theme"] = "just-light.css"; });
+	await start_in(page, "just-light.css");
 	await page.goto("/");
 	await expect(page.locator(".window:visible", { hasText: "Failed to load the Just interface" })).toHaveCount(1);
 	await expect.poll(() => family(page)).toBe("win98");
@@ -112,7 +157,6 @@ test.describe("theme changes", () => {
 	test.use({ serviceWorkers: "block" });
 
 	test("a family change never shows a chrome without its stylesheet (Q42)", async ({ page }) => {
-		await page.addInitScript(JUST_FLAG);
 		await openApp(page);
 		// Counts the frames in which either chrome shows under the other's theme.
 		await page.evaluate(() => {
@@ -174,11 +218,8 @@ test.describe("theme changes", () => {
 // D-048: what a start loads and creates.
 for (const family of ["win98", "just"]) {
 	test(`the ${family} start loads only what it uses`, async ({ page }) => {
-		await page.addInitScript((family) => {
-			if (family === "just") {
-				localStorage["jspaint dev just"] = "true";
-				localStorage["jspaint theme"] = "just-light.css";
-			}
+		await start_in(page, family === "just" ? "just-light.css" : "system");
+		await page.addInitScript(() => {
 			window.created = [];
 			window.AudioContext = class extends AudioContext {
 				constructor() {
@@ -193,7 +234,7 @@ for (const family of ["win98", "just"]) {
 				}
 				return getContext.call(this, type, ...rest);
 			};
-		}, family);
+		});
 		const files = [];
 		page.on("request", (request) => { files.push(new URL(request.url()).pathname); });
 		await page.goto("/");
@@ -216,8 +257,7 @@ for (const family of ["win98", "just"]) {
 
 /* global main_canvas, pointer, showMessageBox */
 test("the message box sound plays, and its audio context goes after it (D-048)", async ({ page }) => {
-	await page.goto("/");
-	await page.waitForFunction(() => document.querySelector(".tool.selected"));
+	await openApp(page);
 	await page.evaluate(() => {
 		window.contexts = [];
 		window.AudioContext = class extends AudioContext {
@@ -241,11 +281,8 @@ test("the message box sound plays, and its audio context goes after it (D-048)",
 
 for (const family of ["win98", "just"]) {
 	test(`the ${family} start never shows the canvas without its interface (D-048)`, async ({ page }) => {
-		await page.addInitScript((family) => {
-			if (family === "just") {
-				localStorage["jspaint dev just"] = "true";
-				localStorage["jspaint theme"] = "just-light.css";
-			}
+		await start_in(page, family === "just" ? "just-light.css" : "system");
+		await page.addInitScript(() => {
 			window.bare_frames = 0;
 			const look = () => {
 				const canvas = document.querySelector(".main-canvas");
@@ -255,7 +292,7 @@ for (const family of ["win98", "just"]) {
 				requestAnimationFrame(look);
 			};
 			requestAnimationFrame(look);
-		}, family);
+		});
 		// The interface's code arrives late.
 		await page.route(/win98-chrome\.js|just\/just\.js/, async (route) => {
 			await new Promise((resolve) => { setTimeout(resolve, 600); });
@@ -269,6 +306,7 @@ for (const family of ["win98", "just"]) {
 }
 
 test("the pointer is where the tools draw right after a Win98 start (D-048)", async ({ page }) => {
+	await start_in(page, "system");
 	await page.goto("/");
 	await page.waitForFunction(() => document.querySelector(".tool.selected"));
 	const box = await page.locator(".main-canvas").boundingBox();
@@ -282,8 +320,7 @@ test("the pointer is where the tools draw right after a Win98 start (D-048)", as
 test("a PNG is saved even if its encoder cannot load (D-048)", async ({ page, context, guard }) => {
 	guard.allowErrors.push(/UPNG|png-codec|Failed to load resource|browser's PNG encoder|Service Worker/);
 	await context.route(/UPNG|png-codec/, (route) => route.abort());
-	await page.goto("/");
-	await page.waitForFunction(() => document.querySelector(".tool.selected"));
+	await openApp(page);
 	expect(await page.evaluate(async () => {
 		const { write_image_file } = await import("/src/functions.js");
 		return new Promise((resolve) => { write_image_file(main_canvas, "image/png", (blob) => { resolve(blob.type || blob.size); }); });

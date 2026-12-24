@@ -1025,20 +1025,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	$G.on("resize", guides.update);
 	$(window).on("theme-load", guides.update);
 
-	// #region Title bar (D-037 2026-12-17)
-	// The installed app's title bar takes the page's theme-color (Chromium
-	// prefers it to the manifest's): in Just the theme's window color, so
-	// the title bar blends with the menu row as in Windows 11; in the Win98
-	// family upstream's navy.
-	const theme_color_meta = document.querySelector("meta[name='theme-color']");
-	const upstream_theme_color = theme_color_meta?.getAttribute("content") ?? "";
-	const update_title_bar = () => {
-		// (Empty while the Just stylesheet is still loading: theme-load follows.)
-		const color = is_active ? getComputedStyle(document.documentElement).getPropertyValue("--just-window").trim() : "";
-		theme_color_meta?.setAttribute("content", color || upstream_theme_color);
-	};
-	$(window).on("theme-load", update_title_bar);
-	// #endregion
 	$G.on("view-reset", () => {
 		if (is_active) {
 			reset_zoom();
@@ -1116,7 +1102,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				show_tolerance();
 				show_guides();
 				update();
-				update_title_bar();
 			} else {
 				show_settings(false);
 				end_size_drag();
@@ -1137,7 +1122,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				show_tolerance(); // 0: the Win98 family fills as upstream
 				delete document.documentElement.dataset.justCursor;
 				show_guides();
-				update_title_bar();
 				// The Win98 UI keeps the canvas at its own padding.
 				canvas_area.style.padding = "";
 				update_canvas_rect();

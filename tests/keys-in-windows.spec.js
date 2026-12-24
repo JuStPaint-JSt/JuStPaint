@@ -5,20 +5,7 @@
 // App globals, read inside page.evaluate():
 /* global brush_size, get_tool_by_id, selected_tool, selection, undos */
 import { test, expect } from "./fixtures.js";
-import { dragOnCanvas, openApp } from "./helpers.js";
-
-/** Opens the app in the Just UI (dev flag), Just Light. */
-async function openJust(page) {
-	await page.addInitScript(() => {
-		localStorage["jspaint dev just"] = "true";
-		localStorage["jspaint theme"] = "just-light.css";
-		localStorage["jspaint just animations"] = "off";
-	});
-	await page.goto("/");
-	await expect(page.locator(".main-canvas")).toBeVisible();
-	await page.waitForFunction(() => document.readyState === "complete" &&
-		typeof selected_tool !== "undefined" && document.querySelector(".just-toolbar"));
-}
+import { dragOnCanvas, openApp, openJust } from "./helpers.js";
 
 /** Brush tool, one stroke (so there is something to undo), no selection. */
 async function prepare(page) {

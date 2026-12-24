@@ -7,7 +7,7 @@ import { palette_formats } from "./file-format-data.js";
 import { are_you_sure, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
 import { $G, get_rgba_from_color, load_script } from "./helpers.js";
 import { manage_storage } from "./manage-storage.js";
-import { SYSTEM_THEME, get_theme_choice, is_theme_available, set_theme } from "./theme.js";
+import { SYSTEM_THEME, get_theme_choice, set_theme } from "./theme.js";
 
 const looksLikeChrome = !!(window.chrome && (window.chrome.loadTimes || window.chrome.csi));
 // NOTE: Microsoft Edge includes window.chrome.app
@@ -609,27 +609,24 @@ const menus = {
 					enabled: () => get_theme_choice() != "modern-dark.css",
 					description: localize("Gives JuStPaint a more modern look, with dark colors."),
 				},
-				// D-036: only with the dev flag until v2.0 stage F (theme.js).
-				...(is_theme_available("just-light.css") ? [
-					{
-						emoji_icon: "🔆",
-						label: localize("&Just Light"),
-						action: () => {
-							set_theme("just-light.css");
-						},
-						enabled: () => get_theme_choice() != "just-light.css",
-						description: localize("Makes JuStPaint look and work like Paint from Windows 11, with light colors."),
+				{
+					emoji_icon: "🔆",
+					label: localize("&Just Light"),
+					action: () => {
+						set_theme("just-light.css");
 					},
-					{
-						emoji_icon: "🌑",
-						label: localize("J&ust Dark"),
-						action: () => {
-							set_theme("just-dark.css");
-						},
-						enabled: () => get_theme_choice() != "just-dark.css",
-						description: localize("Makes JuStPaint look and work like Paint from Windows 11, with dark colors."),
+					enabled: () => get_theme_choice() != "just-light.css",
+					description: localize("Makes JuStPaint look and work like Paint from Windows 11, with light colors."),
+				},
+				{
+					emoji_icon: "🌑",
+					label: localize("J&ust Dark"),
+					action: () => {
+						set_theme("just-dark.css");
 					},
-				] : []),
+					enabled: () => get_theme_choice() != "just-dark.css",
+					description: localize("Makes JuStPaint look and work like Paint from Windows 11, with dark colors."),
+				},
 			],
 		},
 		{

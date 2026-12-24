@@ -14,7 +14,6 @@ const color = (page, name) => page.locator(`.just-toolbar .just-color[data-toolt
 /** The Just UI with the Text tool, its editor loaded, and an open text box. */
 async function openText(page, { box = true } = {}) {
 	await page.addInitScript(() => {
-		localStorage["jspaint dev just"] = "true";
 		localStorage["jspaint theme"] ??= "just-light.css";
 		localStorage["jspaint just animations"] = "off";
 	});
@@ -624,7 +623,6 @@ test("a box opened before the editor has loaded gets it in place", async ({ page
 		await route.continue();
 	});
 	await page.addInitScript(() => {
-		localStorage["jspaint dev just"] = "true";
 		localStorage["jspaint theme"] = "just-light.css";
 		localStorage["jspaint just animations"] = "off";
 	});

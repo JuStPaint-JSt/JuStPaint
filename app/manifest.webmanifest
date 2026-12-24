@@ -11,13 +11,15 @@
 	"start_url": "./",
 	"scope": "./",
 	"lang": "en-US",
-	"theme_color": "#000080",
+	"theme_color": "#f3f3f3",
 	"background_color": "#7b7b7b",
 	"screenshots": [
 		{
 			"src": "images/meta/main-screenshot.png",
-			"sizes": "888x555",
-			"type": "image/png"
+			"sizes": "1280x800",
+			"type": "image/png",
+			"form_factor": "wide",
+			"label": "Just, the Windows 11 style interface"
 		}
 	],
 	"icons": [

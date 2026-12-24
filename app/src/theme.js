@@ -1,24 +1,18 @@
 // @ts-check
-// D-032: "system" is a theme choice, not a stylesheet: it follows the system
-// light/dark setting with Modern Light / Modern Dark. It is the default for
-// anyone who never chose a theme (it replaced Modern Dark, D-008).
+// Two theme choices are not stylesheets: they follow the system light/dark
+// setting, "system" with Modern Light / Modern Dark (D-032), "just-system"
+// with Just Light / Just Dark (the Just UI's Settings > App theme > "Use
+// system setting").
 const SYSTEM_THEME = "system";
-const default_theme = SYSTEM_THEME;
-// D-008: only these four themes ship (R09 removed Winter, Occult, Bubblegum).
-const available_themes = [SYSTEM_THEME, "classic.css", "dark.css", "modern.css", "modern-dark.css"];
-// D-036: the "Just" UI (Windows 11 Paint) is unfinished until v2.0 stage F;
-// until then only this dev flag offers its themes.
-const JUST_THEMES = ["just-light.css", "just-dark.css"];
-// Settings > App theme > "Use system setting" in the Just UI: like "system",
-// but it follows the system with Just Light / Just Dark.
 const JUST_SYSTEM_THEME = "just-system";
-let just_enabled = false;
-try {
-	just_enabled = localStorage["jspaint dev just"] === "true";
-} catch (_error) { /* ignore */ }
-if (just_enabled) {
-	available_themes.push(...JUST_THEMES, JUST_SYSTEM_THEME);
-}
+const JUST_THEMES = ["just-light.css", "just-dark.css"];
+// D-008: only these ship (R09 removed Winter, Occult, Bubblegum).
+const available_themes = [JUST_SYSTEM_THEME, ...JUST_THEMES, SYSTEM_THEME, "classic.css", "dark.css", "modern.css", "modern-dark.css"];
+// D-067: for anyone who never chose a theme, the Just UI (Windows 11 Paint);
+// on a phone the Win98 one, until there is a touch interface (v2.5): the Just
+// toolbar is wider than a phone. (WHY not `screen`: Brave makes its size up.)
+const on_phone = matchMedia("(pointer: coarse) and ((width < 600px) or (height < 600px))").matches;
+const default_theme = on_phone ? SYSTEM_THEME : JUST_SYSTEM_THEME;
 const theme_storage_key = "jspaint theme";
 const href_for = (stylesheet) => `styles/themes/${stylesheet}`;
 const system_dark = matchMedia("(prefers-color-scheme: dark)");
@@ -87,6 +81,7 @@ theme_link.id = "theme-link";
 document.head.appendChild(theme_link);
 
 update_not_for_modern_theme();
+update_title_bar();
 
 /** The stylesheet in use, e.g. "modern.css" (also when the choice is "system"). */
 const get_theme = () => current_stylesheet;
@@ -155,6 +150,7 @@ function apply_stylesheet(stylesheet, from_system = false) {
 			$(window).triggerHandler("ui-family-change", [family]);
 		}
 		update_not_for_modern_theme();
+		update_title_bar();
 		signal_theme_load();
 	});
 
@@ -212,8 +208,18 @@ function update_not_for_modern_theme() {
 	}
 }
 
-/** @param {string} theme */
-const is_theme_available = (theme) => available_themes.includes(theme);
+/**
+ * The title bar of the installed app takes the page's theme-color: in Just the
+ * color of the window, so that it blends with the menu row as in Windows 11
+ * (D-037); in the Win98 UI upstream's navy.
+ */
+function update_title_bar() {
+	const color = { "just-light.css": "#f3f3f3", "just-dark.css": "#202020" }[current_stylesheet] ?? "#000080";
+	// (Two of them, light and dark: right for a first start before this runs.)
+	for (const meta of document.querySelectorAll("meta[name='theme-color']")) {
+		meta.setAttribute("content", color);
+	}
+}
 
-export { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, is_theme_available, set_theme, set_ui_family_preparer, use_win98_for_now };
+export { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme, get_theme_choice, get_ui_family, set_theme, set_ui_family_preparer, use_win98_for_now };
 

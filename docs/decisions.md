@@ -2269,3 +2269,22 @@ gets an "Amendment" under it; numbers are never reused.
 - Decision (owner): both use the same copy of the canvas, in both interfaces: exact pixels,
   no readback.
 - Date: 2026-12-24.
+
+## D-067 Stage F: Just is the default
+- Context: the stages A-E of the Just UI are done (D-036); the owner started stage F on
+  2026-12-24. 2.0.0 opens in the Windows 11 look.
+- Decision:
+  - **Whoever never chose a theme starts in Just**, light or dark as the system
+    ("just-system"). A chosen theme stays, also "System" (Modern by the system setting).
+    Nothing is written to the storage until the user chooses.
+  - **A phone still starts in the Win98 UI** (assumption, the owner can turn it round):
+    the Just toolbar is wider than a phone's screen and its sliders cover the picture; the
+    touch interface is v2.5. A phone = the main pointer is a finger and the window is under
+    600 px wide or high. Not by the size of the screen: Brave makes that up. Just can be
+    chosen there too.
+  - Win98 UI: Extras > Themes has Just Light and Just Dark for everybody. The developer
+    flag is gone; an old one in the storage does nothing.
+  - **The title bar of the installed app** has the theme's color from the first moment:
+    `index.html` and the manifest have Just's, `theme.js` alone changes it. Before, every
+    start of Just began with a navy bar.
+- Date: 2026-12-24.

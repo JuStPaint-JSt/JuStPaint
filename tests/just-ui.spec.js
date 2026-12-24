@@ -3,28 +3,7 @@
 // App globals, read inside page.evaluate():
 /* global $G, $canvas_area, main_ctx, text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, showMessageBox, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
-import { canvasHash, canvasSample, clickOnCanvas, dragOnCanvas, maxDifference, waitForAutosave } from "./helpers.js";
-
-/**
- * Opens the app in a Just theme.
- * WHY animation off by default: most tests read the zoom right after a
- * zoom action; the animation (D-037) has its own test.
- * @param {string} [theme]
- * @param {{ animation?: "on" | "off" | null }} [options] null: no choice stored
- */
-async function openJust(page, theme = "just-light.css", { animation = "off" } = {}) {
-	await page.addInitScript(([theme, animation]) => {
-		localStorage["jspaint dev just"] = "true";
-		localStorage["jspaint theme"] = theme;
-		if (animation) {
-			localStorage["jspaint just animations"] = animation;
-		}
-	}, [theme, animation]);
-	await page.goto("/");
-	await expect(page.locator(".main-canvas")).toBeVisible();
-	await page.waitForFunction(() => document.readyState === "complete" &&
-		typeof selected_tool !== "undefined" && document.querySelector(".just-toolbar"));
-}
+import { canvasHash, canvasSample, clickOnCanvas, dragOnCanvas, maxDifference, openJust, waitForAutosave } from "./helpers.js";
 
 const toolId = (page) => page.evaluate(() => selected_tool.id);
 const toolbar = (page) => page.locator(".just-toolbar");

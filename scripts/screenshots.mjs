@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Dev-only: the README screenshots in docs/images (D-040).
+// Dev-only: the README screenshots in docs/images (D-040) and the picture the browser
+// shows when it offers to install the app (the manifest's, a PNG).
 // Usage: node scripts/screenshots.mjs
 // Serves app/ with python on 127.0.0.1:8711, drives Brave Origin (headless,
 // fresh profile, 1280x800, no request outside the origin) and, for each UI,
@@ -19,12 +20,14 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const OUT = "docs/images";
 const CANVAS = [760, 440];
 
+const INSTALL_PICTURE = "app/images/meta/main-screenshot.png";
+
+// (The dark ones are shown when GitHub uses its dark theme.)
 const SHOTS = [
-	{ file: "just-light", theme: "just-light.css", just: true },
-	{ file: "just-dark", theme: "just-dark.css", just: true },
-	{ file: "win98-classic", theme: "classic.css", just: false },
-	// Shown instead of Classic Light when GitHub uses its dark theme.
-	{ file: "win98-dark", theme: "dark.css", just: false },
+	{ file: "just-light", theme: "just-light.css" },
+	{ file: "just-dark", theme: "just-dark.css" },
+	{ file: "win98-classic", theme: "classic.css" },
+	{ file: "win98-dark", theme: "dark.css" },
 ];
 
 const server = spawn("python", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1", "--directory", "app"], { stdio: "ignore" });
@@ -35,28 +38,29 @@ try {
 	for (const shot of SHOTS) {
 		const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 		await context.route((url) => !url.href.startsWith(ORIGIN), (route) => route.abort());
-		await context.addInitScript(([theme, just]) => {
+		await context.addInitScript((theme) => {
 			localStorage["jspaint theme"] = theme;
 			localStorage["jspaint just animations"] = "off";
 			// The one-time Brave notice would cover the picture.
 			localStorage["canvas noise notice off"] = "1";
-			if (just) {
-				localStorage["jspaint dev just"] = "true";
-			}
-		}, [shot.theme, shot.just]);
+		}, shot.theme);
 		const page = await context.newPage();
 		await page.goto(`${ORIGIN}/`);
 		await page.waitForFunction(() => document.readyState === "complete" &&
 			typeof selected_tool !== "undefined" && document.querySelector(".tool.selected, .just-toolbar"));
 		await drawDemo(page);
-		// Pointer away from the picture, no tooltip, no hover effect.
-		await page.mouse.move(1270, 790);
+		// Pointer beside the picture, over nothing: no tooltip, no hover effect.
+		await page.mouse.move(1240, 700);
 		await page.waitForTimeout(300);
 		const png = join(tmp, `${shot.file}.png`);
 		await page.screenshot({ path: png });
 		const webp = join(OUT, `${shot.file}.webp`);
 		execFileSync("magick", [png, "-define", "webp:lossless=true", "-define", "webp:method=6", webp]);
 		console.log(`${webp}: ${statSync(webp).size} B`);
+		if (shot === SHOTS[0]) {
+			execFileSync("magick", [png, "-colors", "256", "-define", "png:compression-level=9", `PNG8:${INSTALL_PICTURE}`]);
+			console.log(`${INSTALL_PICTURE}: ${statSync(INSTALL_PICTURE).size} B`);
+		}
 		await context.close();
 	}
 	await browser.close();

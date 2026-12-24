@@ -43,7 +43,8 @@ export async function serve(variants, first_port = 8840) {
 export const launch = ({ gpu = true, args = [] } = {}) => chromium.launch({ executablePath: BRAVE, args: [...(gpu ? GPU : []), ...args] });
 
 /**
- * Opens the app: `theme` "" is the default Win98 UI. Works for JS Paint 1.1.0
+ * Opens the app. `theme` "": the version's own default, the Win98 UI before 2.0
+ * and Just since; name one to compare across that line. Works for JS Paint 1.1.0
  * too (requests to other hosts are cut off).
  */
 export async function open_app(browser, url, { theme = "", viewport = { width: 1600, height: 900 }, init, animations = "off", go = true, scale = 1 } = {}) {
@@ -56,7 +57,7 @@ export async function open_app(browser, url, { theme = "", viewport = { width: 1
 		localStorage["jspaint just animations"] = animations;
 		if (theme) {
 			localStorage["jspaint theme"] = theme;
-			localStorage["jspaint dev just"] = String(theme.startsWith("just"));
+			localStorage["jspaint dev just"] = String(theme.startsWith("just")); // (versions before 2.0)
 		}
 	}, [theme, animations]);
 	if (init) {
@@ -64,7 +65,7 @@ export async function open_app(browser, url, { theme = "", viewport = { width: 1
 	}
 	const ready = async () => {
 		await page.goto(url);
-		await page.waitForFunction((just) => typeof selected_tool !== "undefined" && selected_tool && document.querySelector(just ? ".just-toolbar" : ".tool.selected"), theme.startsWith("just"));
+		await page.waitForFunction(() => typeof selected_tool !== "undefined" && selected_tool && document.querySelector(".just-toolbar, .tool.selected"));
 	};
 	if (go) {
 		await ready();

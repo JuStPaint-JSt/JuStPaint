@@ -2,9 +2,8 @@
 // Dev-only: runtime metrics from SPEC 9 (cold start, JS heap, renderer PSS)
 // plus warm start and a drawing benchmark (Optimization pass, D-033).
 // Usage: node scripts/measure-runtime.mjs <dir>:<port>[:<theme>] ...
-//   <theme>: start this target in this stylesheet, with the dev flag for the
-//     Just themes (D-036), e.g. app:8704:just-light.css; default: the app's
-//     default (no flag)
+//   <theme>: start this target in this stylesheet, e.g. app:8704:modern.css;
+//     default: the app's own (Win98 UI before 2.0, Just since)
 //   --theme=<stylesheet>: the same for every target without its own
 //   --bench-only: skip start/heap/PSS, run only warm start + drawing benchmark
 //   --no-bench: skip the drawing benchmark
@@ -96,7 +95,7 @@ async function newGuardedPage(browser, origin) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 	if (THEME) {
 		await context.addInitScript((theme) => {
-			localStorage["jspaint dev just"] = "true";
+			localStorage["jspaint dev just"] = "true"; // (versions before 2.0)
 			localStorage["jspaint theme"] = theme;
 		}, THEME);
 	}
