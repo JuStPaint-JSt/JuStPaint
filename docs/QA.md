@@ -49,34 +49,6 @@ keeps the version the Service Worker holds until every tab of it is closed
 5. Just, Transparent selection on, Color 1 and then Color 2 selected -> a moved selection leaves
    out the color that is **not** selected, as in your VM.
 
-**Q106 For the VM (Windows 11 Paint).** Color 2 red. Draw a red patch and, beside it, a black
-one; on both a green dot. Selection > Transparent selection on. Select each patch with some
-white around it and drag it onto something blue. What does not come along: the red, the
-white, or neither? (Ours: the red, Color 2.)
-
-**Q107 JuStPaint starts in Just (D-067).** The first four in a private window (Ctrl+Shift+N).
-1. Open the app -> Just, light or dark as KDE. Change the KDE color scheme -> it follows.
-2. Settings (the gear) > Classic interface > Classic Light -> Windows 98. Extras > Themes >
-   Just Dark -> Just again. Reload -> still Just Dark.
-3. The installed app, Just Light, then Just Dark, then Classic Light -> the title bar is
-   light gray, dark gray, navy; at the start it never flashes another color.
-4. Your own installed app with the theme you chose earlier -> that theme, nothing changed.
-5. (M) A phone, first start -> the Windows 98 interface.
-
-**Q108 Just in Polish (D-068).** Settings > Language > Polski, OK.
-1. Everything is in Polish: toolbar, tooltips, menus, windows, Settings (About keeps your
-   texts). Say which words to change; the list: `app/localization/pl/localizations.js`.
-2. Alt+P, Alt+E, Alt+W -> the menus Plik, Edycja, Widok.
-3. Draw, close the window -> the question is in Polish. Save As, Edit > History, File > Manage
-   Storage -> Polish.
-4. Ustawienia > Język > English -> asks, reloads, English.
-
-**Q109 Lists in a narrow window.** Just, the window about 800 px wide.
-1. Shapes > pick a rectangle > Outline, then Fill, then Size -> each list opens at its button (it
-   was in the window's top left corner). The same for Image > Rotate and Flip.
-2. A text box open, type, open Rotate with the mouse, Escape, type on -> the letters go into the
-   text.
-
 **Q114 A new shape stays open (D-072).** In Just, and the last point also in Windows 11 Paint:
 1. Draw a rectangle -> a dashed frame with 8 handles. Drag the inside: it moves; drag a handle: it
    follows at once. Pick another palette color, Fill > Solid fill, another Size -> it changes.

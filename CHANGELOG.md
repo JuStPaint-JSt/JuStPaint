@@ -17,10 +17,6 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - The other 17 shapes: triangles, diamond, pentagon, hexagon, arrows, stars, callouts, heart
   and lightning, with the outlines of Windows 11 Paint.
 
-## 2.0.0 - not released yet
-
-Nothing yet.
-
 ## 2.0.0 - 2026-12-24
 
 **Paint++** (D-062).
