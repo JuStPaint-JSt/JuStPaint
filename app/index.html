@@ -206,22 +206,6 @@
 				font-size: 1.2em;
 				color: gray;
 			}
-
-			.news-entry>h2 {
-				font-size: 1.9em;
-				font-weight: normal;
-				margin: 0;
-				margin-bottom: 0.3em;
-				margin-top: 0.3em;
-			}
-
-			.news-entry .new {
-				color: green;
-			}
-
-			.news-entry .bad {
-				color: #d11a29;
-			}
 		</style>
 	</div>
 
@@ -281,23 +265,6 @@
 
 	<svg style="position: absolute; pointer-events: none; bottom: 100%;">
 		<defs>
-			<filter id="disabled-inset-filter" x="0" y="0" width="1px" height="1px">
-				<feColorMatrix in="SourceGraphic" type="matrix" values="
-					1 0 0 0 0
-					0 1 0 0 0
-					0 0 1 0 0
-					-1000 -1000 -1000 1 0
-				" result="black-parts-isolated" />
-				<feFlood result="shadow-color" flood-color="var(--ButtonShadow)" />
-				<feFlood result="hilight-color" flood-color="var(--ButtonHilight)" />
-				<feOffset in="black-parts-isolated" dx="1" dy="1" result="offset" />
-				<feComposite in="hilight-color" in2="offset" operator="in" result="hilight-colored-offset" />
-				<feComposite in="shadow-color" in2="black-parts-isolated" operator="in" result="shadow-colored" />
-				<feMerge>
-					<feMergeNode in="hilight-colored-offset" />
-					<feMergeNode in="shadow-colored" />
-				</feMerge>
-			</filter>
 			<filter id="disabled-inset-filter-2" x="0" y="0" width="1px" height="1px">
 				<feColorMatrix in="SourceGraphic" type="matrix" values="
 					1 0 0 0 0
