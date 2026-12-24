@@ -2305,3 +2305,26 @@ gets an "Amendment" under it; numbers are never reused.
   - Project News stays in English in both languages, as before.
 - A test walks through the interface in both languages and finds every text that is the same.
 - Date: 2026-12-24.
+
+## D-069 README and About say what it is and why, in one sentence and three points
+- Context (owner, 2026-12-24): a friend asked what JuStPaint is and what for, and "a better
+  Paint" said nothing. Most people come from the ordinary Paint and do not know JS Paint; nearly
+  all the work goes into Just.
+- Decision:
+  - **Facts, no adjectives; first why, then how easy it is, details last.** One sentence: works
+    like the Paint of Windows 11, on every system. Three points: (1) you already know it; (2)
+    nothing to set up: under 2 MB, one click, offline, updates itself, smooth on a 14-year-old
+    laptop; (3) you can check it: open source, no telemetry, the tests.
+  - **README:** that, with a picture of Just; Just, with what it lacks; then **a section on JS
+    Paint**: the thanks, the owner's story, what somebody coming from it gets, what is gone.
+    The rest below. The note on the only official copy moves to Install.
+  - **The classic themes stay for good:** JS Paint's own, a tribute to Isaiah Odhner, and for
+    everyone who likes the old workflow better. No new features there, but they run on the same
+    engine: its speed, its fixes, Ctrl+wheel zoom. Settings > Classic interface says so too.
+  - **JS Paint 1.1.0 stays the benchmark** for every version (`MEASURE.md`).
+  - About (Win98), Settings > About (Just) and the repository's description on GitHub get the
+    same points in one to three lines (amends D-038's texts).
+  - **Only what was measured or can be checked.** Not "better", not "trusted". Lighter than
+    Windows 11 Paint: not yet; public numbers contradict each other and a web app also needs its
+    browser's engine. The owner's VM decides (Q110, `MEASURE.md` 2).
+- Date: 2026-12-24.

@@ -88,9 +88,8 @@ after another in the same VM, with the same test picture.
 
 ### 2.3 One run
 
-Do it for each column: Windows 11 Paint; JuStPaint, Win98 UI (Settings or
-Extras > Themes: Classic Light); JuStPaint, Just UI (Just Light, flag on,
-see the README); JS Paint.
+Do it for each column: Windows 11 Paint; JuStPaint, Win98 UI (Settings >
+Classic interface > Classic Light); JuStPaint, Just UI (as it starts); JS Paint.
 
 1. **Start time:** start a screen recording (Win+Alt+R, Xbox Game Bar),
    click the app's icon in the Start menu or taskbar, wait until the empty

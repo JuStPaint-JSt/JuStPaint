@@ -67,6 +67,18 @@ white, or neither? (Ours: the red, Color 2.)
 2. A text box open, type, open Rotate with the mouse, Escape, type on -> the letters go into the
    text.
 
+**Q110 For the VM: is it lighter than Windows 11 Paint? (D-069)** Two numbers for the README:
+1. Settings > Apps > Installed apps > Paint > ... > Advanced options: the app's size. (Ours: 1.8 MB.)
+2. Task Manager > Details, column "Memory (private working set)": Paint, empty, 30 seconds after
+   its start; then JuStPaint installed in Edge, the only window open: the sum of all `msedge.exe`.
+   (The whole comparison: `MEASURE.md` 2.)
+
+**Q111 README and About (D-069).** Read them as a friend who asks "what is it, and why?":
+1. GitHub, the README down to "Install": one sentence, three points, Just with what it lacks, the
+   thanks to JS Paint (your story in it is a draft from your words) -> say what to change.
+2. The app: Settings > About, and Help > About Paint in the classic look -> three new lines.
+3. The old i7 laptop: draw, zoom, Fill -> smooth, as the README says.
+
 ## Release run
 
 ### Installed app
