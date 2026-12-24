@@ -553,9 +553,14 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// Fill, as in Windows 11 Paint (`fill-slider.png`): 0 % at start.
 	const tolerance = percent_slider("fill", "Tolerance", 0, (percent) => { set_fill_tolerance(is_active ? percent : 0); });
 	const opacity = percent_slider("opacity", "Opacity", 100, (percent) => { set_stroke_opacity(is_active ? percent / 100 : 1); });
-	opacity.slider.min = "1"; // (0 would draw nothing)
 	opacity.card.classList.add("just-opacity-card");
-	opacity.slider.addEventListener("input", show_size_preview);
+	// Each tool has its own, as in Windows 11 Paint (D-071).
+	/** @type {Partial<Record<ToolID, string>>} */
+	const opacities = {};
+	opacity.slider.addEventListener("input", () => {
+		opacities[selected_tool.id] = opacity.slider.value;
+		show_size_preview();
+	});
 	opacity.slider.addEventListener("pointerdown", start_size_drag);
 	const side = el("div", "jspaint-just just-side", [
 		el("div", "just-slider-card", [icon("size"), size_slider]),
@@ -568,6 +573,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		side.hidden = !size && !fill;
 		size_slider.parentElement.hidden = !size;
 		opacity.card.hidden = !size || SHAPE_TOOLS.includes(selected_tool.id);
+		opacity.slider.value = opacities[selected_tool.id] ?? "100";
+		opacity.show();
 		tolerance.card.hidden = !fill;
 		if (size) {
 			show_size(size.get());

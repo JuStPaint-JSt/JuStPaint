@@ -1639,6 +1639,11 @@ tools.forEach((tool) => {
 			if (!tool.mask_canvas) {
 				return; // not sure why this would happen per se
 			}
+			// Opacity 0 % (D-071): nothing is drawn, so there is no step in the history either.
+			if (stroke_opacity === 0 && !monochrome) {
+				end_stroke();
+				return;
+			}
 			const changed = mask.committed_part();
 			undoable({
 				name: tool.get_undo_name?.() ?? tool.name,

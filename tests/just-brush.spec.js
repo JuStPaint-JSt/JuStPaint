@@ -352,11 +352,15 @@ test("Opacity: a stroke is see-through as a whole, the next one lies on it (D-07
 	await near([300, 300], 255);
 	await stroke(page, [[60, 100], [100, 100]]);
 	await near([80, 100], 92);
-	// The pencil too; the eraser takes away a part of what is there.
+	// The pencil too, with an opacity of its own; the eraser takes away a part of what is there.
 	await pick("TOOL_PENCIL");
+	await expect(opacity).toHaveValue("100");
+	await opacity.fill("40");
 	await stroke(page, [[60, 250], [200, 250]]);
 	await near([100, 250], 153);
 	await pick("TOOL_ERASER");
+	await expect(opacity).toHaveValue("100");
+	await opacity.fill("40");
 	await stroke(page, [[80, 100], [82, 100]]);
 	await near([81, 100], 92 + (255 - 92) * 0.4);
 	expect(await page.evaluate(() => Math.min(...main_ctx.getImageData(0, 0, 300, 300).data.filter((_, i) => i % 4 === 3)))).toBeGreaterThan(252);
@@ -377,6 +381,40 @@ test("Opacity: a stroke is see-through as a whole, the next one lies on it (D-07
 	await expect(opacity).toHaveValue("40");
 	await stroke(page, [[60, 300], [200, 300]]);
 	await near([100, 300], 153);
+});
+
+test("Opacity: each tool keeps its own; at 0 % nothing is drawn, and there is nothing to undo (D-071)", async ({ page }) => {
+	await openJust(page);
+	const opacity = page.locator('.just-slider[aria-label="Opacity"]');
+	const tools = { TOOL_BRUSH: "0", TOOL_PENCIL: "25", TOOL_AIRBRUSH: "50", TOOL_ERASER: "75" };
+	const pick = (id) => page.evaluate(async (id) => {
+		const { get_tool_by_id, select_tool } = await import("/src/functions.js");
+		select_tool(get_tool_by_id(id));
+	}, id);
+	for (const [id, value] of Object.entries(tools)) {
+		await pick(id);
+		await expect(opacity).toHaveValue("100");
+		await opacity.fill(value);
+	}
+	for (const [id, value] of Object.entries(tools)) {
+		await pick(id);
+		await expect(opacity).toHaveValue(value);
+		await expect(opacity).toHaveAttribute("data-tooltip", `Opacity: ${value}%`);
+	}
+	// 0 %, with the eraser and a see-through color too: they would take away what is there.
+	const before = await canvasSample(page, 1);
+	const steps = await page.evaluate(() => undos.length);
+	for (const [id, color] of [["TOOL_BRUSH", "#ff0000"], ["TOOL_BRUSH", "rgba(0, 0, 255, 0.5)"], ["TOOL_ERASER", "#ff0000"]]) {
+		await pick(id);
+		await page.evaluate((color) => { selected_colors.foreground = color; }, color);
+		await opacity.fill("0");
+		await stroke(page, [[60, 60], [150, 110], [300, 200]]);
+	}
+	expect(maxDifference(before, await canvasSample(page, 1))).toBeLessThan(4);
+	expect(await page.evaluate(() => undos.length)).toBe(steps);
+	await opacity.fill("100");
+	await stroke(page, [[60, 60], [150, 110]]);
+	expect(await page.evaluate(() => undos.length)).toBe(steps + 1);
 });
 
 test("the Win98 UI alone never loads Just's brush", async ({ page }) => {

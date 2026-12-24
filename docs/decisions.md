@@ -2410,7 +2410,9 @@ gets an "Amendment" under it; numbers are never reused.
 - Shapes have none, so their card is only Size (in Windows 11 they have no slider at all; Size is
   our addition, D-037). A black and white picture is always painted at 100 %.
 - In the engine it is one number that Just sets (`set_stroke_opacity`), 1 in the Win98 interface.
-- To check in the VM (Q113): the lowest value, and whether the slider remembers one per tool.
+- **Amendment 1 (2026-12-24, owner in the VM):** 0 to 100 %, and each tool keeps its own value: the
+  Pencil, the brushes, the Airbrush, the eraser (the same split as the sizes). At 0 % nothing is
+  drawn and Undo gets no step.
 
 
 ## D-073 The audit before 2.0.0: what left the code, and why

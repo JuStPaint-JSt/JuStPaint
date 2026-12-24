@@ -11,7 +11,7 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - The Brush has soft edges. Everything else and the Windows 98 interface keep their sharp ones.
 - The Calligraphy brushes write with a thin slanted line, the Airbrush sprays evenly over its
   circle and goes down to 4 px.
-- The Opacity slider works, for the pencil, the brushes and the eraser.
+- The Opacity slider works, for the pencil, the brushes and the eraser. Each remembers its own.
 - A new shape stays open to changes until a click elsewhere: move it, resize it, give it
   another color, outline, fill or size. Escape, Delete or Ctrl+Z take it away.
 
