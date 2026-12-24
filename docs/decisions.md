@@ -2408,3 +2408,34 @@ gets an "Amendment" under it; numbers are never reused.
 - Limits: small pictures only for the rows in view, from the kept snapshots (D-047), given back
   when the window closes; nothing loaded or drawn until it is opened (D-048).
 - Date: 2026-12-24.
+
+## D-076 The first time in Just: an entrance and a short welcome
+- Context (owner, 2026-12-24): the first start in Just, also the first change from the Windows 98
+  look to it, should come in with a beautiful animation as in Windows 11, and a welcome window:
+  our logo (animated, if it can be done), the name, "JS Paint without the Pain"; "Skip" at the
+  lower left (gray), "Next" at the lower right (the accent color); on its pages Donate, JS Paint
+  and its author, the performance next to it, and why the owner made this.
+- Decision: wanted. Shown **once** per browser, in both cases; it can be opened again from
+  Settings > About. After that only a short entrance when the look changes.
+- Proposal, to be shown to the owner as pictures before it is finished:
+  1. **Hello:** the logo, the name, the one sentence of D-069.
+  2. **What you get:** the three points of D-069; the performance in one line, two measured
+     numbers next to JS Paint 1.1.0, not a table.
+  3. **Why, and thanks:** the owner's story in a few sentences, the thanks to Isaiah Odhner with a
+     link to JS Paint, and Donate as a quiet link. The last button is "Start painting".
+- Limits:
+  - Three pages at most, and never in the way: Skip on every page, Escape, a click outside. Nobody
+    opens Paint to read; a file opened with the app and D-074's question come first.
+  - The first drawable moment may not come later (measure it): the welcome loads after the app is
+    ready, only then (D-048), and is animated with `opacity` and `transform`, off with
+    Settings > Animations and `prefers-reduced-motion`.
+  - Donate is only there when it has an address (D-038): a "Coming soon!" on the first screen
+    would look unfinished.
+  - One window at the first start, not two: the notice on GitHub Pages copies (`pwa.js`, what
+    GitHub receives) becomes a line in it. It must stay as clear as it is now.
+  - Facts only (D-069). About Windows Paint only what anybody can check: Windows only, from the
+    Microsoft Store, closed source, AI and sign-in in the window. Not "buggy".
+  - Not on phones: they start in the Windows 98 look (D-067). English and Polish.
+- When: after D-074, before the project goes public. Proposed for 2.0.0, the version that brings
+  Just; it needs no engine work.
+- Date: 2026-12-24.
