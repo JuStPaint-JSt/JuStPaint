@@ -171,11 +171,9 @@ body,
 
 .current-colors {
 	box-sizing: border-box;
-	-moz-box-sizing: border-box;
 }
 .color-selection {
 	box-sizing: border-box;
-	-moz-box-sizing: border-box;
 	border-top: 1px solid var(--ButtonHilight);
 	border-left: 1px solid var(--ButtonHilight);
 	border-right: 1px solid var(--ButtonShadow);

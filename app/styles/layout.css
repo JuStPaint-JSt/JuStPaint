@@ -19,8 +19,6 @@ html:not([data-ui-ready]) .jspaint {
 
 	/* prevent selection, especially for Safari on iOS/iPad, which likes to select random (nearest, kind of?) elements when long-pressing */
 	-webkit-user-select: none;
-	-moz-user-select: none;
-	-ms-user-select: none;
 	user-select: none;
 }
 .chooser-option {
@@ -97,8 +95,6 @@ html:not([data-ui-ready]) .jspaint {
 }
 .component-area {
 	-webkit-user-select: none;
-	-moz-user-select: none;
-	-ms-user-select: none;
 	user-select: none;
 }
 .tool-window .window-titlebar {
@@ -110,8 +106,6 @@ html:not([data-ui-ready]) .jspaint {
 	display: flex;
 	flex: 0 0 auto;
 	-webkit-user-select: none;
-	-moz-user-select: none;
-	-ms-user-select: none;
 	user-select: none;
 }
 
@@ -124,7 +118,6 @@ html:not([data-ui-ready]) .jspaint {
 .textbox {
 	display: block !important; /* @TODO: reduce overzealous display: flex; */
 	box-sizing: border-box;
-	-moz-box-sizing: border-box;
 }
 
 .textbox > img,
@@ -228,7 +221,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	width: 41px;
 	height: 66px;
 	box-sizing: border-box;
-	-moz-box-sizing: border-box;
 }
 .tool-options > div {
 	flex: 1;
@@ -240,7 +232,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 .tool {
 	display: block !important;
 	box-sizing: border-box;
-	-moz-box-sizing: border-box;
 	position: relative;
 }
 
@@ -308,8 +299,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	grid-template-columns: repeat(8, 16px);
 	grid-gap: 5px 9px;
 	-webkit-user-select: none;
-	-moz-user-select: none;
-	-ms-user-select: none;
 	user-select: none;
 	margin-left: 8px;
 }
@@ -731,8 +720,6 @@ input[type="radio"] + label::before {
 	max-height: 500px;
 	overflow: auto;
 	-webkit-user-select: text;
-	-moz-user-select: text;
-	-ms-user-select: text;
 	user-select: text;
 	cursor: auto;
 }
@@ -804,8 +791,6 @@ details pre {
 	margin: 0;
 	margin-top: 5px;
 	-webkit-user-select: text;
-	-moz-user-select: text;
-	-ms-user-select: text;
 	user-select: text;
 }
 
@@ -814,8 +799,6 @@ details {
 }
 summary {
 	-webkit-user-select: none;
-	-moz-user-select: none;
-	-ms-user-select: none;
 	user-select: none;
 	cursor: pointer;
 }
