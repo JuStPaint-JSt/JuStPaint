@@ -15,11 +15,8 @@ function get_segments(component_area_el, pos_axis, exclude_component_el) {
 		if (pos_axis === "top") {
 			segment.pos = component_el.offsetTop;
 			segment.length = component_el.clientHeight;
-		} else if (pos_axis === "left") {
+		} else {
 			segment.pos = component_el.offsetLeft;
-			segment.length = component_el.clientWidth;
-		} else if (pos_axis === "right") {
-			segment.pos = component_area_el.scrollWidth - component_el.offsetLeft;
 			segment.length = component_el.clientWidth;
 		}
 		return segment;
@@ -106,21 +103,14 @@ function $Component(title, className, orientation, $el) {
 		$c.css("margin-left", "3px");
 	}
 
+	const pos_axis = orientation === "tall" ? "top" : "left";
 	let ox, oy;
 	let ox2, oy2;
-	let w, h;
 	let pos = 0;
-	let pos_axis;
 	let last_docked_to_pos;
 	let $last_docked_to;
 	let $dock_to;
 	let $ghost;
-
-	if (orientation === "tall") {
-		pos_axis = "top";
-	} else {
-		pos_axis = "left";
-	}
 
 	/**
 	 * @param {JQuery<HTMLElement>} $dock_to
@@ -141,9 +131,7 @@ function $Component(title, className, orientation, $el) {
 		});
 
 		const total_available_length = pos_axis === "top" ? $dock_to.height() : $dock_to.width();
-		// console.log("before adjustment", JSON.stringify(segments, (_key,val)=> (val instanceof Element) ? val.className : val));
 		adjust_segments(segments, total_available_length);
-		// console.log("after adjustment", JSON.stringify(segments, (_key,val)=> (val instanceof Element) ? val.className : val));
 
 		apply_segments($dock_to[0], pos_axis, segments);
 
@@ -173,25 +161,20 @@ function $Component(title, className, orientation, $el) {
 		});
 
 		const total_available_length = pos_axis === "top" ? $(component_area_el).height() : $(component_area_el).width();
-		// console.log("before adjustment", JSON.stringify(segments, (_key,val)=> (val instanceof Element) ? val.className : val));
 		adjust_segments(segments, total_available_length);
-		// console.log("after adjustment", JSON.stringify(segments, (_key,val)=> (val instanceof Element) ? val.className : val));
 		apply_segments(component_area_el, pos_axis, segments);
 	};
 
 	$w.on("window-drag-start", (e) => {
 		e.preventDefault();
 	});
-	const size_css_props = (styles) => {
-		const scale_match = styles.transform.match(/(?:scale|matrix)\((\d+(?:\.\d+)?)/);
-		const scale = Number((scale_match ?? [])[1] ?? "1");
-		return {
-			width: `calc(${styles.width} * ${scale})`,
-			height: `calc(${styles.height} * ${scale})`,
-			// don't copy margin, margin is actually used for positioning the components in the docking areas
-			// don't copy padding, padding changes based on whether the component is in a window in modern theme
-			// let padding be influenced by CSS
-		};
+	/** An empty component of the same size, to measure with. */
+	const make_spacer = () => {
+		const { width, height } = getComputedStyle($c[0]);
+		// don't copy margin, margin is actually used for positioning the components in the docking areas
+		// don't copy padding, padding changes based on whether the component is in a window in modern theme
+		// let padding be influenced by CSS
+		return $(E("div")).addClass("component").css({ width, height });
 	};
 	const imagine_window_dimensions = () => {
 		const prev_window_shown = $w.is(":visible");
@@ -199,9 +182,7 @@ function $Component(title, className, orientation, $el) {
 		let $spacer;
 		let { offsetLeft, offsetTop } = $c[0];
 		if ($c.closest(".tool-window").length == 0) {
-			const styles = getComputedStyle($c[0]);
-			$spacer = $(E("div")).addClass("component").css(size_css_props(styles));
-			$w.append($spacer);
+			$spacer = make_spacer().appendTo($w);
 			({ offsetLeft, offsetTop } = $spacer[0]);
 		}
 		const rect = $w[0].getBoundingClientRect();
@@ -220,16 +201,9 @@ function $Component(title, className, orientation, $el) {
 		if ($c.closest(".tool-window").length == 0) {
 			return { rect: $c[0].getBoundingClientRect() };
 		}
-		const styles = getComputedStyle($c[0]);
-		const $spacer = $(E("div")).addClass("component").css({
-			...size_css_props(styles),
-			flex: "0 0 auto",
-		});
-		$dock_to.prepend($spacer);
+		const $spacer = make_spacer().css({ flex: "0 0 auto" }).prependTo($dock_to);
 		const rect = $spacer[0].getBoundingClientRect();
-		if ($spacer) {
-			$spacer.remove();
-		}
+		$spacer.remove();
 		return { rect };
 	};
 	const render_ghost = (e) => {
@@ -238,8 +212,8 @@ function $Component(title, className, orientation, $el) {
 
 		// Make sure these dimensions are odd numbers
 		// so the alternating pattern of the border is unbroken
-		w = (~~(rect.width / 2)) * 2 + 1;
-		h = (~~(rect.height / 2)) * 2 + 1;
+		const width = (~~(rect.width / 2)) * 2 + 1;
+		const height = (~~(rect.height / 2)) * 2 + 1;
 
 		if (!$ghost) {
 			$ghost = $(E("div")).addClass("component-ghost dock");
@@ -249,8 +223,8 @@ function $Component(title, className, orientation, $el) {
 		$ghost.css({
 			position: "absolute",
 			display: "block",
-			width: w - inset * 2,
-			height: h - inset * 2,
+			width: width - inset * 2,
+			height: height - inset * 2,
 			left: e.clientX + ($dock_to ? ox : ox2) + inset,
 			top: e.clientY + ($dock_to ? oy : oy2) + inset,
 		});
@@ -317,7 +291,6 @@ function $Component(title, className, orientation, $el) {
 		const dock_ghost_bottom = dock_ghost_top + height;
 		const q = 5;
 		if (orientation === "tall") {
-			pos_axis = "top";
 			if (dock_ghost_left - q < $left[0].getBoundingClientRect().right) {
 				$dock_to = $left;
 			}
@@ -325,7 +298,6 @@ function $Component(title, className, orientation, $el) {
 				$dock_to = $right;
 			}
 		} else {
-			pos_axis = "left";
 			if (dock_ghost_top - q < $top[0].getBoundingClientRect().bottom) {
 				$dock_to = $top;
 			}
@@ -335,13 +307,7 @@ function $Component(title, className, orientation, $el) {
 		}
 
 		if ($dock_to) {
-			const dock_to_rect = $dock_to[0].getBoundingClientRect();
-			pos = (
-				pos_axis === "top" ? dock_ghost_top : pos_axis === "right" ? dock_ghost_right : dock_ghost_left
-			) - dock_to_rect[pos_axis];
-			if (pos_axis === "right") {
-				pos *= -1;
-			}
+			pos = (pos_axis === "top" ? dock_ghost_top : dock_ghost_left) - $dock_to[0].getBoundingClientRect()[pos_axis];
 		}
 
 		render_ghost(e);
@@ -375,11 +341,10 @@ function $Component(title, className, orientation, $el) {
 		$G.trigger("resize");
 	};
 
-	$c.dock = ($dock_to) => {
+	$c.dock = () => {
 		pos = last_docked_to_pos ?? 0;
-		dock_to($dock_to ?? $last_docked_to);
+		dock_to($last_docked_to);
 	};
-	$c.undock_to = undock_to;
 
 	$c.show = () => {
 		$($c[0]).show(); // avoid recursion
@@ -399,10 +364,6 @@ function $Component(title, className, orientation, $el) {
 			$c.show();
 		}
 		return $c;
-	};
-	$c.destroy = () => {
-		$w.close();
-		$c.remove();
 	};
 
 	$w.on("close", (e) => {

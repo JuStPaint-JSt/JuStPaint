@@ -151,9 +151,7 @@ interface I$Component {
 	hide(): this;
 	show(): this;
 	toggle(): this;
-	dock($dock_to?: JQuery<HTMLElement>): void;
-	undock_to(x: number, y: number): void;
-	destroy(): void;
+	dock(): void;
 }
 // helpers.js
 declare function make_css_cursor(name: string, coords: [number, number], fallback: string): string;
