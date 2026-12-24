@@ -76,7 +76,7 @@ function $ToolBox(tools) {
 				show_tooltip();
 			} else {
 				const tid = setTimeout(show_tooltip, 300);
-				$b.on("pointerleave", () => {
+				$b.one("pointerleave", () => {
 					clearTimeout(tid);
 				});
 			}

@@ -13,10 +13,12 @@ const set_theme = async (page, name) => {
 // What is made again and again must leave no listeners: they keep what it was, and run at every event.
 for (const [name, use] of /** @type {const} */ ([
 	["a theme change", async (page) => { await set_theme(page, "classic.css"); await set_theme(page, "modern.css"); }],
+	["the pointer over a tool", async (page) => { await page.locator(".tool").first().hover(); await page.locator(".canvas-area").hover(); }],
 ])) {
 	test(`${name} leaves nothing listening`, async ({ page }) => {
 		await openApp(page);
-		const listeners = () => page.evaluate(() => Object.values($._data(window, "events")).reduce((sum, { length }) => sum + length, 0));
+		const listeners = () => page.evaluate(() => [window, ...document.querySelectorAll(".tool")]
+			.flatMap((target) => Object.values($._data(target, "events"))).reduce((sum, { length }) => sum + length, 0));
 		await use(page);
 		const after_one = await listeners();
 		await use(page);
