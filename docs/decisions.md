@@ -2372,3 +2372,39 @@ gets an "Amendment" under it; numbers are never reused.
 - Not worth it: Just without the Win98 menus (50 KB of heap, 3 ms), fewer toolbar updates while a
   selection is dragged (0.2 ms).
 - Date: 2026-12-24.
+
+## D-074 Closing without saving: the app asks at the next start
+- Context (owner, 2026-12-24): the window's X and Alt+F4 close the app without a word, and the next
+  start is an empty picture, so the drawing seems lost. It is not: the autosave has it (File >
+  Manage Storage). The owner wanted the same window as File > New when closing.
+- That cannot be done: while a page closes, the browser only shows its own question
+  (`beforeunload`), in its own look and words. File > Exit already asks with ours.
+- Options: (1) our window at the next start; (2) open the last drawing without asking; (3) the
+  browser's question at X. **Decision (owner): (1), in both interfaces, still in 2.0.0.**
+- Rules:
+  - "%1 was closed without saving." with **Open** and **Start new**. In Just the Fluent message box,
+    in the Win98 UI its own. English and Polish.
+  - Only at a start without a session in the address and without a file (a reload and Open With
+    never ask), only if that drawing was not saved to a file and its autosave is still there.
+  - Never for a drawing that is open in another window (Web Locks can tell: a lock per session).
+  - "Start new" deletes nothing: it stays in Manage Storage, and is not asked about again.
+- First to check: whether the last stroke before X reaches the autosave (it is written when the
+  page is hidden, but nobody has tested a close right after a stroke).
+- Date: 2026-12-24.
+
+## D-075 History in Just gets a look of its own
+- Context (owner, 2026-12-24): the History window is upstream's plain list with a `<select>`, also
+  in Just. It has to look as good as the rest: Fluent, as if Windows 11 had it, with animations as
+  polished as ours. (Windows 11 Paint has no History window, so there is nothing to copy 1:1.)
+- Decision: a Fluent window in Just for the same commands and the same history; the Win98 window
+  stays as it is (D-031). Not in 2.0.0's way: it comes after D-074, in v2.1.
+- Proposal, to be shown to the owner as pictures (light and dark) before it is finished:
+  - a row per step: a small picture of what it changed or our Fluent icon, the name; the current
+    step with the accent bar of our lists, the undone ones dimmed;
+  - Timeline and Branches as a segmented control instead of the `<select>`; branches drawn with a
+    thin line, not only indented;
+  - a click goes there, arrow keys too; new steps slide in, the mark glides to the current one;
+    only `opacity` and `transform`, off with Settings > Animations.
+- Limits: small pictures only for the rows in view, from the kept snapshots (D-047), given back
+  when the window closes; nothing loaded or drawn until it is opened (D-048).
+- Date: 2026-12-24.
