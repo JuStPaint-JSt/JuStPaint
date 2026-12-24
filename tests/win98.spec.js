@@ -1,5 +1,5 @@
 // The Win98 interface: Tool Box, Color Box, menus and Edit Colors, and what they leave behind; the app's start.
-/* global current_history_node, main_canvas, main_ctx, pointer_active, pointers */
+/* global $colorbox, current_history_node, main_canvas, main_ctx, palette:writable, pointer_active, pointers */
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, menu, openApp, openJust, selectTool } from "./helpers.js";
 
@@ -44,6 +44,23 @@ test("every color swatch is drawn again when the theme changes", async ({ page }
 	expect(await drawn()).toBe(0);
 	await set_theme(page, "classic.css");
 	await expect.poll(drawn).toBe(30);
+});
+
+test("a new theme resets the palette together with the look, not before", async ({ page, context }) => {
+	await openApp(page);
+	let release;
+	const held = new Promise((resolve) => { release = resolve; });
+	await context.route("**/styles/themes/classic.css", async (route) => { await held; await route.continue(); });
+	const first_color = () => page.evaluate(() => [palette[0], document.querySelector(".color-button").dataset.color]);
+	await page.evaluate(() => {
+		palette = ["#123456", ...palette.slice(1)];
+		$colorbox.rebuild_palette();
+		import("/src/theme.js").then((theme) => { theme.set_theme("classic.css"); });
+	});
+	await page.waitForTimeout(300);
+	expect(await first_color()).toEqual(["#123456", "#123456"]);
+	release();
+	await expect.poll(first_color).toEqual(["rgb(0,0,0)", "rgb(0,0,0)"]);
 });
 
 test("a closed Edit Colors window draws nothing any more", async ({ page }) => {

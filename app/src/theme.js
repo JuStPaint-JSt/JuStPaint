@@ -118,11 +118,6 @@ function apply_stylesheet(stylesheet, from_system = false) {
 	const change = ++stylesheet_changes;
 	const family = ui_family_for(stylesheet);
 
-	const signal_theme_load = () => {
-		$(window).triggerHandler("theme-load", [{ from_system }]);
-		$(window).trigger("resize"); // not exactly, but get dynamic cursor to update its offset
-	};
-
 	// WHY a second link, applied only once loaded (Q42): the new family's
 	// chrome has no styles until its stylesheet has loaded (the Just icons
 	// filled the window for a few frames), and the old chrome looks broken
@@ -159,10 +154,9 @@ function apply_stylesheet(stylesheet, from_system = false) {
 		}
 		update_not_for_modern_theme();
 		update_title_bar();
-		signal_theme_load();
+		$(window).triggerHandler("theme-load", [{ from_system }]);
+		$(window).trigger("resize"); // not exactly, but get dynamic cursor to update its offset
 	});
-
-	signal_theme_load();
 }
 
 const set_theme = (theme) => {
