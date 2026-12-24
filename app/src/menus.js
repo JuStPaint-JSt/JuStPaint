@@ -673,106 +673,10 @@ export { app_window_query, follow_window_shortcuts, is_app_window, menus, shortc
  */
 function shortcut(shortcutLabel) {
 	if (!shortcutLabel) return {};
-	// WHY PgUp/PgDn (D-032): those labels were only used in Electron before;
 	// ARIA wants the KeyboardEvent.key names.
-	const ariaKeyShortcuts = shortcutLabel.replace(/Ctrl/g, "Control").replace(/\bDel\b/, "Delete").replace(/\bPgUp\b/, "PageUp").replace(/\bPgDn\b/, "PageDown");//.replace(/\bEsc\b/, "Escape").replace(/\bIns\b/, "Insert");
-	if (!validateAriaKeyshortcuts(ariaKeyShortcuts)) {
-		console.error(`Invalid ARIA key shortcuts: ${JSON.stringify(ariaKeyShortcuts)} (from shortcut label: ${JSON.stringify(shortcutLabel)}) (or validator is incomplete)`);
-	}
+	const ariaKeyShortcuts = shortcutLabel.replace(/Ctrl/g, "Control").replace(/\bDel\b/, "Delete").replace(/\bPgUp\b/, "PageUp").replace(/\bPgDn\b/, "PageDown");
 	return {
 		shortcutLabel,
 		ariaKeyShortcuts,
 	};
-}
-
-/**
- * Validates an aria-keyshortcuts value.
- *
- * AI-generated code (ChatGPT), prompted with the spec section: https://w3c.github.io/aria/#aria-keyshortcuts
- *
- * @param {string} value
- * @returns {boolean} valid
- */
-function validateAriaKeyshortcuts(value) {
-	// Define valid modifier and non-modifier keys based on UI Events KeyboardEvent key Values spec
-	const modifiers = ["Alt", "Control", "Shift", "Meta", "AltGraph"];
-	const nonModifiers = [
-		"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-		"N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
-		"1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
-		"Delete",
-		"Enter", "Tab", "ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown",
-		"PageUp", "PageDown", "End", "Home", "Escape", "Space", "Plus",
-		"Minus", "Comma", "Period", "Slash", "Backslash", "Quote", "Semicolon",
-		"BracketLeft", "BracketRight", "F1", "F2", "F3", "F4", "F5", "F6",
-		"F7", "F8", "F9", "F10", "F11", "F12",
-		// Add more non-modifier keys as needed
-	];
-
-	// Split the value into individual shortcuts
-	const shortcuts = value.split(" ");
-
-	// Function to validate a single shortcut
-	function validateShortcut(shortcut) {
-		const keys = shortcut.split("+");
-
-		if (keys.length === 0) {
-			return false;
-		}
-
-		let nonModifierFound = false;
-
-		// Check each key in the shortcut
-		for (let i = 0; i < keys.length; i++) {
-			const key = keys[i];
-
-			if (modifiers.includes(key)) {
-				if (nonModifierFound) {
-					// Modifier key found after a non-modifier key
-					return false;
-				}
-			} else if (nonModifiers.includes(key)) {
-				if (nonModifierFound) {
-					// Multiple non-modifier keys found
-					return false;
-				}
-				nonModifierFound = true;
-			} else {
-				// Invalid key
-				return false;
-			}
-		}
-
-		// Ensure at least one non-modifier key is present
-		return nonModifierFound;
-	}
-
-	// Validate all shortcuts
-	for (let i = 0; i < shortcuts.length; i++) {
-		if (!validateShortcut(shortcuts[i])) {
-			return false;
-		}
-	}
-
-	return true;
-}
-
-/** @type {[string, boolean][]} */
-const ariaKeyShortcutsTestCases = [
-	["Control+A Shift+Alt+B", true],
-	["Control+Shift+1", true],
-	["Shift+Alt+T Control+5", true],
-	["T", true],
-	["ArrowLeft", true],
-	["Shift+T Alt+Control", false],
-	["T+Shift", false],
-	["Alt", false],
-	["IncredibleKey", false],
-	["Ctrl+Shift+A", false],
-];
-for (const [ariaKeyShortcuts, expectedValidity] of ariaKeyShortcutsTestCases) {
-	const returnedValidity = validateAriaKeyshortcuts(ariaKeyShortcuts);
-	if (returnedValidity !== expectedValidity) {
-		console.error(`validateAriaKeyshortcuts("${ariaKeyShortcuts}") returned ${returnedValidity} but expected ${expectedValidity}`);
-	}
 }

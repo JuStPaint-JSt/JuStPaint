@@ -1,6 +1,6 @@
 // The Win98 interface: Tool Box, Color Box, menus and Edit Colors, and what they leave behind.
 import { test, expect } from "./fixtures.js";
-import { menu, openApp } from "./helpers.js";
+import { menu, openApp, openJust } from "./helpers.js";
 
 const EDIT_COLORS = ".edit-colors-window";
 
@@ -100,3 +100,12 @@ test("a canceled Open dialog leaves nothing in the page", async ({ page }) => {
 	expect(await canceled).toBe("yes");
 	await expect(page.locator("input[type=file]")).toHaveCount(0);
 });
+
+for (const [name, open] of /** @type {const} */ ([["Win98", openApp], ["Just", openJust]])) {
+	test(`${name}: the menus give screen readers valid shortcuts`, async ({ page }) => {
+		await open(page);
+		const shortcuts = await page.locator(".menu-item[aria-keyshortcuts]").evaluateAll((items) => items.map((item) => item.getAttribute("aria-keyshortcuts")).filter(Boolean));
+		expect(shortcuts.length).toBeGreaterThan(15);
+		expect(shortcuts.filter((keys) => !/^((Control|Alt|Shift)\+)*([A-Z0-9]|F\d+|Delete|Page(Up|Down))$/.test(keys))).toEqual([]);
+	});
+}
