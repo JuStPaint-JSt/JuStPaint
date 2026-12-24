@@ -4,7 +4,17 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
-## Unreleased
+## Unreleased (v2.1)
+
+### Added
+**Just**, as in Windows 11 Paint:
+- The brushes have soft edges. The pencil, the eraser and the Windows 98 interface keep
+  their sharp ones.
+- The Opacity slider works, for the pencil, the brushes and the eraser.
+- A new shape stays open to changes until a click elsewhere: move it, resize it, give it
+  another color, outline, fill or size. Escape, Delete or Ctrl+Z take it away.
+
+## 2.0.0 - not released yet
 
 Nothing yet.
 
