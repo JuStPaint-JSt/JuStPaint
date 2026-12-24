@@ -15,7 +15,7 @@ the app, because that is what an installed copy stores on the device.
 | Installed (precache) | the sum of the files in the `PRECACHE` list of `app/sw.js`: all of `app/` except `sw.js` itself |
 | Download | the live GitHub Pages copy, a fresh browser profile, DevTools > Network with "Disable cache" off, first visit, wait until the Service Worker has installed; the sum of the transferred (compressed) bytes, `sw.js` included |
 
-2.0.0 (2026-12-24): on disk 1,834,487 B in 186 files.
+2.0.0 (2026-12-24): on disk 1,862,122 B in 187 files (the picture of the install window: 34 KB).
 
 1.8.0 (2026-12-22): on disk 1,758,881 B in 181 files; precache
 1,741,059 B in 180 files; gzip -9 of each file 605,551 B.

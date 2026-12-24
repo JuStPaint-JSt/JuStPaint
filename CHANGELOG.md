@@ -60,7 +60,8 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
 - The title bar of the installed app has the color of the theme (it was always navy), from the first
   moment.
 - Faster on big pictures: Invert color up to 6 times, Fill of a small area 4 to 5
-  times, of a big one about 3 times. Undo keeps only the part that Fill changed.
+  times, of the whole of a big one 2.7 times (3000x2600). Undo keeps only the part that Fill
+  changed.
 - No more freeze when Free-form select, the color eraser, the Color picker or the
   Magnifier of the Windows 98 interface starts on a big picture (0.2-0.3 s at
   4096x3072, now up to 0.03 s).
