@@ -101,6 +101,17 @@ white, or neither? (Ours: the red, Color 2.)
 4. Tell me: the size the slider shows at its lowest place for each brush; the lowest value of the
    Opacity slider; whether it is there with the eraser; whether it remembers a value for each tool.
 
+**Q115 What the audit fixed (2.0.0).** Both interfaces, unless said otherwise:
+1. Select a part, drag it, drag it again, nudge it with an arrow key; wait 2 seconds, reload -> it
+   is where you left it.
+2. Image Properties > Transparent, then File > New -> the eraser leaves white, not see-through.
+3. Save As > 256 Color Bitmap, draw, Ctrl+S -> it stays a 256 color bitmap.
+4. Classic Light, Edit Colors: add two custom colors, a click on a basic color between them ->
+   both are there. Alt+B and Alt+C go to the two lists.
+5. Modern Light: Alt+E, then the arrow keys -> the item you are on is marked.
+6. Everything else in both interfaces looks and works as before: this release has 970 lines
+   less code than a day ago.
+
 ## Release run
 
 ### Installed app
