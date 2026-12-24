@@ -92,3 +92,11 @@ test("Edit Colors: a click on a basic color does not make the next custom color 
 	const taken = await page.locator("#custom-colors .swatch").evaluateAll((swatches) => swatches.flatMap((swatch, i) => swatch.dataset.color === "#FFFFFF" ? [] : i));
 	expect(taken).toEqual([0, 1, 8]); // (first down, then to the right: 8 is under 0)
 });
+
+test("a canceled Open dialog leaves nothing in the page", async ({ page }) => {
+	await openApp(page);
+	const canceled = page.evaluate(() => new Promise((resolve) => { window.addEventListener("cancel", () => { resolve("yes"); }); }));
+	await menu(page, "File", "Open"); // (Without a window the browser cancels its file dialog by itself.)
+	expect(await canceled).toBe("yes");
+	await expect(page.locator("input[type=file]")).toHaveCount(0);
+});

@@ -211,6 +211,7 @@ window.systemHookDefaults = {
 						resolve({ file: $input[0].files[0] });
 						$input.remove();
 					})
+					.on("cancel", () => { $input.remove(); })
 					.appendTo($app)
 					.hide()
 					.trigger("click")
