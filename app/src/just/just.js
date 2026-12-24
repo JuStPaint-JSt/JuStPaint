@@ -1027,7 +1027,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			}
 			return true;
 		}
-		const tool_id = plain && !event.repeat ? TOOL_KEYS[event.key.toLowerCase()] : undefined;
+		const tool_id = plain && !event.repeat && !pointer_active ? TOOL_KEYS[event.key.toLowerCase()] : undefined;
 		if (tool_id && settings.hidden && !(/** @type {Element} */ (event.target)).closest?.(NOT_FOR_TOOL_KEYS)) {
 			select_tool(get_tool_by_id(tool_id));
 			return true;

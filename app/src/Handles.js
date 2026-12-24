@@ -102,6 +102,7 @@ function Handles(options) {
 			$h.data("cursor", cursor);
 
 			const drag = (event) => {
+				if (!$h[0].isConnected) { return; } // (its object went away: Delete, Escape, Undo)
 				$resize_ghost.appendTo($canvas_area);
 				dragged = true;
 
@@ -172,7 +173,7 @@ function Handles(options) {
 
 					$resize_ghost.remove();
 					options.on_drag?.(null);
-					if (dragged) {
+					if (dragged && $h[0].isConnected) {
 						options.set_rect(rect);
 					}
 					$handles_container.trigger("update");
@@ -295,6 +296,7 @@ function Handles(options) {
 	this.destroy = () => {
 		$G.off("resize", update_handles);
 		$G.off("theme-load", on_theme_load);
+		$resize_ghost.remove();
 	};
 }
 

@@ -658,6 +658,12 @@ function draw_noncontiguous_fill(ctx, x, y, swatch) {
  * @param {(outline: SelectionOutline) => SelectionOutline} [transform_outline] - the same for a free-form selection's outline; without it the outline goes (free rotation, skew: D-037 amendment after Q53)
  */
 function apply_image_transformation(meta, fn, transform_outline) {
+	if (!selection) {
+		// WHY first: this draws an open text box or a polygon on the picture, which was
+		// lost when it came after `fn` had read it.
+		deselect();
+		cancel();
+	}
 	const original_canvas = selection ? selection.source_canvas : main_canvas;
 
 	const new_canvas = make_canvas(original_canvas.width, original_canvas.height);
@@ -678,8 +684,6 @@ function apply_image_transformation(meta, fn, transform_outline) {
 			selection.set_outline(outline && transform_outline?.(outline));
 		}, () => null); // (the picture under it stays)
 	} else {
-		deselect();
-		cancel();
 		undoable({
 			name: meta.name,
 			icon: meta.icon,
@@ -777,7 +781,6 @@ function rotate(angle) {
 
 				new_ctx.translate(-box.x, -box.y);
 				new_ctx.rotate(angle);
-				new_ctx.drawImage(original_canvas, 0, 0, w, h);
 				break;
 			}
 		}

@@ -1,8 +1,10 @@
 // The drawing tools and image commands in the engine, the same in both interfaces: what they
-// read from the picture and what they leave behind.
-/* global helper_layer, magnification, main_canvas, main_ctx, selected_colors, selected_tool */
+// read from the picture, what they leave behind, and what happens when they are interrupted.
+// (App globals, read inside page.evaluate(); one is only written here.)
+// eslint-disable-next-line no-unused-vars
+/* global $status_size, current_history_node, helper_layer, magnification, main_canvas, main_ctx, selected_colors, selected_tool, selection, textbox, transparency:writable */
 import { test, expect } from "./fixtures.js";
-import { dragOnCanvas, openApp, openJust, selectTool } from "./helpers.js";
+import { clickOnCanvas, dragOnCanvas, openApp, openJust, selectTool } from "./helpers.js";
 
 const TOOLS = ["Free-Form Select", "Select", "Eraser/Color Eraser", "Fill With Color", "Pick Color", "Magnifier", "Pencil", "Brush",
 	"Airbrush", "Text", "Line", "Curve", "Rectangle", "Polygon", "Ellipse", "Rounded Rectangle"];
@@ -22,6 +24,19 @@ const from_canvas = async (page, x, y) => {
 	const box = await page.locator(".main-canvas").boundingBox();
 	return /** @type {[number, number]} */ ([box.x + x, box.y + y]);
 };
+
+/** How many dark pixels there are in the left and in the right half of the picture. */
+const dark_pixels = (page) => page.evaluate(() => {
+	const { width, height } = main_canvas;
+	const { data } = main_ctx.getImageData(0, 0, width, height);
+	const halves = [0, 0];
+	for (let i = 0; i < data.length; i += 4) {
+		if (data[i] < 100 && data[i + 3] > 200) {
+			halves[(i / 4) % width < width / 2 ? 0 : 1]++;
+		}
+	}
+	return halves;
+});
 
 // WHY: on a big picture the first read after anything was drawn takes as long as reading
 // all of it (D-063), so each of these tools began with a freeze.
@@ -142,6 +157,88 @@ for (const [name, open, pick] of /** @type {const} */ ([["Win98", openApp, (page
 		expect(picked).toEqual(colors.map((color) => `rgba(${color},1)`));
 	});
 }
+
+test("an image command keeps the text that is being typed and the polygon that is being drawn", async ({ page }) => {
+	await openApp(page);
+	await selectTool(page, "Text");
+	await dragOnCanvas(page, [0.05, 0.1], [0.4, 0.4]);
+	await page.keyboard.type("MMMM");
+	const flip = () => page.evaluate(async () => { (await import("/src/image-manipulation.js")).flip_horizontal(); });
+	await flip();
+	expect(await page.evaluate(() => textbox)).toBeNull();
+	const [left, right] = await dark_pixels(page);
+	expect(left).toBe(0);
+	expect(right).toBeGreaterThan(100);
+
+	await page.evaluate(() => { main_ctx.fillStyle = "white"; main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height); });
+	await selectTool(page, "Polygon");
+	await dragOnCanvas(page, [0.05, 0.1], [0.4, 0.1]);
+	await clickOnCanvas(page, [0.4, 0.6]);
+	await flip();
+	const polygon = await dark_pixels(page);
+	expect(polygon[0]).toBe(0);
+	expect(polygon[1]).toBeGreaterThan(100);
+});
+
+test("the size in the status bar goes away with the finished polygon", async ({ page }) => {
+	await openApp(page);
+	await selectTool(page, "Polygon");
+	const size = () => page.evaluate(() => $status_size.text());
+	await dragOnCanvas(page, [0.1, 0.1], [0.4, 0.1]);
+	expect(await size()).toMatch(/^\d+x\d+$/);
+	await clickOnCanvas(page, [0.4, 0.4]);
+	await clickOnCanvas(page, [0.1, 0.1]); // (closes it)
+	expect(await size()).toBe("");
+});
+
+test("Just: a tool's key does nothing while something is being drawn", async ({ page }) => {
+	await openJust(page);
+	await page.locator('.just-group-tools .just-button[aria-label="Pencil"]').click();
+	await page.mouse.move(...await from_canvas(page, 60, 60));
+	await page.mouse.down();
+	await page.mouse.move(...await from_canvas(page, 120, 90), { steps: 3 });
+	await page.keyboard.press("t");
+	const tool = () => page.evaluate(() => selected_tool.id);
+	expect(await tool()).toBe("TOOL_PENCIL");
+	await page.mouse.up();
+	expect(await page.evaluate(() => textbox)).toBeFalsy();
+	await page.keyboard.press("t");
+	expect(await tool()).toBe("TOOL_TEXT");
+});
+
+test("a selection that goes away while its handle is dragged leaves no frame and no step", async ({ page }) => {
+	await openApp(page);
+	await selectTool(page, "Select");
+	await dragOnCanvas(page, [0.1, 0.1], [0.4, 0.4]);
+	const handles = await page.locator(".selection .handle").evaluateAll((els) => els.map((el) => {
+		const { x, y, width, height } = el.getBoundingClientRect();
+		return [x + width / 2, y + height / 2];
+	}));
+	const [x, y] = handles.reduce((a, b) => (b[0] + b[1] > a[0] + a[1] ? b : a)); // (the bottom right one)
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 30, y + 30, { steps: 3 });
+	await expect(page.locator(".resize-ghost")).toHaveCount(1);
+	await page.keyboard.press("Delete");
+	await page.mouse.move(x + 60, y + 60, { steps: 3 });
+	await expect(page.locator(".resize-ghost")).toHaveCount(0);
+	const name = await page.evaluate(() => current_history_node.name);
+	await page.mouse.up();
+	expect(await page.evaluate(() => [selection, current_history_node.name])).toEqual([null, name]);
+});
+
+test("a rotation by any angle keeps the opacity", async ({ page }) => {
+	await openApp(page);
+	const alpha = await page.evaluate(async () => {
+		transparency = true; // (the corners stay empty)
+		main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
+		main_ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
+		main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+		(await import("/src/image-manipulation.js")).rotate(Math.PI / 6);
+		return main_ctx.getImageData(main_canvas.width / 2, main_canvas.height / 2, 1, 1).data[3];
+	});
+	expect(alpha).toBe(128);
+});
 
 test("selections, text boxes and picks of a tool leave nothing listening", async ({ page }) => {
 	await openApp(page);

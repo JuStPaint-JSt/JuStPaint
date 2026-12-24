@@ -871,10 +871,10 @@ const tools = [{
 		const dy = this.points[i].y - this.points[0].y;
 		const d = Math.sqrt(dx * dx + dy * dy);
 		if (d < stroke_size * 5.1010101) { // arbitrary number (@TODO: find correct value (or formula))
-			this.complete(ctx);
+			this.complete(ctx); // (clears the status text)
+		} else {
+			this.updateStatus();
 		}
-
-		this.updateStatus();
 	},
 	pointerdown(ctx, x, y) {
 		if (this.points.length < 1) {

@@ -63,6 +63,12 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
 - Fill, a selection, and a new size in Image > Attributes no longer change other pixels by a
   step when the browser adds noise to what a page reads (Brave's fingerprinting protection),
   and the Color picker picks the exact color: black could become #000100.
+- Flip, Rotate, Resize and Skew and Invert color keep the text that is being typed and the
+  polygon that is being drawn; both were lost.
+- Rotating a see-through picture by any angle keeps its opacity.
+- A tool's letter key does nothing while you draw (Just); Delete or Escape while a selection
+  is being resized leaves nothing behind; no "-Infinityx-Infinity" in the status bar after a
+  polygon.
 - Classic Dark: links (About, Project News, the news indicator) can be read;
   they were dark blue on black.
 
