@@ -207,3 +207,17 @@ test("the Fonts window lists every font family once, in alphabetical order", asy
 	await expect(page.locator(".font-box option")).toHaveText(["Arial", "Dosis", "éclair", "Noto", "Zen", "Źródło"]);
 	await expect(page.locator(".font-box select")).toHaveValue('"Arial"');
 });
+
+test("a Windows .theme file gives the window and the menus its colors", async ({ page }) => {
+	await openApp(page);
+	const colors = () => page.evaluate(() => [document.documentElement, document.querySelector(".menu-popup")].map((element) => {
+		const style = getComputedStyle(element);
+		return ["--ButtonFace", "--Menu", "--MenuText"].map((name) => style.getPropertyValue(name));
+	}));
+	await page.evaluate(() => import("/src/functions.js").then(({ open_from_file }) => {
+		open_from_file(new File(["[Control Panel\\Colors]\r\nButtonFace=10 120 130\r\nMenu=20 90 80\r\nMenuText=250 240 5\r\n"], "Sea.theme"));
+	}));
+	await expect.poll(async () => (await colors())[0]).toEqual(["rgb(10, 120, 130)", "rgb(20, 90, 80)", "rgb(250, 240, 5)"]);
+	await page.locator(".menu-button").first().click();
+	expect(await colors()).toEqual([["rgb(10, 120, 130)", "rgb(20, 90, 80)", "rgb(250, 240, 5)"], ["rgb(10, 120, 130)", "rgb(20, 90, 80)", "rgb(250, 240, 5)"]]);
+});
