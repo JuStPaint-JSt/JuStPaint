@@ -138,6 +138,33 @@ test("hiding the app before the stored picture has loaded stores nothing over it
 	expect(await page.evaluate(() => window.writes)).toBe(0);
 });
 
+test("a pan with two fingers takes back the fill of the first one, and Redo gives what was undone before", async ({ page }) => {
+	await openApp(page);
+	await paint(page, "red", 60, 60, 60, 40);
+	await select_tool(page, "TOOL_FILL");
+	const names = await page.evaluate(async () => {
+		const { redo, undo } = await import("/src/functions.js");
+		undo();
+		const { left, top } = main_canvas.getBoundingClientRect();
+		const finger = (type, pointerId) => {
+			const place = { clientX: left + 20 * pointerId, clientY: top + 20 };
+			main_canvas.dispatchEvent(new PointerEvent(type, { ...place, pointerId, pointerType: "touch", buttons: 1, bubbles: true }));
+		};
+		const names = [];
+		const add_name = () => { names.push(current_history_node.name); };
+		finger("pointerdown", 2);
+		add_name();
+		finger("pointerdown", 3);
+		add_name();
+		finger("pointerup", 2);
+		finger("pointerup", 3);
+		redo();
+		add_name();
+		return names;
+	});
+	expect(names).toEqual(["Fill With Color", "New", "Test"]);
+});
+
 test("a picture saved as a 256 Color Bitmap stays one when it is saved again", async ({ page }) => {
 	await openApp(page);
 	await page.keyboard.press("Control+Shift+S");

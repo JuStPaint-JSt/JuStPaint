@@ -1967,21 +1967,12 @@ function cancel(going_to_history_node, discard_document_state) {
 		selected_tool.cancel?.();
 	}
 	if (!going_to_history_node) {
-		go_to_history_node(history_node_to_cancel_to, true);
-
 		if (history_node_to_discard) {
-			const index = history_node_to_discard.parent.futures.indexOf(history_node_to_discard);
-			if (index === -1) {
-				show_error_message("History node not found. Please report this bug.");
-				console.log("history_node_to_discard", history_node_to_discard);
-				console.log("current_history_node", current_history_node);
-				console.log("history_node_to_discard.parent", history_node_to_discard.parent);
-			} else {
-				history_node_to_discard.parent.futures.splice(index, 1);
-				$G.triggerHandler("history-update"); // update history view (don't want you to be able to click on the excised node)
-				// (@TODO: prevent duplicate update, here vs go_to_history_node)
-			}
+			// (Before going back, which looks for what Redo can reach.)
+			const { parent } = history_node_to_discard;
+			parent.futures = parent.futures.filter((node) => node !== history_node_to_discard);
 		}
+		go_to_history_node(history_node_to_cancel_to, true);
 	}
 	history_node_to_cancel_to = null;
 	update_helper_layer();
