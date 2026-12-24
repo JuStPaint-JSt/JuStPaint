@@ -249,6 +249,7 @@ export default [
 			"app/src/app-localization.js",
 			"app/src/app-state.js",
 			"app/src/error-handling-basic.js",
+			"app/src/title-bar.js",
 		],
 		"languageOptions": {
 			"sourceType": "script",

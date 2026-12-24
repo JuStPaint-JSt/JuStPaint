@@ -226,6 +226,15 @@ function update_title_bar() {
 	for (const meta of document.querySelectorAll("meta[name='theme-color']")) {
 		meta.setAttribute("content", color);
 	}
+	// For the next start (title-bar.js). Not when it follows the system: that may have
+	// changed by then, and the page has both colors.
+	try {
+		if (current_theme === JUST_SYSTEM_THEME) {
+			localStorage.removeItem("jspaint title bar");
+		} else {
+			localStorage["jspaint title bar"] = color;
+		}
+	} catch { /* no storage */ }
 }
 
 export { JUST_SYSTEM_THEME, SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };

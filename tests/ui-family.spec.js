@@ -40,6 +40,39 @@ for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
 	});
 }
 
+test("the title bar never shows another color at a start, also after a theme change (Q107)", async ({ page }) => {
+	await page.emulateMedia({ colorScheme: "light" });
+	// Every color the page gives the title bar, from the first tag on.
+	await page.addInitScript(() => {
+		window.title_bar_colors = [];
+		new MutationObserver(() => {
+			const color = [...document.querySelectorAll("meta[name='theme-color']")].find((meta) => matchMedia(meta.media || "all").matches)?.content;
+			if (color && color !== window.title_bar_colors.at(-1)) {
+				window.title_bar_colors.push(color);
+			}
+		}).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
+	});
+	const colors = async () => {
+		await expect(page.locator(".just-toolbar, .tool.selected").first()).toBeVisible();
+		return page.evaluate(() => window.title_bar_colors);
+	};
+	await page.goto("/");
+	expect(await colors()).toEqual(["#f3f3f3"]);
+	for (const [theme, color] of [["just-dark.css", "#202020"], ["classic.css", "#000080"], ["just-light.css", "#f3f3f3"], ["just-dark.css", "#202020"]]) {
+		await page.evaluate(async (theme) => { (await import("/src/theme.js")).set_theme(theme); }, theme);
+		await expect.poll(() => stylesheet(page)).toBe(theme);
+		await expect.poll(() => title_bar(page)).toBe(color);
+		await page.reload();
+		expect(await colors(), theme).toEqual([color]);
+	}
+	// As the system: its color, also when that has changed meanwhile.
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("just-system"); });
+	await expect.poll(() => title_bar(page)).toBe("#f3f3f3");
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.reload();
+	expect(await colors()).toEqual(["#202020"]);
+});
+
 test("a theme chosen before 2.0 stays, one that is gone does not (R09, D-032)", async ({ page }) => {
 	const requests = [];
 	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
