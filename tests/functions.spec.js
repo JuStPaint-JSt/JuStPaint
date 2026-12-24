@@ -1,6 +1,6 @@
 // The engine's documents, history and autosave (functions.js, sessions.js), in both interfaces.
 // (App globals, read inside page.evaluate().)
-/* global current_history_node, main_canvas, main_ctx, selection, textbox, transparency */
+/* global current_history_node, main_canvas, main_ctx, selection, show_thumbnail, textbox, transparency */
 import { readFile } from "node:fs/promises";
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, menu, openApp, openJust, waitForAutosave } from "./helpers.js";
@@ -214,4 +214,33 @@ test("Edit > Copy To... saves the selection alone", async ({ page }) => {
 	expect((await download).suggestedFilename()).toBe("selection.png");
 	const png = await readFile(await (await download).path());
 	expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual(size);
+});
+
+test("Custom Zoom shows the zoom while it is open, and then leaves nothing listening", async ({ page }) => {
+	await openApp(page);
+	const listeners = () => page.evaluate(() => $._data(window, "events")["magnification-changed"]?.length ?? 0);
+	const before = await listeners();
+	await menu(page, "View", "Zoom", "Custom...");
+	await page.evaluate(async () => { (await import("/src/functions.js")).set_magnification(3); });
+	await expect(page.locator(".custom-zoom-window .current-zoom")).toHaveText("Current zoom: 300%");
+	await page.locator(".custom-zoom-window button", { hasText: "Cancel" }).click();
+	expect(await listeners()).toBe(before);
+});
+
+test("the thumbnail shows the picture as big as its window, each time it is opened", async ({ page }) => {
+	await openApp(page);
+	await paint(page, "red", 0, 0, 683, 384);
+	const thumbnail = page.locator(".thumbnail-window canvas");
+	for (const time of ["first", "second", "third"]) {
+		await page.evaluate(async () => { (await import("/src/functions.js")).toggle_thumbnail(); });
+		await expect(thumbnail, time).toBeVisible();
+		await expect.poll(() => thumbnail.evaluate((canvas) => {
+			const { width, height } = canvas.getBoundingClientRect();
+			const [red, green] = canvas.ctx.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data;
+			return [canvas.width - Math.round(width * devicePixelRatio), canvas.height - Math.round(height * devicePixelRatio), red > 250, green < 5];
+		}), time).toEqual([0, 0, true, true]);
+		await page.locator(".thumbnail-window .window-close-button").click();
+		await expect(thumbnail, time).toBeHidden();
+		expect(await page.evaluate(() => show_thumbnail), time).toBe(false);
+	}
 });

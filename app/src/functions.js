@@ -495,9 +495,12 @@ function show_custom_zoom_window() {
 	$w.addClass("custom-zoom-window");
 
 	$w.$main.append(`<div class='current-zoom'>${localize("Current zoom:")} <bdi>${magnification * 100}%</bdi></div>`);
-	// update when zoom changes
-	$G.on("magnification-changed", () => {
+	const update_current_zoom = () => {
 		$w.$main.find(".current-zoom bdi").text(`${magnification * 100}%`);
+	};
+	$G.on("magnification-changed", update_current_zoom);
+	$w.on("close", () => {
+		$G.off("magnification-changed", update_current_zoom);
 	});
 
 	const $fieldset = $(E("fieldset")).appendTo($w.$main);
@@ -634,47 +637,21 @@ function toggle_thumbnail() {
 			$thumbnail_window.$content.addClass("inset-deep");
 			$thumbnail_window.$content.css({ marginTop: "1px" }); // @TODO: should this (or equivalent on titlebar) be for all windows?
 			$thumbnail_window.maximize = () => { }; // @TODO: disable maximize with an option
-			// NOTE: I'm not sure some of these fallbacks are relevant anymore,
-			// or if they even work since changing `box` from an array to a string.
-			// Presumably the spec changed, but I don't feel like trying to dig up the history.
-			new ResizeObserver((entries) => {
-				const entry = entries[0];
-				let width, height;
-				if ("devicePixelContentBoxSize" in entry) {
-					// console.log("devicePixelContentBoxSize", entry.devicePixelContentBoxSize);
-					// Firefox seems to support this, although I can't find any documentation that says it should
-					// I can't find an implementation bug or anything.
-					// So I had to disable this case to test the fallback case (in Firefox 94.0)
-					width = entry.devicePixelContentBoxSize[0].inlineSize;
-					height = entry.devicePixelContentBoxSize[0].blockSize;
-				} else if ("contentBoxSize" in entry) {
-					// console.log("contentBoxSize", entry.contentBoxSize);
-					// round() seems to line up with what Firefox does for device pixel alignment, which is great.
-					// In Chrome it's blurry at some zoom levels with round(), ceil(), or floor(), but it (documentedly) supports devicePixelContentBoxSize.
-					// @ts-ignore
-					width = Math.round(entry.contentBoxSize[0].inlineSize * devicePixelRatio);
-					// @ts-ignore
-					height = Math.round(entry.contentBoxSize[0].blockSize * devicePixelRatio);
-				} else {
-					// Safari on iPad doesn't support either of the above as of iOS 15.0.2
-					// @ts-ignore
-					width = Math.round(entry.contentRect.width * devicePixelRatio);
-					// @ts-ignore
-					height = Math.round(entry.contentRect.height * devicePixelRatio);
-				}
-				if (width && height) { // If it's hidden, and then shown, it gets a width and height of 0 briefly on iOS. (This would give IndexSizeError in drawImage.)
+			new ResizeObserver(([entry]) => {
+				const { inlineSize: width, blockSize: height } = entry.devicePixelContentBoxSize[0];
+				if (width && height) { // (0 x 0 while the window is hidden, which drawImage refuses)
 					thumbnail_canvas.width = width;
 					thumbnail_canvas.height = height;
 				}
 				update_helper_layer_immediately(); // updates thumbnail (but also unnecessarily the helper layer)
 			}).observe(thumbnail_canvas, { box: "device-pixel-content-box" });
+			$thumbnail_window.on("close", (e) => {
+				e.preventDefault();
+				$thumbnail_window.hide();
+				show_thumbnail = false;
+			});
 		}
 		$thumbnail_window.show();
-		$thumbnail_window.on("close", (e) => {
-			e.preventDefault();
-			$thumbnail_window.hide();
-			show_thumbnail = false;
-		});
 	}
 	// Currently the thumbnail updates with the helper layer. But it's not part of the helper layer, so this is a bit of a misnomer for now.
 	update_helper_layer();
