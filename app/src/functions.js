@@ -284,23 +284,12 @@ function get_tools_to_preview() {
 
 	// the select box previews draw the document canvas onto the preview canvas
 	// so they have something to invert within the preview canvas
-	// but this means they block out anything earlier
-	// NOTE: sort Select after Free-Form Select,
-	// Brush after Eraser, as they are from the toolbar ordering
-	tools_to_preview.sort((a, b) => {
-		if (a.selectBox && !b.selectBox) {
-			return -1;
-		}
-		if (!a.selectBox && b.selectBox) {
-			return 1;
-		}
-		return 0;
-	});
+	// but this means they block out anything earlier, so they come first
 	// two select box previews would just invert and cancel each other out
 	// so only render one if there's one or more
-	const select_box_index = tools_to_preview.findIndex((tool) => tool.selectBox);
-	if (select_box_index >= 0) {
-		tools_to_preview = tools_to_preview.filter((tool, index) => !tool.selectBox || index == select_box_index);
+	const select_box_tool = tools_to_preview.find((tool) => tool.selectBox);
+	if (select_box_tool) {
+		tools_to_preview = [select_box_tool, ...tools_to_preview.filter((tool) => !tool.selectBox)];
 	}
 	return tools_to_preview;
 }
@@ -2299,24 +2288,14 @@ function try_exec_command(commandId) {
 }
 
 function getSelectionText() {
-	// instanceof might make this simpler, particularly with TypeScript JSDoc
-	const activeEl = document.activeElement;
-	const activeElTagName = activeEl ? activeEl.tagName.toLowerCase() : null;
+	const field = document.activeElement;
 	if (
-		(activeElTagName == "textarea") || (
-			activeElTagName == "input" &&
-			/^(?:text|search|password|tel|url)$/i.test(/** @type {HTMLInputElement} */(activeEl).type)
-		)
+		field instanceof HTMLTextAreaElement ||
+		(field instanceof HTMLInputElement && /^(?:text|search|password|tel|url)$/.test(field.type))
 	) {
-		const textField = /** @type {HTMLInputElement | HTMLTextAreaElement} */(activeEl);
-		if (typeof textField.selectionStart == "number") {
-			return textField.value.slice(textField.selectionStart, textField.selectionEnd);
-		}
+		return field.value.slice(field.selectionStart, field.selectionEnd);
 	}
-	if (window.getSelection) {
-		return window.getSelection().toString();
-	}
-	return "";
+	return window.getSelection().toString();
 }
 
 /**
@@ -2617,11 +2596,7 @@ function view_bitmap() {
  * @returns {Tool} tool object
  */
 function get_tool_by_id(id) {
-	for (let i = 0; i < tools.length; i++) {
-		if (tools[i].id == id) {
-			return tools[i];
-		}
-	}
+	return tools.find((tool) => tool.id === id);
 }
 
 // hacky but whatever
@@ -2650,15 +2625,7 @@ function select_tool(tool, toggle) {
 		const index = selected_tools.indexOf(tool);
 		if (index === -1) {
 			selected_tools.push(tool);
-			selected_tools.sort((a, b) => {
-				if (tools.indexOf(a) < tools.indexOf(b)) {
-					return -1;
-				}
-				if (tools.indexOf(a) > tools.indexOf(b)) {
-					return +1;
-				}
-				return 0;
-			});
+			selected_tools.sort((a, b) => tools.indexOf(a) - tools.indexOf(b));
 		} else {
 			selected_tools.splice(index, 1);
 		}
@@ -3522,14 +3489,7 @@ function save_as_prompt({
 			$file_name.val(defaultFileName);
 		}
 
-		const get_selected_format = () => {
-			const selected_format_id = $file_type.val();
-			for (const format of formats) {
-				if (format.formatID === selected_format_id) {
-					return format;
-				}
-			}
-		};
+		const get_selected_format = () => formats.find((format) => format.formatID === $file_type.val());
 
 		// Select file type when typing file name
 		const select_file_type_from_file_name = () => {
