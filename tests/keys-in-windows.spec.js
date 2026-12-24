@@ -50,7 +50,7 @@ async function focusWindow(win) {
 }
 
 const WIN98_WINDOWS = [
-	["About Paint", "show_about_paint", ".about-paint"],
+	["About JuStPaint", "show_about_paint", ".about-paint"],
 	["Document History", "show_document_history", ".history-window"],
 	["Attributes", "image_attributes", ".dialog-window"],
 	["Stretch and Skew", "image_stretch_and_skew", ".dialog-window"],

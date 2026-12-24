@@ -60,6 +60,7 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
   left 48 MB behind every time.
 - The links in About and the Privacy Policy lead to the project's new home on
   GitHub, `JuStPaint-JSt/JuStPaint`.
+- The About window is called "About JuStPaint", in both interfaces.
 
 ### Fixed
 - Fill, a selection, and a new size in Image > Attributes no longer change other pixels by a

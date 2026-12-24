@@ -1348,6 +1348,9 @@ gets an "Amendment" under it; numbers are never reused.
   A `git bundle` of the old history and the full commit map stay in
   git-ignored `captures/`. New commits, files and texts never use the
   nickname; a note for the owner is written as `[TODO]`.
+- Amendment 5 (2026-12-24, owner): the About window's title is **"About JuStPaint"**, as the
+  heading in Just's Settings already says, in both interfaces (it is one window). The Windows 98
+  menu item stays "About Paint", as D-025 left it.
 
 ## D-039 Keys in windows, Settings and text fields
 - Context: owner's bug report (2026-12-20): in the Just UI, Ctrl+"+" and

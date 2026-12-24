@@ -33,7 +33,7 @@ const DIALOGS = [
 	[["Image", "Stretch/Skew"], "Stretch and Skew"],
 	[["Image", "Attributes..."], "Attributes"],
 	[["Colors", "Edit Colors..."], "Edit Colors"],
-	[["Help", "About Paint"], "About Paint"],
+	[["Help", "About Paint"], "About JuStPaint"],
 	[["Extras", "Project News"], "Project News"],
 	[["Extras", "History"], "Document History"],
 	[["Extras", "Manage Storage"], "Manage Storage"],
@@ -965,7 +965,7 @@ test("no seasonal icon or title in June (D04)", async ({ page }) => {
 	await expect(page).toHaveTitle(/ - Paint$/);
 	await expect(page).not.toHaveTitle(/June/);
 	await menu(page, "Help", "About Paint");
-	await expect(page.locator(".window:visible", { hasText: "About Paint" })).toHaveCount(1);
+	await expect(page.locator(".window:visible", { hasText: "About JuStPaint" })).toHaveCount(1);
 	expect(requests.filter((p) => /gay-es|pride/.test(p))).toEqual([]);
 });
 

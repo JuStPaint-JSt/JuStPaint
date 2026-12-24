@@ -167,7 +167,6 @@ loaded_localizations("pl", {
 	"&Help Topics": "&Tematy Pomocy",
 	"Help Topics": "Tematy Pomocy",
 	"&About Paint": "Paint — i&nformacje",
-	"About Paint": "Paint — informacje",
 	"&Update": "&Aktualizuj",
 	"Update": "Aktualizuj",
 	"Save Copy &As": "Z&apisz kopię jako",

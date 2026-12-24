@@ -1360,7 +1360,7 @@ function show_about_paint() {
 		$about_paint_window.close();
 	}
 	$about_paint_window = $Window({
-		title: localize("About Paint"),
+		title: localize("About JuStPaint"),
 		resizable: false,
 		maximizeButton: false,
 		minimizeButton: false,
