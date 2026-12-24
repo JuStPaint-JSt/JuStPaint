@@ -168,10 +168,10 @@ function set_stroke_opacity(opacity) {
 	stroke_opacity = opacity;
 }
 /**
- * (A black and white picture has no half colors.)
+ * (A black and white picture has no half colors, and the square brush is the Win98 UI's only.)
  * @param {Tool} tool
  */
-const has_soft_edges = (tool) => Boolean(soft_brush && tool.soft_edges && !monochrome);
+const has_soft_edges = (tool) => Boolean(soft_brush && tool.soft_edges && !monochrome && tool.get_brush().shape !== "square");
 /** The brush at the pointer. @param {CanvasRenderingContext2D} ctx in picture pixels */
 function stamp_brush(ctx, tool) {
 	const brush = tool.get_brush();
@@ -1688,7 +1688,7 @@ tools.forEach((tool) => {
 
 
 export {
-	set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity,
+	has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,

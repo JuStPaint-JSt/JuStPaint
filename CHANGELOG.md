@@ -8,8 +8,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ### Added
 **Just**, as in Windows 11 Paint:
-- The brushes have soft edges. The pencil, the eraser and the Windows 98 interface keep
-  their sharp ones.
+- The Brush has soft edges. Everything else and the Windows 98 interface keep their sharp ones.
+- The Calligraphy brushes write with a thin slanted line.
 - The Opacity slider works, for the pencil, the brushes and the eraser.
 - A new shape stays open to changes until a click elsewhere: move it, resize it, give it
   another color, outline, fill or size. Escape, Delete or Ctrl+Z take it away.

@@ -13,7 +13,7 @@ import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js
 import { follow_window_shortcuts } from "../menus.js";
 import { set_message_sounds } from "../msgbox.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity } from "../tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity } from "../tools.js";
 import { MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { close_just_dialog, radios, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
@@ -478,7 +478,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			// The pencil and brushes paint with their brush; the airbrush
 			// sprays within a circle.
 			const brush = selected_tool.get_brush?.() ?? { shape: "circle", size };
-			if (selected_tool.soft_edges) {
+			if (has_soft_edges(selected_tool)) {
 				soft_brush.stamp(ctx, { x: center, y: center }, brush);
 			} else {
 				stamp_brush_canvas(ctx, center, center, brush.shape, brush.size);

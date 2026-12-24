@@ -1,6 +1,6 @@
-// The brushes of the Just UI: soft edges (D-070) and the Opacity slider (D-071), as in Windows 11 Paint.
+// The brushes of the Just UI: their edges, nibs and sizes (D-070) and the Opacity slider (D-071), as in Windows 11 Paint.
 // App globals, read inside page.evaluate():
-/* global brush_shape:writable, brush_size:writable, main_canvas, main_ctx, monochrome:writable, selected_colors, undos */
+/* global brush_shape:writable, brush_size:writable, main_canvas, main_ctx, monochrome:writable, eraser_size:writable, pencil_size:writable, selected_colors, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasSample, maxDifference, openApp, openJust } from "./helpers.js";
 
@@ -38,47 +38,168 @@ const count_colors = (page) => page.evaluate(() => {
 	return counts;
 });
 
-for (const [shape, size] of [["circle", 9], ["diagonal", 20], ["reverse_diagonal", 20]]) {
-	test(`Just: the edges of a stroke are soft (${shape}); Win98: full pixels`, async ({ page }) => {
-		const line = [[60, 60], [100, 75], [180, 100], [300, 180]];
-		await openJust(page);
-		await pick_brush(page, shape, size);
-		await stroke(page, line);
-		const just = await count_colors(page);
-		expect(just.red).toBeGreaterThan(500);
-		expect(just.between).toBeGreaterThan(200);
-		expect(just.see_through).toBe(0);
-		// The same stroke in the Win98 UI covers about as much, without a pixel in between.
-		await page.evaluate(async () => {
-			(await import("/src/theme.js")).set_theme("classic.css");
-			main_ctx.fillStyle = "white";
-			main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
-		});
-		await expect(page.locator(".tool.selected")).toBeVisible();
-		await stroke(page, line);
-		const win98 = await count_colors(page);
-		expect(win98.between).toBe(0);
-		expect(Math.abs(win98.red - just.red - just.between / 2) / win98.red).toBeLessThan(0.2);
-	});
-}
+/** An empty picture. */
+const clear = (page, color = "white") => page.evaluate((color) => {
+	main_ctx.fillStyle = color;
+	main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+}, color);
 
-test("straight strokes of any size are sharp, a click leaves a round spot", async ({ page }) => {
+test("Just: the edges of a stroke are soft; Win98: full pixels", async ({ page }) => {
+	const line = [[60, 60], [100, 75], [180, 100], [300, 180]];
 	await openJust(page);
-	for (const size of [1, 2, 3, 8]) {
-		await pick_brush(page, "circle", size);
-		await page.evaluate(() => { main_ctx.fillStyle = "white"; main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height); });
-		await stroke(page, [[50, 100], [250, 100]]);
-		const column = await page.evaluate(() => [...main_ctx.getImageData(150, 80, 1, 40).data].filter((_, i) => i % 4 === 1));
-		expect(column.filter((green) => green < 3), `size ${size}`).toHaveLength(size);
-		expect(column.filter((green) => green >= 3 && green <= 252), `size ${size}`).toHaveLength(0);
+	await pick_brush(page, "circle", 9);
+	await stroke(page, line);
+	const just = await count_colors(page);
+	expect(just.red).toBeGreaterThan(500);
+	expect(just.between).toBeGreaterThan(200);
+	expect(just.see_through).toBe(0);
+	// The same stroke in the Win98 UI covers about as much, without a pixel in between.
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+	await clear(page);
+	await expect(page.locator(".tool.selected")).toBeVisible();
+	await stroke(page, line);
+	const win98 = await count_colors(page);
+	expect(win98.between).toBe(0);
+	expect(Math.abs(win98.red - just.red - just.between / 2) / win98.red).toBeLessThan(0.2);
+});
+
+/** How much of the brush's color (black) the pixels of a part of the picture have, in percent. */
+const coverage = (page, x, y, width, height = width) => page.evaluate(([x, y, width, height]) => {
+	const { data } = main_ctx.getImageData(x, y, width, height);
+	return Array.from({ length: height }, (_, row) => Array.from({ length: width }, (_, column) => 100 - data[(row * width + column) * 4 + 1] / 2.55));
+}, [x, y, width, height]);
+/** (Brave adds a step or two of noise to what a page reads.) */
+const expect_near = (actual, expected, name) => {
+	const differences = actual.flatMap((row, y) => row.map((value, x) => Math.abs(value - expected[y][x])));
+	expect(Math.max(...differences), name).toBeLessThan(1.5);
+};
+
+// The numbers are Windows 11 Paint's, from a picture saved there (D-070 Am. 1).
+test("one click of the Brush: the edge of Windows 11 Paint's in every size", async ({ page }) => {
+	await openJust(page);
+	const corners = {
+		1: [[0, 0], [0, 100]],
+		3: [[20, 100], [100, 100]],
+		10: [[0, 0, 0, 16.5, 45.9], [0, 0.8, 78.4, 100, 100], [0, 78.4, 100, 100, 100], [16.5, 100, 100, 100, 100], [45.9, 100, 100, 100, 100]],
+		30: [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 20, 38.4, 48.6], [0, 0, 0, 0, 0, 0, 0, 0, 0, 38.4, 86.7, 100, 100, 100, 100]],
+	};
+	for (const [size, corner] of Object.entries(corners)) {
+		await clear(page);
+		await pick_brush(page, "circle", Number(size), "#000000");
+		await stroke(page, [[100, 100]]);
+		const at = 100 - Math.floor(Number(size) / 2) - (size === "1" ? 1 : 0);
+		expect_near(await coverage(page, at, at, corner[0].length, corner.length), corner, `size ${size}`);
 	}
-	await pick_brush(page, "circle", 3);
-	await stroke(page, [[150, 200]]);
-	const spot = await page.evaluate(() => [...main_ctx.getImageData(149, 199, 3, 3).data].filter((_, i) => i % 4 === 1));
-	const corners = [spot[0], spot[2], spot[6], spot[8]];
-	expect(Math.max(spot[1], spot[3], spot[4], spot[5], spot[7])).toBeLessThan(3);
-	expect(Math.min(...corners)).toBeGreaterThan(50);
-	expect(Math.max(...corners)).toBeLessThan(205);
+	// Along a straight stroke of an even size: half a pixel at both sides.
+	await clear(page);
+	await pick_brush(page, "circle", 10, "#000000");
+	await stroke(page, [[100, 100], [200, 100]]);
+	expect_near(await coverage(page, 150, 94, 1, 12), [0, 50, 100, 100, 100, 100, 100, 100, 100, 100, 50, 0].map((value) => [value]), "stroke");
+});
+
+test("the Calligraphy brushes: a thin slanted line with full pixels, soft only at its ends", async ({ page }) => {
+	await openJust(page);
+	const click = [
+		[0, 0, 0, 0, 0, 100, 78.4],
+		[0, 0, 0, 0, 100, 100, 0],
+		[0, 0, 0, 100, 100, 0, 0],
+		[0, 0, 100, 100, 0, 0, 0],
+		[0, 100, 100, 0, 0, 0, 0],
+		[100, 100, 0, 0, 0, 0, 0],
+		[78.4, 0, 0, 0, 0, 0, 0],
+	];
+	await pick_brush(page, "reverse_diagonal", 10, "#000000");
+	await stroke(page, [[100, 100]]);
+	expect_near(await coverage(page, 97, 97, 7), click, "/");
+	await clear(page);
+	await pick_brush(page, "diagonal", 10, "#000000");
+	await stroke(page, [[100, 100]]);
+	expect_near(await coverage(page, 97, 96, 7), click.toReversed(), "\\");
+	// Moved down by 4 px: as in the picture from Windows 11 Paint, pixel by pixel.
+	await clear(page);
+	await pick_brush(page, "reverse_diagonal", 10, "#000000");
+	await stroke(page, [[100, 100], [100, 102], [100, 104]]);
+	expect_near(await coverage(page, 96, 96, 8, 11), [
+		[0, 0, 0, 0, 0, 0, 0, 0.8],
+		[0, 0, 0, 0, 0, 0, 100, 78.4],
+		[0, 0, 0, 0, 0, 100, 100, 0.8],
+		[0, 0, 0, 0, 100, 100, 100, 78.4],
+		[0, 0, 0, 100, 100, 100, 100, 0],
+		[0, 0, 100, 100, 100, 100, 0, 0],
+		[0, 100, 100, 100, 100, 0, 0, 0],
+		[100, 100, 100, 100, 0, 0, 0, 0],
+		[78.4, 100, 100, 0, 0, 0, 0, 0],
+		[100, 100, 0, 0, 0, 0, 0, 0],
+		[78.4, 0, 0, 0, 0, 0, 0, 0],
+	], "stroke");
+	// The sides of a long stroke are sharp, unless it goes straight across the line; along it there are no gaps.
+	for (const [shape, points] of [
+		["diagonal", [[60, 60], [100, 75], [180, 100], [300, 180]]],
+		["reverse_diagonal", [[60, 180], [100, 165], [180, 140], [300, 60]]],
+	]) {
+		await clear(page);
+		await pick_brush(page, shape, 30);
+		await stroke(page, points);
+		const { red, between } = await count_colors(page);
+		expect(red, shape).toBeGreaterThan(1500);
+		expect(between, shape).toBeLessThan(30);
+	}
+	// (Nearly along it, in one quick move: no row is empty.)
+	await clear(page);
+	await pick_brush(page, "reverse_diagonal", 10, "#000000");
+	await stroke(page, [[60, 250], [180, 135]]);
+	const rows = await coverage(page, 50, 150, 200, 90);
+	expect(Math.min(...rows.map((row) => row.filter((value) => value > 98).length))).toBeGreaterThanOrEqual(1);
+});
+
+test("a quick stroke of 1 px has no holes", async ({ page }) => {
+	await openJust(page);
+	for (const shape of ["circle", "diagonal", "reverse_diagonal"]) {
+		await clear(page);
+		await pick_brush(page, shape, 1, "#000000");
+		await stroke(page, [[60, 60], [300, 90]]);
+		await stroke(page, [[60, 160], [300, 101]]);
+		for (const y of [55, 95]) {
+			const rows = await coverage(page, 60, y, 240, y === 55 ? 38 : 70);
+			const columns = rows[0].map((_, x) => rows.reduce((sum, row) => sum + Math.max(0, row[x] - 1.5), 0));
+			expect(Math.min(...columns), shape).toBeGreaterThan(45);
+		}
+	}
+});
+
+test("the square brush of the Win98 UI stays a square in Just", async ({ page }) => {
+	await openJust(page);
+	await pick_brush(page, "square", 8);
+	await stroke(page, [[100, 100]]);
+	const { red, between } = await count_colors(page);
+	expect([red, between]).toEqual([64, 0]);
+});
+
+test("Just: the pencil, the eraser, lines, curves and shapes have full pixels", async ({ page }) => {
+	await openJust(page);
+	const black_and_white = async (name) => {
+		const { white, red, between } = await count_colors(page);
+		expect(between, name).toBe(0);
+		expect(Math.min(white, red), name).toBeGreaterThan(200);
+	};
+	for (const id of ["TOOL_PENCIL", "TOOL_ERASER", "TOOL_LINE", "TOOL_CURVE", "TOOL_ELLIPSE", "TOOL_ROUNDED_RECTANGLE", "TOOL_RECTANGLE"]) {
+		await clear(page, id === "TOOL_ERASER" ? "#ff0000" : "white");
+		await page.evaluate(async (id) => {
+			const { get_tool_by_id, select_tool } = await import("/src/functions.js");
+			select_tool(get_tool_by_id(id));
+			pencil_size = eraser_size = stroke_size = 8;
+			selected_colors.foreground = "#ff0000";
+			return [pencil_size, eraser_size, stroke_size];
+		}, id);
+		await stroke(page, [[60, 60], [150, 90], [300, 180]]);
+		if (id === "TOOL_CURVE") {
+			// (It is bent twice.)
+			await stroke(page, [[200, 60], [200, 40]]);
+			await stroke(page, [[120, 160], [120, 200]]);
+		}
+		await page.keyboard.press("p"); // (puts down a shape that is still open)
+		await black_and_white(id);
+	}
 });
 
 test("a slow stroke looks as a fast one: its pieces do not add up", async ({ page }) => {
@@ -90,7 +211,7 @@ test("a slow stroke looks as a fast one: its pieces do not add up", async ({ pag
 		await page.keyboard.press("Control+z");
 		// Through whole pixels that are exactly on that line, there, back and there again.
 		const slow = Array.from({ length: 121 }, (_, i) => [60 + 2 * i, 200 - i]);
-		await stroke(page, [...slow, ...slow.toReversed(), ...slow]);
+		await stroke(page, [...slow, ...slow.toReversed().slice(1), ...slow.slice(1)]);
 		expect(maxDifference(fast, await canvasSample(page, 1)), shape).toBeLessThan(4);
 		await page.keyboard.press("Control+z");
 	}

@@ -132,6 +132,10 @@ white, or neither? (Ours: the red, Color 2.)
    next shape. Escape, Delete or Ctrl+Z while the frame is there -> the shape is gone.
 3. Windows 11 Paint: do the arrow keys move the shape? What does Enter do, and Delete? Does a line
    get the same frame, or only a handle at each end? A curve and a polygon?
+**Q118 The brushes as in Windows 11 Paint (D-070 Am. 1).** Just, next to Paint in the VM:
+1. Calligraphy brush and pen, 30 px, a click and a wave -> a thin slanted line, sharp edges, as in
+   Paint. In Paint, press and let go without moving at all: does it draw anything? (Ours: the line.)
+2. The Brush at 1, 3, 10, 80 px, a click and a wave, at 1000 % -> the same soft edge.
 
 ## Release run
 

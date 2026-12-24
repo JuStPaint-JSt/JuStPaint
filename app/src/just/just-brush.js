@@ -1,7 +1,7 @@
 // @ts-check
-// Soft edges for the brushes of the Just UI (D-070): a pixel at the edge of a
-// stroke gets as much of the color as the brush covers of it, as in Windows 11
-// Paint. The Win98 UI paints full pixels only (tools.js).
+// The brushes of the Just UI with the edges of Windows 11 Paint (D-070), measured
+// in pictures saved there: a pixel at the edge gets as much of the color as the
+// brush covers of it. The Win98 UI paints full pixels only (tools.js).
 //
 // WHY not the canvas's own anti-aliasing: a stroke is drawn piece by piece as
 // the pointer moves, and where two pieces meet, a canvas adds up their
@@ -11,32 +11,39 @@ import { make_canvas } from "../helpers.js";
 
 /** @typedef {import("../picture-snapshots.js").PictureBox} Box */
 /** @typedef {{ x: number, y: number }} Point the pointer's: whole pixels */
+/** @typedef {{ center: number, radius: number, fade: number, nib: Point | null }} Brush */
 
 /** A longer move is painted in pieces of this length (px), or of the brush's size: the box around a long slanted line is nearly all empty. */
 const PIECE = 128;
 
 /**
- * The brush as a line from one point to another (the same for a circle), and how
- * far around it reaches. The calligraphy brushes are slanted lines, 1 px thick.
  * @param {BrushShape} shape
  * @param {number} size
- * @returns {{ from: Point, to: Point, radius: number }}
+ * @returns {Brush}
  */
-function nib_of(shape, size) {
-	// On the middle of the pointer's pixel, an even size on its corner: straight strokes stay
-	// sharp. (WHY not exactly where the pointer is, between pixels: Windows 11 Paint's strokes
-	// also turn and end on whole pixels.)
-	const center = size % 2 === 0 ? 0 : 0.5;
-	const half = shape === "circle" ? 0 : (size - 1) / 2;
-	const slope = shape === "reverse_diagonal" ? -1 : 1;
+function make_brush(shape, size) {
+	const radius = size / 2;
+	const half = radius * Math.SQRT1_2;
 	return {
-		from: { x: center - half, y: center - half * slope },
-		to: { x: center + half, y: center + half * slope },
-		radius: shape === "circle" ? size / 2 : 0.5,
+		// On the middle of the pointer's pixel, an even size on its corner.
+		center: size % 2 === 0 ? 0 : 0.5,
+		// The coverage falls from 1 to 0 over the last pixel inside the circle,
+		// or over less if it is small.
+		radius,
+		fade: Math.min(1, size / 10),
+		// The calligraphy brushes are a slanted line across that circle: from the middle
+		// to its end. (Of 1 px they are as the Brush.)
+		nib: shape === "circle" || size === 1 ? null : { x: half, y: shape === "reverse_diagonal" ? -half : half },
 	};
 }
 
 /** @typedef {{ x: number, y: number, dx: number, dy: number, length: number }} Edge from a corner to the next one */
+
+/** @param {Point[]} corners @returns {Edge[]} */
+const edges_of = (corners) => corners.map(({ x, y }, i) => {
+	const next = corners[(i + 1) % corners.length];
+	return { x, y, dx: next.x - x, dy: next.y - y, length: Math.hypot(next.x - x, next.y - y) };
+});
 
 /**
  * From where to where a row of the picture is inside a shape: a line or a
@@ -73,20 +80,22 @@ function row_inside(edges, radius, row) {
 }
 
 /**
- * The distance from a point to the nearest edge.
- * @param {Edge[]} edges
- * @param {number} px
+ * How much of a pixel the brush covers, by its distance from the way of the brush's middle.
+ * @param {Brush} brush
+ * @param {Edge} way
+ * @param {number} px the middle of the pixel
  * @param {number} py
  */
-function distance_to_edge(edges, px, py) {
-	let nearest = Infinity;
-	for (const { x, y, dx, dy, length } of edges) {
-		const along = length && Math.max(0, Math.min(1, ((px - x) * dx + (py - y) * dy) / (length * length)));
-		const off_x = px - x - along * dx;
-		const off_y = py - y - along * dy;
-		nearest = Math.min(nearest, off_x * off_x + off_y * off_y);
+function coverage_at({ radius, fade }, { x, y, dx, dy, length }, px, py) {
+	const along = length && Math.max(0, Math.min(1, ((px - x) * dx + (py - y) * dy) / (length * length)));
+	const distance = Math.hypot(px - x - along * dx, py - y - along * dy);
+	if (radius === 0.5 && distance > 0.4 && distance <= 0.5) {
+		// WHY not the same as the bigger ones: a flat line of 1 px, halfway between two rows,
+		// would get holes there. (As Windows 11 Paint's where it can be told: 0.55 at 0.45.)
+		return 1 - distance;
 	}
-	return Math.sqrt(nearest);
+	const t = Math.max(0, Math.min(1, (radius - distance) / fade));
+	return t * t * (3 - 2 * t); // (a smooth step, as there)
 }
 
 /**
@@ -97,37 +106,50 @@ function distance_to_edge(edges, px, py) {
  * @param {Uint8Array} coverage
  * @param {number} width
  * @param {number} height
- * @param {{ from: Point, to: Point, radius: number }} nib
+ * @param {Brush} brush
  * @param {Point} a
  * @param {Point} b
  * @returns {Box | null} the box around them
  */
-function cover(coverage, width, height, nib, a, b) {
-	// What the brush sweeps: a parallelogram, or a line if it is round.
-	const corners = [a, b].map((point) => [point.x + nib.from.x, point.y + nib.from.y]);
-	if (nib.to.x !== nib.from.x) {
-		corners.push(...[b, a].map((point) => [point.x + nib.to.x, point.y + nib.to.y]));
-	}
-	const edges = corners.map(([x, y], i) => {
-		const [next_x, next_y] = corners[(i + 1) % corners.length];
-		return { x, y, dx: next_x - x, dy: next_y - y, length: Math.hypot(next_x - x, next_y - y) };
-	});
-	const reach = nib.radius + 0.5;
-	const y1 = Math.max(0, Math.floor(Math.min(...corners.map(([, y]) => y)) - reach));
-	const y2 = Math.min(height, Math.ceil(Math.max(...corners.map(([, y]) => y)) + reach));
+function cover(coverage, width, height, brush, a, b) {
+	const { center, radius, fade, nib } = brush;
+	const from = { x: a.x + center, y: a.y + center };
+	const to = { x: b.x + center, y: b.y + center };
+	const way = edges_of([from, to]);
+	// What the nib sweeps: full pixels, only its two ends are soft.
+	const swept = nib && edges_of([
+		{ x: from.x - nib.x, y: from.y - nib.y }, { x: to.x - nib.x, y: to.y - nib.y },
+		{ x: to.x + nib.x, y: to.y + nib.y }, { x: from.x + nib.x, y: from.y + nib.y },
+	]);
+	// The pixels exactly on its right edge are the next piece's, as on a GPU. (The tiny number:
+	// not for a rounding error to decide.) WHY a pixel more if the nib does not move, or nearly
+	// along itself: it has no thickness, and Windows 11 Paint leaves gaps there.
+	const dx = b.x - a.x;
+	const dy = b.y - a.y;
+	const is_thin = nib && Math.abs(dx * nib.y - dy * nib.x) * 2 < Math.max(1, Math.abs(dx), Math.abs(dy));
+	const right_edge = is_thin ? 1 + 1e-6 : -1e-6;
+	const y1 = Math.max(0, Math.floor(Math.min(from.y, to.y) - radius));
+	const y2 = Math.min(height, Math.ceil(Math.max(from.y, to.y) + radius));
 	let x1 = width;
 	let x2 = 0;
 	for (let y = y1; y < y2; y++) {
 		// (Pixel x is inside if its middle, x + 0.5, is.)
-		const touched = row_inside(edges, reach, y + 0.5);
-		const full = row_inside(edges, nib.radius - 0.5, y + 0.5);
+		const touched = row_inside(way, radius, y + 0.5);
+		const full = row_inside(way, radius - fade, y + 0.5);
+		if (swept) {
+			const { left, right } = row_inside(swept, 0, y + 0.5);
+			for (const range of [touched, full]) {
+				range.left = Math.max(range.left, left - 1e-6);
+				range.right = Math.min(range.right, right + right_edge);
+			}
+		}
 		const start = Math.max(0, Math.ceil(touched.left - 0.5));
 		const end = Math.min(width, Math.floor(touched.right - 0.5) + 1);
-		const full_start = Math.min(end, Math.max(start, Math.ceil(full.left - 0.5)));
-		const full_end = Math.max(full_start, Math.min(end, Math.floor(full.right - 0.5) + 1));
 		if (end <= start) {
 			continue;
 		}
+		const full_start = Math.min(end, Math.max(start, Math.ceil(full.left - 0.5)));
+		const full_end = Math.max(full_start, Math.min(end, Math.floor(full.right - 0.5) + 1));
 		x1 = Math.min(x1, start);
 		x2 = Math.max(x2, end);
 		const row = y * width;
@@ -139,7 +161,7 @@ function cover(coverage, width, height, nib, a, b) {
 					break;
 				}
 			}
-			const value = Math.round((reach - distance_to_edge(edges, x + 0.5, y + 0.5)) * 255);
+			const value = Math.round(coverage_at(brush, way[0], x + 0.5, y + 0.5) * 255);
 			if (value > coverage[row + x]) {
 				coverage[row + x] = value;
 			}
@@ -171,7 +193,7 @@ function put_coverage(ctx, coverage, width, { x1, y1, x2, y2 }) {
 /** The last stamp: the brush cursor is drawn in every frame, mostly the same. */
 const stamp = { key: "", canvas: make_canvas(1, 1) };
 
-/** What tools.js uses instead of the full pixels while Just is shown. */
+/** What tools.js uses instead of the full pixels of Windows 98 while Just is shown. */
 const soft_brush = {
 	/**
 	 * Paints a piece of a stroke on its mask.
@@ -182,14 +204,14 @@ const soft_brush = {
 	 * @param {{ shape: BrushShape, size: number }} brush
 	 */
 	paint(mask_canvas, coverage, from, to, { shape, size }) {
-		const nib = nib_of(shape, size);
+		const brush = make_brush(shape, size);
 		const { width, height } = mask_canvas;
 		const dx = to.x - from.x;
 		const dy = to.y - from.y;
 		const pieces = Math.ceil(Math.hypot(dx, dy) / Math.max(PIECE, size)) || 1;
 		const at = (/** @type {number} */ i) => ({ x: from.x + dx * i / pieces, y: from.y + dy * i / pieces });
 		for (let i = 0; i < pieces; i++) {
-			const box = cover(coverage, width, height, nib, at(i), at(i + 1));
+			const box = cover(coverage, width, height, brush, at(i), at(i + 1));
 			if (box) {
 				put_coverage(mask_canvas.ctx, coverage, width, box);
 			}
@@ -211,7 +233,7 @@ const soft_brush = {
 			// (Also clears it.)
 			stamp.canvas.width = stamp.canvas.height = width;
 			const coverage = new Uint8Array(width * width);
-			const box = cover(coverage, width, width, nib_of(shape, size), middle, middle);
+			const box = cover(coverage, width, width, make_brush(shape, size), middle, middle);
 			if (box) {
 				put_coverage(stamp.canvas.ctx, coverage, width, box);
 			}

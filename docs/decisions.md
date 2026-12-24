@@ -2386,6 +2386,17 @@ gets an "Amendment" under it; numbers are never reused.
   corners 0.2, ours 0.59): to be set from Q113, together with the shape of the calligraphy nibs,
   the Airbrush, and whether shapes and lines are soft too. The Pencil and the eraser stay hard.
 - A black and white picture keeps full pixels: it has no colors in between.
+- **Amendment 1 (2026-12-24, measured in PNG files from the VM):** "every brush is anti-aliased"
+  was too wide. In Windows 11 Paint only the Brush is soft (and the textured brushes, not built
+  yet); the Calligraphy brushes, Airbrush, Pencil, eraser, lines, curves and shapes have full pixels.
+  - Brush: the coverage is a smooth step from 0 at size / 2 to 1 at one pixel (or size / 10, if
+    less) further in. A click of 10, 30 and 80 px has Paint's pixels exactly.
+  - Calligraphy: the nib is a slanted line without thickness, as long as the size, that sweeps full
+    pixels; only the line's ends are soft. A short stroke in Paint's picture is the same pixel by
+    pixel. (The thick nibs in the picture were clicks with a little drag.)
+  - Different on purpose, because Paint leaves holes there: a click without a move and a stroke along
+    the nib draw a thin line, and 1 px is at least half covered everywhere.
+  - The square brush, which only the Win98 UI offers, stays a square with full pixels in Just.
 
 ## D-071 The Opacity slider
 - Context: v2.1 (SPEC 10). In Windows 11 Paint it is "for the Pencil and Brush tools" and lets
