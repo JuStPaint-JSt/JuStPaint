@@ -1,13 +1,10 @@
 // @ts-check
-/* global $canvas, $left, $status_text, localize, main_canvas, return_to_tools, selected_tool, selected_tools */
+/* global $canvas, $left, $status_text, localize, return_to_tools, selected_tool, selected_tools */
 import { $Component } from "./$Component.js";
 // import { localize } from "./app-localization.js";
 import { select_tool, select_tools } from "./functions.js";
 import { $G, E, make_css_cursor } from "./helpers.js";
 import { get_theme } from "./theme.js";
-
-
-let theme_dev_blob_url;
 
 /**
  * @param {Tool[]} tools
@@ -33,7 +30,7 @@ function $ToolBox(tools) {
 		const $icon = $(E("span")).addClass("tool-icon");
 		$icon.appendTo($b);
 		const update_css = () => {
-			const use_svg = !theme_dev_blob_url && (
+			const use_svg = (
 				get_theme() === "modern.css" || get_theme() === "modern-dark.css" ?
 					// only use raster when screen pixels line up with image pixels exactly
 					(window.devicePixelRatio !== 1) :
@@ -47,7 +44,6 @@ function $ToolBox(tools) {
 				top: 4,
 				width: 16,
 				height: 16,
-				backgroundImage: theme_dev_blob_url ? `url(${theme_dev_blob_url})` : "",
 				"--icon-index": i.toString(),
 			});
 			$icon.toggleClass("use-svg", use_svg);
@@ -112,27 +108,6 @@ function $ToolBox(tools) {
 	$c.update_selected_tool();
 
 	return $c;
-}
-
-let dev_theme_tool_icons = false;
-try {
-	dev_theme_tool_icons = localStorage.dev_theme_tool_icons === "true";
-} catch (_error) { /* ignore */ }
-if (dev_theme_tool_icons) {
-	let last_update_id = 0;
-	$G.on("session-update", () => {
-		last_update_id += 1;
-		const this_update_id = last_update_id;
-		main_canvas.toBlob((blob) => {
-			// avoid a race condition particularly when loading the document initially when the default canvas size is large, giving a larger PNG
-			if (this_update_id !== last_update_id) {
-				return;
-			}
-			URL.revokeObjectURL(theme_dev_blob_url);
-			theme_dev_blob_url = URL.createObjectURL(blob);
-			$G.triggerHandler("theme-load");
-		});
-	});
 }
 
 export { $ToolBox };
