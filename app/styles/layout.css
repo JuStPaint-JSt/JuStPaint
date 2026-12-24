@@ -516,20 +516,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 .window:not(.edit-colors-window) .window-content > form {
 	direction: ltr;
 }
-.horizontal-buttons .window-content > form {
-	flex-flow: column;
-}
-.horizontal-buttons .window-content > form > .button-group {
-	display: flex;
-	flex-flow: row;
-	justify-content: flex-end;
-	gap: 5px;
-	margin: 5px;
-	margin-bottom: 10px;
-}
-.horizontal-buttons .window-content > form > div:first-child {
-	padding: 5px;
-}
 
 .stretch-and-skew .window-content,
 .flip-and-rotate .window-content,
@@ -538,10 +524,10 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	direction: ltr;
 }
 
-.dialog-window:not(.horizontal-buttons):not(.edit-colors-window) .window-content {
+.dialog-window:not(.edit-colors-window) .window-content {
 	padding: 10px;
 }
-.dialog-window:not(.horizontal-buttons):not(.edit-colors-window) .window-content .button-group {
+.dialog-window:not(.edit-colors-window) .window-content .button-group {
 	padding-left: 10px;
 	display: flex;
 	flex-direction: column;
@@ -550,9 +536,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 
 .flip-and-rotate fieldset {
 	width: 200px;
-}
-.flip-and-rotate fieldset > label {
-	display: flex !important; /* overriding `.window:not(.edit-colors-window) .window-content label` */
 }
 .flip-and-rotate input:disabled {
 	/* pointer events already can't get received on disabled input elements,
@@ -633,10 +616,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 /* @TODO: part of os-gui */
 .os-window .window-content {
 	flex: 1;
-}
-
-.dragging iframe {
-	pointer-events: none;
 }
 
 .storage-manager table {
@@ -819,12 +798,6 @@ input[type="radio"] + label::before {
 select.inset-deep {
 	background-position: top 0px right 0px;
 	padding-right: 16px;
-}
-
-progress {
-	width: 291px;
-	height: 20px;
-	box-sizing: border-box;
 }
 
 details pre {

@@ -366,20 +366,7 @@ body,
 	background-image: url("../../images/classic/options-transparency.svg");
 }
 
-/* Remove hover effect (and specify non-hover style just to be sure) */
-/* The hover effect is way too dramatic when it goes from classic theme-overridden gray to non-overridden red, where it's meant to be only a tweaked shade of red. */
-input[type=text]:not(.inset-deep),
-input[type=url]:not(.inset-deep),
-input[type=number]:not(.inset-deep) {
-	border: 1px solid gray;
-}
-input[type=text],
-input[type=url],
-input[type=search],
-input[type=number],
 input[type=text].inset-deep, /* overriding background */
-input[type=url].inset-deep,
-input[type=search].inset-deep,
 input[type=number].inset-deep,
 select.inset-deep {
 	background-color: var(--Window);
@@ -390,16 +377,12 @@ select.inset-deep {
 
 /* @XXX: using inset-deep to mean "thematic" */
 input[type=text].inset-deep,
-input[type=url].inset-deep,
-input[type=search].inset-deep,
 input[type=number].inset-deep,
 select.inset-deep {
 	outline: none;
 }
 
 input[type=text]:disabled,
-input[type=url]:disabled,
-input[type=search]:disabled,
 input[type=number]:disabled {
 	background: var(--ButtonFace);
 	color: var(--GrayText);
@@ -450,23 +433,6 @@ select.inset-deep option {
 /* input:invalid {
 	box-shadow: 0 0 0 2px red;
 } */
-
-/* @XXX: using .inset-deep to mean "thematic" */
-/* @TODO: show percentage on progress bar, white (HilightText) where it overlaps the Hilight */
-progress[value].inset-deep {
-	display: block;
-	appearance: none;
-	-webkit-appearance: none;
-	-moz-appearance: none;
-	background-color: var(--ButtonFace);
-	position: relative;
-}
-progress[value].inset-deep::-webkit-progress-value { 
-	background: var(--Hilight);
-}
-progress[value].inset-deep::-moz-progress-bar { 
-	background: var(--Hilight);
-}
 
 summary {
 	padding: 0;

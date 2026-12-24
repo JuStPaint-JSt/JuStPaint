@@ -22,7 +22,6 @@
 	--menu-hover-color: #eeeeee;
 	--menu-active-color: #e5e5e5;
 	--menu-text-disabled-color: #bdbdbd;
-	--menu-text-active-color: #eeeeee;
 	--menu-divider-color: rgba(0, 0, 0, 0.12);
 	--selected-tool-color: rgba(0, 0, 0, 0.24);
 
@@ -194,8 +193,7 @@ body {
 .menu-item:hover {
 	background: var(--menu-hover-color);
 }
-.menu-item:active,
-.menu-item.active {
+.menu-item:active {
 	background: var(--menu-active-color);
 }
 
@@ -222,9 +220,6 @@ body {
 .menu-item[disabled] {
 	color: var(--menu-text-disabled-color);
 }
-.menu-item.active {
-	background: var(--menu-active-color);
-}
 .menu-hr {
 	/*height: 32px;*/
 	margin-top: 6px;
@@ -245,18 +240,11 @@ body {
 	-webkit-mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg' style='fill:currentColor;display:inline-block;vertical-align:middle' %3E%3Cpath d='M5 7v3l2 2 5-5V4L7 9Z'/%3E%3C/svg%3E");
 	        mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg' style='fill:currentColor;display:inline-block;vertical-align:middle' %3E%3Cpath d='M5 7v3l2 2 5-5V4L7 9Z'/%3E%3C/svg%3E");
 }
-.menu-item-checkbox-area.radio::after {
-	-webkit-mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg' style='fill:currentColor;display:inline-block;vertical-align:middle' %3E%3Ccircle cx='8' cy='8' r='3'/%3E%3C/svg%3E");
-	        mask-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg' style='fill:currentColor;display:inline-block;vertical-align:middle' %3E%3Ccircle cx='8' cy='8' r='3'/%3E%3C/svg%3E");
-}
 .has-submenu .menu-item-submenu-area::after {
 	-webkit-mask-image: url("data:image/svg+xml, %3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg' style='fill:currentColor;display:inline-block;vertical-align:middle' %3E%3Cpath d='m6 4 4 4-4 4z'/%3E%3C/svg%3E");
 	        mask-image: url("data:image/svg+xml, %3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg' style='fill:currentColor;display:inline-block;vertical-align:middle' %3E%3Cpath d='m6 4 4 4-4 4z'/%3E%3C/svg%3E");
 }
 /* spell-checker: ensable */
-.has-submenu .menu-item-submenu-area.point-right::after {
-	transform: scaleX(-1);
-}
 .menu-item-checkbox-area::after,
 .menu-item-submenu-area::after {
 	content: "";
