@@ -313,7 +313,8 @@ test("text being composed is one step, in the style at the caret", async ({ page
 
 test("formatted text is pasted with its styles, and with nothing else", async ({ page }) => {
 	await openText(page);
-	// (Once the fonts are listed.)
+	// (Once the fonts are listed: the mark is set when the list opens.)
+	await expect(page.locator(".just-font-flyout .just-flyout-item").first()).toBeAttached();
 	await bar(page).locator(".just-font .just-combo-more").click();
 	const font = await page.locator(".just-font-flyout .just-flyout-item[aria-checked='true']").textContent();
 	await page.keyboard.press("Escape");
