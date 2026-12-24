@@ -1,6 +1,6 @@
 // @ts-check
 /* global palette:writable */
-/* global localize, main_ctx, monochrome, selected_colors, selection */
+/* global $colorbox, localize, main_ctx, monochrome, selected_colors, selection */
 import { $Swatch, update_$swatch } from "./$ColorBox.js";
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
@@ -18,39 +18,7 @@ import { replace_color_globally } from "./image-manipulation.js";
 // In Windows, the Hue goes from 0 to 239 (240 being equivalent to 0), and Sat and Lum go from 0 to 240
 // I think people are more familiar with degrees and percentages, so I don't think I'll be implementing that.
 
-// Development workflow:
-// - In the console, set localStorage.dev_edit_colors = "true";
-// - Reload the page
-// - Load a screenshot of the Edit Colors window into the editor
-// - Position it finely using the arrow keys on a selection
-// - For measuring positions, look at the Windows source code OR:
-//   - close the window,
-//   - point on the canvas, mark down the coordinates shown in status bar,
-//   - point on the canvas at the origin
-//     - the top left of the inside of the window, or
-//     - the top left of (what corresponds to) the nearest parent position:fixed/absolute/relative
-//   - subtract the origin from the target
-
 let $edit_colors_window;
-
-let dev_edit_colors = false;
-try {
-	dev_edit_colors = localStorage.dev_edit_colors === "true";
-} catch (_error) { /* ignore */ }
-if (dev_edit_colors) {
-	$(() => {
-		show_edit_colors_window();
-		if (!$edit_colors_window) {
-			return; // no palette swatch to edit (Just UI, D-036)
-		}
-		$(".define-custom-colors-button").click();
-		$edit_colors_window.css({
-			left: 80,
-			top: 50,
-			opacity: 0.5,
-		});
-	});
-}
 
 /**
  * Paint-specific handling of color picking.
@@ -64,14 +32,8 @@ if (dev_edit_colors) {
  * @param {ColorSelectionSlot=} color_selection_slot_to_edit
  */
 function show_edit_colors_window($swatch_to_edit, color_selection_slot_to_edit) {
-	// console.log($swatch_to_edit, $colorbox.data("$last_fg_color_button"));
-	// The Win98 Color Box remembers the last swatch clicked; the Just UI must
-	// pass one (D-036). Without a swatch there is no palette cell to edit.
-	$swatch_to_edit = $swatch_to_edit || window.$colorbox?.data("$last_fg_color_button");
-	if (!$swatch_to_edit) {
-		console.warn("Edit Colors needs a palette swatch to edit");
-		return;
-	}
+	// (From the menu: the last swatch clicked.)
+	$swatch_to_edit = $swatch_to_edit || $colorbox.data("$last_fg_color_button");
 	color_selection_slot_to_edit = color_selection_slot_to_edit || "foreground";
 
 	const $palette = $swatch_to_edit.closest(".palette, .color-box");

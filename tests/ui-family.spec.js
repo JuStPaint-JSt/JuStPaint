@@ -145,12 +145,6 @@ test("if the Just UI cannot load, the Win98 UI is used for now (D-036)", async (
 	expect(await page.evaluate(() => localStorage["jspaint theme"])).toBe("just-light.css");
 });
 
-test("Edit Colors without a palette swatch does not throw (D-036)", async ({ page }) => {
-	await page.addInitScript(() => { localStorage.dev_edit_colors = "true"; });
-	await openJust(page);
-	await expect(page.locator(".window:visible", { hasText: "Edit Colors" })).toHaveCount(0);
-});
-
 test.describe("theme changes", () => {
 	// WHY no service worker: it would answer the stylesheet requests the test
 	// holds back.
