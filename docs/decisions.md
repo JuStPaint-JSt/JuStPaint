@@ -2375,6 +2375,18 @@ gets an "Amendment" under it; numbers are never reused.
   quarters of a pixel, the edge fades over 0.73 px, and overlapping stamps do not add up: the
   highest coverage counts. The other brushes, sizes and shapes: from the VM (Q113).
 - Date: 2026-12-24.
+- Built so (2026-12-24, `just-brush.js`): for each piece of a stroke Just works out how much of
+  each pixel the brush covers and keeps the highest value, a byte per pixel, until the stroke
+  ends; the mask gets it as opacity. Rejected: the canvas's own anti-aliasing (where two pieces
+  of a stroke meet, their half-covered pixels add up: a hard, bumpy edge) and drawing the whole
+  stroke again in every frame (slower the longer it gets).
+- A stroke turns and ends on whole pixels, as in the screenshot (flat, sharp tops and ends);
+  the values in between come from the slanted parts. Straight strokes are sharp in every size.
+- The edge is 1 px wide for now. Windows 11's is a little steeper (one click of size 3: the
+  corners 0.2, ours 0.59): to be set from Q113, together with the shape of the calligraphy nibs,
+  the Airbrush, and whether shapes and lines are soft too. The Pencil and the eraser stay hard.
+- A black and white picture keeps full pixels: it has no colors in between.
+
 
 ## D-073 The audit before 2.0.0: what left the code, and why
 (D-071 and D-072 are on the branch `v2.1`.)

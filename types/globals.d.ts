@@ -507,6 +507,8 @@ interface Tool {
 	cursor: Parameters<typeof make_css_cursor>,
 	/** Indicates that the brush operation should be previewed on the canvas at the cursor location. */
 	dynamic_preview_cursor?: boolean,
+	/** Used by Brush tool: its edges are soft in the Just UI (D-070). */
+	soft_edges?: boolean,
 	/** Indicates that the tool should be deselected after a single use. */
 	deselect?: boolean,
 	/** Used by Polygon tool. Indicates that the tool should use colors like point-to-point shape tools, even though it has different UI. */

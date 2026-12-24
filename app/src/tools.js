@@ -2,7 +2,7 @@
 // eslint-disable-next-line no-unused-vars -- (set here, read by cancel() in functions.js)
 /* global history_node_to_cancel_to:writable */
 /* global selection:writable, stroke_size:writable, textbox:writable */
-/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, current_history_node, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, reverse, selected_colors, shift, stroke_color, transparency, update_fill_and_stroke_colors_and_lineWidth */
+/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, current_history_node, eraser_size, fill_color, get_language, localize, magnification, main_canvas, main_ctx, monochrome, pencil_size, pick_color_slot, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, reverse, selected_colors, shift, stroke_color, transparency, update_fill_and_stroke_colors_and_lineWidth */
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
@@ -149,6 +149,31 @@ let magnifier_zoom = null;
 /** @param {((out: boolean) => void) | null} zoom `out`: with the right button */
 function set_magnifier_zoom(zoom) {
 	magnifier_zoom = zoom;
+}
+
+/**
+ * A UI family's own way to paint the brushes (D-070: the Just UI's, with soft
+ * edges); null: the full pixels of Windows 98.
+ * @type {typeof import("./just/just-brush.js").soft_brush | null}
+ */
+let soft_brush = null;
+/** @param {typeof soft_brush} brush */
+function set_soft_brush(brush) {
+	soft_brush = brush;
+}
+/**
+ * (A black and white picture has no half colors.)
+ * @param {Tool} tool
+ */
+const has_soft_edges = (tool) => Boolean(soft_brush && tool.soft_edges && !monochrome);
+/** The brush at the pointer. @param {CanvasRenderingContext2D} ctx in picture pixels */
+function stamp_brush(ctx, tool) {
+	const brush = tool.get_brush();
+	if (has_soft_edges(tool)) {
+		soft_brush.stamp(ctx, pointer, brush);
+	} else {
+		stamp_brush_canvas(ctx, pointer.x, pointer.y, brush.shape, brush.size);
+	}
 }
 
 /**
@@ -666,6 +691,7 @@ const tools = [{
 	description: localize("Draws using a brush with the selected shape and size."),
 	cursor: ["precise-dotted", [16, 16], "crosshair"],
 	dynamic_preview_cursor: true,
+	soft_edges: true,
 	get_brush() {
 		return { size: brush_size, shape: brush_shape };
 	},
@@ -1080,8 +1106,9 @@ const STROKE_MASK_IDLE_MS = 10000;
 /** @type {Set<StrokeMask>} */
 const stroke_masks = new Set();
 /**
- * The binary mask of a mask tool's stroke (pencil, brush, airbrush, eraser):
- * opaque white where drawn; `box` is the part drawn on (null = clear).
+ * The mask of a mask tool's stroke (pencil, brush, airbrush, eraser): opaque
+ * white where drawn, see-through at the soft edges of Just's brushes (D-070);
+ * `box` is the part drawn on (null = clear).
  * WHY kept between strokes (Q46): upstream made a picture-sized mask for each
  * stroke and shrank it after: two allocations of 24 MB on the GPU per stroke
  * for a 3000x2000 picture (5-11 ms each, on the GPU thread when the mouse is
@@ -1096,6 +1123,8 @@ class StrokeMask {
 		this.canvas = null;
 		/** @type {MaskBox | null} */
 		this.box = null;
+		/** The mask's opacity, a byte per pixel: only for a brush with soft edges. @type {Uint8Array | null} */
+		this.coverage = null;
 		this.release = debounce(() => {
 			if (pointer_active) {
 				this.release();
@@ -1143,6 +1172,14 @@ class StrokeMask {
 			this.box = union(this.box, { x1, y1, x2, y2 });
 		}
 	}
+	/** @returns {Uint8Array} */
+	get_coverage() {
+		const length = this.canvas.width * this.canvas.height;
+		if (this.coverage?.length !== length) {
+			this.coverage = new Uint8Array(length);
+		}
+		return this.coverage;
+	}
 	/** @returns {MaskBox} the part of the picture a commit changes (none before the stroke drew) */
 	committed_part() {
 		return this.box ?? { x1: 0, y1: 0, x2: 0, y2: 0 };
@@ -1172,6 +1209,9 @@ class StrokeMask {
 		const { canvas, box } = this;
 		if (canvas && box) {
 			canvas.ctx.clearRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1);
+			for (let y = box.y1; this.coverage && y < box.y2; y++) {
+				this.coverage.fill(0, y * canvas.width + box.x1, y * canvas.width + box.x2);
+			}
 		}
 		this.box = null;
 	}
@@ -1180,6 +1220,7 @@ class StrokeMask {
 		free_canvas(this.canvas);
 		this.canvas = null;
 		this.box = null;
+		this.coverage = null;
 		stroke_masks.delete(this);
 		if (stroke_masks.size === 0) {
 			free_canvas(mask_fill_canvas);
@@ -1542,7 +1583,11 @@ tools.forEach((tool) => {
 				return;
 			}
 			mask.mark([pointer_previous, pointer], tool.mask_reach());
-			tool.paint_mask(tool.mask_canvas.ctx, x, y);
+			if (has_soft_edges(tool)) {
+				soft_brush.paint(tool.mask_canvas, mask.get_coverage(), pointer_previous, pointer, tool.get_brush());
+			} else {
+				tool.paint_mask(tool.mask_canvas.ctx, x, y);
+			}
 		};
 		tool.pointerup = () => {
 			if (!tool.mask_canvas) {
@@ -1563,19 +1608,28 @@ tools.forEach((tool) => {
 			}
 		};
 		tool.render_from_mask = (ctx, previewing) => { // could be private
-			mask.erase_drawn(ctx);
 			const color = tool.get_result_color ? tool.get_result_color() : stroke_color;
 			if (previewing) {
 				// dynamic cursor preview:
 				// stamp just onto the temporary canvas so it's temporary
-				const stamp_cursor = tool.dynamic_preview_cursor ? (fill_ctx) => {
-					const brush = tool.get_brush();
-					stamp_brush_canvas(fill_ctx, pointer.x, pointer.y, brush.shape, brush.size);
-				} : undefined;
+				// (Not during a stroke with soft edges: it is in the mask, and
+				// its edges would add up.)
+				const stamp_cursor = tool.dynamic_preview_cursor && !(tool.mask_canvas && has_soft_edges(tool)) ?
+					(fill_ctx) => { stamp_brush(fill_ctx, tool); } : undefined;
 				draw_mask_result(ctx, tool.mask_canvas, color, stamp_cursor);
-			} else if (color) {
+				return;
+			}
+			ctx.save();
+			// An opaque color covers what is there. WHY not the same way as the
+			// others: a soft edge would leave a pixel a step under opaque.
+			if (typeof color !== "string" || get_rgba_from_color(color)[3] < 255) {
+				mask.erase_drawn(ctx);
+				ctx.globalCompositeOperation = "lighter";
+			}
+			if (color) {
 				draw_mask_filled(ctx, tool.mask_canvas, color, undefined, mask.committed_part());
 			}
+			ctx.restore();
 		};
 		// (The eraser has its own: it shows its square too.)
 		tool.drawPreviewUnderGrid ??= (ctx) => {
@@ -1590,7 +1644,7 @@ tools.forEach((tool) => {
 
 
 export {
-	set_magnifier_zoom,
+	set_magnifier_zoom, set_soft_brush,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,

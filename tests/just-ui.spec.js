@@ -1034,7 +1034,7 @@ test("size slider: 1-248 px, non-linear, keys, size shown on the canvas (D-037)"
 });
 
 test("big brushes paint the same as upstream, by rows (D-037, Q49)", async ({ page }) => {
-	await openJust(page);
+	await openApp(page); // (Just's have soft edges: just-brush.spec.js)
 	// The tool's mask after one segment, against upstream's way of painting
 	// it (the brush's outline at every point of the line, its stamp at the
 	// ends): every shape, odd and even sizes, every direction and slope.
