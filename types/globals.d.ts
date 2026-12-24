@@ -164,7 +164,6 @@ declare const $G: JQuery<Window>;
 
 // color-data.js
 declare const default_palette: (string | CanvasPattern)[];
-// storage.js
 /** The chrome of one UI family (D-031, D-036): built once, then shown or hidden. */
 interface UIChrome {
 	set_active(active: boolean): void;
@@ -180,26 +179,6 @@ interface UIChrome {
 	show_canvas_resize?(rect: { x: number, y: number, width: number, height: number } | null): void;
 }
 
-interface LocalStore {
-	get(key: string, callback: (error: Error | null, value: string) => void): void,
-
-	get(key_default_value_pairs: Record<string, string>, callback: (error: Error | null, values: Record<string, string>) => void): void,
-
-	// This signature is more for showing a mistake, as only strings can be stored in localStorage.
-	// That said, you can get arbitrary types when the default values are returned.
-	// get(key_default_value_pairs: Record<string, unknown>, callback: (error: Error | null, values: Record<string, unknown>) => void): void,
-	// This was an attempt to handle arbitrary default types as a feature, but it didn't work out.
-	// get<T extends string>(key_default_value_pairs: Record<string, T>, callback: (error: Error | null, values: Record<string, T>) => void): void,
-	// Actually this does what I meant (and I think this is most accurate):
-	// (This generalizes the above too, but I might want to keep the above string-specific version for clarity.)
-	get<T>(key_default_value_pairs: Record<string, T | string>, callback: (error: Error | null, values: Record<string, T | string>) => void): void,
-
-	get(keys: string[], callback: (error: Error | null, values: Record<string, string>) => void): void,
-
-	set(key: string, value: string, callback: (error: Error | null) => void): void,
-
-	set(key_value_pairs: Record<string, string>, callback: (error: Error | null) => void): void,
-}
 // sessions.js
 declare function new_local_session(): void;
 

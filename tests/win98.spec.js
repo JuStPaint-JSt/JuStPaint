@@ -1,4 +1,5 @@
-// The Win98 interface: Tool Box, Color Box, menus and Edit Colors, and what they leave behind.
+// The Win98 interface: Tool Box, Color Box, menus and Edit Colors, and what they leave behind; the app's start.
+/* global main_canvas */
 import { test, expect } from "./fixtures.js";
 import { menu, openApp, openJust } from "./helpers.js";
 
@@ -109,3 +110,17 @@ for (const [name, open] of /** @type {const} */ ([["Win98", openApp], ["Just", o
 		expect(shortcuts.filter((keys) => !/^((Control|Alt|Shift)\+)*([A-Z0-9]|F\d+|Delete|Page(Up|Down))$/.test(keys))).toEqual([]);
 	});
 }
+
+test("a new picture has the size of the last one; a damaged stored size is ignored", async ({ page }) => {
+	const size_in_a_new_session = async (name) => {
+		await openApp(page, `#local:${name}`);
+		await page.reload();
+		await page.waitForFunction(() => document.querySelector(".tool.selected"));
+		return page.evaluate(() => [main_canvas.width, main_canvas.height]);
+	};
+	expect(await size_in_a_new_session("1")).toEqual([683, 384]);
+	await page.evaluate(() => import("/src/functions.js").then(({ resize_canvas_and_save_dimensions }) => { resize_canvas_and_save_dimensions(300, 200); }));
+	expect(await size_in_a_new_session("2")).toEqual([300, 200]);
+	await page.evaluate(() => { localStorage.height = "{"; });
+	expect(await size_in_a_new_session("3")).toEqual([683, 384]);
+});
