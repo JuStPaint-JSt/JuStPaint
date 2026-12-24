@@ -4,10 +4,10 @@
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
-import { box_around, box_of } from "./picture-snapshots.js";
+import { box_around, box_of, union } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
-import { $G, debounce, E, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor } from "./helpers.js";
+import { $G, debounce, E, free_canvas, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor } from "./helpers.js";
 import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { get_ui_family } from "./theme.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
@@ -120,9 +120,6 @@ import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser
 // and lock it into showing the first point defining a shape while the mouse is down.
 
 // Tool IDs have type `ToolID`
-/** The Eraser's StrokeMask (made at its first stroke: the class is defined below). */
-/** @type {StrokeMask | undefined} */
-let eraser_mask;
 
 const TOOL_FREE_FORM_SELECT = "TOOL_FREE_FORM_SELECT";
 const TOOL_SELECT = "TOOL_SELECT";
@@ -204,46 +201,31 @@ const tools = [{
 		this.y_min = Math.min(pointer.y, this.y_min);
 		this.y_max = Math.max(pointer.y, this.y_max);
 
+		// The picture along this piece of the path, inverted: 2 pixels wide.
+		// WHY read once per piece: reading pixels back is slow (D-035), and this
+		// took two reads for every pixel of the path.
+		const left = Math.min(pointer_previous.x, pointer.x) - 1;
+		const top = Math.min(pointer_previous.y, pointer.y) - 1;
+		const inverted = main_ctx.getImageData(left, top, Math.abs(pointer.x - pointer_previous.x) + 2, Math.abs(pointer.y - pointer_previous.y) + 2);
+		const { data } = inverted;
+		for (let i = 0; i < data.length; i += 4) {
+			data[i + 0] = 255 - data[i + 0];
+			data[i + 1] = 255 - data[i + 1];
+			data[i + 2] = 255 - data[i + 2];
+			data[i + 3] = 255;
+			// @TODO maybe: invert based on the alpha and the checkered background
+		}
 		bresenham_line(pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, (x, y) => {
-			this.ffs_paint_iteration(x, y);
+			this.preview_canvas.ctx.putImageData(inverted, left, top, x - 1 - left, y - 1 - top, 2, 2);
 		});
 
 		// Note: MS Paint in Windows 98 shows the difference between the starting point and the current mouse position
 		// An absolute bounding box seems more useful though.
 		$status_size.text(`${this.x_max - this.x_min}x${this.y_max - this.y_min}`);
 	},
-	ffs_paint_iteration(x, y) {
-		// Constrain the inversion paint brush position to the canvas
-		x = Math.min(main_canvas.width, x);
-		x = Math.max(0, x);
-		y = Math.min(main_canvas.height, y);
-		y = Math.max(0, y);
-
-		// Find the dimensions on the canvas of the tiny square to invert
-		const inversion_size = 2;
-		const rect_x = ~~(x - inversion_size / 2);
-		const rect_y = ~~(y - inversion_size / 2);
-		const rect_w = inversion_size;
-		const rect_h = inversion_size;
-
-		const ctx_dest = this.preview_canvas.ctx;
-		const id_src = main_ctx.getImageData(rect_x, rect_y, rect_w, rect_h);
-		const id_dest = ctx_dest.getImageData(rect_x, rect_y, rect_w, rect_h);
-
-		for (let i = 0, l = id_dest.data.length; i < l; i += 4) {
-			id_dest.data[i + 0] = 255 - id_src.data[i + 0];
-			id_dest.data[i + 1] = 255 - id_src.data[i + 1];
-			id_dest.data[i + 2] = 255 - id_src.data[i + 2];
-			id_dest.data[i + 3] = 255;
-			// @TODO maybe: invert based on id_src.data[i+3] and the checkered background
-		}
-
-		ctx_dest.putImageData(id_dest, rect_x, rect_y);
-	},
 	pointerup() {
 		$status_size.text("");
-		this.preview_canvas.width = 1;
-		this.preview_canvas.height = 1;
+		free_canvas(this.preview_canvas);
 
 		const contents_within_polygon = copy_contents_within_polygon(
 			main_canvas,
@@ -282,16 +264,11 @@ const tools = [{
 		}, () => box_of(selection));
 	},
 	cancel() {
-		if (!this.preview_canvas) { return; }
-		this.preview_canvas.width = 1;
-		this.preview_canvas.height = 1;
+		free_canvas(this.preview_canvas);
 	},
-	drawPreviewUnderGrid(ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) {
+	drawPreviewUnderGrid(ctx) {
 		if (!pointer_active && !pointer_over_canvas) { return; }
 		if (!this.preview_canvas) { return; }
-
-		ctx.scale(scale, scale);
-		ctx.translate(translate_x, translate_y);
 
 		ctx.drawImage(this.preview_canvas, 0, 0);
 	},
@@ -397,9 +374,6 @@ const tools = [{
 	description: localize("Erases a portion of the picture, using the selected eraser shape."),
 	cursor: ["precise", [16, 16], "crosshair"],
 
-	// binary mask of the drawn area, either opaque white or transparent
-	mask_canvas: null,
-
 	get_rect(x, y) {
 		const rect_x = Math.ceil(x - eraser_size / 2);
 		const rect_y = Math.ceil(y - eraser_size / 2);
@@ -420,12 +394,9 @@ const tools = [{
 		return transparency ? null : get_empty_color();
 	},
 
-	drawPreviewUnderGrid(ctx, x, y, _grid_visible, scale, translate_x, translate_y) {
+	drawPreviewUnderGrid(ctx, x, y) {
 		if (!pointer_active && !pointer_over_canvas) { return; }
 		const { rect_x, rect_y, rect_w, rect_h } = this.get_rect(x, y);
-
-		ctx.scale(scale, scale);
-		ctx.translate(translate_x, translate_y);
 
 		if (this.mask_canvas) {
 			this.render_from_mask(ctx, true);
@@ -451,90 +422,67 @@ const tools = [{
 			ctx.strokeRect(rect_x + ctx.lineWidth / 2, rect_y + ctx.lineWidth / 2, rect_w - ctx.lineWidth, rect_h - ctx.lineWidth);
 		}
 	},
-	pointerdown() {
-		eraser_mask ??= new StrokeMask();
-		this.mask_canvas = eraser_mask.begin();
+	get_undo_name() {
+		return get_language().match(/^en\b/) ? (this.color_eraser_mode ? "Color Eraser" : "Eraser") : localize("Eraser/Color Eraser");
 	},
-	render_from_mask(ctx, previewing) {
-		eraser_mask?.erase_drawn(ctx);
-
-		const color = this.get_result_color();
-		if (previewing) {
-			draw_mask_result(ctx, this.mask_canvas, color);
-		} else if (color) {
-			draw_mask_filled(ctx, this.mask_canvas, color, undefined, eraser_mask ? eraser_mask.committed_part() : null);
+	mask_reach() {
+		return eraser_size;
+	},
+	paint_mask(mask_ctx) {
+		this.color_eraser_mode = button !== 0;
+		if (this.color_eraser_mode) {
+			this.erase_color(mask_ctx);
+		} else {
+			this.draw_path(mask_ctx, 0, 0);
 		}
 	},
-	pointerup() {
-		if (!this.mask_canvas) {
-			return; // not sure why this would happen per se
-		}
-		const changed = eraser_mask?.committed_part();
-		undoable({
-			name: get_language().match(/^en\b/) ? (this.color_eraser_mode ? "Color Eraser" : "Eraser") : localize("Eraser/Color Eraser"),
-			icon: get_icon_for_tool(this),
-		}, () => {
-			this.render_from_mask(main_ctx);
-
-			this.mask_canvas = null;
-			eraser_mask?.end();
-		}, () => changed);
-	},
-	cancel() {
-		if (this.mask_canvas) {
-			this.mask_canvas = null;
-			eraser_mask?.end();
-		}
-	},
-	paint(ctx, _x, _y) {
+	/** Fills the eraser's square at every point of this piece of the path; (left, top): the picture point at the context's origin. */
+	draw_path(path_ctx, left, top) {
+		path_ctx.fillStyle = "white";
 		bresenham_line(pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, (x, y) => {
-			this.eraser_paint_iteration(ctx, x, y);
+			const { rect_x, rect_y, rect_w, rect_h } = this.get_rect(x, y);
+			path_ctx.fillRect(rect_x - left, rect_y - top, rect_w, rect_h);
 		});
 	},
-	eraser_paint_iteration(ctx, x, y) {
-		// (No stroke of its own: the tool was picked during another tool's
-		// stroke, and a size key repaints the selected tools.)
-		if (!this.mask_canvas) {
+	/**
+	 * Color Eraser: right click with the eraser to selectively replace
+	 * the selected foreground color with the selected background color
+	 * (the Just UI: the selected color with the other one, D-065).
+	 * WHY one look at the picture per piece of the path: it was two for every
+	 * pixel of it, and in the Just UI the eraser is up to 248 px wide.
+	 */
+	erase_color(mask_ctx) {
+		const from = this.get_rect(pointer_previous.x, pointer_previous.y);
+		const to = this.get_rect(pointer.x, pointer.y);
+		// The box around the path, on the picture.
+		const left = Math.max(0, Math.min(from.rect_x, to.rect_x));
+		const top = Math.max(0, Math.min(from.rect_y, to.rect_y));
+		const width = Math.min(main_canvas.width, Math.max(from.rect_x, to.rect_x) + eraser_size) - left;
+		const height = Math.min(main_canvas.height, Math.max(from.rect_y, to.rect_y) + eraser_size) - top;
+		if (width <= 0 || height <= 0) {
 			return;
 		}
-		const { rect_x, rect_y, rect_w, rect_h } = this.get_rect(x, y);
-		eraser_mask?.mark([{ x, y }], eraser_size);
 
-		this.color_eraser_mode = button !== 0;
-
-		if (!this.color_eraser_mode) {
-			// Eraser
-			this.mask_canvas.ctx.fillStyle = "white";
-			this.mask_canvas.ctx.fillRect(rect_x, rect_y, rect_w, rect_h);
-		} else {
-			// Color Eraser
-			// Right click with the eraser to selectively replace
-			// the selected foreground color with the selected background color
-			// (the Just UI: the selected color with the other one, D-065)
-
-			const fg_rgba = get_rgba_from_color(selected_colors[get_color_slots().main]);
-
-			const test_image_data = ctx.getImageData(rect_x, rect_y, rect_w, rect_h);
-			const result_image_data = this.mask_canvas.ctx.getImageData(rect_x, rect_y, rect_w, rect_h);
-
-			const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
-
-			for (let i = 0, l = test_image_data.data.length; i < l; i += 4) {
-				if (
-					Math.abs(test_image_data.data[i + 0] - fg_rgba[0]) <= fill_threshold &&
-					Math.abs(test_image_data.data[i + 1] - fg_rgba[1]) <= fill_threshold &&
-					Math.abs(test_image_data.data[i + 2] - fg_rgba[2]) <= fill_threshold &&
-					Math.abs(test_image_data.data[i + 3] - fg_rgba[3]) <= fill_threshold
-				) {
-					result_image_data.data[i + 0] = 255;
-					result_image_data.data[i + 1] = 255;
-					result_image_data.data[i + 2] = 255;
-					result_image_data.data[i + 3] = 255;
-				}
-			}
-
-			this.mask_canvas.ctx.putImageData(result_image_data, rect_x, rect_y);
+		const [r, g, b, a] = get_rgba_from_color(selected_colors[get_color_slots().main]);
+		const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
+		const image_data = main_ctx.getImageData(left, top, width, height);
+		const { data } = image_data;
+		for (let i = 0; i < data.length; i += 4) {
+			const matches =
+				Math.abs(data[i + 0] - r) <= fill_threshold &&
+				Math.abs(data[i + 1] - g) <= fill_threshold &&
+				Math.abs(data[i + 2] - b) <= fill_threshold &&
+				Math.abs(data[i + 3] - a) <= fill_threshold;
+			data[i + 3] = matches ? 255 : 0;
 		}
+		const matching = make_canvas(width, height);
+		matching.ctx.putImageData(image_data, 0, 0);
+		// Of those pixels only the ones the eraser went over.
+		const path = make_canvas(width, height);
+		this.draw_path(path.ctx, left, top);
+		path.ctx.globalCompositeOperation = "destination-in";
+		path.ctx.drawImage(matching, 0, 0);
+		mask_ctx.drawImage(path, left, top);
 	},
 	$options: $choose_eraser_size,
 }, {
@@ -545,23 +493,13 @@ const tools = [{
 	cursor: ["fill-bucket", [8, 22], "crosshair"],
 	pointerdown(ctx, x, y) {
 		let changed;
-		if (shift) {
-			undoable({
-				name: "Replace Color",
-				icon: get_icon_for_tool(this),
-			}, () => {
-				// Perform global color replacement
-				changed = draw_noncontiguous_fill(ctx, x, y, fill_color);
-			}, () => changed);
-		} else {
-			undoable({
-				name: localize("Fill With Color"),
-				icon: get_icon_for_tool(this),
-			}, () => {
-				// Perform a normal fill operation
-				changed = draw_fill(ctx, x, y, fill_color);
-			}, () => changed);
-		}
+		// (With Shift: replaces the color everywhere.)
+		undoable({
+			name: shift ? "Replace Color" : localize("Fill With Color"),
+			icon: get_icon_for_tool(this),
+		}, () => {
+			changed = (shift ? draw_noncontiguous_fill : draw_fill)(ctx, x, y, fill_color);
+		}, () => changed);
 	},
 }, {
 	id: TOOL_PICK_COLOR,
@@ -663,7 +601,8 @@ const tools = [{
 		const rect_y = rect_y1;
 
 		const id_src = main_canvas.ctx.getImageData(rect_x, rect_y, rect_w + 1, rect_h + 1);
-		const id_dest = ctx.getImageData((rect_x + translate_x) * scale, (rect_y + translate_y) * scale, rect_w * scale + 1, rect_h * scale + 1);
+		// (Only its border is drawn, so `ctx` does not have to be read.)
+		const id_dest = ctx.createImageData(rect_w * scale + 1, rect_h * scale + 1);
 
 		function copyPixelInverted(x_dest, y_dest) {
 			const x_src = ~~(x_dest / scale);
@@ -686,20 +625,10 @@ const tools = [{
 			copyPixelInverted(id_dest.width - 1, y);
 		}
 
-		// for debug: fill rect
-		// for (let x = 0, x_limit = id_dest.width; x < x_limit; x += 1) {
-		// 	for (let y = 1, y_limit = id_dest.height - 1; y < y_limit; y += 1) {
-		// 		copyPixelInverted(x, y);
-		// 	}
-		// }
-
-		ctx.putImageData(id_dest, (rect_x + translate_x) * scale, (rect_y + translate_y) * scale);
-
-		// debug:
-		// ctx.scale(scale, scale);
-		// ctx.translate(translate_x, translate_y);
-		// ctx.strokeStyle = "#f0f";
-		// ctx.strokeRect(rect_x1, rect_y1, rect_w, rect_h);
+		const { width, height } = id_dest;
+		for (const [left, top, w, h] of [[0, 0, width, 1], [0, height - 1, width, 1], [0, 0, 1, height], [width - 1, 0, 1, height]]) {
+			ctx.putImageData(id_dest, (rect_x + translate_x) * scale, (rect_y + translate_y) * scale, left, top, w, h);
+		}
 	},
 	pointerdown(_ctx, x, y) {
 		if (magnifier_zoom) {
@@ -814,8 +743,7 @@ const tools = [{
 			}, () => {
 				ctx.drawImage(this.preview_canvas, 0, 0);
 			}, () => changed);
-			this.points = [];
-			$status_size.text("");
+			this.cancel();
 		}
 	},
 	pointerdown(_ctx, x, y) {
@@ -858,18 +786,11 @@ const tools = [{
 				this.points[1].x, this.points[1].y,
 				stroke_size
 			);
-		} else if (this.points.length === 2) {
-			draw_line(
-				this.preview_canvas.ctx,
-				this.points[0].x, this.points[0].y,
-				this.points[1].x, this.points[1].y,
-				stroke_size
-			);
 		} else {
 			draw_line(
 				this.preview_canvas.ctx,
 				this.points[0].x, this.points[0].y,
-				this.points[0].x, this.points[0].y,
+				this.points[1].x, this.points[1].y,
 				stroke_size
 			);
 		}
@@ -882,24 +803,21 @@ const tools = [{
 		// I don't know how helpful this is, might be more useful to show the number of points:
 		// $status_size.text(`${this.points.length} / 4 points`);
 	},
-	drawPreviewUnderGrid(ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) {
+	drawPreviewUnderGrid(ctx) {
 		// if (!pointer_active && !pointer_over_canvas) { return; }
 		if (!this.preview_canvas) { return; }
-		ctx.scale(scale, scale);
-		ctx.translate(translate_x, translate_y);
-
 		if (this.points.length >= 1) {
 			ctx.drawImage(this.preview_canvas, 0, 0);
 		}
 	},
 	cancel() {
 		this.points = [];
+		free_canvas(this.preview_canvas);
 		$status_size.text("");
 	},
 	end() {
-		this.points = [];
+		this.cancel();
 		update_helper_layer();
-		$status_size.text("");
 	},
 	$options: $choose_stroke_size,
 }, {
@@ -916,20 +834,17 @@ const tools = [{
 			ctx.fillRect(x, y, w, h);
 		}
 		if (this.$options.stroke) {
+			ctx.save();
+			ctx.fillStyle = ctx.strokeStyle;
 			if (w < stroke_size * 2 || h < stroke_size * 2) {
-				ctx.save();
-				ctx.fillStyle = ctx.strokeStyle;
 				ctx.fillRect(x, y, w, h);
-				ctx.restore();
 			} else {
-				ctx.save();
-				ctx.fillStyle = ctx.strokeStyle;
 				ctx.fillRect(x, y, stroke_size, h);
 				ctx.fillRect(x + w - stroke_size, y, stroke_size, h);
 				ctx.fillRect(x, y, w, stroke_size);
 				ctx.fillRect(x, y + h - stroke_size, w, stroke_size);
-				ctx.restore();
 			}
+			ctx.restore();
 		}
 	},
 	$options: $ChooseShapeStyle(),
@@ -944,7 +859,6 @@ const tools = [{
 	// A double click happens on pointerdown of a second click
 	// (within a cylindrical volume in 2d space + 1d time)
 	last_click_pointerdown: { x: -Infinity, y: -Infinity, time: -Infinity },
-	last_click_pointerup: { x: -Infinity, y: -Infinity, time: -Infinity },
 
 	// The vertices of the polygon
 	points: [],
@@ -964,8 +878,6 @@ const tools = [{
 		if (d < stroke_size * 5.1010101) { // arbitrary number (@TODO: find correct value (or formula))
 			this.complete(ctx);
 		}
-
-		this.last_click_pointerup = { x, y, time: +(new Date()) };
 
 		this.updateStatus();
 	},
@@ -1015,29 +927,19 @@ const tools = [{
 				this.points
 			);
 			stroke_size = orig_stroke_size;
-		} else if (this.points.length > 1) {
+		} else {
 			this.preview_canvas.ctx.strokeStyle = stroke_color;
 			draw_line_strip(
 				this.preview_canvas.ctx,
 				this.points
 			);
-		} else {
-			draw_line(
-				this.preview_canvas.ctx,
-				this.points[0].x, this.points[0].y,
-				this.points[0].x, this.points[0].y,
-				stroke_size
-			);
 		}
 
 		this.updateStatus();
 	},
-	drawPreviewUnderGrid(ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) {
+	drawPreviewUnderGrid(ctx) {
 		// if (!pointer_active && !pointer_over_canvas) { return; }
 		if (!this.preview_canvas) { return; }
-
-		ctx.scale(scale, scale);
-		ctx.translate(translate_x, translate_y);
 
 		ctx.drawImage(this.preview_canvas, 0, 0);
 	},
@@ -1059,7 +961,7 @@ const tools = [{
 				draw_polygon(
 					ctx,
 					this.points,
-					this.$options.stroke || (this.$options.fill && !this.$options.stroke),
+					true, // (without an outline: one of 2 px in the fill color)
 					this.$options.fill
 				);
 
@@ -1100,11 +1002,7 @@ const tools = [{
 		$status_size.text("");
 		this.points = [];
 		this.last_click_pointerdown = { x: -Infinity, y: -Infinity, time: -Infinity };
-		this.last_click_pointerup = { x: -Infinity, y: -Infinity, time: -Infinity };
-
-		if (!this.preview_canvas) { return; }
-		this.preview_canvas.width = 1;
-		this.preview_canvas.height = 1;
+		free_canvas(this.preview_canvas);
 	},
 	shape_colors: true,
 	$options: $ChooseShapeStyle(),
@@ -1245,13 +1143,7 @@ class StrokeMask {
 		const x2 = Math.min(main_canvas.width, part.x2);
 		const y2 = Math.min(main_canvas.height, part.y2);
 		if (x2 > x1 && y2 > y1) {
-			const box = this.box;
-			this.box = box ? {
-				x1: Math.min(box.x1, x1),
-				y1: Math.min(box.y1, y1),
-				x2: Math.max(box.x2, x2),
-				y2: Math.max(box.y2, y2),
-			} : { x1, y1, x2, y2 };
+			this.box = union(this.box, { x1, y1, x2, y2 });
 		}
 	}
 	/** @returns {MaskBox} the part of the picture a commit changes (none before the stroke drew) */
@@ -1288,20 +1180,13 @@ class StrokeMask {
 	}
 	free() {
 		this.release.cancel();
-		if (this.canvas) {
-			this.canvas.width = 1;
-			this.canvas.height = 1;
-		}
+		free_canvas(this.canvas);
 		this.canvas = null;
 		this.box = null;
 		stroke_masks.delete(this);
 		if (stroke_masks.size === 0) {
-			for (const canvas of [mask_fill_canvas, mask_result_canvas]) {
-				if (canvas) {
-					canvas.width = 1;
-					canvas.height = 1;
-				}
-			}
+			free_canvas(mask_fill_canvas);
+			free_canvas(mask_result_canvas);
 			mask_fill_canvas = null;
 			mask_result_canvas = null;
 		}
@@ -1319,10 +1204,23 @@ $G.on("view-reset", () => {
 /* eslint-enable no-restricted-syntax */
 
 /**
- * draw_mask_filled()'s scratch canvas, kept between frames. It only grows:
- * a size change is an allocation (the view in previews, the stroke at a commit).
- * @type {PixelCanvas | null}
+ * A scratch canvas kept between frames, or a bigger one. It only grows: a size
+ * change is an allocation (the view in previews, the stroke at a commit).
+ * @param {PixelCanvas | null} canvas
+ * @param {number} width
+ * @param {number} height
+ * @returns {PixelCanvas}
  */
+function at_least(canvas, width, height) {
+	if (canvas && canvas.width >= width && canvas.height >= height) {
+		return canvas;
+	}
+	const bigger = make_canvas(Math.max(width, canvas?.width ?? 0), Math.max(height, canvas?.height ?? 0));
+	free_canvas(canvas);
+	return bigger;
+}
+
+/** draw_mask_filled()'s scratch canvas. @type {PixelCanvas | null} */
 let mask_fill_canvas = null;
 /**
  * Draws a picture-sized mask onto `ctx`, filled with `color` where it is
@@ -1358,14 +1256,7 @@ function draw_mask_filled(ctx, mask, color, stamp, limit) {
 	}
 	const width = x2 - x1;
 	const height = y2 - y1;
-	if (!mask_fill_canvas || mask_fill_canvas.width < width || mask_fill_canvas.height < height) {
-		const old = mask_fill_canvas;
-		mask_fill_canvas = make_canvas(Math.max(width, old?.width ?? 0), Math.max(height, old?.height ?? 0));
-		if (old) {
-			old.width = 1;
-			old.height = 1;
-		}
-	}
+	mask_fill_canvas = at_least(mask_fill_canvas, width, height);
 	const fill_ctx = mask_fill_canvas.ctx;
 	// (replace_colors_with_swatch() leaves "source-in" set.)
 	fill_ctx.globalCompositeOperation = "source-over";
@@ -1474,14 +1365,7 @@ function draw_mask_result(ctx, mask, color, stamp) {
 	// Composed apart, then drawn over `ctx`: "source-atop" on `ctx` itself
 	// would also paint over what is already there (the thumbnail's picture).
 	const { width, height } = ctx.canvas;
-	if (!mask_result_canvas || mask_result_canvas.width < width || mask_result_canvas.height < height) {
-		const old = mask_result_canvas;
-		mask_result_canvas = make_canvas(Math.max(width, old?.width ?? 0), Math.max(height, old?.height ?? 0));
-		if (old) {
-			old.width = 1;
-			old.height = 1;
-		}
-	}
+	mask_result_canvas = at_least(mask_result_canvas, width, height);
 	const result_ctx = mask_result_canvas.ctx;
 	result_ctx.save();
 	result_ctx.globalCompositeOperation = "source-over";
@@ -1554,12 +1438,9 @@ tools.forEach((tool) => {
 		tool.cancel = () => {
 			canvas_handles.show();
 		};
-		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
+		tool.drawPreviewUnderGrid = (ctx) => {
 			if (!pointer_active) { return; }
 			if (!pointer_has_moved) { return; }
-
-			ctx.scale(scale, scale);
-			ctx.translate(translate_x, translate_y);
 
 			// make the document canvas part of the helper canvas so that inversion can apply to it
 			ctx.drawImage(main_canvas, 0, 0);
@@ -1602,6 +1483,7 @@ tools.forEach((tool) => {
 			$status_size.text(""); // also handles canceling with two mouse buttons or escape key
 			if (!tool.shape_canvas) { return; }
 			if (draws_nothing(tool)) {
+				free_canvas(tool.shape_canvas);
 				tool.shape_canvas = null;
 				return;
 			}
@@ -1610,105 +1492,21 @@ tools.forEach((tool) => {
 				icon: get_icon_for_tool(tool),
 			}, () => {
 				main_ctx.drawImage(tool.shape_canvas, 0, 0);
+				free_canvas(tool.shape_canvas);
 				tool.shape_canvas = null;
 			}, () => shape_box);
 		};
-		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
+		tool.drawPreviewUnderGrid = (ctx) => {
 			if (!pointer_active) { return; }
 			if (!tool.shape_canvas) { return; }
-
-			ctx.scale(scale, scale);
-			ctx.translate(translate_x, translate_y);
 
 			ctx.drawImage(tool.shape_canvas, 0, 0);
 		};
 	}
-	if (tool.paint_mask) {
-		const mask = new StrokeMask();
-
-		// binary mask of the drawn area, either opaque white or transparent
-		tool.mask_canvas = null;
-
-		tool.pointerdown = (_ctx, _x, _y) => {
-			tool.mask_canvas = mask.begin();
-		};
-		tool.pointerup = () => {
-			if (!tool.mask_canvas) {
-				return; // not sure why this would happen per se
-			}
-			const changed = mask.committed_part();
-			undoable({
-				name: tool.name,
-				icon: get_icon_for_tool(tool),
-			}, () => {
-				tool.render_from_mask(main_ctx);
-
-				tool.mask_canvas = null;
-				mask.end();
-			}, () => changed);
-		};
-		tool.paint = (_ctx, x, y) => {
-			if (!tool.mask_canvas) {
-				return; // (no stroke of its own, as the eraser's)
-			}
-			mask.mark([{ x, y }], tool.mask_reach());
-			tool.paint_mask(tool.mask_canvas.ctx, x, y);
-		};
-		tool.cancel = () => {
-			if (tool.mask_canvas) {
-				tool.mask_canvas = null;
-				mask.end();
-			}
-		};
-		tool.render_from_mask = (ctx, previewing) => { // could be private
-			mask.erase_drawn(ctx);
-			if (previewing) {
-				draw_mask_result(ctx, tool.mask_canvas, stroke_color);
-			} else {
-				draw_mask_filled(ctx, tool.mask_canvas, stroke_color, undefined, mask.committed_part());
-			}
-		};
-		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
-			if (!pointer_active && !pointer_over_canvas) { return; }
-
-			ctx.scale(scale, scale);
-			ctx.translate(translate_x, translate_y);
-
-			if (tool.mask_canvas) {
-				tool.render_from_mask(ctx, true);
-			}
-		};
-	}
 	if (tool.get_brush) {
-		const mask = new StrokeMask();
-		// binary mask of the drawn area, either opaque white or transparent
-		tool.mask_canvas = null;
-
-		tool.pointerdown = (_ctx, _x, _y) => {
-			tool.mask_canvas = mask.begin();
-		};
-		tool.pointerup = () => {
-			if (!tool.mask_canvas) {
-				return;
-			}
-			const changed = mask.committed_part();
-			undoable({
-				name: tool.name,
-				icon: get_icon_for_tool(tool),
-			}, () => {
-				tool.render_from_mask(main_ctx);
-
-				tool.mask_canvas = null;
-				mask.end();
-			}, () => changed);
-		};
-
-		tool.paint = () => {
-			if (!tool.mask_canvas) {
-				return; // (no stroke of its own, as the eraser's)
-			}
+		tool.mask_reach = () => tool.get_brush().size;
+		tool.paint_mask = (mask_ctx) => {
 			const brush = tool.get_brush();
-			const ctx = tool.mask_canvas.ctx;
 			// WHY not upstream's way (D-037): upstream drew the brush's
 			// outline at every point of the line, one 1x1 fillRect per
 			// outline pixel, and stamped the ends: a 248 px brush has ~780
@@ -1717,24 +1515,58 @@ tools.forEach((tool) => {
 			// point gave the same pixels in ~2 ms, but ~12 ms for a fast
 			// 100 px move (Q49); now one rect per row of the result. The
 			// mask is opaque or clear, so overlaps change nothing.
-			mask.mark([pointer_previous, pointer], brush.size);
 			if (brush.size > 1) {
-				stamp_brush_line(ctx, pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, brush.shape, brush.size);
+				stamp_brush_line(mask_ctx, pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, brush.shape, brush.size);
 			} else {
 				bresenham_line(pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, (x, y) => {
-					stamp_brush_canvas(ctx, x, y, brush.shape, brush.size);
+					stamp_brush_canvas(mask_ctx, x, y, brush.shape, brush.size);
 				});
 			}
 		};
+	}
+	if (tool.paint_mask) {
+		const mask = new StrokeMask();
 
+		// binary mask of the drawn area, either opaque white or transparent
+		tool.mask_canvas = null;
+
+		const end_stroke = () => {
+			tool.mask_canvas = null;
+			mask.end();
+		};
+		tool.pointerdown = () => {
+			tool.mask_canvas = mask.begin();
+		};
+		tool.paint = (_ctx, x, y) => {
+			// (No stroke of its own: the tool was picked during another tool's
+			// stroke, and a size key repaints the selected tools.)
+			if (!tool.mask_canvas) {
+				return;
+			}
+			mask.mark([pointer_previous, pointer], tool.mask_reach());
+			tool.paint_mask(tool.mask_canvas.ctx, x, y);
+		};
+		tool.pointerup = () => {
+			if (!tool.mask_canvas) {
+				return; // not sure why this would happen per se
+			}
+			const changed = mask.committed_part();
+			undoable({
+				name: tool.get_undo_name?.() ?? tool.name,
+				icon: get_icon_for_tool(tool),
+			}, () => {
+				tool.render_from_mask(main_ctx);
+				end_stroke();
+			}, () => changed);
+		};
 		tool.cancel = () => {
 			if (tool.mask_canvas) {
-				tool.mask_canvas = null;
-				mask.end();
+				end_stroke();
 			}
 		};
 		tool.render_from_mask = (ctx, previewing) => { // could be private
 			mask.erase_drawn(ctx);
+			const color = tool.get_result_color ? tool.get_result_color() : stroke_color;
 			if (previewing) {
 				// dynamic cursor preview:
 				// stamp just onto the temporary canvas so it's temporary
@@ -1742,18 +1574,17 @@ tools.forEach((tool) => {
 					const brush = tool.get_brush();
 					stamp_brush_canvas(fill_ctx, pointer.x, pointer.y, brush.shape, brush.size);
 				} : undefined;
-				draw_mask_result(ctx, tool.mask_canvas, stroke_color, stamp_cursor);
-			} else {
-				draw_mask_filled(ctx, tool.mask_canvas, stroke_color, undefined, mask.committed_part());
+				draw_mask_result(ctx, tool.mask_canvas, color, stamp_cursor);
+			} else if (color) {
+				draw_mask_filled(ctx, tool.mask_canvas, color, undefined, mask.committed_part());
 			}
 		};
-		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
+		// (The eraser has its own: it shows its square too.)
+		tool.drawPreviewUnderGrid ??= (ctx) => {
 			if (!pointer_active && !pointer_over_canvas) { return; }
+			// (Before a stroke only the brush has something to show: its cursor.)
+			if (!tool.mask_canvas && !tool.dynamic_preview_cursor) { return; }
 
-			ctx.scale(scale, scale);
-			ctx.translate(translate_x, translate_y);
-
-			// (No mask before a stroke: the preview is the brush cursor alone.)
 			tool.render_from_mask(ctx, true);
 		};
 	}

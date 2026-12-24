@@ -23,6 +23,19 @@ import { make_canvas } from "./helpers.js";
  * @typedef {{ image: HTMLCanvasElement | ImageBitmap, x: number, y: number, base: PictureSnapshot | null, depth: number, width: number, height: number }} PictureSnapshot
  */
 
+/**
+ * The box around both parts.
+ * @param {PictureBox | null} a
+ * @param {PictureBox | null} b
+ * @returns {PictureBox | null}
+ */
+const union = (a, b) => (!a ? b : !b ? a : {
+	x1: Math.min(a.x1, b.x1),
+	y1: Math.min(a.y1, b.y1),
+	x2: Math.max(a.x2, b.x2),
+	y2: Math.max(a.y2, b.y2),
+});
+
 /** After this many parts in a row a whole copy: restoring draws them all. */
 const MAX_DEPTH = 100;
 
@@ -101,12 +114,7 @@ function extend_snapshot(snapshot, previous, changed) {
 		return take_snapshot(snapshot, changed);
 	}
 	const { image, x, y, base } = snapshot;
-	return take_snapshot(base, {
-		x1: Math.min(x, changed.x1),
-		y1: Math.min(y, changed.y1),
-		x2: Math.max(x + image.width, changed.x2),
-		y2: Math.max(y + image.height, changed.y2),
-	});
+	return take_snapshot(base, union({ x1: x, y1: y, x2: x + image.width, y2: y + image.height }, changed));
 }
 
 /**
@@ -126,4 +134,4 @@ function draw_snapshot(ctx, snapshot) {
 	}
 }
 
-export { box_around, box_of, draw_snapshot, extend_snapshot, take_snapshot, whole_picture };
+export { box_around, box_of, draw_snapshot, extend_snapshot, take_snapshot, union, whole_picture };

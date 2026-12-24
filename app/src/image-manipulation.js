@@ -1,11 +1,11 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global saved:writable, brush_size:writable, pencil_size:writable, stroke_size:writable */
-/* global $canvas_area, aliasing, localize, main_canvas, main_ctx, palette, selection, stroke_color, transparency */
+/* global $canvas_area, localize, main_canvas, main_ctx, palette, selection, stroke_color, transparency */
 // import { localize } from "./app-localization.js";
 import { get_empty_color } from "./color-slots.js";
-import { cancel, deselect, detect_monochrome, show_error_message, undoable, update_title } from "./functions.js";
-import { $G, TAU, debounce, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function } from "./helpers.js";
+import { cancel, deselect, show_error_message, undoable, update_title } from "./functions.js";
+import { $G, TAU, debounce, free_canvas, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function } from "./helpers.js";
 import { get_ui_family } from "./theme.js";
 
 const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
@@ -98,10 +98,6 @@ function render_brush(ctx, shape, size) {
 		draw_line_without_pattern_support(ctx, left, top, right, bottom);
 	} else if (shape === "reverse_diagonal") {
 		draw_line_without_pattern_support(ctx, left, bottom, right, top);
-	} else if (shape === "horizontal") {
-		draw_line_without_pattern_support(ctx, left, mid_y, size, mid_y);
-	} else if (shape === "vertical") {
-		draw_line_without_pattern_support(ctx, mid_x, top, mid_x, size);
 	}
 }
 
@@ -120,22 +116,15 @@ function draw_ellipse(ctx, x, y, w, h, stroke, fill) {
 	const center_x = x + w / 2;
 	const center_y = y + h / 2;
 
-	if (aliasing) {
-		const points = [];
-		const step = 0.05;
-		for (let theta = 0; theta < TAU; theta += step) {
-			points.push({
-				x: center_x + Math.cos(theta) * w / 2,
-				y: center_y + Math.sin(theta) * h / 2,
-			});
-		}
-		draw_polygon(ctx, points, stroke, fill);
-	} else {
-		ctx.beginPath();
-		ctx.ellipse(center_x, center_y, Math.abs(w / 2), Math.abs(h / 2), 0, 0, TAU, false);
-		ctx.stroke();
-		ctx.fill();
+	const points = [];
+	const step = 0.05;
+	for (let theta = 0; theta < TAU; theta += step) {
+		points.push({
+			x: center_x + Math.cos(theta) * w / 2,
+			y: center_y + Math.sin(theta) * h / 2,
+		});
 	}
+	draw_polygon(ctx, points, stroke, fill);
 }
 
 /**
@@ -152,57 +141,36 @@ function draw_ellipse(ctx, x, y, w, h, stroke, fill) {
  * @param {boolean} fill - Whether to fill the rectangle.
  */
 function draw_rounded_rectangle(ctx, x, y, width, height, radius_x, radius_y, stroke, fill) {
-
-	if (aliasing) {
-		const points = [];
-		const lineTo = (x, y) => {
-			points.push({ x, y });
-		};
-		const arc = (x, y, radius_x, radius_y, startAngle, endAngle) => {
-			const step = 0.05;
-			for (let theta = startAngle; theta < endAngle; theta += step) {
-				points.push({
-					x: x + Math.cos(theta) * radius_x,
-					y: y + Math.sin(theta) * radius_y,
-				});
-			}
-			// not just doing `theta <= endAngle` above because that doesn't account for floating point rounding errors
+	const points = [];
+	const lineTo = (x, y) => {
+		points.push({ x, y });
+	};
+	const arc = (x, y, radius_x, radius_y, startAngle, endAngle) => {
+		const step = 0.05;
+		for (let theta = startAngle; theta < endAngle; theta += step) {
 			points.push({
-				x: x + Math.cos(endAngle) * radius_x,
-				y: y + Math.sin(endAngle) * radius_y,
+				x: x + Math.cos(theta) * radius_x,
+				y: y + Math.sin(theta) * radius_y,
 			});
-		};
-
-		const x2 = x + width;
-		const y2 = y + height;
-		arc(x2 - radius_x, y + radius_y, radius_x, radius_y, TAU * 3 / 4, TAU);
-		lineTo(x2, y2 - radius_y);
-		arc(x2 - radius_x, y2 - radius_y, radius_x, radius_y, 0, TAU * 1 / 4);
-		lineTo(x + radius_x, y2);
-		arc(x + radius_x, y2 - radius_y, radius_x, radius_y, TAU * 1 / 4, TAU * 1 / 2);
-		lineTo(x, y + radius_y);
-		arc(x + radius_x, y + radius_y, radius_x, radius_y, TAU / 2, TAU * 3 / 4);
-
-		draw_polygon(ctx, points, stroke, fill);
-	} else {
-		ctx.beginPath();
-		ctx.moveTo(x + radius_x, y);
-		ctx.lineTo(x + width - radius_x, y);
-		ctx.quadraticCurveTo(x + width, y, x + width, y + radius_y);
-		ctx.lineTo(x + width, y + height - radius_y);
-		ctx.quadraticCurveTo(x + width, y + height, x + width - radius_x, y + height);
-		ctx.lineTo(x + radius_x, y + height);
-		ctx.quadraticCurveTo(x, y + height, x, y + height - radius_y);
-		ctx.lineTo(x, y + radius_y);
-		ctx.quadraticCurveTo(x, y, x + radius_x, y);
-		ctx.closePath();
-		if (stroke) {
-			ctx.stroke();
 		}
-		if (fill) {
-			ctx.fill();
-		}
-	}
+		// not just doing `theta <= endAngle` above because that doesn't account for floating point rounding errors
+		points.push({
+			x: x + Math.cos(endAngle) * radius_x,
+			y: y + Math.sin(endAngle) * radius_y,
+		});
+	};
+
+	const x2 = x + width;
+	const y2 = y + height;
+	arc(x2 - radius_x, y + radius_y, radius_x, radius_y, TAU * 3 / 4, TAU);
+	lineTo(x2, y2 - radius_y);
+	arc(x2 - radius_x, y2 - radius_y, radius_x, radius_y, 0, TAU * 1 / 4);
+	lineTo(x + radius_x, y2);
+	arc(x + radius_x, y2 - radius_y, radius_x, radius_y, TAU * 1 / 4, TAU * 1 / 2);
+	lineTo(x, y + radius_y);
+	arc(x + radius_x, y + radius_y, radius_x, radius_y, TAU / 2, TAU * 3 / 4);
+
+	draw_polygon(ctx, points, stroke, fill);
 }
 
 /**
@@ -227,11 +195,6 @@ const get_brush_canvas_implementation = (brush_shape, brush_size) => {
 };
 // Cache size: 12 brush tool options + current brush + current pencil + current eraser + current shape stroke + a few
 const get_brush_canvas = memoize_synchronous_function(get_brush_canvas_implementation, 20);
-
-$G.on("invalidate-brush-canvases", () => {
-	get_brush_canvas.clear_memo_cache();
-	get_brush_rows.clear_memo_cache();
-});
 
 /**
  * The brush's pixels as one run per row, read once from its canvas.
@@ -369,7 +332,7 @@ let line_brush_canvas;
  * @param {number} stroke_size - The line width of the stroke.
  */
 function update_brush_for_drawing_lines(stroke_size) {
-	if (aliasing && stroke_size > 1) {
+	if (stroke_size > 1) {
 		line_brush_canvas = get_brush_canvas("circle", stroke_size);
 	}
 }
@@ -385,25 +348,14 @@ function update_brush_for_drawing_lines(stroke_size) {
  * @param {number} [stroke_size=1] - The line width of the stroke.
  */
 function draw_line_without_pattern_support(ctx, x1, y1, x2, y2, stroke_size = 1) {
-	if (aliasing) {
-		if (stroke_size > 1) {
-			bresenham_line(x1, y1, x2, y2, (x, y) => {
-				ctx.drawImage(line_brush_canvas, ~~(x - line_brush_canvas.width / 2), ~~(y - line_brush_canvas.height / 2));
-			});
-		} else {
-			bresenham_line(x1, y1, x2, y2, (x, y) => {
-				ctx.fillRect(x, y, 1, 1);
-			});
-		}
+	if (stroke_size > 1) {
+		bresenham_line(x1, y1, x2, y2, (x, y) => {
+			ctx.drawImage(line_brush_canvas, ~~(x - line_brush_canvas.width / 2), ~~(y - line_brush_canvas.height / 2));
+		});
 	} else {
-		ctx.beginPath();
-		ctx.moveTo(x1, y1);
-		ctx.lineTo(x2, y2);
-
-		ctx.lineWidth = stroke_size;
-		ctx.lineCap = "round";
-		ctx.stroke();
-		ctx.lineCap = "butt";
+		bresenham_line(x1, y1, x2, y2, (x, y) => {
+			ctx.fillRect(x, y, 1, 1);
+		});
 	}
 }
 
@@ -820,36 +772,14 @@ function rotate(angle) {
 				const w = original_canvas.width;
 				const h = original_canvas.height;
 
-				let bb_min_x = +Infinity;
-				let bb_max_x = -Infinity;
-				let bb_min_y = +Infinity;
-				let bb_max_y = -Infinity;
-				const corner = (x01, y01) => {
-					const x = Math.sin(-angle) * h * x01 + Math.cos(+angle) * w * y01;
-					const y = Math.sin(+angle) * w * y01 + Math.cos(-angle) * h * x01;
-					bb_min_x = Math.min(bb_min_x, x);
-					bb_max_x = Math.max(bb_max_x, x);
-					bb_min_y = Math.min(bb_min_y, y);
-					bb_max_y = Math.max(bb_max_y, y);
-				};
-
-				corner(0, 0);
-				corner(0, 1);
-				corner(1, 0);
-				corner(1, 1);
-
-				const bb_x = bb_min_x;
-				const bb_y = bb_min_y;
-				const bb_w = bb_max_x - bb_min_x;
-				const bb_h = bb_max_y - bb_min_y;
-
-				new_canvas.width = bb_w;
-				new_canvas.height = bb_h;
+				const box = box_after_transform(w, h, Math.cos(angle), Math.sin(angle), Math.sin(-angle), Math.cos(-angle));
+				new_canvas.width = box.width;
+				new_canvas.height = box.height;
 				new_ctx.disable_image_smoothing();
 
 				fill_corners(new_ctx);
 
-				new_ctx.translate(-bb_x, -bb_y);
+				new_ctx.translate(-box.x, -box.y);
 				new_ctx.rotate(angle);
 				new_ctx.drawImage(original_canvas, 0, 0, w, h);
 				break;
@@ -858,6 +788,24 @@ function rotate(angle) {
 		new_ctx.drawImage(original_canvas, 0, 0);
 		new_ctx.restore();
 	}, quarter_turn_outline(angle));
+}
+
+/**
+ * The box around a `w` x `h` picture after a transformation; a, b, c, d as in
+ * CanvasRenderingContext2D.transform().
+ * @param {number} w
+ * @param {number} h
+ * @param {number} a
+ * @param {number} b
+ * @param {number} c
+ * @param {number} d
+ */
+function box_after_transform(w, h, a, b, c, d) {
+	const xs = [0, a * w, c * h, c * h + a * w];
+	const ys = [0, b * w, d * h, b * w + d * h];
+	const x = Math.min(...xs);
+	const y = Math.min(...ys);
+	return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
 /**
@@ -918,31 +866,9 @@ function stretch_and_skew(x_scale, y_scale, h_skew, v_skew) {
 		const w = original_canvas.width * x_scale;
 		const h = original_canvas.height * y_scale;
 
-		let bb_min_x = +Infinity;
-		let bb_max_x = -Infinity;
-		let bb_min_y = +Infinity;
-		let bb_max_y = -Infinity;
-		const corner = (x01, y01) => {
-			const x = Math.tan(h_skew) * h * x01 + w * y01;
-			const y = Math.tan(v_skew) * w * y01 + h * x01;
-			bb_min_x = Math.min(bb_min_x, x);
-			bb_max_x = Math.max(bb_max_x, x);
-			bb_min_y = Math.min(bb_min_y, y);
-			bb_max_y = Math.max(bb_max_y, y);
-		};
-
-		corner(0, 0);
-		corner(0, 1);
-		corner(1, 0);
-		corner(1, 1);
-
-		const bb_x = bb_min_x;
-		const bb_y = bb_min_y;
-		const bb_w = bb_max_x - bb_min_x;
-		const bb_h = bb_max_y - bb_min_y;
-
-		new_canvas.width = Math.max(1, bb_w);
-		new_canvas.height = Math.max(1, bb_h);
+		const box = box_after_transform(w, h, 1, Math.tan(v_skew), Math.tan(h_skew), 1);
+		new_canvas.width = Math.max(1, box.width);
+		new_canvas.height = Math.max(1, box.height);
 		new_ctx.disable_image_smoothing();
 
 		fill_corners(new_ctx);
@@ -953,8 +879,8 @@ function stretch_and_skew(x_scale, y_scale, h_skew, v_skew) {
 			Math.tan(v_skew), // vertical skew (skewY)
 			Math.tan(h_skew), // horizontal skew (skewX)
 			1, // y scale
-			-bb_x, // x translation
-			-bb_y // y translation
+			-box.x, // x translation
+			-box.y // y translation
 		);
 		new_ctx.drawImage(original_canvas, 0, 0, w, h);
 		new_ctx.restore();
@@ -1017,14 +943,12 @@ function invert_rgb(source_ctx, dest_ctx = source_ctx) {
 
 /**
  * Swaps the two colors of a monochrome image.
- * If no destination context is provided, the source context is used as the destination context.
- * If no monochrome information is provided, it is detected from the source context.
  *
  * @param {CanvasRenderingContext2D} source_ctx - The source canvas context.
- * @param {CanvasRenderingContext2D} [dest_ctx=source_ctx] - The destination canvas context.
- * @param {MonochromeInfo} [monochrome_info=detect_monochrome(source_ctx)] - The monochrome information.
+ * @param {CanvasRenderingContext2D} dest_ctx - The destination canvas context.
+ * @param {MonochromeInfo} monochrome_info - The monochrome information.
  */
-function invert_monochrome(source_ctx, dest_ctx = source_ctx, monochrome_info = detect_monochrome(source_ctx)) {
+function invert_monochrome(source_ctx, dest_ctx, monochrome_info) {
 	const image_data = source_ctx.getImageData(0, 0, source_ctx.canvas.width, source_ctx.canvas.height);
 	// Note: values in pixel_array may be different on big endian vs little endian machines.
 	// Only rely on equality of values within the array.
@@ -1315,16 +1239,12 @@ function draw_dashes(ctx, x, y, go_x, go_y, scale, translate_x, translate_y) {
 
 	if (go_x > 0) {
 		const matrix = svg_for_creating_matrices.createSVGMatrix();
-		if (horizontal_pattern.setTransform) { // not supported by Edge as of 2019-12-04
-			horizontal_pattern.setTransform(matrix.translate(-x, -y).translate(hairline_width, 0).scale(1 / scale));
-		}
+		horizontal_pattern.setTransform(matrix.translate(-x, -y).translate(hairline_width, 0).scale(1 / scale));
 		ctx.fillStyle = horizontal_pattern;
 		ctx.fillRect(0, 0, go_x, dash_width);
 	} else if (go_y > 0) {
 		const matrix = svg_for_creating_matrices.createSVGMatrix();
-		if (vertical_pattern.setTransform) { // not supported by Edge as of 2019-12-04
-			vertical_pattern.setTransform(matrix.translate(-x, -y).translate(0, hairline_width).scale(1 / scale));
-		}
+		vertical_pattern.setTransform(matrix.translate(-x, -y).translate(0, hairline_width).scale(1 / scale));
 		ctx.fillStyle = vertical_pattern;
 		ctx.fillRect(0, 0, dash_width, go_y);
 	}
@@ -1404,12 +1324,8 @@ const op_ctx_2d = op_canvas_2d.getContext("2d");
  * 25 MB for 3072x2048): their memory goes when no shape is drawn any more.
  */
 const release_op_canvases = debounce(() => {
-	for (const canvas of [op_canvas_webgl, op_canvas_2d]) {
-		if (canvas) {
-			canvas.width = 1;
-			canvas.height = 1;
-		}
-	}
+	free_canvas(op_canvas_webgl);
+	free_canvas(op_canvas_2d);
 }, 10000);
 
 
@@ -1592,7 +1508,8 @@ function init_webgl_stuff() {
 
 		// brushes rendered using WebGL may be invalid (i.e. invisible) since the context was lost
 		// invalidate the cache(s) so that brushes will be re-rendered now that WebGL is restored
-		$G.triggerHandler("invalidate-brush-canvases");
+		get_brush_canvas.clear_memo_cache();
+		get_brush_rows.clear_memo_cache();
 
 		$G.triggerHandler("redraw-tool-options-because-webglcontextrestored");
 	}, false);
@@ -1661,7 +1578,6 @@ function draw_polygon_or_line_strip(ctx, points, stroke, fill, close_path) {
 	const fill_color = ctx.fillStyle;
 
 	const numPoints = points.length;
-	const numCoords = numPoints * 2;
 
 	if (numPoints === 0) {
 		return;
@@ -1682,30 +1598,37 @@ function draw_polygon_or_line_strip(ctx, points, stroke, fill, close_path) {
 	x_min -= 1;
 	y_min -= 1;
 
-	op_canvas_webgl.width = x_max - x_min;
-	op_canvas_webgl.height = y_max - y_min;
-	gl.viewport(0, 0, op_canvas_webgl.width, op_canvas_webgl.height);
+	let coords;
+	// (A thick outline is stamped on op_canvas_2d: it needs neither the WebGL
+	// canvas nor the new buffer each change of its size makes.)
+	if (fill || stroke_size <= 1) {
+		op_canvas_webgl.width = x_max - x_min;
+		op_canvas_webgl.height = y_max - y_min;
+		gl.viewport(0, 0, op_canvas_webgl.width, op_canvas_webgl.height);
 
-	const coords = new Float32Array(numCoords);
-	for (let i = 0; i < numPoints; i++) {
-		coords[i * 2 + 0] = (points[i].x - x_min) / op_canvas_webgl.width * 2 - 1;
-		coords[i * 2 + 1] = 1 - (points[i].y - y_min) / op_canvas_webgl.height * 2;
-		// @TODO: investigate: does this cause resolution/information loss? can we change the coordinate system?
+		coords = new Float32Array(numPoints * 2);
+		for (let i = 0; i < numPoints; i++) {
+			coords[i * 2 + 0] = (points[i].x - x_min) / op_canvas_webgl.width * 2 - 1;
+			coords[i * 2 + 1] = 1 - (points[i].y - y_min) / op_canvas_webgl.height * 2;
+			// @TODO: investigate: does this cause resolution/information loss? can we change the coordinate system?
+		}
 	}
-
-	if (fill) {
-		const contours = [coords];
-		const polyTriangles = triangulate(contours);
-		let numVertices = initArrayBuffer(polyTriangles);
+	/** Draws the vertices on the WebGL canvas, and that in the color on `ctx`. */
+	const draw_with_webgl = (vertices, mode, color) => {
+		const numVertices = initArrayBuffer(vertices);
 		gl.clear(gl.COLOR_BUFFER_BIT);
-		gl.drawArrays(gl.TRIANGLES, 0, numVertices);
+		gl.drawArrays(mode, 0, numVertices);
 
 		op_canvas_2d.width = op_canvas_webgl.width;
 		op_canvas_2d.height = op_canvas_webgl.height;
 
 		op_ctx_2d.drawImage(op_canvas_webgl, 0, 0);
-		replace_colors_with_swatch(op_ctx_2d, fill_color, x_min, y_min);
+		replace_colors_with_swatch(op_ctx_2d, color, x_min, y_min);
 		ctx.drawImage(op_canvas_2d, x_min, y_min);
+	};
+
+	if (fill) {
+		draw_with_webgl(triangulate([coords]), gl.TRIANGLES, fill_color);
 	}
 	if (stroke) {
 		if (stroke_size > 1) {
@@ -1733,16 +1656,7 @@ function draw_polygon_or_line_strip(ctx, points, stroke, fill, close_path) {
 			replace_colors_with_swatch(op_ctx_2d, stroke_color, op_canvas_x, op_canvas_y);
 			ctx.drawImage(op_canvas_2d, op_canvas_x, op_canvas_y);
 		} else {
-			let numVertices = initArrayBuffer(coords);
-			gl.clear(gl.COLOR_BUFFER_BIT);
-			gl.drawArrays(close_path ? gl.LINE_LOOP : gl.LINE_STRIP, 0, numVertices);
-
-			op_canvas_2d.width = op_canvas_webgl.width;
-			op_canvas_2d.height = op_canvas_webgl.height;
-
-			op_ctx_2d.drawImage(op_canvas_webgl, 0, 0);
-			replace_colors_with_swatch(op_ctx_2d, stroke_color, x_min, y_min);
-			ctx.drawImage(op_canvas_2d, x_min, y_min);
+			draw_with_webgl(coords, close_path ? gl.LINE_LOOP : gl.LINE_STRIP, stroke_color);
 		}
 	}
 }
@@ -1758,24 +1672,14 @@ function draw_polygon_or_line_strip(ctx, points, stroke, fill, close_path) {
  */
 export function copy_contents_within_polygon(canvas, points, x_min, y_min, x_max, y_max) {
 	// Copy the contents of the given canvas within the polygon given by points bounded by x/y_min/max
-	x_max = Math.max(x_max, x_min + 1);
-	y_max = Math.max(y_max, y_min + 1);
-	const width = x_max - x_min;
-	const height = y_max - y_min;
-
-	// @TODO: maybe have the cutout only the width/height of the bounds
-	// const cutout = make_canvas(width, height);
-	const cutout = make_canvas(canvas);
-
-	cutout.ctx.save();
+	const width = Math.max(1, x_max - x_min);
+	const height = Math.max(1, y_max - y_min);
+	const cutout = make_canvas(width, height);
+	cutout.ctx.drawImage(canvas, x_min, y_min, width, height, 0, 0, width, height);
 	cutout.ctx.globalCompositeOperation = "destination-in";
-	draw_polygon(cutout.ctx, points, false, true);
-	cutout.ctx.restore();
-
-	const cutout_crop = make_canvas(width, height);
-	cutout_crop.ctx.drawImage(cutout, x_min, y_min, width, height, 0, 0, width, height);
-
-	return cutout_crop;
+	draw_polygon(cutout.ctx, points.map(({ x, y }) => ({ x: x - x_min, y: y - y_min })), false, true);
+	cutout.ctx.globalCompositeOperation = "source-over";
+	return cutout;
 }
 
 // @TODO: maybe shouldn't be external...
@@ -1814,8 +1718,8 @@ export function draw_with_swatch(ctx, x_min, y_min, x_max, y_max, swatch, callba
 }
 
 export {
-	apply_image_transformation, bresenham_dense_line, bresenham_line, compute_bezier, draw_bezier_curve, draw_bezier_curve_without_pattern_support, draw_ellipse, draw_fill,
-	draw_grid, draw_line, draw_line_without_pattern_support, draw_noncontiguous_fill,
+	apply_image_transformation, bresenham_dense_line, bresenham_line, draw_bezier_curve, draw_ellipse, draw_fill,
+	draw_grid, draw_line, draw_noncontiguous_fill,
 	draw_quadratic_curve, draw_rounded_rectangle, flip_horizontal,
 	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, set_fill_tolerance, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
 };

@@ -11,7 +11,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { default_palette } from "./color-data.js";
 import { get_color_slots, get_empty_color, select_color_slot } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
-import { $G, E, TAU, debounce, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
+import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { box_of, draw_snapshot, extend_snapshot, take_snapshot, whole_picture } from "./picture-snapshots.js";
@@ -438,7 +438,8 @@ function draw_tool_previews(ctx, x, y) {
 	for (const tool of get_tools_to_preview()) {
 		if (tool.drawPreviewUnderGrid && canvas_view.shows_preview(tool)) {
 			ctx.save();
-			tool.drawPreviewUnderGrid(ctx, pointer.x, pointer.y, false, 1, -x, -y);
+			ctx.translate(-x, -y);
+			tool.drawPreviewUnderGrid(ctx, pointer.x, pointer.y);
 			ctx.restore();
 		}
 	}
@@ -474,7 +475,9 @@ function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_la
 	tools_to_preview.forEach((tool) => {
 		if (tool.drawPreviewUnderGrid && pointer && pointers.length < 2 && !(view_shown && left_to_view(tool))) {
 			hctx.save();
-			tool.drawPreviewUnderGrid(hctx, pointer.x, pointer.y, grid_visible, scale, -viewport_x, -viewport_y);
+			hctx.scale(scale, scale);
+			hctx.translate(-viewport_x, -viewport_y);
+			tool.drawPreviewUnderGrid(hctx, pointer.x, pointer.y);
 			hctx.restore();
 		}
 	});
@@ -2393,8 +2396,7 @@ function invert_selection() {
 		const cutout = make_canvas(main_canvas);
 		cutout.ctx.globalCompositeOperation = "destination-out";
 		cutout.ctx.drawImage(shape, x, y, width, height);
-		shape.width = 1;
-		shape.height = 1;
+		free_canvas(shape);
 		selection = new OnCanvasSelection(0, 0, main_canvas.width, main_canvas.height, cutout);
 		selection.cut_out_background();
 	});
@@ -2969,8 +2971,7 @@ function change_canvas_size(x, y, width, height) {
 		main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
 	}
 	main_ctx.drawImage(old_picture, -x, -y);
-	old_picture.width = 1;
-	old_picture.height = 1;
+	free_canvas(old_picture);
 }
 
 /**

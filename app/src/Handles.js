@@ -1,17 +1,12 @@
 // @ts-check
-/* global magnification */
-import { $G, E, make_css_cursor, to_canvas_coords } from "./helpers.js";
+/* global $canvas_area, magnification */
+import { $G, E, get_canvas_padding, make_css_cursor, to_canvas_coords } from "./helpers.js";
 
 /**
  * Handles for resizable, draggable, on-canvas objects.
  * @param {object} options
- * @param {JQuery} options.$handles_container
- * @param {JQuery} options.$object_container
+ * @param {JQuery} options.$handles_container the object's element; for the canvas itself: the canvas area
  * @param {number} [options.outset=0]
- * @param {() => number} [options.get_handles_offset_left=() => 0]
- * @param {() => number} [options.get_handles_offset_top=() => 0]
- * @param {() => number} [options.get_ghost_offset_left=() => 0]
- * @param {() => number} [options.get_ghost_offset_top=() => 0]
  * @param {boolean | (() => boolean)} [options.size_only=false] only the right/bottom handles resize
  * (a function: asked again at every update; the Just UI resizes the canvas on all sides, D-037)
  * @param {() => { x: number, y: number, width: number, height: number }} options.get_rect
@@ -27,12 +22,13 @@ import { $G, E, make_css_cursor, to_canvas_coords } from "./helpers.js";
  * @property {() => void} destroy
  */
 function Handles(options) {
-	const { $handles_container, $object_container } = options; // required
+	const { $handles_container } = options; // required
 	const outset = options.outset || 0;
-	const get_handles_offset_left = options.get_handles_offset_left || (() => 0);
-	const get_handles_offset_top = options.get_handles_offset_top || (() => 0);
-	const get_ghost_offset_left = options.get_ghost_offset_left || (() => 0);
-	const get_ghost_offset_top = options.get_ghost_offset_top || (() => 0);
+	/** Where the picture's corner is in the canvas area. */
+	const get_canvas_corner = () => {
+		const { left, top } = get_canvas_padding();
+		return { left: left + 1, top: top + 1 };
+	};
 	const size_only = typeof options.size_only === "function" ? options.size_only : () => !!options.size_only;
 
 	/** @type {-1 | 0 | 1} */
@@ -106,7 +102,7 @@ function Handles(options) {
 			$h.data("cursor", cursor);
 
 			const drag = (event) => {
-				$resize_ghost.appendTo($object_container);
+				$resize_ghost.appendTo($canvas_area);
 				dragged = true;
 
 				rect = options.get_rect();
@@ -151,10 +147,11 @@ function Handles(options) {
 				}
 
 				options.on_drag?.(new_rect);
+				const corner = get_canvas_corner();
 				$resize_ghost.css({
 					position: "absolute",
-					left: magnification * new_rect.x + get_ghost_offset_left(),
-					top: magnification * new_rect.y + get_ghost_offset_top(),
+					left: magnification * new_rect.x + corner.left,
+					top: magnification * new_rect.y + corner.top,
 					width: magnification * new_rect.width - 2,
 					height: magnification * new_rect.height - 2,
 				});
@@ -277,9 +274,8 @@ function Handles(options) {
 		if (!sizes?.every(Boolean)) {
 			sizes = parts.map(({ get_size }) => get_size());
 		}
-		const x = get_handles_offset_left();
-		const y = get_handles_offset_top();
-		parts.forEach(({ place }, i) => { place(sizes[i], x, y); });
+		const { left, top } = $handles_container.is($canvas_area) ? get_canvas_corner() : { left: 0, top: 0 };
+		parts.forEach(({ place }, i) => { place(sizes[i], left, top); });
 	};
 	const on_theme_load = () => {
 		sizes = null;

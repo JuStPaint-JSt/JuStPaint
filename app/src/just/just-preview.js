@@ -1,5 +1,5 @@
 // @ts-check
-/* global $canvas_area, airbrush_size, brush_size, eraser_size, magnification, main_canvas, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, selected_tools, selection, stroke_size, textbox */
+/* global $canvas_area, magnification, main_canvas, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, selected_tools, selection, stroke_size, textbox */
 // How the Just UI shows the picture where one picture pixel is not a whole
 // number of device pixels (D-037): below 100 % smoothly scaled, without
 // dropping thin lines, and at every such zoom with what is being drawn (a
@@ -18,8 +18,9 @@
 // picture on an Intel UHD 620; redrawing only what changed (the new part of
 // the stroke, the cursor) takes about 0.3 ms.
 import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../functions.js";
+import { box_around, union } from "../picture-snapshots.js";
 import { $G } from "../helpers.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "../tools.js";
+import { TOOL_CURVE, TOOL_ELLIPSE, TOOL_LINE, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE } from "../tools.js";
 
 /**
  * Below this, plain smooth scaling ("low": bilinear, like the browser's CSS
@@ -33,19 +34,13 @@ const HIGH_QUALITY_BELOW = 0.5;
  */
 const MARGIN = 64;
 
-/**
+/*
  * The tools whose previews the preview shows itself (the helper layer then
- * leaves them out), and how to tell what changed between two frames.
- * Freehand tools paint around the pointer's path, and the brush and eraser
- * show their footprint at the pointer: how far that reaches (picture px).
- * @type {Record<string, () => number>}
+ * leaves them out), and how to tell what changed between two frames: the mask
+ * tools paint around the pointer's path, and the brush and eraser show their
+ * footprint at the pointer (`mask_reach()`: how far, in picture px); shapes
+ * lie within their points.
  */
-const FREEHAND_REACH = {
-	[TOOL_PENCIL]: () => pencil_size,
-	[TOOL_BRUSH]: () => brush_size,
-	[TOOL_ERASER]: () => eraser_size,
-	[TOOL_AIRBRUSH]: () => airbrush_size,
-};
 /** @returns {{ x: number, y: number }[]} */
 const dragged = () => (pointer_active && pointer_start && pointer ? [pointer_start, pointer] : []);
 /**
@@ -63,35 +58,7 @@ const SHAPE_POINTS = {
 	[TOOL_POLYGON]: (tool) => tool.points,
 };
 
-/** @typedef {{ x1: number, y1: number, x2: number, y2: number }} Box picture px, x2/y2 excluded */
-
-/**
- * @param {Box | null} a
- * @param {Box | null} b
- * @returns {Box | null}
- */
-const union = (a, b) => (!a ? b : !b ? a : {
-	x1: Math.min(a.x1, b.x1),
-	y1: Math.min(a.y1, b.y1),
-	x2: Math.max(a.x2, b.x2),
-	y2: Math.max(a.y2, b.y2),
-});
-
-/**
- * The box around some points, `size` wide (generously: brushes are centered).
- * @param {{ x: number, y: number }[]} points
- * @param {number} size
- * @returns {Box | null}
- */
-function around(points, size) {
-	const reach = Math.ceil(size / 2) + 2;
-	/** @type {Box | null} */
-	let box = null;
-	for (const { x, y } of points) {
-		box = union(box, { x1: Math.floor(x) - reach, y1: Math.floor(y) - reach, x2: Math.ceil(x) + reach + 1, y2: Math.ceil(y) + reach + 1 });
-	}
-	return box;
-}
+/** @typedef {import("../picture-snapshots.js").PictureBox} Box */
 
 const preview = document.createElement("canvas");
 preview.className = "just-canvas-preview";
@@ -148,7 +115,7 @@ let objects_dirty = false;
 let last_objects = /** @type {Box | null} */ (null);
 
 /** @param {Tool} tool */
-const shows_preview = (tool) => shown && (tool.id in FREEHAND_REACH || tool.id in SHAPE_POINTS);
+const shows_preview = (tool) => shown && Boolean(tool.mask_reach || tool.id in SHAPE_POINTS);
 
 /** The selection and the text box, if any. */
 const objects = () => [selection, textbox].filter((object) => object?.canvas);
@@ -163,13 +130,12 @@ const objects_box = () => objects().reduce((box, { x, y, width, height }) =>
 function preview_extent() {
 	let extent = /** @type {Box | null} */ (null);
 	for (const tool of selected_tools) {
-		const reach = FREEHAND_REACH[tool.id];
-		if (reach && pointer && (pointer_active || pointer_over_canvas)) {
-			extent = union(extent, around([pointer], reach()));
+		if (tool.mask_reach && pointer && (pointer_active || pointer_over_canvas)) {
+			extent = union(extent, box_around([pointer], tool.mask_reach()));
 		}
 		const points = SHAPE_POINTS[tool.id]?.(tool);
 		if (points?.length) {
-			extent = union(extent, around(points, stroke_size));
+			extent = union(extent, box_around(points, stroke_size));
 		}
 	}
 	return extent;
@@ -531,9 +497,8 @@ function refresh_canvas_view(frame) {
 
 /** @param {Tool} tool */
 function on_tool_painted(tool) {
-	const reach = FREEHAND_REACH[tool.id];
-	if (reach && shown && pointer && pointer_previous) {
-		const box = around([pointer_previous, pointer], reach());
+	if (tool.mask_reach && shown && pointer && pointer_previous) {
+		const box = box_around([pointer_previous, pointer], tool.mask_reach());
 		painted = union(painted, box);
 		stroke = union(stroke, box);
 	}

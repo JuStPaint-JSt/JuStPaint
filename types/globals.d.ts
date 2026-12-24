@@ -541,7 +541,7 @@ declare class OnCanvasObject {
 	destroy(): void;
 }
 declare class OnCanvasHelperLayer extends OnCanvasObject {
-	constructor(x: any, y: any, width: any, height: any, hideMainCanvasHandles: any, pixelRatio?: number);
+	constructor(x: any, y: any, width: any, height: any, hideMainCanvasHandles: any);
 	canvas: PixelCanvas;
 }
 declare class OnCanvasSelection extends OnCanvasObject {
@@ -578,12 +578,7 @@ declare class Handles {
 	 * Handles for resizable, draggable, on-canvas objects.
 	 * @param {object} options
 	 * @param {JQuery} options.$handles_container
-	 * @param {JQuery} options.$object_container
 	 * @param {number} [options.outset=0]
-	 * @param {() => number} [options.get_handles_offset_left=() => 0]
-	 * @param {() => number} [options.get_handles_offset_top=() => 0]
-	 * @param {() => number} [options.get_ghost_offset_left=() => 0]
-	 * @param {() => number} [options.get_ghost_offset_top=() => 0]
 	 * @param {boolean} [options.size_only=false]
 	 * @param {() => Rect} options.get_rect
 	 * @param {(rect: Rect) => void} options.set_rect
@@ -597,12 +592,7 @@ declare class Handles {
 	 */
 	constructor(options: {
 		$handles_container: JQuery;
-		$object_container: JQuery;
 		outset?: number;
-		get_handles_offset_left?: () => number;
-		get_handles_offset_top?: () => number;
-		get_ghost_offset_left?: () => number;
-		get_ghost_offset_top?: () => number;
 		size_only?: boolean;
 		get_rect: () => {
 			x: number;
@@ -709,10 +699,12 @@ interface Tool {
 	pointerdown?(ctx: CanvasRenderingContext2D, x: number, y: number): void,
 	/** Called when... */
 	paint?(ctx: CanvasRenderingContext2D, x: number, y: number): void,
-	/** Used by Free-Form Select tool */
-	ffs_paint_iteration?(x: number, y: number): void,
 	/** Used by Eraser tool */
-	eraser_paint_iteration?(ctx: CanvasRenderingContext2D, x: number, y: number): void,
+	draw_path?(path_ctx: CanvasRenderingContext2D, left: number, top: number): void,
+	/** Used by Eraser tool */
+	erase_color?(mask_ctx: CanvasRenderingContext2D): void,
+	/** Used by Eraser tool: what the undo history calls a stroke (else the tool's name) */
+	get_undo_name?(): string,
 	/** Used by Eraser tool: what a stroke leaves; null: nothing (transparent) */
 	get_result_color?(): string | CanvasPattern | null,
 	/** Called when... */
@@ -721,8 +713,8 @@ interface Tool {
 	cancel?(): void,
 	/** Called when... */
 	end?(ctx: CanvasRenderingContext2D): void,
-	/** Called when rendering... */
-	drawPreviewUnderGrid?(ctx: CanvasRenderingContext2D, x: number, y: number, grid_visible: boolean, scale: number, translate_x: number, translate_y: number);
+	/** Called when rendering, with the context in picture pixels */
+	drawPreviewUnderGrid?(ctx: CanvasRenderingContext2D, x: number, y: number);
 	/** Called when rendering... */
 	/** no_picture: a canvas view shows the picture (CanvasView), so the context holds none to invert */
 	drawPreviewAboveGrid?(ctx: CanvasRenderingContext2D, x: number, y: number, grid_visible: boolean, scale: number, translate_x: number, translate_y: number, no_picture?: boolean);
@@ -732,7 +724,7 @@ interface Tool {
 	shape?(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void,
 	/** Defines the tool as one that paints a region with the current color... */
 	paint_mask?(ctx: CanvasRenderingContext2D, x: number, y: number): void,
-	/** With paint_mask: how far around the point it paints, as a size (D-037, Q46). */
+	/** With paint_mask: how far around the pointer's path it paints, as a size (D-037, Q46). */
 	mask_reach?(): number,
 	/** Called when... */
 	selectBox?(x: number, y: number, w: number, h: number): void,
@@ -767,8 +759,6 @@ interface Tool {
 	last_click_pointerdown?: { x: number, y: number, time: number },
 	/** (Polygon) whether the right button draws it */
 	right_button?: boolean,
-	/** Used by Polygon tool */
-	last_click_pointerup?: { x: number, y: number, time: number },
 	/** Used by Eraser tool */
 	get_rect?(x: number, y: number): { rect_x: number, rect_y: number, rect_w: number, rect_h: number },
 	/** Used by Eraser tool */

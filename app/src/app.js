@@ -9,7 +9,7 @@ import { default_palette } from "./color-data.js";
 import { get_color_slots, get_empty_color, has_third_color } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
 import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
-import { $G, E, TAU, get_canvas_padding, get_file_extension, get_help_folder_icon, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
+import { $G, E, TAU, get_file_extension, get_help_folder_icon, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
 import { is_app_window } from "./menus.js";
 import { rotate } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
@@ -333,7 +333,6 @@ $canvas.css("touch-action", "none");
 window.canvas_bounding_client_rect = main_canvas.getBoundingClientRect(); // cached for performance, updated later
 const canvas_handles = new Handles({
 	$handles_container: $canvas_area,
-	$object_container: $canvas_area,
 	get_rect: () => ({ x: 0, y: 0, width: main_canvas.width, height: main_canvas.height }),
 	// The Just UI resizes on all sides (D-037 f); Win98: right and bottom.
 	set_rect: (rect) => {
@@ -353,10 +352,6 @@ const canvas_handles = new Handles({
 	}),
 	on_drag: (rect) => active_chrome()?.show_canvas_resize?.(rect),
 	outset: 4,
-	get_handles_offset_left: () => get_canvas_padding().left + 1,
-	get_handles_offset_top: () => get_canvas_padding().top + 1,
-	get_ghost_offset_left: () => get_canvas_padding().left + 1,
-	get_ghost_offset_top: () => get_canvas_padding().top + 1,
 });
 window.canvas_handles = canvas_handles;
 

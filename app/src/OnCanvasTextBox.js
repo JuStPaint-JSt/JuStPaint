@@ -6,7 +6,7 @@ import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
 import { get_color_slots } from "./color-slots.js";
 import { meld_textbox_into_canvas, update_helper_layer } from "./functions.js";
-import { $G, E, get_canvas_padding, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
+import { $G, E, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 
 /**
  * A UI family's own text options bar (D-044: the Just UI's text bar), shown
@@ -228,9 +228,6 @@ class OnCanvasTextBox extends OnCanvasObject {
 				height: this.height,
 				textAlign: text_bar_hook ? font.align : "",
 				writingMode: font.vertical ? "vertical-rl" : "",
-				MsWritingMode: font.vertical ? "vertical-rl" : "",
-				WebkitWritingMode: font.vertical ? "vertical-rl" : "",
-				// textOrientation: "upright",
 				color: font.color,
 				background: font.background,
 				...this.editor.get_css(font),
@@ -274,7 +271,6 @@ class OnCanvasTextBox extends OnCanvasObject {
 		this.$editor[0].focus();
 		this.handles = new Handles({
 			$handles_container: this.$el,
-			$object_container: $canvas_area,
 			outset: 2,
 			thick: true,
 			get_rect: () => ({ x: this.x, y: this.y, width: this.width, height: this.height }),
@@ -328,8 +324,6 @@ class OnCanvasTextBox extends OnCanvasObject {
 
 				return { x, y, width, height };
 			},
-			get_ghost_offset_left: () => get_canvas_padding().left + 1,
-			get_ghost_offset_top: () => get_canvas_padding().top + 1,
 		});
 		let mox, moy; // mouse offset
 		const pointermove = (e) => {
@@ -337,10 +331,6 @@ class OnCanvasTextBox extends OnCanvasObject {
 			this.x = Math.max(Math.min(m.x - mox, main_canvas.width), -this.width);
 			this.y = Math.max(Math.min(m.y - moy, main_canvas.height), -this.height);
 			this.position();
-			if (e.shiftKey) {
-				// @TODO: maybe re-enable but handle undoables well
-				// this.draw();
-			}
 		};
 		this.$el.on("pointerdown", (e) => {
 			if (e.target instanceof HTMLInputElement ||
@@ -430,10 +420,6 @@ class OnCanvasTextBox extends OnCanvasObject {
 		// Don't want to call close() anymore since the "close" event is handled to toggle `show_font_box` now,
 		// and we don't want to toggle the preference when destroying the textbox.
 		// The window is essentially a lazy-loaded singleton, hidden instead of closed.
-		// if (OnCanvasTextBox.$fontbox && !OnCanvasTextBox.$fontbox.closed) {
-		// 	OnCanvasTextBox.$fontbox.close();
-		// }
-		// OnCanvasTextBox.$fontbox = null;
 		OnCanvasTextBox.$fontbox?.hide();
 		text_bar_hook?.hide();
 		$G.off("option-changed", this._on_option_changed);

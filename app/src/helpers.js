@@ -253,6 +253,17 @@ function make_canvas(width, height) {
 }
 
 /**
+ * Gives a canvas's memory back now, not when the browser gets to it.
+ * @param {HTMLCanvasElement | null | undefined} canvas
+ */
+function free_canvas(canvas) {
+	if (canvas) {
+		canvas.width = 1;
+		canvas.height = 1;
+	}
+}
+
+/**
  * WHY help/: the operation icons kept their upstream folder when Help Topics was removed (D-025).
  * @param {string} file_name  name of an image file in the help/ folder, including extension
  * @returns {HTMLImageElement}  an image element
@@ -471,6 +482,7 @@ export {
 	E,
 	TAU,
 	debounce,
+	free_canvas,
 	from_canvas_coords,
 	get_canvas_padding,
 	get_file_extension,
