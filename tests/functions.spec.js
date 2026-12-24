@@ -166,3 +166,15 @@ test("Convert to Black and White: Cancel right after a move of the slider brings
 	await page.waitForTimeout(300);
 	expect(await name()).toBe("Test");
 });
+
+test("Attributes in centimeters: OK keeps the size of the picture", async ({ page }) => {
+	await openApp(page);
+	await page.evaluate(async () => {
+		(await import("/src/functions.js")).resize_canvas_without_saving_dimensions(251, 253);
+	});
+	await menu(page, "Image", "Attributes...");
+	await page.locator("label[for=unit-cm]").click();
+	await page.locator(".attributes-window button", { hasText: "OK" }).click();
+	await expect(page.locator(".attributes-window")).toBeHidden();
+	expect(await page.evaluate(() => [main_canvas.width, main_canvas.height])).toEqual([251, 253]);
+});

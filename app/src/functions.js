@@ -3155,8 +3155,8 @@ function image_attributes() {
 		// empty field, or a size under 1 px in inches/cm) was silently clamped
 		// to 1 px. Check here, before anything is applied; the dialog stays open.
 		const unit_to_px = unit_sizes_in_px[unit];
-		const width = ~~(Number($width.val()) * unit_to_px);
-		const height = ~~(Number($height.val()) * unit_to_px);
+		const width = ~~(Number($width.val()) * unit_to_px + 1e-6); // (251 px in cm come back as 250.99999999999997)
+		const height = ~~(Number($height.val()) * unit_to_px + 1e-6);
 		if (!(width >= 1 && height >= 1)) {
 			const $invalid = width >= 1 ? $height : $width;
 			showMessageBox({
