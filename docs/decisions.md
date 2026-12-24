@@ -2340,3 +2340,15 @@ gets an "Amendment" under it; numbers are never reused.
     Windows 11 Paint: not yet; public numbers contradict each other and a web app also needs its
     browser's engine. The owner's VM decides (Q110, `MEASURE.md` 2).
 - Date: 2026-12-24.
+
+## D-070 Just's brushes get soft edges, the first thing in v2.1
+- Context (owner, 2026-12-24): what tells the Paint of today from the one up to Vista at first
+  sight is the edge of a stroke. Every brush of Windows 11 Paint is anti-aliased, ours are full
+  pixels, as in Windows 98 (both at 1000 %: `captures/reference/brush-1000zoom.png`,
+  `just/brush-1000zoom-just.png`).
+- Decision (owner): Just's brushes get the edges of Windows 11 Paint, before anything else of
+  v2.1 (D-037 had only put them into v2.1). The Win98 interface keeps its full pixels (D-031).
+- Measured so far, the smallest Brush (`captures/reference/brush-aa-notes.md`): stamps land on
+  quarters of a pixel, the edge fades over 0.73 px, and overlapping stamps do not add up: the
+  highest coverage counts. The other brushes, sizes and shapes: from the VM (Q113).
+- Date: 2026-12-24.

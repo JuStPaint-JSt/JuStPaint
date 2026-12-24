@@ -89,6 +89,15 @@ white, or neither? (Ours: the red, Color 2.)
 4. Just: type a text and, without clicking outside, Rotate right -> the text is on the
    picture, turned with it. The same with a polygon you have not finished.
 
+**Q113 For the VM: how today's brushes draw (D-070; for v2.1, not needed for 2.0.0).** In Windows
+11 Paint, saved there as PNG (File > Save as; no screenshot: I need the exact pixels):
+1. `captures/reference/brushes-1.png`: a new white picture, 1600 x 1000, Color 1 black. One row for
+   each brush of the list. In a row four times, with the Size slider at its lowest place, then at
+   about 10, 30 and 80 px: one click, a slow slanted line, a quick wave.
+2. `captures/reference/brushes-2.png`: the Pencil, a Line, a Curve, an ellipse and a triangle, each
+   at 1, 3, 8 and 30 px; the eraser over a black patch; the Brush in red across a blue patch.
+3. Tell me the size the slider shows at its lowest place for each brush.
+
 ## Release run
 
 ### Installed app
