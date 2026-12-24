@@ -2,7 +2,7 @@
 /* global current_history_node, localize, main_canvas, pointer_active, redos, selection, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { change_url_param, open_from_image_info, read_image_file, redo, show_error_message, undo } from "./functions.js";
+import { open_from_image_info, read_image_file, redo, show_error_message, undo } from "./functions.js";
 import { $G, debounce, make_canvas } from "./helpers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
@@ -468,10 +468,26 @@ const end_current_session = () => {
 	}
 };
 const generate_session_id = () => (Math.random() * (2 ** 32)).toString(16).replace(".", "");
+/**
+ * Puts the session in the URL, in place of whatever a link had there.
+ * @param {string} session_id
+ * @param {"pushState" | "replaceState"} method of the browser's history
+ */
+const show_session_in_url = (session_id, method) => {
+	// (A setting for development stays, see app.js.)
+	const setting = location.hash.includes("force-open-project-news") ? "force-open-project-news," : "";
+	const new_hash = `${setting}local:${session_id}`;
+	try {
+		// can fail when running from file: protocol
+		history[method](null, "", `${location.origin}${location.pathname}#${new_hash}`);
+	} catch (_error) {
+		location.hash = new_hash;
+	}
+	$G.triggerHandler("change-url-params");
+};
 const update_session_from_location_hash = () => {
 	// R01/R02: only local sessions remain. An old multi-user link (#session:...)
-	// no longer matches, so it falls through to a new local session below;
-	// change_url_param() drops "session" because it is an exclusive param.
+	// no longer matches, so it falls through to a new local session below.
 	const session_id = location.hash.match(/^#?(?:.*,)?local:(.*)$/i)?.[1];
 	// At least one 'alphanumeric-esque' character; an empty or malformed ID (a
 	// mangled link) gets a new session like no ID at all. (It used to get
@@ -489,7 +505,7 @@ const update_session_from_location_hash = () => {
 		log("No valid session ID in hash");
 		const old_hash = location.hash;
 		end_current_session();
-		change_url_param("local", generate_session_id(), { replace_history_state: true });
+		show_session_in_url(generate_session_id(), "replaceState");
 		log("After replaceState:", location.hash);
 		if (old_hash === location.hash) {
 			// e.g. on Wayback Machine
@@ -508,7 +524,7 @@ $G.on("hashchange popstate change-url-params", (e) => {
 const new_local_session = () => {
 	end_current_session();
 	log("Changing URL to start new session...");
-	change_url_param("local", generate_session_id());
+	show_session_in_url(generate_session_id(), "pushState");
 };
 
 // @TODO: Session GUI

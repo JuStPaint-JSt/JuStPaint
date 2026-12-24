@@ -25,116 +25,6 @@ import { TOOL_CURVE, TOOL_FREE_FORM_SELECT, TOOL_POLYGON, TOOL_SELECT, TOOL_TEXT
 // TODO: make sessions.js export function to initialize it
 // import { new_local_session } from "./sessions.js";
 
-// expresses order in the URL as well as type
-const param_types = {
-	// dev settings
-	"force-open-project-news": "bool",
-	// sessions
-	"local": "string",
-	// WHY: "session" (removed multi-user, R01) and "load" (removed Load From URL)
-	// stay declared so change_url_param("local", ...) clears them from old links.
-	"session": "string",
-	"load": "string",
-};
-
-const exclusive_params = [
-	"local",
-	"session",
-	"load",
-];
-
-function get_all_url_params() {
-	/** @type {Record<string, string | boolean>} */
-	const params = {};
-	location.hash.replace(/^#/, "").split(/,/).forEach((param_decl) => {
-		// colon is used in param value for URLs so split(":") isn't good enough
-		const colon_index = param_decl.indexOf(":");
-		if (colon_index === -1) {
-			// boolean value, implicitly true because it's in the URL
-			const param_name = param_decl;
-			params[param_name] = true;
-		} else {
-			const param_name = param_decl.slice(0, colon_index);
-			const param_value = param_decl.slice(colon_index + 1);
-			try {
-				params[param_name] = decodeURIComponent(param_value);
-			} catch {
-				params[param_name] = param_value; // e.g. a lone "%" in a malformed link
-			}
-		}
-	});
-	for (const [param_name, param_type] of Object.entries(param_types)) {
-		if (param_type === "bool" && !params[param_name]) {
-			params[param_name] = false;
-		}
-	}
-	return params;
-}
-
-/**
- * @param {string} param_name
- * @param {string | boolean} value
- * @param {object} [options]
- * @param {boolean} [options.replace_history_state=false]
- */
-function change_url_param(param_name, value, { replace_history_state = false } = {}) {
-	change_some_url_params({ [param_name]: value }, { replace_history_state });
-}
-
-/**
- * @param {Record<string, string | boolean>} updates
- * @param {object} [options]
- * @param {boolean} [options.replace_history_state=false]
- */
-function change_some_url_params(updates, { replace_history_state = false } = {}) {
-	for (const exclusive_param of exclusive_params) {
-		if (updates[exclusive_param]) {
-			exclusive_params.forEach((param) => {
-				if (param !== exclusive_param) {
-					updates[param] = null; // must be enumerated (for Object.assign) but falsy, to get removed from the URL
-				}
-			});
-		}
-	}
-	set_all_url_params(Object.assign({}, get_all_url_params(), updates), { replace_history_state });
-}
-
-/**
- * @param {Record<string, string | boolean>} params
- * @param {object} [options]
- * @param {boolean} [options.replace_history_state=false]
- */
-function set_all_url_params(params, { replace_history_state = false } = {}) {
-
-	let new_hash = "";
-	for (const [param_name, param_type] of Object.entries(param_types)) {
-		if (params[param_name]) {
-			if (new_hash.length) {
-				new_hash += ",";
-			}
-			new_hash += encodeURIComponent(param_name);
-			if (param_type !== "bool") {
-				new_hash += ":" + encodeURIComponent(params[param_name]);
-			}
-		}
-	}
-	// Omit query string for theoretical backwards compatibility with old URLs.
-	// TODO: what were these URLs? do they really still work? are they still relevant? probably not...
-	const new_url = `${location.origin}${location.pathname}#${new_hash}`;
-	try {
-		// can fail when running from file: protocol
-		if (replace_history_state) {
-			history.replaceState(null, document.title, new_url);
-		} else {
-			history.pushState(null, document.title, new_url);
-		}
-	} catch (_error) {
-		location.hash = new_hash;
-	}
-
-	$G.triggerHandler("change-url-params");
-}
-
 /**
  * Lets a UI family place the canvas whenever its displayed size changes.
  * WHY synchronous (D-037): the Just UI centers the canvas with padding; done
@@ -4157,10 +4047,10 @@ export {
 	$this_version_news,
 	is_latest_news_unseen,
 	latest_news_version,
-	are_you_sure, can_be_picture, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
+	are_you_sure, can_be_picture, cancel, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
-	file_info, file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
+	file_info, file_save_as, getSelectionText, get_history_ancestors, get_tool_by_id, get_uris, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
 	toggle_thumbnail, tool_painted, try_exec_command, undo, undoable, update_canvas_rect, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };
