@@ -49,7 +49,7 @@ for (const [name, theme] of install ? [["dark", dark]] : [["light", light], ["da
 	if (install) {
 		// (The window alone: the browser puts it in a frame of its own.)
 		const cdp = await context.newCDPSession(page);
-		const { data } = await cdp.send("Page.captureScreenshot", { format: "webp", quality: 85 });
+		const { data } = await cdp.send("Page.captureScreenshot", { format: "webp", quality: 70 });
 		writeFileSync(INSTALL_PICTURE, Buffer.from(data, "base64"));
 		console.log(INSTALL_PICTURE, statSync(INSTALL_PICTURE).size);
 		break;

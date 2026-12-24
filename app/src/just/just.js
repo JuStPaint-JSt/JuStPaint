@@ -567,7 +567,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const zoom_input = el("input", "just-zoom-input");
 	zoom_input.setAttribute("aria-label", localize("Zoom"));
 	zoom_input.addEventListener("change", () => {
-		const value = parseFloat(zoom_input.value);
+		const value = parseFloat(zoom_input.value.replace(",", ".")); // (a decimal comma, as in Polish)
 		if (isFinite(value) && value > 0) {
 			zoom_to(value / 100);
 		}
@@ -843,7 +843,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// Settings is open (D-039) - Escape must still close it. (A flyout and a
 	// native dialog stop their own Escape first.)
 	document.addEventListener("keydown", (event) => {
-		if (event.key === "Escape" && !settings.hidden) {
+		// (Not one that closes a message over it.)
+		if (event.key === "Escape" && !settings.hidden && !(event.target instanceof Element && event.target.closest(".window"))) {
+			event.stopPropagation(); // the app would take it for the picture, and put a selection down
 			show_settings(false, true);
 		}
 	});

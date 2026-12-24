@@ -149,7 +149,17 @@ const checked_value = (container) => /** @type {HTMLInputElement | null} */ (con
  * A number for a field: at most 2 decimals, none when whole.
  * @param {number} value
  */
-const show_number = (value) => String(Math.round(value * 100) / 100);
+const show_number = (value) => (isFinite(value) ? String(Math.round(value * 100) / 100) : "");
+/**
+ * What a field has: with a decimal point or a comma, as in Polish.
+ * @param {HTMLInputElement} input
+ */
+const typed_in = (input) => input.value.replace(",", ".");
+/**
+ * The same as a number; "15°" is 15.
+ * @param {HTMLInputElement} input
+ */
+const to_number = (input) => parseFloat(typed_in(input));
 
 /**
  * Windows 11 Paint's file size: "2.9KB".
@@ -195,8 +205,8 @@ function show_image_properties() {
 		width.value = show_number(width_px / UNITS[current_unit]);
 		height.value = show_number(height_px / UNITS[current_unit]);
 	};
-	width.addEventListener("input", () => { width_px = Number(width.value) * UNITS[current_unit]; });
-	height.addEventListener("input", () => { height_px = Number(height.value) * UNITS[current_unit]; });
+	width.addEventListener("input", () => { width_px = Number(typed_in(width)) * UNITS[current_unit]; });
+	height.addEventListener("input", () => { height_px = Number(typed_in(height)) * UNITS[current_unit]; });
 	const default_button = el("button", "just-button just-standard", [localize("Default")]);
 	default_button.type = "button";
 	default_button.addEventListener("click", () => {
@@ -258,7 +268,7 @@ function show_resize_and_skew() {
 		if (!keep_ratio) {
 			return;
 		}
-		const value = parseFloat(from.value);
+		const value = to_number(from);
 		if (isFinite(value)) {
 			to.value = show_number(mode === "percent" ? value : value * to_size_per_from_size);
 		}
@@ -269,8 +279,8 @@ function show_resize_and_skew() {
 	modes.classList.add("just-radios-row");
 	modes.addEventListener("change", () => {
 		// The same size in the other mode.
-		const x_scale = (parseFloat(horizontal.value) || 0) / (mode === "percent" ? 100 : target_width);
-		const y_scale = (parseFloat(vertical.value) || 0) / (mode === "percent" ? 100 : target_height);
+		const x_scale = (to_number(horizontal) || 0) / (mode === "percent" ? 100 : target_width);
+		const y_scale = (to_number(vertical) || 0) / (mode === "percent" ? 100 : target_height);
 		mode = checked_value(modes);
 		horizontal.value = show_number(mode === "percent" ? x_scale * 100 : x_scale * target_width);
 		vertical.value = show_number(mode === "percent" ? y_scale * 100 : y_scale * target_height);
@@ -278,12 +288,11 @@ function show_resize_and_skew() {
 	const [skew_x_label, skew_x] = field("Horizontal", "0°");
 	const [skew_y_label, skew_y] = field("Vertical", "0°");
 
-	// (parseFloat reads "15°" as 15.)
 	const get_values = () => ({
-		x_scale: parseFloat(horizontal.value) / (mode === "percent" ? 100 : target_width),
-		y_scale: parseFloat(vertical.value) / (mode === "percent" ? 100 : target_height),
-		h_skew: parseFloat(skew_x.value) / 360 * TAU,
-		v_skew: parseFloat(skew_y.value) / 360 * TAU,
+		x_scale: to_number(horizontal) / (mode === "percent" ? 100 : target_width),
+		y_scale: to_number(vertical) / (mode === "percent" ? 100 : target_height),
+		h_skew: to_number(skew_x) / 360 * TAU,
+		v_skew: to_number(skew_y) / 360 * TAU,
 	});
 
 	const dialog = make_dialog("Resize and Skew", "just-resize-and-skew", [

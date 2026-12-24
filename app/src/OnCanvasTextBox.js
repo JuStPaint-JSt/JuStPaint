@@ -181,10 +181,12 @@ class OnCanvasTextBox extends OnCanvasObject {
 			});
 		};
 
+		/** (Set in the Win98 Fonts window; the Just UI has no switch for it.) */
+		const is_vertical = () => text_tool_font.vertical && !text_bar_hook;
 		const auto_size = () => {
 			// Auto-expand, and apply minimum size. ("rows" is for a textarea.)
 			const [element] = this.$editor;
-			if (text_tool_font.vertical) {
+			if (is_vertical()) {
 				const old_width = this.width;
 				element.style.width = "";
 				element.style.minWidth = "0px";
@@ -227,7 +229,7 @@ class OnCanvasTextBox extends OnCanvasObject {
 				width: this.width,
 				height: this.height,
 				textAlign: text_bar_hook ? font.align : "",
-				writingMode: font.vertical ? "vertical-rl" : "",
+				writingMode: is_vertical() ? "vertical-rl" : "",
 				color: font.color,
 				background: font.background,
 				...this.editor.get_css(font),
@@ -324,6 +326,17 @@ class OnCanvasTextBox extends OnCanvasObject {
 
 				return { x, y, width, height };
 			},
+		});
+		// WHY: a press on the border or a handle takes the focus out of the text (app.js), and
+		// what was typed next went to the tools' keys: "b" picked Fill and ended the text.
+		this.$el.on("pointerdown", (e) => {
+			if (!this.$editor[0].contains(e.target)) {
+				$G.one("pointerup", () => {
+					if (this.$editor[0].isConnected) {
+						this.$editor[0].focus({ preventScroll: true });
+					}
+				});
+			}
 		});
 		let mox, moy; // mouse offset
 		const pointermove = (e) => {

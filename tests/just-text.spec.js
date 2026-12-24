@@ -750,3 +750,44 @@ test("a click into the text with a new size still in the field", async ({ page }
 	await page.keyboard.type("0");
 	expect(await text(page)).toBe("0one two three");
 });
+
+// Code review before 2.0.0: ways to lose the caret, or a size that was typed.
+test("typing goes on after a zoom button, and after the box is moved or resized", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("abc");
+	await page.locator('.just-status-bar [data-tooltip^="Zoom in"]').click();
+	await page.keyboard.type("def");
+	expect(await text(page)).toBe("abcdef");
+	const box = await page.locator(".textbox").boundingBox();
+	await page.mouse.move(box.x + box.width / 2, box.y + 1);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width / 2 + 20, box.y + 21, { steps: 4 });
+	await page.mouse.up();
+	await page.keyboard.type("better");
+	expect(await text(page)).toBe("abcdefbetter");
+	const handle = await page.locator(".textbox .handle").last().boundingBox();
+	await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(handle.x + 30, handle.y + 30, { steps: 4 });
+	await page.mouse.up();
+	await page.keyboard.type("!");
+	expect(await text(page)).toBe("abcdefbetter!");
+});
+
+test("a size that was typed counts also without Enter, before a click on the picture", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("Hello");
+	await page.keyboard.press("Control+a");
+	await sizeField(page).click();
+	await page.keyboard.type("4");
+	expect((await runs(page))[0][1]).toBe(""); // (too small: not yet)
+	await page.keyboard.type("0");
+	expect(await runs(page)).toEqual([["Hello", "40"]]);
+});
+
+test("vertical writing of the Win98 Fonts window is not used in Just, which cannot turn it off", async ({ page }) => {
+	await openText(page, { box: false });
+	await page.evaluate(() => { text_tool_font.vertical = true; });
+	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
+	expect(await page.evaluate(() => textbox.$editor.css("writing-mode"))).toBe("horizontal-tb");
+});

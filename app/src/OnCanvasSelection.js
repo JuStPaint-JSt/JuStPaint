@@ -109,6 +109,9 @@ class OnCanvasSelection extends OnCanvasObject {
 		});
 		let mox, moy;
 		const pointermove = (e) => {
+			if (!this.$el[0].isConnected) {
+				return; // (Delete, Escape or Ctrl+Z with the button still down)
+			}
 			make_or_update_undoable({
 				// XXX: Localization hazard: logic based on English action names
 				match: (history_node) =>

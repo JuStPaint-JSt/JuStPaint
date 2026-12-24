@@ -1131,6 +1131,13 @@ function average_points(points) {
 	average.y /= points.length;
 	return average;
 }
+// WHY: on Linux a middle click pastes what is selected anywhere on the screen. On the picture that
+// is nearly always text, so all it gave was an error message. (In a text box it still pastes.)
+$canvas_area.on("mouseup", (event) => {
+	if (event.button === 1 && !event.target.isContentEditable) {
+		event.preventDefault();
+	}
+});
 /** When there are multiple pointers (i.e. for touch); see canvas_pointer_move for other pointer types. */
 function quick_undo() {
 	// If you press two fingers quickly, it shouldn't make a new history entry.
@@ -1245,8 +1252,6 @@ $canvas.on("pointerdown", (e) => {
 		return;
 	}
 
-	history_node_to_cancel_to = current_history_node;
-
 	pointer_active = !!(e.buttons & (1 | 2)); // as far as tools are concerned
 	pointer_type = e.pointerType;
 	pointer_buttons = e.buttons;
@@ -1267,6 +1272,10 @@ $canvas.on("pointerdown", (e) => {
 	} else {
 		return;
 	}
+	// WHY only now: a middle click is no gesture, and nothing would forget this state again.
+	// The next cancel() (Escape, or before an image command) went back to it, over all
+	// that was done since.
+	history_node_to_cancel_to = current_history_node;
 
 	button = e.button;
 	ctrl = e.ctrlKey;
@@ -1353,15 +1362,18 @@ function prevent_selection($el) {
 		// we're just trying to prevent selection
 		// but part of the default for mousedown is *deselection*
 		// so we have to do that ourselves explicitly
-		window.getSelection().removeAllRanges();
+		// (Not in a text that keeps the focus: without its caret, what is typed next is lost.)
+		if (!(document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable)) {
+			window.getSelection().removeAllRanges();
+		}
 	});
 }
 
 prevent_selection($app);
 // #endregion
 
-// Stop drawing (or dragging or whatever) if you Alt+Tab or whatever
-$G.on("blur", () => {
+// Stop drawing (or dragging or whatever) if you Alt+Tab or whatever, or the system takes the touch away
+$G.on("blur pointercancel", () => {
 	$G.triggerHandler("pointerup");
 });
 

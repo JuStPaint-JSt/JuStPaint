@@ -108,12 +108,19 @@ function build_text_bar(on_steps) {
 	 * @param {string} class_name
 	 * @param {() => string} get_value of the list's current item; "": none
 	 * @param {(typed: string) => void} on_typed
+	 * @param {(typed: string) => boolean} is_whole whether it can be used while it is still
+	 * typed. WHY: a click on the picture or on a tool ends the text before "change" fires.
 	 */
-	const combo = (label, class_name, get_value, on_typed) => {
+	const combo = (label, class_name, get_value, on_typed, is_whole) => {
 		const input = el("input", "just-combo-input");
 		input.setAttribute("aria-label", localize(label));
 		input.spellcheck = false;
 		input.addEventListener("focus", () => { input.select(); });
+		input.addEventListener("input", () => {
+			if (is_whole(input.value.trim())) {
+				on_typed(input.value.trim());
+			}
+		});
 		input.addEventListener("change", () => {
 			on_typed(input.value.trim());
 			show();
@@ -172,7 +179,7 @@ function build_text_bar(on_steps) {
 		if (typed && match) {
 			set_family(match);
 		}
-	});
+	}, (typed) => Boolean(find_font(typed)));
 	// WHY on the first text box, not at start: listing the fonts costs time
 	// (and may load lib/font-detective.js); the Win98 Fonts window does the
 	// same when it opens.
@@ -214,7 +221,7 @@ function build_text_bar(on_steps) {
 		if (isFinite(value)) {
 			set_style({ size: fit_size(value) });
 		}
-	});
+	}, (typed) => /^\d+$/.test(typed) && fit_size(Number(typed)) === Number(typed));
 	for (const value of SIZES) {
 		const item = flyout_item({ label: String(value), action: () => { set_style({ size: value }); back_to_text(); } });
 		item.dataset.value = String(value);

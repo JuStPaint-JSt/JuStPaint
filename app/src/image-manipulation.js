@@ -41,7 +41,7 @@ function map_like(pixels, start, tolerance) {
 	const b = start >> 8 & 255;
 	const c = start >> 16 & 255;
 	const d = start >>> 24;
-	const max_squared = (tolerance * 5.1) ** 2;
+	const max_squared = (tolerance * 51 / 10) ** 2; // (100 * 5.1 is a little less than 510)
 	let last = start;
 	let last_like = OPEN;
 	for (let i = 0; i < pixels.length; i++) {
@@ -911,8 +911,9 @@ function stretch_and_skew(x_scale, y_scale, h_skew, v_skew) {
 					) : "p_stretch_h.png"
 		),
 	}, (original_canvas, _original_ctx, new_canvas, new_ctx) => {
-		const w = original_canvas.width * x_scale;
-		const h = original_canvas.height * y_scale;
+		// (57 px of 800 come back as 56.99999999999999, which a canvas cuts to 56.)
+		const w = Number((original_canvas.width * x_scale).toFixed(6));
+		const h = Number((original_canvas.height * y_scale).toFixed(6));
 
 		const box = box_after_transform(w, h, 1, Math.tan(v_skew), Math.tan(h_skew), 1);
 		new_canvas.width = Math.max(1, box.width);

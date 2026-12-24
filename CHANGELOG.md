@@ -6,7 +6,11 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
-Planned as **2.0.0 - Paint++** (D-062).
+Nothing yet.
+
+## 2.0.0 - 2026-12-24
+
+**Paint++** (D-062).
 
 ### Highlights
 **JuStPaint opens in Just, an interface made after Windows 11 Paint**, light or dark as
@@ -45,12 +49,16 @@ Windows 98 interface, as Just needs a mouse and a wide window (D-067).
 **A drawing you closed without saving is not lost** (D-074): the next start asks whether to open
 it, in both interfaces. "Start new" deletes nothing: it stays in File > Manage Storage.
 
+"Transparent selection" in Just leaves out the color that is not selected, as Windows 11 Paint does.
+Smooth zoom works on every display scale.
+
 **Polish everywhere** (D-068): all of Just, and the windows and messages of both interfaces
 that were in English until now (Save As, History, Manage Storage, Recover Document, the
 Clipboard). The language is in Settings > Language, in the Windows 98 interface in Extras.
 
 ### Changed
-- The title bar of the installed app has the color of the theme (it was always navy).
+- The title bar of the installed app has the color of the theme (it was always navy), from the first
+  moment.
 - Faster on big pictures: Invert color up to 6 times, Fill of a small area 4 to 5
   times, of a big one about 3 times. Undo keeps only the part that Fill changed.
 - No more freeze when Free-form select, the color eraser, the Color picker or the
@@ -67,6 +75,20 @@ Clipboard). The language is in Settings > Language, in the Windows 98 interface 
 ### Fixed
 - The last stroke before the window is closed or reloaded is in the autosave. It was lost when that
   came within a second, with a big picture within more.
+- Linux: a middle click on the picture no longer tries to paste what is selected elsewhere, which
+  gave an error message.
+- After a middle click on the picture, Rotate, Flip, Resize or Invert color no longer forget what was
+  done since.
+- Text: typing goes on after a zoom button and after the box is moved or resized (Just: the
+  letters picked tools); a size that was typed counts also without Enter; Escape while a new box is
+  drawn keeps the text before it.
+- Delete, Escape or Ctrl+Z while a selection is dragged ends the drag. A touch that the system
+  takes away ends the stroke.
+- Resize and Skew gives exactly the size that was typed (57 px could become 56); a decimal comma
+  works in every field; the Attributes of the Windows 98 interface refuse a size no picture can have.
+- Just: Escape that closes Settings leaves the selection alone; Outline and Fill show what the
+  shapes really draw; Fill with a tolerance of 50, 90 and 100 % reaches its limit.
+- A browser set to "pl-PL" gets Polish.
 - Fill, a selection, and a new size in Image > Attributes no longer change other pixels by a
   step when the browser adds noise to what a page reads (Brave's fingerprinting protection),
   and the Color picker picks the exact color: black could become #000100.

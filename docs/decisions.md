@@ -2446,6 +2446,10 @@ gets an "Amendment" under it; numbers are never reused.
 - Limits: small pictures only for the rows in view, from the kept snapshots (D-047), given back
   when the window closes; nothing loaded or drawn until it is opened (D-048).
 - Date: 2026-12-24.
+- First version (2026-12-24, branch `v2.1-history`, pictures shown to the owner): **one list instead of
+  Timeline and Branches.** Every step in the order it was made; a line at the side joins them, and steps
+  that were undone and left behind stand on a line of their own, as in a git graph. So there is
+  nothing to switch, and an ordinary history looks like a plain list. Open to the owner's OK.
 
 ## D-076 The first time in Just: an entrance and a short welcome
 - Context (owner, 2026-12-24): the first start in Just, also the first change from the Windows 98
@@ -2501,3 +2505,8 @@ gets an "Amendment" under it; numbers are never reused.
   each: Windows 11 Paint 1.7-2.2 s, JuStPaint in Edge 2.1-2.7 s, Edge starting with it. So two bars
   against Windows 11 Paint would show us losing. Left for the first page: our own start, live, and
   the bar next to JS Paint 1.1.0. The owner decides with the pictures.
+- First version (2026-12-24, branch `v2.1-welcome`, pictures shown to the owner): the first page with the
+  owner's sentence of the install window and a race of two bars, JuStPaint 304 ms and JS Paint 1.1.0
+  543 ms (one computer, `MEASURE.md` 3.2a); seven pages of the tour. The animated strokes are the one
+  exception to "only `opacity` and `transform`": a line that draws itself needs `stroke-dashoffset`; it
+  runs once, for a second, in a small picture. Open to the owner's OK.

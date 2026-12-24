@@ -109,6 +109,16 @@ Classic interface > Classic Light); JuStPaint, Just UI (as it starts); JS Paint.
 Memory and CPU: **3 runs** per column; start time: **5 runs**. Report the
 median. Wait 1 minute between columns.
 
+### 2.3a First numbers from the owner's VM (2026-12-24, Q110)
+
+Not the whole procedure above, but enough to say what may not be claimed:
+
+| | Windows 11 Paint | JuStPaint 2.0.0 in Edge |
+|---|---|---|
+| Start, click to ready, 3 runs, from a recording | 1.7, 1.9, 2.2 s | 2.1, 2.2, 2.7 s (Edge starting too) |
+| Memory in Task Manager > Details | about 86 MB | about 120 MB, all `msedge.exe` |
+| The app's package | 436.4 MB | under 2 MB (without the browser) |
+
 ### 2.4 Results (to fill in)
 
 Date: ______ VM: ______ GB RAM, ______ vCPU, host CPU ______

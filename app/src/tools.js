@@ -1,6 +1,8 @@
 // @ts-check
+// eslint-disable-next-line no-unused-vars -- (set here, read by cancel() in functions.js)
+/* global history_node_to_cancel_to:writable */
 /* global selection:writable, stroke_size:writable, textbox:writable */
-/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, reverse, selected_colors, shift, stroke_color, transparency, update_fill_and_stroke_colors_and_lineWidth */
+/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, current_history_node, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, reverse, selected_colors, shift, stroke_color, transparency, update_fill_and_stroke_colors_and_lineWidth */
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
@@ -1415,6 +1417,7 @@ tools.forEach((tool) => {
 			}
 			if (textbox) {
 				meld_textbox_into_canvas();
+				history_node_to_cancel_to = current_history_node; // (Escape takes back the new box, not this text)
 			}
 			canvas_handles.hide();
 		};

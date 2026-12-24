@@ -3,7 +3,7 @@
 // App globals, read inside page.evaluate():
 /* global $G, $canvas_area, main_ctx, text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, showMessageBox, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
-import { canvasHash, canvasSample, clickOnCanvas, dragOnCanvas, maxDifference, openJust, waitForAutosave } from "./helpers.js";
+import { canvasHash, canvasSample, clickOnCanvas, dragOnCanvas, maxDifference, openApp, openJust, waitForAutosave } from "./helpers.js";
 
 const toolId = (page) => page.evaluate(() => selected_tool.id);
 const toolbar = (page) => page.locator(".just-toolbar");
@@ -3272,4 +3272,75 @@ test("the canvas menu slides in every time (D-056)", async ({ page }) => {
 		await expect(page.locator(".just-context-menu:visible")).toHaveCount(1);
 		await page.waitForTimeout(400);
 	}
+});
+
+// Code review before 2.0.0.
+test("Escape that closes Settings leaves a selection alone; one in a message leaves Settings open", async ({ page }) => {
+	await openJust(page);
+	await page.keyboard.press("Control+a");
+	expect(await page.evaluate(() => selection !== null)).toBe(true);
+	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".just-settings")).toBeHidden();
+	expect(await page.evaluate(() => selection !== null)).toBe(true);
+	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	const language = page.locator(".just-settings .just-expander", { hasText: "Language" });
+	await language.locator("summary").click();
+	await language.getByText("Polski").click();
+	await expect(page.locator(".window.message-box")).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".window.message-box")).toHaveCount(0);
+	await expect(page.locator(".just-settings")).toBeVisible();
+});
+
+test("sizes: exactly what was typed, also with a decimal comma", async ({ page }) => {
+	await openJust(page);
+	const size = () => page.evaluate(() => [main_canvas.width, main_canvas.height]);
+	const field = (label) => page.locator("dialog[open]").getByLabel(label, { exact: true }).first();
+	await page.evaluate(async () => { (await import("/src/functions.js")).resize_canvas_and_save_dimensions(800, 600); });
+	await page.keyboard.press("Control+w");
+	await page.evaluate(async () => { if (!document.querySelector("dialog[open]")) (await import("/src/functions.js")).image_stretch_and_skew(); });
+	await page.locator("dialog[open]").getByText("Pixels").click();
+	await field("Horizontal").fill("57");
+	await page.locator("dialog[open]").getByText("OK").click();
+	expect((await size())[0]).toBe(57);
+	await page.evaluate(async () => { (await import("/src/functions.js")).resize_canvas_and_save_dimensions(800, 600); });
+	await page.evaluate(async () => { (await import("/src/functions.js")).image_stretch_and_skew(); });
+	await field("Horizontal").fill("12,5");
+	await expect(field("Vertical")).toHaveValue("12.5");
+	await page.locator("dialog[open]").getByText("OK").click();
+	expect(await size()).toEqual([100, 75]);
+	await page.evaluate(async () => { (await import("/src/functions.js")).image_attributes(); });
+	await page.locator("dialog[open]").getByText("Centimeters").click();
+	await page.locator("dialog[open] input[type=text]").first().fill("10,5");
+	await page.locator("dialog[open]").getByText("OK").click();
+	expect((await size())[0]).toBe(Math.round(10.5 * 96 / 2.54));
+	const zoom = page.locator(".just-zoom-input");
+	await zoom.fill("82,5");
+	await zoom.press("Enter");
+	expect(await page.evaluate(() => magnification)).toBeCloseTo(0.825, 5);
+});
+
+test("a shape style of the Win98 interface for one shape becomes the one Just shows", async ({ page }) => {
+	await openApp(page);
+	await page.evaluate(async () => {
+		const { get_tool_by_id } = await import("/src/functions.js");
+		Object.assign(get_tool_by_id("TOOL_ELLIPSE").$options, { stroke: false, fill: true });
+		(await import("/src/theme.js")).set_theme("just-light.css");
+	});
+	await expect(page.locator(".just-toolbar")).toBeVisible();
+	const styles = await page.evaluate(async () => {
+		const { get_tool_by_id } = await import("/src/functions.js");
+		return ["TOOL_RECTANGLE", "TOOL_ELLIPSE"].map((id) => [get_tool_by_id(id).$options.stroke, get_tool_by_id(id).$options.fill]);
+	});
+	expect(styles[1]).toEqual(styles[0]);
+});
+
+test.describe("a browser that knows only the region", () => {
+	test.use({ locale: "pl-PL" });
+	test("pl-PL without pl is Polish", async ({ page }) => {
+		await page.addInitScript(() => { Object.defineProperty(navigator, "languages", { get: () => ["pl-PL"] }); });
+		await openJust(page);
+		await expect(page.locator(".just-menu-row")).toContainText("Plik");
+	});
 });

@@ -395,10 +395,14 @@ function build_toolbar(set_text_color) {
 	/** The shape style ($options of the engine's shape tools), shared by all four as in Windows 11 Paint. */
 	const shape_options = () => /** @type {{ stroke: boolean, fill: boolean }} */(/** @type {unknown} */(get_tool_by_id(TOOL_RECTANGLE).$options));
 	/** @param {{ stroke?: boolean, fill?: boolean }} style */
-	const set_shape_style = (style) => {
+	const give_all_shapes = (style) => {
 		for (const id of STYLED_SHAPE_TOOLS) {
 			Object.assign(get_tool_by_id(id).$options, style);
 		}
+	};
+	/** @param {{ stroke?: boolean, fill?: boolean }} style */
+	const set_shape_style = (style) => {
+		give_all_shapes(style);
 		$G.trigger("option-changed");
 	};
 	/**
@@ -554,7 +558,11 @@ function build_toolbar(set_text_color) {
 	const set_active = (active) => {
 		set_color_slots_selectable(active);
 		const { stroke, fill } = shape_options();
-		if (!active && !stroke && !fill) {
+		if (active) {
+			// (The Win98 UI has a style for each, here one is shown for all. Not signaled: an open
+			// text box would take the color for a new one.)
+			give_all_shapes({ stroke, fill });
+		} else if (!stroke && !fill) {
 			set_shape_style({ stroke: true }); // the Win98 UI has no empty shapes
 		}
 	};

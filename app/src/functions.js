@@ -2816,6 +2816,14 @@ function image_attributes() {
 			});
 			return;
 		}
+		if (!can_be_picture(width, height)) {
+			showMessageBox({
+				message: localize("There is not enough memory or resources to complete operation."),
+			}).promise.then(() => {
+				$width.trigger("focus").trigger("select");
+			});
+			return;
+		}
 
 		const was_monochrome = monochrome;
 		let monochrome_info;

@@ -102,8 +102,10 @@
 
 	let current_language = base_language;
 	for (const accepted_language of accepted_languages) {
-		if (available_languages.indexOf(accepted_language) !== -1) {
-			current_language = accepted_language;
+		// (Browsers can give only "pl-PL", without "pl".)
+		const [language] = accepted_language.split("-");
+		if (available_languages.includes(language)) {
+			current_language = language;
 			break;
 		}
 	}
