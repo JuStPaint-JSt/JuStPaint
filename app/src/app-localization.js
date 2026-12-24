@@ -39,7 +39,7 @@
 		}
 		function interpolate(text, interpolations) {
 			for (let i = 0; i < interpolations.length; i++) {
-				text = text.replace(`%${i + 1}`, interpolations[i]);
+				text = text.replace(`%${i + 1}`, () => interpolations[i]); // (a function: "$&" in a file name is no pattern)
 			}
 			return text;
 		}
@@ -91,7 +91,7 @@
 	const language_names = {
 		// "639-1": [["ISO language name"], ["Native name (endonym)"]],
 		en: [["English"], ["English"]],
-		pl: [["Polish"], ["Język Polski", "Polszczyzna"]],
+		pl: [["Polish"], ["Polski"]],
 	};
 	// spell-checker:enable
 
@@ -153,11 +153,12 @@
 	window.loaded_localizations = function loaded_localizations(language, mapping) {
 		localizations = mapping;
 		current_language = language;
+		document.documentElement.lang = language; // (else the browser offers to translate the app)
 	};
 	function set_language(language) {
 		showMessageBox({
-			title: "Reload Required",
-			message: "The application needs to reload to change the language.",
+			title: localize("Reload Required"),
+			message: localize("The application needs to reload to change the language."),
 			buttons: [
 				{ label: localize("OK"), value: "reload", default: true },
 				{ label: localize("Cancel"), value: "cancel" },

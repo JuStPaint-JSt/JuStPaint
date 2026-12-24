@@ -1,9 +1,8 @@
 // @ts-check
-/* global MENU_DIVIDER, selection, show_thumbnail */
+/* global MENU_DIVIDER, localize, selection, show_thumbnail */
 // The Just menu bar (D-036): File, Edit, View of Windows 11 Paint
 // (docs/JUST-INVENTORY.md section 2), on the os-gui MenuBar and the same
-// actions as the Win98 menus; the keys are in just.js (D-037). UI strings are English only until the Just UI is
-// localized.
+// actions as the Win98 menus; the keys are in just.js (D-037).
 import { are_you_sure, choose_file_to_paste, crop_to_selection, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, invert_selection, select_all, show_document_history, toggle_thumbnail, view_bitmap } from "../functions.js";
 import { TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
@@ -11,6 +10,24 @@ import { manage_storage } from "../manage-storage.js";
 import { shortcut, window_shortcut } from "../menus.js";
 import { COMING_SOON } from "./just-ui.js";
 import { zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
+
+/**
+ * Menus in the user's language (D-068). WHY not localize() alone: where the
+ * translation lacks the English access key it adds one, "Plik (&F)", as Windows 98
+ * does; here it gets its first letter, "&Plik", as in today's Windows.
+ * @param {string} label
+ */
+const menu_text = (label) => localize(label).replace(/^(.*) \(&.\)$/, "&$1");
+/**
+ * @template {OSGUIMenuFragment} T
+ * @param {T[]} items
+ * @returns {T[]}
+ */
+const in_user_language = (items) => items.map((item) => (typeof item === "object" && "label" in item ? {
+	...item,
+	label: menu_text(item.label),
+	...("submenu" in item ? { submenu: in_user_language(item.submenu) } : {}),
+} : item));
 
 /**
  * @param {string} label
@@ -33,7 +50,7 @@ const save_as_format = (label, format_id) => ({
  * @param {{ get: () => string, set: (mode: string) => void }} view.toolbar "always" or "auto"
  * @returns {OSGUITopLevelMenus}
  */
-const make_just_menus = (view) => ({
+const english_menus = (view) => ({
 	"&File": [
 		{
 			label: "&New",
@@ -225,6 +242,8 @@ const make_just_menus = (view) => ({
 		},
 	],
 });
+/** @param {Parameters<typeof english_menus>[0]} view */
+const make_just_menus = (view) => Object.fromEntries(Object.entries(english_menus(view)).map(([label, items]) => [menu_text(label), in_user_language(items)]));
 
 /**
  * The canvas's context menu (D-037 D6), as in Windows 11 Paint
@@ -232,7 +251,7 @@ const make_just_menus = (view) => ({
  * background, Generative erase). Rotate and Flip as the toolbar's.
  * @returns {OSGUIMenuFragment[]}
  */
-const make_canvas_menu = () => [
+const make_canvas_menu = () => in_user_language([
 	{
 		label: "Cut",
 		...shortcut("Ctrl+X"),
@@ -306,10 +325,10 @@ const make_canvas_menu = () => [
 		...shortcut("Ctrl+Shift+I"),
 		action: () => { image_invert_colors(); },
 	},
-];
+]);
 
 /**
- * The canvas context menu's icons by item label, as Windows 11 Paint's
+ * The canvas context menu's icons by item label (in English), as Windows 11 Paint's
  * (owner, after Q55; Fluent icons as in the toolbar's flyouts). Rotate 180°
  * and Custom rotation have none there either.
  * @type {Record<string, string>}

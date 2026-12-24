@@ -1,5 +1,5 @@
 // @ts-check
-/* global MenuBar */
+/* global available_languages, get_language, get_language_endonym, localize, MenuBar, set_language */
 /* global airbrush_size:writable, brush_size:writable, eraser_size:writable, pencil_size:writable, stroke_size:writable */
 /* global $canvas_area, default_stroke_size, magnification, main_canvas, pointer, pointer_active, redos, selected_colors, selected_tool, selected_tools, selection, textbox, tool_go, undos */
 // The "Just" UI: Windows 11 Paint chrome for the Just Light / Just Dark themes
@@ -226,11 +226,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	/**
 	 * Puts icons where a menu's check marks are, as Windows 11 Paint.
 	 * @param {Element | null} popup
-	 * @param {Record<string, string>} icons by item
+	 * @param {Record<string, string>} icons by item, in English
 	 */
 	const add_menu_icons = (popup, icons) => {
+		const by_label = new Map(Object.entries(icons).map(([label, id]) => [localize(label), id]));
 		for (const item of popup?.querySelectorAll(".menu-item") ?? []) {
-			const id = icons[item.getAttribute("aria-label") ?? ""];
+			const id = by_label.get(item.getAttribute("aria-label") ?? "");
 			if (id) {
 				item.classList.add("just-menu-item-icon");
 				item.querySelector(".menu-item-checkbox-area")?.append(icon(id));
@@ -418,7 +419,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		top.classList.toggle("just-toolbar-over", toolbar_auto && (toolbar_over || toolbar_leaving !== null));
 		show_toolbar_button.hidden = !toolbar_auto;
 		show_toolbar_button.querySelector("use")?.setAttribute("href", `images/just/icons.svg#${toolbar_over ? "eye-off" : "eye"}`);
-		show_toolbar_button.querySelector(".just-button-label").textContent = toolbar_over ? "Hide toolbar" : "Show toolbar";
+		show_toolbar_button.querySelector(".just-button-label").textContent = localize(toolbar_over ? "Hide toolbar" : "Show toolbar");
 	};
 	show_toolbar_mode();
 	// The shown toolbar goes away at a click outside it and its popups. The
@@ -438,7 +439,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	size_slider.type = "range";
 	size_slider.min = "0";
 	size_slider.max = String(SIZE_STEPS);
-	size_slider.setAttribute("aria-label", "Size");
+	size_slider.setAttribute("aria-label", localize("Size"));
 	const update_fill = () => {
 		size_slider.style.setProperty("--fill", `${Number(size_slider.value) / SIZE_STEPS * 100}%`);
 	};
@@ -547,9 +548,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	opacity_slider.value = "100"; // the default max of a range input
 	opacity_slider.style.setProperty("--fill", "100%");
 	opacity_slider.disabled = true;
-	opacity_slider.setAttribute("aria-label", "Opacity");
+	opacity_slider.setAttribute("aria-label", localize("Opacity"));
 	const opacity_card = el("div", "just-slider-card just-opacity-card", [icon("opacity"), opacity_slider]);
-	opacity_card.setAttribute("aria-label", "Opacity");
+	opacity_card.setAttribute("aria-label", localize("Opacity"));
 	// WHY on the card: a disabled input gets no pointer events, the card does.
 	make_dummy(opacity_card, "Opacity");
 	// The Fill tool's Tolerance, as in Windows 11 Paint (`fill-slider.png`):
@@ -560,12 +561,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	tolerance_slider.min = "0";
 	tolerance_slider.max = "100";
 	tolerance_slider.value = "0";
-	tolerance_slider.setAttribute("aria-label", "Tolerance");
+	tolerance_slider.setAttribute("aria-label", localize("Tolerance"));
 	const show_tolerance = () => {
 		const percent = Number(tolerance_slider.value);
 		tolerance_slider.style.setProperty("--fill", `${percent}%`);
 		tolerance_slider.setAttribute("aria-valuetext", `${percent}%`);
-		tolerance_slider.dataset.tooltip = `Tolerance: ${percent}%`;
+		tolerance_slider.dataset.tooltip = localize("Tolerance: %1", `${percent}%`);
 		set_fill_tolerance(is_active ? percent : 0);
 	};
 	tolerance_slider.addEventListener("input", () => {
@@ -591,7 +592,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		}
 		if (size) {
 			show_size(size.get());
-			size_slider.dataset.tooltip = `Size: ${size.get()}px`;
+			size_slider.dataset.tooltip = localize("Size: %1", `${size.get()}px`);
 		}
 	};
 	// #endregion
@@ -599,7 +600,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// #region Status bar
 	const canvas_size = el("span", "just-status-text");
 	const zoom_input = el("input", "just-zoom-input");
-	zoom_input.setAttribute("aria-label", "Zoom");
+	zoom_input.setAttribute("aria-label", localize("Zoom"));
 	zoom_input.addEventListener("change", () => {
 		const value = parseFloat(zoom_input.value);
 		if (isFinite(value) && value > 0) {
@@ -629,7 +630,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	zoom_slider.min = String(ZOOM_MIN * 100);
 	zoom_slider.max = String(ZOOM_MAX * 100);
 	zoom_slider.step = "0.5";
-	zoom_slider.setAttribute("aria-label", "Zoom");
+	zoom_slider.setAttribute("aria-label", localize("Zoom"));
 	// Dragging follows the thumb directly, without animation.
 	zoom_slider.addEventListener("input", () => { zoom_to(Number(zoom_slider.value) / 100, undefined, false); });
 	const status_fields = el("span", "just-status-fields");
@@ -727,7 +728,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const settings = el("div", "jspaint-just just-settings");
 	settings.hidden = true;
 	settings.setAttribute("role", "region");
-	settings.setAttribute("aria-label", "Settings");
+	settings.setAttribute("aria-label", localize("Settings"));
 	/**
 	 * @param {string} name radio group
 	 * @param {[string, string][]} choices [theme, label]
@@ -738,10 +739,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		radio.name = name;
 		radio.value = theme;
 		radio.addEventListener("change", () => { set_theme(theme); });
-		return el("label", "just-radio", [radio, label]);
+		return el("label", "just-radio", [radio, localize(label)]);
 	});
 	const app_theme = el("details", "just-card just-expander", [
-		el("summary", "", [icon("brush"), el("span", "", ["App theme"]), icon("chevron-down")]),
+		el("summary", "", [icon("brush"), el("span", "", [localize("App theme")]), icon("chevron-down")]),
 		el("div", "just-radios", theme_radios("just-app-theme", [
 			["just-light.css", "Light"],
 			["just-dark.css", "Dark"],
@@ -749,13 +750,36 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		])),
 	]);
 	app_theme.open = true;
+	// (The Win98 UI has it in Extras.) The language changes with a reload, which asks
+	// first: until then the one in use stays marked.
+	const language = el("details", "just-card just-expander", [
+		el("summary", "", [icon("language"), el("span", "", [localize("Language")]), icon("chevron-down")]),
+		el("div", "just-radios", available_languages.map((code) => {
+			const radio = el("input");
+			radio.type = "radio";
+			radio.name = "just-language";
+			radio.value = code;
+			radio.addEventListener("change", () => {
+				show_choices();
+				set_language(code);
+			});
+			return el("label", "just-radio", [radio, get_language_endonym(code)]);
+		})),
+	]);
+	const show_choices = () => {
+		for (const input of settings.querySelectorAll("input")) {
+			if (input.type === "radio") {
+				input.checked = [get_theme_choice(), get_language()].includes(input.value);
+			}
+		}
+	};
 	// A Windows 11 Settings toggle card; the choice is kept per browser (D-037).
 	const animation_switch = el("input", "just-switch");
 	animation_switch.type = "checkbox";
 	animation_switch.setAttribute("role", "switch");
 	const animation_state = el("span", "just-switch-state");
 	const show_animation_state = () => {
-		animation_state.textContent = animation_switch.checked ? "On" : "Off";
+		animation_state.textContent = localize(animation_switch.checked ? "On" : "Off");
 	};
 	animation_switch.addEventListener("change", () => {
 		set_animations(animation_switch.checked);
@@ -764,8 +788,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const animation_card = el("label", "just-card just-toggle-card", [
 		icon("animation"),
 		el("span", "just-toggle-text", [
-			el("span", "", ["Animations"]),
-			el("span", "just-toggle-description", ["Smooth transitions in the app"]),
+			el("span", "", [localize("Animations")]),
+			el("span", "just-toggle-description", [localize("Smooth transitions in the app")]),
 		]),
 		animation_state,
 		animation_switch,
@@ -778,7 +802,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	 * @param {string} href
 	 */
 	const doc_link = (label, href) => {
-		const a = el("a", "just-link", [label]);
+		const a = el("a", "just-link", [localize(label)]);
 		a.href = href;
 		a.target = "_blank";
 		return a;
@@ -788,16 +812,17 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	settings.append(
 		el("div", "just-settings-header", [
 			button({ icon: "back", tooltip: "Back", action: (event) => { show_settings(false, event.detail === 0); } }),
-			el("h1", "", ["Settings"]),
+			el("h1", "", [localize("Settings")]),
 		]),
 		el("div", "just-settings-columns", [
 			el("div", "just-settings-column", [
-				el("h2", "", ["Appearance"]),
+				el("h2", "", [localize("Appearance")]),
 				app_theme,
 				animation_card,
-				el("h2", "", ["Classic interface"]),
+				language,
+				el("h2", "", [localize("Classic interface")]),
 				el("div", "just-card", [
-					el("p", "just-card-text", ["The Windows 98 look, with its menus, Tool Box and Color Box."]),
+					el("p", "just-card-text", [localize("The Windows 98 look, with its menus, Tool Box and Color Box.")]),
 					el("div", "just-radios", theme_radios("just-classic-theme", [
 						[SYSTEM_THEME, "Modern - follows the system setting"],
 						["classic.css", "Classic Light"],
@@ -808,14 +833,14 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				]),
 			]),
 			el("div", "just-settings-column just-settings-about", [
-				el("h2", "", ["About JuStPaint"]),
+				el("h2", "", [localize("About JuStPaint")]),
 				// Texts and links: D-037, D-038; 1j01's credit and the MIT
 				// license always stay (D-003).
 				el("p", "", [
 					version, el("br", ""),
 					// U+1F12F is the copyleft sign (owner, D-038 Amendment 3).
 					"\u{1F12F} 2026 WiN - Wszystko i Nic. All rights reversed.", el("br", ""),
-					"Based on JS Paint by Isaiah Odhner.",
+					localize("Based on JS Paint by Isaiah Odhner."),
 				]),
 				el("div", "just-settings-links", [
 					doc_link("License Terms", "GPL-3.0.txt"),
@@ -847,11 +872,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		settings.hidden = !show;
 		app.classList.toggle("just-settings-open", show);
 		if (show) {
-			for (const input of settings.querySelectorAll("input")) {
-				if (input.type === "radio") {
-					input.checked = input.value === get_theme_choice();
-				}
-			}
+			show_choices();
 			animation_switch.checked = animations_on();
 			show_animation_state();
 			if (move_focus) {

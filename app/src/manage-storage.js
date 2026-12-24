@@ -20,15 +20,15 @@ async function storage_quota_exceeded() {
 		return;
 	}
 	const { promise, $window } = showMessageBox({
-		title: "Storage Error",
+		title: localize("Storage Error"),
 		messageHTML: `
-			<p>JuStPaint normally keeps a local backup of images you edit.</p>
-			<p>However, it has run out of space to do so.</p>
-			<p>You can still save the current image with <b>File > Save</b>. You should save frequently, or free up space for backups.</p>
+			<p>${localize("JuStPaint normally keeps a local backup of images you edit.")}</p>
+			<p>${localize("However, it has run out of space to do so.")}</p>
+			<p>${localize("You can still save the current image with <b>File > Save</b>. You should save frequently, or free up space for backups.")}</p>
 		`,
 		buttons: [
-			{ label: "Manage Storage", value: "manage", default: true },
-			{ label: "Ignore", value: "ignore" },
+			{ label: localize("Manage Storage"), value: "manage", default: true },
+			{ label: localize("Ignore"), value: "ignore" },
 		],
 		iconID: "warning",
 	});
@@ -47,13 +47,13 @@ function manage_storage() {
 		$storage_manager.close();
 	}
 	$storage_manager = $DialogWindow();
-	$storage_manager.title("Manage Storage").addClass("storage-manager squish");
+	$storage_manager.title(localize("Manage Storage")).addClass("storage-manager squish");
 	// @TODO: way to remove all (with confirmation)
 	const $table = $(E("table")).appendTo($storage_manager.$main);
 	const $message = $(E("p")).appendTo($storage_manager.$main).html(
-		"Any images you've saved to your computer with <b>File > Save</b> will not be affected."
+		localize("Any images you've saved to your computer with <b>File > Save</b> will not be affected.")
 	);
-	const $close = $storage_manager.$Button("Close", () => {
+	const $close = $storage_manager.$Button(localize("Close"), () => {
 		$storage_manager.close();
 	});
 	/** @type {string[]} */
@@ -74,7 +74,7 @@ function manage_storage() {
 		const thumbnail_url = URL.createObjectURL(blob);
 		thumbnail_urls.push(thumbnail_url);
 		const $img = $(E("img")).attr({ src: thumbnail_url }).addClass("thumbnail-img");
-		const $remove = $(E("button")).text("Remove").addClass("remove-button").attr("type", "button");
+		const $remove = $(E("button")).text(localize("Remove")).addClass("remove-button").attr("type", "button");
 		const href = `#${k.replace("image#", "local:")}`;
 		const target = "_blank";
 		const $open_link = $(E("a")).attr({ href, target }).text(localize("Open"));
@@ -96,7 +96,7 @@ function manage_storage() {
 			});
 			$tr.remove();
 			if ($table.find("tr").length == 0) {
-				$message.html("<p>All clear!</p>");
+				$message.html(`<p>${localize("All clear!")}</p>`);
 			}
 		});
 	};
@@ -110,7 +110,7 @@ function manage_storage() {
 			}
 		}
 		if ($table.find("tr").length == 0) {
-			$message.html("<p>All clear!</p>");
+			$message.html(`<p>${localize("All clear!")}</p>`);
 		}
 		$storage_manager.center();
 		// WHY first(): focusing every button left the last one focused, so the
@@ -120,7 +120,7 @@ function manage_storage() {
 		if (closed) return;
 		// @TODO: DRY with similar message
 		// @TODO: instructions for your browser; it's called Cookies in chrome/chromium at least, and "storage" gives NO results
-		$message.html("<p>Please enable local storage in your browser's settings for local backup. It may be called Cookies, Storage, or Site Data.</p>");
+		$message.html(`<p>${localize("Please enable local storage in your browser's settings for local backup. It may be called Cookies, Storage, or Site Data.")}</p>`);
 	});
 
 	$storage_manager.$content.width(450);

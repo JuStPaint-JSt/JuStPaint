@@ -55,6 +55,7 @@ const ICONS = {
 	"undo": "arrow_undo",
 	"redo": "arrow_redo",
 	"settings": "settings",
+	"language": "local_language",
 	"back": "arrow_left",
 	"select": "square_hint",
 	"free-form": { body: lines("M9 3.3c3.2-.9 5.2.9 5.4 3.5.2 2.2 2.6 2.3 2.6 5.2 0 3.2-3 4.7-6.6 4.7-4.5 0-7.4-2.6-7.4-6.6 0-3.4 2.5-5.8 6-6.8z", ' stroke-dasharray="2.2 1.9"') },

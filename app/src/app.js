@@ -163,7 +163,7 @@ window.systemHookDefaults = {
 				// saveAs(blob, newFileName);
 				if (error.message.match(/gesture|activation/)) {
 					// show_error_message("Your browser blocked the file from being saved, because you didn't use the mouse or keyboard directly to save. Try looking for a Downloads Blocked icon and say Always Allow, or save again with the keyboard or mouse.", error);
-					show_error_message("Sorry, due to browser security measures, you must use the keyboard or mouse directly to save.");
+					show_error_message(localize("Sorry, due to browser security measures, you must use the keyboard or mouse directly to save."));
 					return;
 				}
 				show_error_message(localize("Failed to save document."), error);
@@ -998,7 +998,7 @@ $G.on("cut copy paste", (e) => {
 					} else if (image_file) {
 						paste_image_from_file(image_file);
 					} else {
-						show_error_message("The information on the Clipboard can't be inserted into Paint.");
+						show_error_message(localize("The information on the Clipboard can't be inserted into Paint."));
 					}
 				});
 				break;

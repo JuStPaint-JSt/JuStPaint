@@ -9,70 +9,56 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 Planned as **2.0.0 - Paint++** (D-062).
 
 ### Highlights
-What Windows 11 Paint cannot do (in Just, the Windows 11 style interface):
+**JuStPaint opens in Just, an interface made after Windows 11 Paint**, light or dark as
+your system. Two things Windows 11 Paint cannot do:
 - **Custom colors stay.** The colors you make in Edit colors are still there after
   you close the app; Windows 11 Paint forgets them.
 - **A Magnifier that gets there.** By 25 points per click (by 10 under 50 %, by 50 from
   600 %): from 100 % to 200 % in 4 clicks instead of 10.
 
-### Changed
-- The links in About and the Privacy Policy lead to the project's new home on
-  GitHub, `JuStPaint-JSt/JuStPaint`.
+The Windows 98 interface has not gone: Settings (the gear) > Classic interface, and back in
+Extras > Themes. If you chose a theme before, it stays. A phone still starts in the
+Windows 98 interface, as Just needs a mouse and a wide window (D-067).
 
+### Added
+**Just** (until now a preview behind a developer flag):
+- Toolbar, tools, shapes, sliders, menus, canvas menu, rulers, gridlines, status bar, full
+  screen, windows, icons and shortcuts as in Windows 11 Paint. The toolbar folds into
+  buttons in a narrow window. What does not work yet (layers, more brushes and shapes,
+  opacity) says "Coming soon!".
+- The selected color, Color 1 or Color 2, is the main one: the left button draws with
+  it, the right button with the other. The eraser leaves white, its right button turns the
+  selected color into the other one.
+- Text: font, size, color, bold, italic, underline and strikethrough belong to
+  the selected letters, or to what is typed next, and can be mixed in one text
+  box. Ctrl+Z takes back letter by letter. Pasted text keeps its formatting;
+  nothing else of the copied page gets in.
+- Edit colors with a spectrum, hex, RGB and HSV fields, basic and custom colors.
+- Image Properties and Resize and Skew check what is typed at once: a red frame around
+  a wrong value, a gray OK.
+- Smooth zoom around the cursor, also of big pictures and on slow computers; the
+  Magnifier zooms out with the right button.
+- Animations as in Windows 11 (Settings > Animations turns them off). They cost little: the
+  page sleeps while the graphics card moves things.
+- Message boxes with sounds of KDE's Ocean theme.
+
+**Polish everywhere** (D-068): all of Just, and the windows and messages of both interfaces
+that were in English until now (Save As, History, Manage Storage, Recover Document, the
+Clipboard). The language is in Settings > Language, in the Windows 98 interface in Extras.
+
+### Changed
+- The title bar of the installed app has the color of the theme (it was always navy).
 - Faster on big pictures: Invert color up to 6 times, Fill of a small area 4 to 5
   times, of a big one 1.6 times (6000x4000). Undo keeps only the part that Fill
   changed.
+- The links in About and the Privacy Policy lead to the project's new home on
+  GitHub, `JuStPaint-JSt/JuStPaint`.
 
 ### Fixed
 - Fill, and a new size in Image > Attributes, no longer change other pixels by a step when
   the browser adds noise to what a page reads (Brave's fingerprinting protection).
 - Classic Dark: links (About, Project News, the news indicator) can be read;
   they were dark blue on black.
-
-### In progress
-"Just", the Windows 11 style interface, still behind its developer flag:
-- Message boxes, Save As, Custom rotation, History, Manage Storage, Project
-  News and Thumbnail look like Windows 11 windows, light and dark. "Do you
-  want to save your work?" asks in the words of Windows 11 Paint.
-- The canvas menu opens exactly at the pointer; the status bar's numbers
-  stand on one line.
-- Just Dark: black instead of dark green around the picture in full screen.
-- Zoom animation: about half the work per frame, much smoother on slow or
-  power-saving computers; the same look.
-- Animations as in Windows 11: menus and lists slide out from under their
-  button and fade away, windows settle in and leave, Settings, the text bar,
-  the sliders and the hidden toolbar move, hover fades. In a narrower window
-  the toolbar's groups glide and melt into their buttons (Windows 11 jumps).
-  Settings > "Animations" turns them off. They cost little: the page sleeps
-  while the graphics card moves things.
-- The toolbar folds only when there is no room, the shapes column by column.
-- The Magnifier zooms out with the right button, smoothly, around the pointer.
-- Image Properties and Resize and Skew check what is typed at once, as Windows 11:
-  a red frame around a wrong value, a gray OK. A size no picture can have (over
-  65535 px on a side) no longer empties it. A button empties the field.
-- The selected color, Color 1 or Color 2, is the main one, as in Windows 11 Paint: the
-  left button draws with it, the right button with the other, with every tool; a right
-  click on a color of the palette sets the other one. It stays selected after File > New.
-- The eraser leaves white whichever color is selected, as in Windows 11 Paint, and so do a
-  moved selection, a bigger canvas and Skew (it was Color 2). Its right button turns the
-  selected color into the other one, also on a transparent picture.
-- Icons as in Windows 11 Paint: colored tools, icons in File, Edit and View, as
-  big as there.
-- Tools in the order of Windows 11 Paint; the tool, shape and list item in use
-  are marked in the accent color; Outline and Fill show what they do.
-- Shapes start with 5 px; "No outline" and "No fill" work together. The Color
-  picker sets the color that is selected, 1 or 2.
-- Text: font, size, color, bold, italic, underline and strikethrough belong to
-  the selected letters, or to what is typed next, and can be mixed in one text
-  box. Ctrl+Z takes back letter by letter. Pasted text keeps its formatting;
-  nothing else of the copied page gets in. The caret has the text's color.
-- Text has the color that is selected, Color 1 or Color 2 (it was always Color 1),
-  also when the other one is selected while typing; Background fill has the other.
-- Message boxes have sounds of KDE's Ocean theme instead of the Windows 98 one.
-- Big pictures (over about 10 million pixels, 3600x3100) zoom below 100 % as
-  smoothly as small ones; strokes there are smoother too.
-- With a text box open, a zoom keeps the point under the cursor instead of
-  jumping back to the text; without animations also at the picture's corner.
 
 ## 1.8.0 - 2026-12-22
 

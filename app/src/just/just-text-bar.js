@@ -1,5 +1,5 @@
 // @ts-check
-/* global selected_colors, selected_tool, text_tool_font, textbox */
+/* global localize, selected_colors, selected_tool, text_tool_font, textbox */
 // The Just UI's text bar (D-044), as Windows 11 Paint's (`6-text-tool*`): a
 // floating bar over the top of the canvas area while the Text tool is on.
 // Font, size, Bold, Italic, Underline, Strikethrough, alignment and
@@ -61,7 +61,7 @@ function build_text_bar(on_steps) {
 	const bar = el("div", "jspaint-just just-text-bar");
 	bar.hidden = true;
 	bar.setAttribute("role", "toolbar");
-	bar.setAttribute("aria-label", "Text");
+	bar.setAttribute("aria-label", localize("Text"));
 
 	/** Windows 11 Paint starts with it off; for the session, as there. */
 	let background_fill = false;
@@ -111,7 +111,7 @@ function build_text_bar(on_steps) {
 	 */
 	const combo = (label, class_name, get_value, on_typed) => {
 		const input = el("input", "just-combo-input");
-		input.setAttribute("aria-label", label);
+		input.setAttribute("aria-label", localize(label));
 		input.spellcheck = false;
 		input.addEventListener("focus", () => { input.select(); });
 		input.addEventListener("change", () => {
@@ -131,7 +131,7 @@ function build_text_bar(on_steps) {
 		input.addEventListener("blur", () => { show(); });
 		const flyout = make_flyout(`just-combo-flyout ${class_name}-flyout`);
 		const more = button({ icon: "chevron-down", class_name: "just-combo-more" });
-		more.setAttribute("aria-label", `${label} list`);
+		more.setAttribute("aria-label", localize("%1 list", localize(label)));
 		const box = el("span", `just-combo ${class_name}`, [input, more]);
 		more.setAttribute("aria-haspopup", "true");
 		// WHY the box as the anchor: the list opens under the whole field, at
@@ -192,7 +192,7 @@ function build_text_bar(on_steps) {
 			fonts_listed = true;
 			fonts.sort((a, b) => a.name.localeCompare(b.name));
 			for (const { name, value } of fonts) {
-				const item = flyout_item({ label: name, action: () => { set_family(value); back_to_text(); } });
+				const item = flyout_item({ name, action: () => { set_family(value); back_to_text(); } });
 				item.dataset.value = value;
 				font.flyout.append(item);
 			}
@@ -258,7 +258,7 @@ function build_text_bar(on_steps) {
 		changed();
 		back_to_text();
 	});
-	const fill_label = el("label", "just-check-label", [fill_check, el("span", "", ["Background fill"])]);
+	const fill_label = el("label", "just-check-label", [fill_check, el("span", "", [localize("Background fill")])]);
 	// #endregion
 
 	bar.append(

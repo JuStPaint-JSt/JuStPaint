@@ -1,12 +1,14 @@
 // @ts-check
+/* global localize */
 // Small building blocks of the Just UI (D-036): icons, buttons, tooltips,
-// flyouts. Plain DOM, no framework (D-004).
+// flyouts. Plain DOM, no framework (D-004). Labels and tooltips are given in
+// English; they show in the user's language (D-068).
 
 const ICONS = "images/just/icons.svg";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** Shown by every dummy button and menu item (D-036). */
-const COMING_SOON = "Coming soon!";
+const COMING_SOON = localize("Coming soon!");
 
 const ANIMATIONS_KEY = "jspaint just animations";
 
@@ -185,14 +187,15 @@ window.addEventListener("blur", hide_tooltip);
  * @param {(event: MouseEvent) => void} [options.action]
  * @returns {HTMLButtonElement}
  */
-function button({ icon: icon_id, label, tooltip: tooltip_text, shortcut, class_name = "", action }) {
+function button({ icon: icon_id, label, tooltip: name, shortcut, class_name = "", action }) {
+	const tooltip_text = name && localize(name);
 	const b = el("button", `just-button ${class_name}`.trim());
 	b.type = "button";
 	if (icon_id) {
 		b.append(icon(icon_id));
 	}
 	if (label) {
-		b.append(el("span", "just-button-label", [label]));
+		b.append(el("span", "just-button-label", [localize(label)]));
 	}
 	if (tooltip_text) {
 		b.dataset.tooltip = shortcut ? `${tooltip_text} (${shortcut})` : tooltip_text;
@@ -219,7 +222,7 @@ function button({ icon: icon_id, label, tooltip: tooltip_text, shortcut, class_n
  */
 function make_dummy(element, name = element.dataset.tooltip ?? element.getAttribute("aria-label") ?? "") {
 	element.classList.add("just-dummy");
-	element.dataset.tooltip = name ? `${name} - ${COMING_SOON}` : COMING_SOON;
+	element.dataset.tooltip = name ? `${localize(name)} - ${COMING_SOON}` : COMING_SOON;
 	element.addEventListener("click", (event) => {
 		event.preventDefault();
 		event.stopPropagation();
@@ -352,14 +355,15 @@ function attach_flyout(anchor, flyout) {
 /**
  * A row in a dropdown list.
  * @param {object} options
- * @param {string} options.label
+ * @param {string} [options.label] in English
+ * @param {string} [options.name] instead of a label, shown as it is: a font
  * @param {string} [options.icon]
  * @param {string} [options.shortcut]
  * @param {Node} [options.preview] e.g. a brush stroke; such lists have no icons (D-059)
  * @param {() => void} [options.action] closes the flyout first
  * @returns {HTMLButtonElement}
  */
-function flyout_item({ label, icon: icon_id, shortcut, preview, action }) {
+function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, preview, action }) {
 	const item = el("button", "just-flyout-item");
 	item.type = "button";
 	if (icon_id) {
@@ -367,7 +371,7 @@ function flyout_item({ label, icon: icon_id, shortcut, preview, action }) {
 	} else if (!preview) {
 		item.append(el("span", "just-icon-space"));
 	}
-	item.append(el("span", "just-flyout-label", [label]));
+	item.append(el("span", "just-flyout-label", [name]));
 	if (shortcut) {
 		item.append(el("span", "just-flyout-shortcut", [shortcut]));
 	}

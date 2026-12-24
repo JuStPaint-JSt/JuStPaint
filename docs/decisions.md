@@ -2288,3 +2288,20 @@ gets an "Amendment" under it; numbers are never reused.
     `index.html` and the manifest have Just's, `theme.js` alone changes it. Before, every
     start of Just began with a navy bar.
 - Date: 2026-12-24.
+
+## D-068 Just in Polish, and a language setting
+- Context: every text needs a Polish translation (D-024), but the Just UI had none: "until
+  it is localized". With Just as the default (D-067) a Polish user would start in English,
+  with the engine's windows in Polish between it.
+- Decision (stage F; the words are open to the owner's QA):
+  - All of Just goes through `localize()`, most of it in the shared parts (buttons, lists,
+    windows, menus). The Polish words follow Polish Paint: "Selektor kolorów", "Kontur",
+    "Pędzel kaligraficzny".
+  - **Menu letters:** where the Polish word lacks the English letter, it gets its first one
+    ("&Plik": Alt+P), as Polish Windows does. The Win98 menus keep "Plik (F)" (D-024).
+    The tools' keys (P, B, T, E) and Ctrl keys are the same in both languages.
+  - **Settings > Language** (English, Polish), as in the Win98 UI's Extras: it needs a
+    reload and asks before it.
+  - Project News stays in English in both languages, as before.
+- A test walks through the interface in both languages and finds every text that is the same.
+- Date: 2026-12-24.

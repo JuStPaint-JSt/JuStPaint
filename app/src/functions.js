@@ -1325,16 +1325,16 @@ function are_you_sure(action, canceled, from_session_load) {
 		// The Just UI asks in Windows 11 Paint's words (D-052).
 		const just = get_ui_family() === "just";
 		showMessageBox({
-			title: just ? "Do you want to save your work?" : undefined,
-			message: just ? `There are unsaved changes in "${file_name}".` : localize("Save changes to %1?", file_name),
+			title: just ? localize("Do you want to save your work?") : undefined,
+			message: localize(just ? "There are unsaved changes in \"%1\"." : "Save changes to %1?", file_name),
 			buttons: [
 				{
-					label: just ? "Save" : localize("Yes"),
+					label: localize(just ? "Save" : "Yes"),
 					value: "save",
 					default: true,
 				},
 				{
-					label: just ? "Don't save" : localize("No"),
+					label: localize(just ? "Don't save" : "No"),
 					value: "discard",
 				},
 				{
@@ -1384,7 +1384,7 @@ function show_error_message(message, error) {
 	});
 	// $message.css("max-width", "600px");
 	if (error) {
-		const $details = $("<details><summary><span>Details</span></summary></details>")
+		const $details = $(`<details><summary><span>${localize("Details")}</span></summary></details>`)
 			.appendTo($message);
 
 		// Chrome includes the error message in the error.stack string, whereas Firefox doesn't.
@@ -1439,27 +1439,27 @@ function show_resource_load_error_message(error) {
 	// @TODO: copy & paste vs download & open, more specific guidance
 	if (error.code === "cross-origin-blob-uri") {
 		$message.html(`
-			<p>Can't load image from address starting with "blob:".</p>
-			${firefox ?
-				`<p>Try "Copy Image" instead of "Copy Image Location".</p>` :
-				`<p>Try "Copy image" instead of "Copy image address".</p>`
-			}
+			<p>${localize("Can't load image from address starting with \"blob:\".")}</p>
+			<p>${localize(firefox ?
+				"Try \"Copy Image\" instead of \"Copy Image Location\"." :
+				"Try \"Copy image\" instead of \"Copy image address\"."
+			)}</p>
 		`);
 	} else if (error.code === "html-not-image") {
 		$message.html(`
-			<p>Address points to a web page, not an image file.</p>
-			<p>Try copying and pasting an image instead of a URL.</p>
+			<p>${localize("Address points to a web page, not an image file.")}</p>
+			<p>${localize("Try copying and pasting an image instead of a URL.")}</p>
 		`);
 	} else if (error.code === "decoding-failure") {
 		$message.html(`
-			<p>Address doesn't point to an image file of a supported format.</p>
-			<p>Try copying and pasting an image instead of a URL.</p>
+			<p>${localize("Address doesn't point to an image file of a supported format.")}</p>
+			<p>${localize("Try copying and pasting an image instead of a URL.")}</p>
 		`);
 	} else {
 		// TODO: what to do in Electron? also most users don't know how to check the console
 		$message.html(`
-			<p>Failed to load image from URL.</p>
-			<p>Check your browser's devtools for details.</p>
+			<p>${localize("Failed to load image from URL.")}</p>
+			<p>${localize("Check your browser's devtools for details.")}</p>
 		`);
 	}
 	$message.css({ maxWidth: "500px" });
@@ -1651,7 +1651,7 @@ function show_news() {
 		$news_window.close();
 	}
 	$news_window = $Window({
-		title: "Project News",
+		title: localize("Project News"),
 		maximizeButton: false,
 		minimizeButton: false,
 		resizable: false,
@@ -2013,8 +2013,8 @@ function redo() {
 		}
 		if (!$document_history_window || $document_history_window.closed) {
 			$document_history_prompt_window = showMessageBox({
-				title: "Redo",
-				messageHTML: "To view all branches of the history tree, click <b>Edit > History</b>.",
+				title: localize("Redo"),
+				messageHTML: localize("To view all branches of the history tree, click <b>Edit > History</b>."),
 				iconID: "info",
 			}).$window;
 		}
@@ -2057,7 +2057,7 @@ function show_document_history() {
 		$document_history_window.close();
 	}
 	const $w = $document_history_window = $Window({
-		title: "Document History",
+		title: localize("Document History"),
 		resizable: false,
 		maximizeButton: false,
 		minimizeButton: false,
@@ -2067,8 +2067,8 @@ function show_document_history() {
 	$w.$content.html(`
 		<label>
 			<select id="history-view-mode" class="inset-deep">
-				<option value="linear">Linear timeline</option>
-				<option value="tree">Tree</option>
+				<option value="linear">${localize("Linear timeline")}</option>
+				<option value="tree">${localize("Tree")}</option>
 			</select>
 		</label>
 		<div class="history-view" tabIndex="0"></div>
@@ -2102,8 +2102,9 @@ function show_document_history() {
 				<div class="history-entry-name"></div>
 			</div>
 		`);
-		// $entry.find(".history-entry-name").text((node.name || "Unknown") + (node.soft ? " (soft)" : ""));
-		$entry.find(".history-entry-name").text((node.name || "Unknown") + (node === root_history_node ? " (Start of History)" : ""));
+		// (Some names are in the user's language already, others are localized only here.)
+		const name = localize(node.name || "Unknown");
+		$entry.find(".history-entry-name").text(node === root_history_node ? localize("%1 (Start of History)", name) : name);
 		$entry.find(".history-entry-icon-area").append(node.icon);
 		if (mode === "tree") {
 			let dist_to_root = 0;
@@ -2473,7 +2474,7 @@ function edit_copy(execCommandFallback) {
 				]).then(() => {
 					window.console?.log("Copied image to the clipboard.");
 				}, (error) => {
-					show_error_message("Failed to copy to the Clipboard.", error);
+					show_error_message(localize("Failed to copy to the Clipboard."), error);
 				});
 			});
 		});
@@ -2561,10 +2562,10 @@ async function edit_paste(execCommandFallback) {
 						});
 					} else {
 						// @TODO: should I just make a textbox instead?
-						show_error_message("The information on the Clipboard can't be inserted into Paint.");
+						show_error_message(localize("The information on the Clipboard can't be inserted into Paint."));
 					}
 				} else {
-					show_error_message("The information on the Clipboard can't be inserted into Paint.");
+					show_error_message(localize("The information on the Clipboard can't be inserted into Paint."));
 				}
 			} catch (error) {
 				show_error_message(localize("Error getting the Clipboard Data!"), error);
@@ -3621,14 +3622,14 @@ function save_as_prompt({
 		if (promptForName) {
 			$w.$main.append(`
 				<label>
-					File name:
+					${localize("File name:")}
 					<input type="text" class="file-name inset-deep"/>
 				</label>
 			`);
 		}
 		$w.$main.append(`
 			<label>
-				Save as type:
+				${localize("Save as type:")}
 				<select class="file-type-select inset-deep"></select>
 			</label>
 		`);
@@ -4134,7 +4135,7 @@ function sanity_check_blob(blob, okay_callback, magic_number_bytes, magic_wanted
 						// 	<p>${localize("Unexpected file format.")}</p>
 						// 	<p>${localize("An unsupported operation was attempted.")}</p>
 						// `,
-						message: "Your browser does not support writing images in this file format.",
+						message: localize("Your browser does not support writing images in this file format."),
 						iconID: "error",
 					});
 				}

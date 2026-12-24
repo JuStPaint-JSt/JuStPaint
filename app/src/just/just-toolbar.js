@@ -1,6 +1,6 @@
 // @ts-check
 /* global brush_shape:writable, stroke_size:writable, tool_transparent_mode:writable */
-/* global selected_colors, selected_tool, selection */
+/* global localize, selected_colors, selected_tool, selection */
 // The Just toolbar (D-036, docs/JUST-INVENTORY.md section 3): the groups of
 // Windows 11 Paint, wired to the engine. Features the engine lacks are
 // dummies ("Coming soon!").
@@ -144,7 +144,7 @@ const COLOR_NAMES = [
 ];
 
 /**
- * @param {string} name group label under the controls
+ * @param {string} name group label under the controls, in English
  * @param {string} icon_id icon of the button the group collapses into
  * @param {HTMLElement[]} controls
  * @returns {{ group: HTMLElement, body: HTMLElement }}
@@ -153,9 +153,9 @@ function make_group(name, icon_id, controls) {
 	const body = el("div", "just-group-body", controls);
 	const collapsed = button({ icon: icon_id, tooltip: name, class_name: "just-group-collapsed just-big" });
 	collapsed.append(icon("chevron-down"));
-	const group = el("div", `just-group just-group-${name.toLowerCase()}`, [body, collapsed, el("div", "just-group-label", [name])]);
+	const group = el("div", `just-group just-group-${name.toLowerCase()}`, [body, collapsed, el("div", "just-group-label", [localize(name)])]);
 	group.setAttribute("role", "group");
-	group.setAttribute("aria-label", name);
+	group.setAttribute("aria-label", localize(name));
 	// WHY move the body: a group collapsed for a narrow window (just.css media
 	// queries, docs/JUST-INVENTORY.md section 9) opens as a flyout with the same
 	// controls; they go back when it closes.
@@ -237,7 +237,7 @@ function glide_on_resize(toolbar, shapes) {
  */
 function split_button({ icon: icon_id, tooltip, flyout, action }) {
 	const main = button({ icon: icon_id, tooltip, class_name: "just-split-main", action });
-	const more = button({ icon: "chevron-down", tooltip: `${tooltip} options`, class_name: "just-split-more" });
+	const more = button({ icon: "chevron-down", tooltip: localize("%1 options", localize(tooltip)), class_name: "just-split-more" });
 	attach_flyout(more, flyout);
 	const split = el("div", "just-split", [main, more]);
 	return { split, main, more };
@@ -409,7 +409,7 @@ function build_toolbar(set_text_color) {
 		}
 		brushes_split.split.classList.toggle("just-selected", !!current);
 		brushes_split.main.setAttribute("aria-pressed", String(!!current));
-		brushes_split.main.dataset.tooltip = last_brush.name;
+		brushes_split.main.dataset.tooltip = localize(last_brush.name);
 	});
 	const brushes_group = make_group("Brushes", "brush", [brushes_split.split]);
 	// #endregion
@@ -418,7 +418,7 @@ function build_toolbar(set_text_color) {
 	const shapes_grid = el("div", "just-shapes-grid");
 	const gallery = el("div", "just-shapes-gallery", [shapes_grid]);
 	shapes_grid.setAttribute("role", "listbox");
-	shapes_grid.setAttribute("aria-label", "Shapes");
+	shapes_grid.setAttribute("aria-label", localize("Shapes"));
 	for (const shape of SHAPES) {
 		const b = button({ tooltip: shape.name, class_name: "just-shape" });
 		b.append(glyph("0 0 16 16", [svg_path(shape.d, { fill: "none", stroke: "currentColor", "stroke-width": "1.1", "stroke-linejoin": "round" })]));
@@ -600,7 +600,7 @@ function build_toolbar(set_text_color) {
 		layers_group.group,
 	]);
 	toolbar.setAttribute("role", "toolbar");
-	toolbar.setAttribute("aria-label", "Tools");
+	toolbar.setAttribute("aria-label", localize("Tools"));
 	glide_on_resize(toolbar, shapes_grid);
 
 	const update = () => {

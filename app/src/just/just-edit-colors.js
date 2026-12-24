@@ -1,4 +1,5 @@
 // @ts-check
+/* global localize */
 // The Just UI's Edit colors window (D-044 E2), as Windows 11 Paint's
 // (`captures/reference/7-edit-colours.png`), and the custom colors, which
 // Windows 11 Paint forgets when closed and the Just UI keeps.
@@ -134,16 +135,16 @@ function show_edit_colors(initial_color, on_ok) {
 	const spectrum = el("div", "just-spectrum", [thumb]);
 	spectrum.tabIndex = 0;
 	spectrum.setAttribute("role", "slider");
-	spectrum.setAttribute("aria-label", "Hue and saturation");
+	spectrum.setAttribute("aria-label", localize("Hue and saturation"));
 	const preview = el("div", "just-color-preview");
 	const value_slider = el("input", "just-slider just-value-slider");
 	value_slider.type = "range";
-	value_slider.setAttribute("aria-label", "Value");
+	value_slider.setAttribute("aria-label", localize("Value"));
 
 	/** @param {string} label */
 	const text_input = (label) => {
 		const input = el("input", "just-text-input");
-		input.setAttribute("aria-label", label);
+		input.setAttribute("aria-label", localize(label));
 		input.setAttribute("autocomplete", "off");
 		input.spellcheck = false;
 		// Leaving a field shows the color's real value again.
@@ -153,7 +154,7 @@ function show_edit_colors(initial_color, on_ok) {
 	const hex_input = text_input("Hex color");
 	hex_input.maxLength = 7;
 	const model_select = el("select", "just-text-input", Object.keys(MODELS).map((name) => new Option(name)));
-	model_select.setAttribute("aria-label", "Color model");
+	model_select.setAttribute("aria-label", localize("Color model"));
 	model_select.value = current_model;
 	const components = [0, 1, 2].map(() => {
 		const input = text_input("");
@@ -185,8 +186,8 @@ function show_edit_colors(initial_color, on_ok) {
 		}
 		numbers().forEach((number, i) => {
 			const { input, label } = components[i];
-			label.textContent = MODELS[current_model][i][0];
-			input.setAttribute("aria-label", MODELS[current_model][i][0]);
+			label.textContent = localize(MODELS[current_model][i][0]);
+			input.setAttribute("aria-label", label.textContent);
 			if (typing !== input) {
 				input.value = String(number);
 			}
@@ -301,8 +302,8 @@ function show_edit_colors(initial_color, on_ok) {
 		},
 	});
 	const swatches = el("div", "just-color-lists", [
-		el("div", "", [el("div", "just-color-list-title", ["Basic colors"]), el("div", "just-color-grid", BASIC_COLORS.map(swatch))]),
-		el("div", "", [el("div", "just-color-list-title", ["Custom colors", add]), custom_grid]),
+		el("div", "", [el("div", "just-color-list-title", [localize("Basic colors")]), el("div", "just-color-grid", BASIC_COLORS.map(swatch))]),
+		el("div", "", [el("div", "just-color-list-title", [localize("Custom colors"), add]), custom_grid]),
 	]);
 	swatches.addEventListener("change", (event) => {
 		set_rgb(from_hex(/** @type {HTMLInputElement} */ (event.target).value));

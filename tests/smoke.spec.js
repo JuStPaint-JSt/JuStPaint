@@ -20,7 +20,7 @@ const MENUS = {
 	"Help": ["About Paint"],
 	"Extras": ["History", "Themes >", "Language >", "Manage Storage", "Project News"],
 	"Extras > Themes": ["System", "Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Just Light", "Just Dark"],
-	"Extras > Language": ["English", "Język Polski"],
+	"Extras > Language": ["English", "Polski"],
 };
 
 // Menu items of the v1 scope that open a dialog window -> expected title.
@@ -938,7 +938,7 @@ test("Polish: JS Paint strings translated, Alt+letter works (D-024)", async ({ p
 	await page.keyboard.press("t");
 	const themes = page.locator(`[id="${await popup.locator('.menu-item[aria-label="Motywy"]').getAttribute("aria-controls")}"]`);
 	await expect(themes).toBeVisible();
-	expect(stripState(await menuLabels(themes))).toEqual(["Systemowy", "Klasyczny jasny", "Klasyczny ciemny (D)", "Nowoczesny jasny (M)", "Nowoczesny ciemny", "Just Light", "Just Dark"]);
+	expect(stripState(await menuLabels(themes))).toEqual(["Systemowy", "Klasyczny jasny", "Klasyczny ciemny (D)", "Nowoczesny jasny (M)", "Nowoczesny ciemny", "Just jasny", "Just ciemny"]);
 	await closeMenus(page);
 	await page.keyboard.press("Alt+f");
 	await expect(page.locator(".menu-button[aria-expanded=true]")).toHaveText("Plik (F)");

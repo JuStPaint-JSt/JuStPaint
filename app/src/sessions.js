@@ -173,7 +173,7 @@ function show_recovery_window(no_longer_blank) {
 	$w.on("close", () => {
 		$recovery_window = null;
 	});
-	$w.title("Recover Document");
+	$w.title(localize("Recover Document"));
 	let backup_impossible = false;
 	try { window.localStorage.getItem("bogus test key"); } catch (_error) { backup_impossible = true; }
 	// TODO: get rid of this invasive dialog https://github.com/1j01/jspaint/issues/325
@@ -182,33 +182,26 @@ function show_recovery_window(no_longer_blank) {
 	// That said, I've made it more compact and delineated the expanded section with a horizontal rule,
 	// so it doesn't feel as much like it's changed out from under you and you have to re-read it.
 	$w.$main.append($(`
-		<p>Woah! The canvas became empty.</p>
-		<p>If this was on purpose, please ignore this message.</p>
-		<p>
-			If the canvas was cleared due to memory usage,<br>
-			click Undo to recover the document.
-		</p>
+		<p>${localize("Woah! The canvas became empty.")}</p>
+		<p>${localize("If this was on purpose, please ignore this message.")}</p>
+		<p>${localize("If the canvas was cleared due to memory usage,<br>click Undo to recover the document.")}</p>
 		<!--<p>Remember to save with <b>File > Save</b>!</p>-->
 		${backup_impossible ?
-			"<p><b>Note:</b> No automatic backup is possible unless you enable Cookies in your browser.</p>" :
+			`<p>${localize("<b>Note:</b> No automatic backup is possible unless you enable Cookies in your browser.")}</p>` :
 			(
 				no_longer_blank ?
 					`<hr>
-					<p style="opacity: 0.8; font-size: 0.9em;">
-						Auto-save is paused while this dialog is open.
-					</p>
-					<p style="opacity: 0.8; font-size: 0.9em;">
-						(See <b>File &gt; Manage Storage</b> to view backups.)
-					</p>` :
+					<p style="opacity: 0.8; font-size: 0.9em;">${localize("Auto-save is paused while this dialog is open.")}</p>
+					<p style="opacity: 0.8; font-size: 0.9em;">${localize("(See <b>File &gt; Manage Storage</b> to view backups.)")}</p>` :
 					""
 			)
 		}
 	`));
 
-	const $undo = $w.$Button("Undo", () => {
+	const $undo = $w.$Button(localize("Undo"), () => {
 		undo();
 	});
-	const $redo = $w.$Button("Redo", () => {
+	const $redo = $w.$Button(localize("Redo"), () => {
 		redo();
 	});
 	const update_buttons_disabled = () => {
@@ -427,7 +420,7 @@ class LocalSession {
 			} else {
 				// @TODO: DRY with storage manager message
 				showMessageBox({
-					message: "Please enable local storage in your browser's settings for local backup. It may be called Cookies, Storage, or Site Data.",
+					message: localize("Please enable local storage in your browser's settings for local backup. It may be called Cookies, Storage, or Site Data."),
 				});
 			}
 		});

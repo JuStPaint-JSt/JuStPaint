@@ -1,5 +1,5 @@
 // @ts-check
-/* global default_canvas_height, default_canvas_width, main_canvas, main_ctx, selection, transparency:writable */
+/* global default_canvas_height, default_canvas_width, localize, main_canvas, main_ctx, selection, transparency:writable */
 // The Just UI's Image Properties and Resize and Skew windows (D-037 D8), as
 // Windows 11 Paint's (`captures/reference/7-image-properties.png`,
 // `image-properties-unsaved.png`, `7-resize-and-skew.png`), on upstream's
@@ -33,7 +33,8 @@ function close_just_dialog() {
 /**
  * A Windows 11 content dialog: title, sections, then OK and Cancel in a
  * footer. While a field has a value that cannot be used, it has a red frame and
- * OK waits (`invalid-selection.png`, D-060).
+ * OK waits (`invalid-selection.png`, D-060). Its texts are given in English, here
+ * and below (D-068).
  * @param {string} title
  * @param {string} class_name
  * @param {Node[]} sections
@@ -45,11 +46,11 @@ function make_dialog(title, class_name, sections, on_ok, get_wrong = () => []) {
 	close_just_dialog();
 	const form = el("form", "just-dialog-form");
 	form.method = "dialog";
-	const heading = el("h2", "just-dialog-title", [title]);
+	const heading = el("h2", "just-dialog-title", [localize(title)]);
 	heading.id = `${class_name}-title`;
-	const ok = el("button", "just-button just-accent-button", ["OK"]);
+	const ok = el("button", "just-button just-accent-button", [localize("OK")]);
 	ok.type = "submit";
-	const cancel = el("button", "just-button just-standard", ["Cancel"]);
+	const cancel = el("button", "just-button just-standard", [localize("Cancel")]);
 	cancel.type = "button";
 	form.append(
 		el("div", "just-dialog-body", [heading, ...sections]),
@@ -96,7 +97,7 @@ function make_dialog(title, class_name, sections, on_ok, get_wrong = () => []) {
  * @param {Node[]} children
  */
 const section = (heading, children) => el("section", "just-dialog-section", [
-	el("h3", "just-dialog-heading", [heading]),
+	el("h3", "just-dialog-heading", [localize(heading)]),
 	...children,
 ]);
 
@@ -125,7 +126,7 @@ const field = (label, value) => {
 		input.value = "";
 		input.dispatchEvent(new Event("input", { bubbles: true }));
 	});
-	return [el("label", "just-field", [el("span", "", [label]), el("span", "just-input-frame", [input, clear])]), input];
+	return [el("label", "just-field", [el("span", "", [localize(label)]), el("span", "just-input-frame", [input, clear])]), input];
 };
 
 /**
@@ -141,7 +142,7 @@ const radios = (name, choices, checked) => el("div", "just-radios", choices.map(
 	radio.name = name;
 	radio.value = value;
 	radio.checked = value === checked;
-	return el("label", "just-radio", [radio, el("span", "", [label])]);
+	return el("label", "just-radio", [radio, el("span", "", [localize(label)])]);
 }));
 
 /** @param {HTMLElement} container */
@@ -159,7 +160,7 @@ const show_number = (value) => String(Math.round(value * 100) / 100);
  */
 const show_size = (bytes) => {
 	if (bytes < 1024) {
-		return `${bytes} bytes`;
+		return localize("%1 bytes", String(bytes));
 	}
 	const kb = bytes / 1024;
 	return kb < 1024 ? `${show_number(Math.round(kb * 10) / 10)}KB` : `${show_number(Math.round(kb / 1024 * 10) / 10)}MB`;
@@ -180,8 +181,8 @@ const wrong_sides = (fields, [width, height], [width_now, height_now] = [1, 1]) 
 
 /** File > Image properties (Ctrl+E). */
 function show_image_properties() {
-	const not_available = "Not Available";
-	const attribute = (label, value) => el("div", "just-dialog-row", [el("span", "", [label]), el("span", "", [value])]);
+	const not_available = localize("Not Available");
+	const attribute = (label, value) => el("div", "just-dialog-row", [el("span", "", [localize(label)]), el("span", "", [value])]);
 	const attributes = section("File Attributes", [
 		attribute("Last Saved:", file_info.last_saved ? file_info.last_saved.toLocaleString(undefined, DATE_FORMAT) : not_available),
 		attribute("Size on disk:", file_info.size === null ? not_available : show_size(file_info.size)),
@@ -199,7 +200,7 @@ function show_image_properties() {
 	};
 	width.addEventListener("input", () => { width_px = Number(width.value) * UNITS[current_unit]; });
 	height.addEventListener("input", () => { height_px = Number(height.value) * UNITS[current_unit]; });
-	const default_button = el("button", "just-button just-standard", ["Default"]);
+	const default_button = el("button", "just-button just-standard", [localize("Default")]);
 	default_button.type = "button";
 	default_button.addEventListener("click", () => {
 		width_px = default_canvas_width;
@@ -247,8 +248,8 @@ function show_resize_and_skew() {
 	const [vertical_label, vertical] = field("Vertical", "100");
 	const lock = el("button", "just-button just-lock", [icon("link")]);
 	lock.type = "button";
-	lock.setAttribute("aria-label", "Maintain aspect ratio");
-	lock.dataset.tooltip = "Maintain aspect ratio";
+	lock.dataset.tooltip = localize("Maintain aspect ratio");
+	lock.setAttribute("aria-label", lock.dataset.tooltip);
 	const show_lock = () => { lock.setAttribute("aria-pressed", String(keep_ratio)); };
 	show_lock();
 	lock.addEventListener("click", () => {
@@ -298,7 +299,7 @@ function show_resize_and_skew() {
 		} catch (error) {
 			// (After the window: the message box cannot show over it.)
 			dialog.close();
-			show_error_message("An unknown error has occurred.", error);
+			show_error_message(localize("An unknown error has occurred."), error);
 		}
 	}, () => {
 		const { x_scale, y_scale, h_skew, v_skew } = get_values();

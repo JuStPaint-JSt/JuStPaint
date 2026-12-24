@@ -36,13 +36,14 @@ Paint.
 - Files: PNG, JPEG, GIF, BMP, WebP, TIFF; palette files; open, drag and drop,
   paste, "Open with". Saving is a download
   (D-010).
-- Two UI families on one engine (D-036), switched live:
+- Two UI families on one engine (D-036), switched live; only the one in use is
+  loaded:
+  - **Just:** the look and behavior of Windows 11 Paint, light and dark or by the
+    system setting: the default (D-067).
   - **Win98:** Classic and Modern, light and dark, and "System" (Modern by
-    the system setting; the default until v2.0, D-032). Changes are fixes
-    only.
-  - **Just:** Just Light and Just Dark, behind a developer flag until v2.0;
-    then the default. Its code loads only when it is on.
-- English and Polish (D-024).
+    the system setting, D-032). Changes are fixes only. Phones start in it until
+    v2.5.
+- English and Polish, both UIs (D-024, D-068).
 
 ## 5. What is out, for good
 
@@ -91,8 +92,8 @@ Method and results: `MEASURE.md`.
 
 In this order (D-029, D-037, D-041):
 
-- **v2.0 - Just** (in progress): the current Windows 11 Paint in the owner's
-  VM, 1:1 in layout, look, behavior and shortcuts, without AI, cloud and
+- **v2.0 - Just** (built, waits for the owner's QA): the current Windows 11 Paint in
+  the owner's VM, 1:1 in layout, look, behavior and shortcuts, without AI, cloud and
   account features; features the engine lacks are "Coming soon!" dummies
   (`JUST-INVENTORY.md`). Fluent UI System Icons (MIT), system fonts, no
   Microsoft assets.
