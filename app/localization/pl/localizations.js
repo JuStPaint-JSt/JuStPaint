@@ -566,6 +566,7 @@ loaded_localizations("pl", {
 	"Size": "Rozmiar",
 	"Size: %1": "Rozmiar: %1",
 	"Opacity": "Krycie",
+	"Opacity: %1": "Krycie: %1",
 	"Tolerance": "Tolerancja",
 	"Tolerance: %1": "Tolerancja: %1",
 	"Color 1": "Kolor 1",

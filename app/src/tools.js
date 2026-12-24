@@ -161,6 +161,12 @@ let soft_brush = null;
 function set_soft_brush(brush) {
 	soft_brush = brush;
 }
+/** Of the pencil's, the brushes' and the eraser's strokes, 0 to 1 (D-071: the Just UI's Opacity slider). */
+let stroke_opacity = 1;
+/** @param {number} opacity */
+function set_stroke_opacity(opacity) {
+	stroke_opacity = opacity;
+}
 /**
  * (A black and white picture has no half colors.)
  * @param {Tool} tool
@@ -1609,6 +1615,8 @@ tools.forEach((tool) => {
 		};
 		tool.render_from_mask = (ctx, previewing) => { // could be private
 			const color = tool.get_result_color ? tool.get_result_color() : stroke_color;
+			ctx.save();
+			ctx.globalAlpha = monochrome ? 1 : stroke_opacity;
 			if (previewing) {
 				// dynamic cursor preview:
 				// stamp just onto the temporary canvas so it's temporary
@@ -1617,9 +1625,9 @@ tools.forEach((tool) => {
 				const stamp_cursor = tool.dynamic_preview_cursor && !(tool.mask_canvas && has_soft_edges(tool)) ?
 					(fill_ctx) => { stamp_brush(fill_ctx, tool); } : undefined;
 				draw_mask_result(ctx, tool.mask_canvas, color, stamp_cursor);
+				ctx.restore();
 				return;
 			}
-			ctx.save();
 			// An opaque color covers what is there. WHY not the same way as the
 			// others: a soft edge would leave a pixel a step under opaque.
 			if (typeof color !== "string" || get_rgba_from_color(color)[3] < 255) {
@@ -1644,7 +1652,7 @@ tools.forEach((tool) => {
 
 
 export {
-	set_magnifier_zoom, set_soft_brush,
+	set_magnifier_zoom, set_soft_brush, set_stroke_opacity,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,

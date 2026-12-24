@@ -138,9 +138,6 @@ test("dummies only say Coming soon! (D-036)", async ({ page }) => {
 	await brush_dummies.first().click();
 	await expect(page.locator(".just-tooltip")).toContainText("Coming soon!");
 	await page.keyboard.press("Escape");
-	await page.locator(".just-side .just-slider-card.just-dummy").click();
-	await expect(page.locator(".just-tooltip")).toContainText("Opacity - Coming soon!");
-	await expect(page.locator(".just-side .just-slider").nth(1)).toHaveValue("100");
 	// A dummy menu item: the tooltip shows on hover and goes on the next item.
 	await page.keyboard.press("Alt+E");
 	await page.locator(".menu-popup:visible .menu-item[aria-label='Copy visible layers']").hover();
@@ -2806,7 +2803,7 @@ test("the text bar and the sliders come and go, but not at the start (D-056)", a
 	await toolButton(page, "Text").click();
 	await expect(page.locator(".just-text-bar")).toBeVisible();
 	await expect(page.locator(".just-side")).toBeHidden();
-	expect(await moved()).toEqual(["jspaint-just just-side", "jspaint-just just-text-bar", "just-slider-card", "just-slider-card just-opacity-card just-dummy"]);
+	expect(await moved()).toEqual(["jspaint-just just-side", "jspaint-just just-text-bar", "just-slider-card", "just-slider-card just-opacity-card"]);
 	await toolButton(page, "Fill").click();
 	await expect(page.locator(".just-text-bar")).toBeHidden();
 	await expect(page.locator(".just-slider-card").filter({ visible: true })).toHaveCount(1);

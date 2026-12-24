@@ -32,7 +32,7 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 | Menu row, left | File, Edit, View; Save; Share; Undo, Redo | map (Share: omit) | Undo/Redo are only here and in the keys, not in Edit |
 | Menu row, right | What's new (megaphone), account, Settings gear | What's new, Settings: new (D-037); account: omit | |
 | Toolbar | Selection, Image, Tools, Brushes, Shapes, Colours, Copilot, Layers | see 3 | Copilot: omit; Layers: dummy |
-| Left of canvas | two vertical sliders in cards: Size (top icon: lines), Opacity (top icon: drop) | Size: map; Opacity: dummy | shown for pencil, brushes, eraser; here for shapes too (their thickness, D-037) |
+| Left of canvas | two vertical sliders in cards: Size (top icon: lines), Opacity (top icon: drop) | Size: map; Opacity: v2.1 (D-071) | shown for pencil, brushes, eraser; here Size for shapes too (their thickness, D-037) |
 | Canvas area | gray (dark: near-black) background, white canvas centered, 8 handles | map | upstream drags 3 of them (right, bottom, corner) |
 | Rulers | top + left, pixels, 0 at the canvas edge, negative to the left; labels every 100 px at 82.5 %, every 10 px at 800 % (`8-rulers-gridlines`, `8-zoom800`) | new | |
 | Gridlines | visible at **any** zoom, spacing adapts: cells of 100 px at 21.5 %, 20 at 50 %, 10 at 100 %, 5 at 200 %, 1 from 400 %; dashed 2 px gray / 2 px half as strong (`grid*.png`, D-037 D7) | new | upstream draws the grid only at >= 400 % |
@@ -155,7 +155,7 @@ white mode, Set As Wallpaper.
 
 ## 8. Dummies (D-036) - checked by a test
 
-Opacity slider; Brushes: Oil brush, Crayon, Marker, Natural pencil,
+Brushes: Oil brush, Crayon, Marker, Natural pencil,
 Watercolour brush; 17 shapes; textured outline and fill styles (5 + 5);
 Layers button; Edit > Copy visible layers (and its context menu item);
 (Text: Strikethrough and alignment are real since stage E1, D-044.)

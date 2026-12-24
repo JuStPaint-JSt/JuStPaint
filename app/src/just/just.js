@@ -13,7 +13,7 @@ import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js
 import { follow_window_shortcuts } from "../menus.js";
 import { set_message_sounds } from "../msgbox.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, set_magnifier_zoom, set_soft_brush } from "../tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, set_magnifier_zoom, set_soft_brush, set_stroke_opacity } from "../tools.js";
 import { MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { close_just_dialog, radios, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
@@ -484,6 +484,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			}
 		}
 		ctx.globalCompositeOperation = "source-in";
+		ctx.globalAlpha = SHAPE_TOOLS.includes(selected_tool.id) ? 1 : Number(opacity.slider.value) / 100;
 		ctx.fillStyle = eraser ? get_empty_color() : selected_colors[get_color_slots().main];
 		ctx.fillRect(0, 0, size_preview.width, size_preview.height);
 		size_preview.classList.toggle("just-size-preview-sharp", magnification * window.devicePixelRatio >= 1);
@@ -509,57 +510,62 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		window.removeEventListener("pointerup", end_size_drag);
 		window.removeEventListener("pointercancel", end_size_drag);
 	};
-	size_slider.addEventListener("pointerdown", () => {
+	const start_size_drag = () => {
 		dragging_size = true;
 		show_size_preview();
 		window.addEventListener("pointerup", end_size_drag);
 		window.addEventListener("pointercancel", end_size_drag);
-	});
-	const opacity_slider = el("input", "just-slider");
-	opacity_slider.type = "range";
-	opacity_slider.value = "100"; // the default max of a range input
-	opacity_slider.style.setProperty("--fill", "100%");
-	opacity_slider.disabled = true;
-	opacity_slider.setAttribute("aria-label", localize("Opacity"));
-	const opacity_card = el("div", "just-slider-card just-opacity-card", [icon("opacity"), opacity_slider]);
-	opacity_card.setAttribute("aria-label", localize("Opacity"));
-	// WHY on the card: a disabled input gets no pointer events, the card does.
-	make_dummy(opacity_card, "Opacity");
-	// The Fill tool's Tolerance, as in Windows 11 Paint (`fill-slider.png`):
-	// a card of its own, 0-100 %, 0 % at start. Kept for the session, as the
-	// sizes. The engine gets it only while Just is active (set_active).
-	const tolerance_slider = el("input", "just-slider");
-	tolerance_slider.type = "range";
-	tolerance_slider.value = "0";
-	tolerance_slider.setAttribute("aria-label", localize("Tolerance"));
-	const show_tolerance = () => {
-		const percent = Number(tolerance_slider.value);
-		tolerance_slider.style.setProperty("--fill", `${percent}%`);
-		tolerance_slider.setAttribute("aria-valuetext", `${percent}%`);
-		tolerance_slider.dataset.tooltip = localize("Tolerance: %1", `${percent}%`);
-		set_fill_tolerance(is_active ? percent : 0);
 	};
-	tolerance_slider.addEventListener("input", () => {
-		show_tolerance();
-		tolerance_slider.dataset.tooltip = `${tolerance_slider.value}%`;
-		show_tooltip(tolerance_slider);
-	});
-	// At the release the tooltip names the slider again.
-	tolerance_slider.addEventListener("change", show_tolerance);
-	show_tolerance();
-	const tolerance_card = el("div", "just-slider-card", [icon("fill"), tolerance_slider]);
+	size_slider.addEventListener("pointerdown", start_size_drag);
+	/**
+	 * A slider in percent, in a card of its own. Kept for the session, as the sizes.
+	 * @param {string} icon_id
+	 * @param {string} name
+	 * @param {number} value at start
+	 * @param {(percent: number) => void} apply gives it to the engine
+	 */
+	const percent_slider = (icon_id, name, value, apply) => {
+		const slider = el("input", "just-slider");
+		slider.type = "range"; // (0 to 100)
+		slider.value = String(value);
+		slider.setAttribute("aria-label", localize(name));
+		const show = () => {
+			const percent = `${slider.value}%`;
+			slider.style.setProperty("--fill", percent);
+			slider.setAttribute("aria-valuetext", percent);
+			slider.dataset.tooltip = localize(`${name}: %1`, percent);
+			apply(Number(slider.value));
+		};
+		slider.addEventListener("input", () => {
+			show();
+			slider.dataset.tooltip = `${slider.value}%`;
+			show_tooltip(slider);
+		});
+		// At the release the tooltip names the slider again.
+		slider.addEventListener("change", show);
+		show();
+		return { slider, show, card: el("div", "just-slider-card", [icon(icon_id), slider]) };
+	};
+	// The engine gets them only while Just is active (set_active).
+	// Fill, as in Windows 11 Paint (`fill-slider.png`): 0 % at start.
+	const tolerance = percent_slider("fill", "Tolerance", 0, (percent) => { set_fill_tolerance(is_active ? percent : 0); });
+	const opacity = percent_slider("opacity", "Opacity", 100, (percent) => { set_stroke_opacity(is_active ? percent / 100 : 1); });
+	opacity.slider.min = "1"; // (0 would draw nothing)
+	opacity.card.classList.add("just-opacity-card");
+	opacity.slider.addEventListener("input", show_size_preview);
+	opacity.slider.addEventListener("pointerdown", start_size_drag);
 	const side = el("div", "jspaint-just just-side", [
 		el("div", "just-slider-card", [icon("size"), size_slider]),
-		opacity_card,
-		tolerance_card,
+		opacity.card,
+		tolerance.card,
 	]);
 	const update_sliders = () => {
 		const size = size_of_tool();
 		const fill = selected_tools.length === 1 && selected_tool.id === TOOL_FILL;
 		side.hidden = !size && !fill;
-		for (const card of side.children) {
-			/** @type {HTMLElement} */ (card).hidden = card === tolerance_card ? !fill : !size;
-		}
+		size_slider.parentElement.hidden = !size;
+		opacity.card.hidden = !size || SHAPE_TOOLS.includes(selected_tool.id);
+		tolerance.card.hidden = !fill;
 		if (size) {
 			show_size(size.get());
 			size_slider.dataset.tooltip = localize("Size: %1", `${size.get()}px`);
@@ -1080,7 +1086,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					}
 				}
 				activated_before = true;
-				show_tolerance();
+				tolerance.show();
+				opacity.show();
 				show_guides();
 				update();
 			} else {
@@ -1101,7 +1108,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_toolbar_active(false);
 				close_just_dialog();
 				set_canvas_view_active(false);
-				show_tolerance(); // 0: the Win98 family fills as upstream
+				tolerance.show(); // 0: the Win98 family fills as upstream
+				opacity.show(); // 100 %
 				delete document.documentElement.dataset.justCursor;
 				show_guides();
 				// The Win98 UI keeps the canvas at its own padding.

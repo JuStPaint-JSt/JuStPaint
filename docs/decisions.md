@@ -2387,6 +2387,18 @@ gets an "Amendment" under it; numbers are never reused.
   the Airbrush, and whether shapes and lines are soft too. The Pencil and the eraser stay hard.
 - A black and white picture keeps full pixels: it has no colors in between.
 
+## D-071 The Opacity slider
+- Context: v2.1 (SPEC 10). In Windows 11 Paint it is "for the Pencil and Brush tools" and lets
+  strokes be layered (Microsoft, 2025-09-17); until now a "Coming soon!" dummy in Just.
+- Decision: one opacity for the pencil, the brushes and the eraser (in the VM the slider is there
+  with the eraser too), 1 to 100 %, kept until the app closes, as the sizes.
+- A stroke has it as a whole: where it crosses itself it gets no darker. The next stroke lies on
+  the one before.
+- Shapes have none, so their card is only Size (in Windows 11 they have no slider at all; Size is
+  our addition, D-037). A black and white picture is always painted at 100 %.
+- In the engine it is one number that Just sets (`set_stroke_opacity`), 1 in the Win98 interface.
+- To check in the VM (Q113): the lowest value, and whether the slider remembers one per tool.
+
 
 ## D-073 The audit before 2.0.0: what left the code, and why
 (D-071 and D-072 are on the branch `v2.1`.)
