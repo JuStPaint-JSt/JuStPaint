@@ -262,13 +262,17 @@ test("a slow stroke looks as a fast one: its pieces do not add up", async ({ pag
 	await openJust(page);
 	for (const shape of ["circle", "diagonal"]) {
 		await pick_brush(page, shape, 7);
-		await stroke(page, [[60, 200], [300, 80]]);
-		const fast = await canvasSample(page, 1);
+		await stroke(page, [[60, 200], [220, 120]]);
+		// (Compared in the page: every pixel of the picture would take most of a minute to get here.)
+		await page.evaluate(() => { window.fast = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data; });
 		await page.keyboard.press("Control+z");
 		// Through whole pixels that are exactly on that line, there, back and there again.
-		const slow = Array.from({ length: 121 }, (_, i) => [60 + 2 * i, 200 - i]);
+		const slow = Array.from({ length: 81 }, (_, i) => [60 + 2 * i, 200 - i]);
 		await stroke(page, [...slow, ...slow.toReversed().slice(1), ...slow.slice(1)]);
-		expect(maxDifference(fast, await canvasSample(page, 1)), shape).toBeLessThan(4);
+		expect(await page.evaluate(() => {
+			const { data } = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+			return data.reduce((most, value, i) => Math.max(most, Math.abs(value - window.fast[i])), 0);
+		}), shape).toBeLessThan(4);
 		await page.keyboard.press("Control+z");
 	}
 });
