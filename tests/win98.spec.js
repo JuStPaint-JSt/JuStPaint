@@ -63,3 +63,20 @@ test("a closed Edit Colors window draws nothing any more", async ({ page }) => {
 	await page.locator(EDIT_COLORS).getByRole("button", { name: "Cancel" }).click();
 	expect(await drawn_at_a_pointer_release()).toBe(0);
 });
+
+test("Edit Colors: Alt+B and Alt+C go to the basic and the custom colors, to the last one there", async ({ page }) => {
+	await openApp(page);
+	await menu(page, "Colors", "Edit Colors...");
+	const focus = () => page.evaluate(() => {
+		const grid = document.activeElement.closest(".color-grid");
+		return [grid?.id, [...grid?.children ?? []].indexOf(document.activeElement)];
+	});
+	await page.locator("#basic-colors .swatch").nth(10).click();
+	await page.keyboard.press("Alt+c");
+	expect(await focus()).toEqual(["custom-colors", 0]);
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("Alt+b");
+	expect(await focus()).toEqual(["basic-colors", 10]);
+	await page.keyboard.press("Alt+c");
+	expect(await focus()).toEqual(["custom-colors", 1]);
+});

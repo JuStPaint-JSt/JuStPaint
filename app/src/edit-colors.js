@@ -551,10 +551,10 @@ function choose_color(initial_color, callback) {
 					draw();
 					break;
 				case "b":
-					$basic_colors_grid.find(".swatch.selected, .swatch").focus();
+					$basic_colors_grid.focus();
 					break;
 				case "c":
-					$basic_colors_grid.find(".swatch.selected, .swatch").focus();
+					$custom_colors_grid.focus();
 					break;
 				case "e":
 					inputs_by_component_letter.h.focus();
