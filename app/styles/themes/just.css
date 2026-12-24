@@ -1865,7 +1865,7 @@ input:invalid {
 
 /* Windows with a form: the buttons in a footer, as in just-dialogs.js. */
 /* (These selectors repeat layout.css's, to win over them.) */
-.dialog-window:not(.horizontal-buttons):not(.edit-colors-window) .window-content {
+.dialog-window:not(.edit-colors-window) .window-content {
 	padding: 0;
 }
 .window-content > form {
@@ -1874,7 +1874,7 @@ input:invalid {
 .window-content > form > div:first-child {
 	padding: 16px 24px 24px;
 }
-.dialog-window:not(.horizontal-buttons):not(.edit-colors-window) .window-content .button-group {
+.dialog-window:not(.edit-colors-window) .window-content .button-group {
 	flex-flow: row;
 	gap: 8px;
 	padding: 16px 24px;

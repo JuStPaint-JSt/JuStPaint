@@ -1391,37 +1391,10 @@ function show_about_paint() {
 	$about_paint_window.center();
 }
 
+/** WHY (iPad): after a reload the page would still fill the screen without knowing it, and look broken. */
 function exit_fullscreen_if_ios() {
 	if ($("body").hasClass("ios")) {
-		try {
-			if (document.exitFullscreen) {
-				document.exitFullscreen();
-			} else if (document.webkitExitFullscreen) {
-				document.webkitExitFullscreen();
-			}
-		} catch (_error) {
-			// not important, just trying to prevent broken fullscreen after refresh
-			// (:fullscreen and document.fullscreenElement stops working because it's not "requested by the page" anymore)
-			// (the fullscreen styling is not generally obtrusive, but it is obtrusive when it DOESN'T work)
-			//
-			// alternatives:
-			// - detect reload-while-fullscreen by storing a timestamp on unload when fullscreen,
-			//   and apply the fullscreen class if timestamp is within a few seconds during load.
-			//   - This doesn't have an answer for detecting leaving fullscreen,
-			//     and if it keeps thinking it's fullscreen, it'll keep storing the timestamp, and get stuck.
-			//     Unless it only stores the timestamp if it knows it's fullscreen? (i.e. page-requested fullscreen)
-			//     Then it would only work for one reload.
-			//     So ideally it would have the below anyway, in which case this would be unnecessary.
-			// - detect fullscreen state without fullscreen API, using viewport size
-			//   - If this is possible, why don't browsers just expose this information in the fullscreen API? :(
-			//   - iPad resets the zoom level when going fullscreen, and then when reloading,
-			//     the zoom level is reset to the user-set zoom level.
-			//     Safari doesn't update devicePixelRatio based on the zoom level,
-			//     and doesn't support ResizeObserver for device pixels.
-			//     It does support https://developer.mozilla.org/en-US/docs/Web/API/Visual_Viewport_API
-			//     though, so maybe something can be done with that.
-			// - prompt to add to homescreen
-		}
+		(document.exitFullscreen ?? document.webkitExitFullscreen)?.call(document)?.catch?.(() => { /* it was not full screen */ });
 	}
 }
 
@@ -3786,11 +3759,11 @@ export {
 	is_latest_news_unseen,
 	latest_news_version,
 	are_you_sure, can_be_picture, cancel, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
-	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_new, file_open, file_print, file_save,
-	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, redo, reset_canvas_and_history, reset_document, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, toggle_grid,
+	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
+	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, redo, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,
 	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
-	update_magnified_canvas_size, update_title, view_bitmap, write_image_file
+	update_magnified_canvas_size, view_bitmap, write_image_file
 };
 // Temporary globals until all dependent code is converted to ES Modules
 window.make_history_node = make_history_node; // used by app-state.js
@@ -3798,4 +3771,3 @@ window.are_you_sure = are_you_sure; // used by app-localization.js
 window.show_error_message = show_error_message; // used by app-localization.js
 window.exit_fullscreen_if_ios = exit_fullscreen_if_ios; // used by app-localization.js
 window.get_tool_by_id = get_tool_by_id; // used by app-state.js
-window.make_monochrome_palette = make_monochrome_palette; // used by app-state.js

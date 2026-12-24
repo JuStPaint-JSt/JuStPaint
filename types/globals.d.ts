@@ -182,7 +182,6 @@ declare function new_local_session(): void;
 
 // functions.js
 declare function get_tool_by_id(id: string): Tool;
-declare function make_monochrome_palette(rgba1?: number[], rgba2?: number[]): (string | CanvasPattern)[];
 declare function make_history_node(fields: Partial<HistoryNode>): HistoryNode;
 declare function exit_fullscreen_if_ios(): void;
 /**
@@ -245,7 +244,6 @@ interface Window {
 	get_help_folder_icon: (file_name: string) => HTMLImageElement;
 	// functions.js
 	get_tool_by_id(id: string): Tool;
-	make_monochrome_palette(rgba1?: number[], rgba2?: number[]): (string | CanvasPattern)[];
 	make_history_node(fields: Partial<HistoryNode>): HistoryNode;
 	exit_fullscreen_if_ios: () => void;
 	/**
@@ -317,7 +315,6 @@ interface OSGUIMenuItem {
 interface SaveFileDialogOptions {
 	formats: FileFormat[];
 	defaultFileName?: string;
-	defaultPath?: UserFileHandle; // a bit of a misnomer since UserFileHandle is not _necessarily_ a path
 	defaultFileFormatID?: string;
 	getBlob: (formatID: string) => Promise<Blob>;
 	savedCallbackUnreliable?: (params: { newFileName: string; newFileFormatID: string; newFileHandle: any; newBlob: Blob }) => void;

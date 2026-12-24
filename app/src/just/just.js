@@ -998,7 +998,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		update_history_buttons();
 		update_status();
 	};
-	$G.on("selected-tools-changed option-changed history-update session-update", update);
+	$G.on("selected-tools-changed option-changed history-update", update);
 	$G.on("magnification-changed", update_status);
 	$G.on("resize", guides.update);
 	$(window).on("theme-load", guides.update);

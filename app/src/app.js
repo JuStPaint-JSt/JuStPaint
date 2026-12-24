@@ -1,14 +1,14 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global airbrush_size:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
-/* global $colorbox, $toolbox, current_history_node, default_canvas_height, default_canvas_width, default_magnification, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, transparency */
+/* global $colorbox, $toolbox, current_history_node, default_canvas_height, default_canvas_width, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox */
 
 import { Handles } from "./Handles.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
-import { get_color_slots, get_empty_color, has_third_color } from "./color-slots.js";
+import { get_color_slots, has_third_color } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
-import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
+import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_image_blob, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, open_from_file, paste_image_from_file, paste_image_from_uri, redo, reset_document, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap } from "./functions.js";
 import { $G, E, TAU, get_file_extension, get_help_folder_icon, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
 import { is_app_window } from "./menus.js";
 import { rotate } from "./image-manipulation.js";
@@ -256,13 +256,7 @@ window.systemHooks = {
 			defaultFileName: `${file_name.replace(/\.(bmp|dib|a?png|gif|jpe?g|jpe|jfif|tiff?|webp|raw)$/i, "")} wallpaper.png`,
 			defaultFileFormatID: "image/png",
 			formats: image_formats,
-			getBlob: (new_file_type) => {
-				return new Promise((resolve) => {
-					write_image_file(canvas, new_file_type, (blob) => {
-						resolve(blob);
-					});
-				});
-			},
+			getBlob: (new_file_type) => get_image_blob(canvas, new_file_type),
 		});
 	},
 };
@@ -942,11 +936,7 @@ $G.on("cut copy paste", (e) => {
 				item.getAsString((text) => {
 					const uris = get_uris(text);
 					if (uris.length > 0) {
-						load_image_from_uri(uris[0]).then((info) => {
-							paste(info.image || make_canvas(info.image_data));
-						}, (error) => {
-							show_resource_load_error_message(error);
-						});
+						paste_image_from_uri(uris[0]);
 					} else if (image_file) {
 						paste_image_from_file(image_file);
 					} else {
@@ -966,11 +956,6 @@ $G.on("cut copy paste", (e) => {
 // #region Initialization
 // This sort of thing should really be at the END of the file.
 
-reset_file();
-reset_selected_colors();
-reset_canvas_and_history(); // (with newly reset colors)
-set_magnification(default_magnification);
-
 // this is synchronous for now, but @TODO: handle possibility of loading a document before callback
 // when switching to asynchronous storage, e.g. with localforage
 localStore.get({
@@ -980,22 +965,8 @@ localStore.get({
 	if (err) { return; }
 	my_canvas_width = Number(stored_values.width);
 	my_canvas_height = Number(stored_values.height);
-
-	make_or_update_undoable({
-		match: (history_node) => history_node.name === localize("New"),
-		name: "Resize Canvas For New Document",
-		icon: get_help_folder_icon("p_stretch_both.png"),
-	}, () => {
-		main_canvas.width = Math.max(1, my_canvas_width);
-		main_canvas.height = Math.max(1, my_canvas_height);
-		main_ctx.disable_image_smoothing();
-		if (!transparency) {
-			main_ctx.fillStyle = get_empty_color();
-			main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
-		}
-		$canvas_area.trigger("resize");
-	});
 });
+reset_document();
 // #endregion
 
 // #region Palette Updating From Theme

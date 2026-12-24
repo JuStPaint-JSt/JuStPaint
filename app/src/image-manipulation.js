@@ -1,10 +1,9 @@
 // @ts-check
-// eslint-disable-next-line no-unused-vars
-/* global saved:writable, brush_size:writable, pencil_size:writable, stroke_size:writable */
+/* global brush_size:writable, pencil_size:writable, stroke_size:writable */
 /* global $canvas_area, localize, main_canvas, main_ctx, palette, selection, stroke_color, transparency */
 // import { localize } from "./app-localization.js";
 import { get_empty_color } from "./color-slots.js";
-import { cancel, deselect, show_error_message, undoable, update_title } from "./functions.js";
+import { cancel, deselect, show_error_message, undoable } from "./functions.js";
 import { $G, TAU, debounce, free_canvas, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function, read_part } from "./helpers.js";
 import { get_ui_family } from "./theme.js";
 
@@ -688,9 +687,6 @@ function apply_image_transformation(meta, fn, transform_outline) {
 			name: meta.name,
 			icon: meta.icon,
 		}, () => {
-			saved = false;
-			update_title();
-
 			main_ctx.copy(new_canvas);
 
 			// $canvas.trigger("update"); // update handles
