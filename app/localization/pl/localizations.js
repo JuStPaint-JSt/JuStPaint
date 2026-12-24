@@ -652,7 +652,7 @@ loaded_localizations("pl", {
 	"Next": "Dalej",
 	"The definitive Paint experience - 100% FOSS, Optimized, No Spyware. Just Paint!": "Paint taki, jaki ma być - 100% FOSS, zoptymalizowany, bez szpiegowania. Po prostu Paint!",
 	"Time to start, on the same computer:": "Czas startu na tym samym komputerze:",
-	"Made by WiN": "Autor: WiN",
+	"Made by": "Autor:",
 	"Your colors stay": "Twoje kolory zostają",
 	"The colors you make in Edit colors are still there after you close the app.": "Kolory z okna Edytuj kolory są tam nadal po zamknięciu aplikacji.",
 	"A Magnifier that gets there": "Lupa, która dochodzi do celu",

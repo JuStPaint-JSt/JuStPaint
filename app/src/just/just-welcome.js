@@ -7,11 +7,22 @@ import { button, el, icon, leave, svg_el } from "./just-ui.js";
 
 /** Under the first page. Donate comes in with its address (D-038, D-076). */
 const LINKS = [
-	["Made by WiN", "https://github.com/WszystkoiNic"],
 	["Donate", ""],
 	["GitHub", "https://github.com/JuStPaint-JSt/JuStPaint"],
 	["Privacy Policy", "PRIVACY.txt"],
 ];
+
+/**
+ * @param {string} label
+ * @param {string} href
+ */
+function make_link(label, href) {
+	const link = el("a", "", [localize(label)]);
+	link.href = href;
+	link.target = "_blank";
+	link.rel = "noopener noreferrer";
+	return link;
+}
 
 /** Start with nothing cached, on one computer (docs/MEASURE.md, 3.2a; Intel i5-8250U, 2026-12-24). */
 const START_MS = { "JuStPaint": 304, "JS Paint 1.1.0": 543 };
@@ -47,13 +58,7 @@ const PAGES = [
 			button({ label: "Just Paint!", class_name: "just-accent-button just-welcome-go", action: close }),
 			el("p", "just-welcome-note", [localize("Time to start, on the same computer:")]),
 			make_bars(START_MS, (value) => `${value} ms`),
-			el("div", "just-welcome-links", LINKS.filter(([, href]) => href).map(([label, href]) => {
-				const link = el("a", "", [localize(label)]);
-				link.href = href;
-				link.target = "_blank";
-				link.rel = "noopener noreferrer";
-				return link;
-			})),
+			el("div", "just-welcome-links", LINKS.filter(([, href]) => href).map(([label, href]) => make_link(label, href))),
 		],
 	},
 	{
@@ -142,6 +147,8 @@ function show_welcome(notice = []) {
 	const dots = el("div", "just-welcome-dots", PAGES.map(() => el("i")));
 	const leave_now = () => { dialog.close(); };
 	const close = button({ label: "Just Paint!", class_name: "just-standard", action: leave_now });
+	/** On the first page, in the place of the button above. */
+	const made_by = el("div", "just-welcome-made-by", [`${localize("Made by")} `, make_link("WiN", "https://github.com/WszystkoiNic")]);
 	const back = button({ icon: "back", tooltip: "Back", class_name: "just-welcome-back", action: () => { show(page - 1); } });
 	const next = button({ label: "Next",
 		class_name: "just-accent-button",
@@ -153,7 +160,7 @@ function show_welcome(notice = []) {
 			}
 		} });
 	const dialog = el("dialog", "jspaint-just just-dialog just-welcome", [
-		picture, back, words, el("div", "just-dialog-footer", [close, dots, next]),
+		picture, back, words, el("div", "just-dialog-footer", [made_by, close, dots, next]),
 	]);
 	/** @param {number} to */
 	const show = (to) => {
@@ -168,7 +175,9 @@ function show_welcome(notice = []) {
 		dialog.setAttribute("aria-label", localize(title));
 		[...dots.children].forEach((dot, i) => { dot.classList.toggle("now", i === page); });
 		back.hidden = page === 0;
-		close.hidden = page === 0 || page === PAGES.length - 1;
+		made_by.hidden = page > 0;
+		close.style.display = page === 0 ? "none" : "";
+		close.hidden = page === PAGES.length - 1;
 		// (One blue button on a page: on the first one that is "Just Paint!".)
 		next.classList.toggle("just-accent-button", page > 0);
 		next.classList.toggle("just-standard", page === 0);

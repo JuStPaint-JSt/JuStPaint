@@ -2545,9 +2545,10 @@ gets an "Amendment" under it; numbers are never reused.
   against Windows 11 Paint would show us losing. Left for the first page: our own start, live, and
   the bar next to JS Paint 1.1.0. The owner decides with the pictures.
 - Amendment 2 (owner, 2026-12-24, after the pictures: "ogień"): **built, with a first page of the owner's.**
-  - In the middle a big blue **"Just Paint!"**, under it the race of two bars, JuStPaint 304 ms and JS
-    Paint 1.1.0 543 ms (one computer, `MEASURE.md` 3.2a), under that the links: Made by WiN, Donate (once
-    it has an address), GitHub, Privacy Policy. "Take the tour" is the quiet button in the corner.
+  - In the middle the blue **"Just Paint!"**, under it the race of two bars, JuStPaint 304 ms and JS
+    Paint 1.1.0 543 ms (one computer, `MEASURE.md` 3.2a), under that the links: Donate (once it has an
+    address), GitHub, Privacy Policy. In the lower corners "Made by WiN" (only WiN is a link) and the
+    quiet "Take the tour". "Just Paint!" is hardly bigger than that one (owner, second look).
   - Seven pages of the tour, one thing on each, ending with the owner's why and the thanks to JS Paint.
   - Shown once per browser: at the first start in Just or the first change to it, also after an update
     from an older version. The question about an unsaved drawing (D-074) and a picture opened with

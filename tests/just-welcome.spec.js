@@ -32,10 +32,11 @@ test("shown once, at the first start in Just; Just Paint! closes it and one can 
 	// Links: outside only on a click, without a referrer; Donate only with an address.
 	const links = await welcome(page).locator("a").evaluateAll((all) => all.map((a) => [a.textContent, a.getAttribute("href"), a.rel]));
 	expect(links).toEqual([
-		["Made by WiN", "https://github.com/WszystkoiNic", "noopener noreferrer"],
 		["GitHub", "https://github.com/JuStPaint-JSt/JuStPaint", "noopener noreferrer"],
 		["Privacy Policy", "PRIVACY.txt", "noopener noreferrer"],
+		["WiN", "https://github.com/WszystkoiNic", "noopener noreferrer"],
 	]);
+	await expect(welcome(page).locator(".just-welcome-made-by")).toHaveText("Made by WiN");
 	await go.click();
 	await expect(page.locator("dialog.just-welcome")).toHaveCount(0);
 	await dragOnCanvas(page);
@@ -118,11 +119,11 @@ test("all of it is in Polish", async ({ page }) => {
 		const seen = [];
 		const pages = await welcome(page).locator(".just-welcome-dots i").count();
 		for (let i = 0; i < pages; i++) {
-			seen.push(...await welcome(page).locator("h2, p, a, .just-button-label, .just-welcome-bars > span").allTextContents());
+			seen.push(...await welcome(page).locator("h2, p, a, .just-welcome-made-by, .just-button-label, .just-welcome-bars > span").allTextContents());
 			await welcome(page).locator(".just-dialog-footer .just-button").last().click();
 		}
 		texts.push(seen);
 	}
-	const same = texts[0].filter((text, i) => text === texts[1][i] && !/^(JuStPaint|JS Paint.*|Windows 11 Paint|GitHub|Just Paint!|[\d< ]+(ms|MB))$/.test(text));
+	const same = texts[0].filter((text, i) => text === texts[1][i] && !/^(JuStPaint|JS Paint.*|Windows 11 Paint|GitHub|WiN|Just Paint!|[\d< ]+(ms|MB))$/.test(text));
 	expect(same).toEqual([]);
 });
