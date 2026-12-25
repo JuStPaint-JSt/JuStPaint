@@ -139,9 +139,7 @@ test("dummies only say Coming soon! (D-036)", async ({ page }) => {
 	// The textures of a shape's outline.
 	await page.locator('.just-shape[data-tooltip="Rectangle"]').click();
 	await toolbar(page).locator('[data-tooltip="Outline"]').last().click();
-	await expect(in_list).toHaveCount(5);
-	await in_list.first().click();
-	await expect(page.locator(".just-tooltip")).toContainText("Coming soon!");
+	await expect(in_list).toHaveCount(0); // (since D-080)
 	await page.keyboard.press("Escape");
 	await toolbar(page).locator('[data-tooltip^="Pencil"]').click();
 	// A dummy menu item: the tooltip shows on hover and goes on the next item.

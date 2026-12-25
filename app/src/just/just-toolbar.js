@@ -10,6 +10,7 @@ import { $G } from "../helpers.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT, TEXTURED_BRUSHES } from "../tools.js";
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
+import { shape_textures } from "./just-ribbon.js";
 import { path_shapes } from "./just-shapes.js";
 import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, set_icon, svg_el, toggle_flyout } from "./just-ui.js";
 
@@ -36,7 +37,7 @@ const SHAPES = [
 /** @type {ToolID[]} */
 const SHAPE_TOOLS = SHAPES.map(({ tool }) => tool.id);
 
-/** Texture names of the outline and fill dropdowns: dummies until v2.1. */
+/** The textures of outlines and fills (D-080): the brushes with one, in the lists' own order. */
 const TEXTURES = ["Crayon", "Marker", "Oil brush", "Natural pencil", "Watercolor brush"];
 /** The Size list of the shapes; other sizes come from the Size slider (D-037). */
 const THICKNESSES = [1, 3, 5, 8];
@@ -379,14 +380,17 @@ function build_toolbar(set_text_color) {
 	/** @param {{ stroke?: boolean, fill?: boolean }} style */
 	const give_all_shapes = (style) => {
 		for (const { tool } of SHAPES) {
-			if (!tool.stroke_only) {
-				Object.assign(tool.$options, style);
-			}
+			Object.assign(tool.$options, style); // (also a line and a curve: they have an outline, no fill)
 		}
 	};
-	/** @param {{ stroke?: boolean, fill?: boolean }} style */
-	const set_shape_style = (style) => {
-		give_all_shapes(style);
+	/**
+	 * @param {"stroke" | "fill"} part
+	 * @param {boolean} on
+	 * @param {string} [texture]
+	 */
+	const set_shape_style = (part, on, texture = "") => {
+		shape_textures[part] = texture;
+		give_all_shapes({ [part]: on });
 		$G.trigger("option-changed");
 	};
 	/**
@@ -399,9 +403,12 @@ function build_toolbar(set_text_color) {
 		const solid_preview = el("span", "just-thickness-line");
 		solid_preview.style.height = part === "stroke" ? "4px" : "14px";
 		flyout.append(
-			choice_item({ label: none_label, preview: el("span", "just-none-preview"), action: () => { set_shape_style({ [part]: false }); } }, () => !shape_options()[part]),
-			choice_item({ label: solid_label, preview: solid_preview, action: () => { set_shape_style({ [part]: true }); } }, () => shape_options()[part]),
-			...TEXTURES.map((texture) => make_dummy(flyout_item({ label: texture, preview: stroke_preview(texture) }), texture)),
+			choice_item({ label: none_label, preview: el("span", "just-none-preview"), action: () => { set_shape_style(part, false); } }, () => !shape_options()[part]),
+			choice_item({ label: solid_label, preview: solid_preview, action: () => { set_shape_style(part, true); } }, () => shape_options()[part] && !shape_textures[part]),
+			...TEXTURES.map((label) => {
+				const texture = BRUSHES.find(({ name }) => name === label).shape;
+				return choice_item({ label, preview: stroke_preview(label), action: () => { set_shape_style(part, true, texture); } }, () => shape_options()[part] && shape_textures[part] === texture);
+			}),
 		);
 		return flyout;
 	};
@@ -426,9 +433,8 @@ function build_toolbar(set_text_color) {
 	on_update(() => {
 		// As in Windows 11 Paint, the shape options wait for a shape.
 		const is_shape = SHAPE_TOOLS.includes(selected_tool.id);
-		const is_styled = is_shape && !selected_tool.stroke_only;
-		outline_button.disabled = !is_styled;
-		fill_button.disabled = !is_styled;
+		outline_button.disabled = !is_shape;
+		fill_button.disabled = !is_shape || selected_tool.stroke_only;
 		thickness_button.disabled = !is_shape;
 	});
 	const shapes_group = make_group("Shapes", "shapes", [
@@ -549,7 +555,12 @@ function build_toolbar(set_text_color) {
 			return;
 		}
 		if (!stroke && !fill) {
-			set_shape_style({ stroke: true }); // the Win98 UI has no empty shapes
+			set_shape_style("stroke", true); // the Win98 UI has no empty shapes
+		}
+		for (const { tool } of SHAPES) {
+			if (tool.stroke_only) {
+				tool.$options.stroke = true; // nor lines without an outline
+			}
 		}
 		if (TEXTURED_BRUSHES.includes(brush_shape)) {
 			choose_brush_shape("circle"); // nor these brushes

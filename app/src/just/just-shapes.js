@@ -1,12 +1,13 @@
 // @ts-check
-/* global localize, stroke_size */
+/* global fill_color, localize, monochrome, stroke_color, stroke_size */
 // The shapes of Windows 11 Paint that Windows 98 did not have (D-077). They are tools like the
 // engine's (tools.js), but not in its list: the Win98 Tool Box shows that one.
 import { get_tool_by_id } from "../functions.js";
-import { turn } from "../helpers.js";
+import { get_rgba_from_color, make_canvas, turn } from "../helpers.js";
 import { get_ui_family } from "../theme.js";
-import { TOOL_ELLIPSE, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, set_up_tool } from "../tools.js";
+import { TOOL_CURVE, TOOL_ELLIPSE, TOOL_LINE, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, set_up_tool } from "../tools.js";
 import { row_inside } from "./just-brush.js";
+import { FILL_SIZE, Ribbon, make_fill, shape_textures } from "./just-ribbon.js";
 import { close_open_shape } from "./just-open-shape.js";
 
 /**
@@ -215,6 +216,98 @@ function paint_rows(ctx, rows) {
 	}
 }
 
+// #region Outlines and fills with a texture (D-080)
+/** What is in use. (The Win98 UI and the black and white mode have none, as with the brushes, D-078.) */
+const get_textures = () => (monochrome || get_ui_family() !== "just" ? { stroke: "", fill: "" } : shape_textures);
+
+/**
+ * A color, as much of it as is covered.
+ * @param {Uint8Array} coverage
+ * @param {number} width
+ * @param {number} height
+ * @param {string} color
+ * @param {Iterable<number>} [tiles] the only ones with something in them, see TILE
+ */
+function color_coverage(coverage, width, height, color, tiles = Array(Math.ceil(width / TILE) * Math.ceil(height / TILE)).keys()) {
+	const [r, g, b, a] = get_rgba_from_color(color);
+	const canvas = make_canvas(width, height);
+	const image = canvas.ctx.createImageData(TILE, TILE);
+	const pixels = new Uint32Array(image.data.buffer);
+	const rgb = b << 16 | g << 8 | r;
+	const columns = Math.ceil(width / TILE);
+	for (const tile of tiles) {
+		const left = tile % columns * TILE;
+		const top = Math.floor(tile / columns) * TILE;
+		for (let y = 0; y < TILE; y++) {
+			for (let x = 0; x < TILE; x++) {
+				const covered = left + x < width && top + y < height ? coverage[(top + y) * width + left + x] : 0;
+				pixels[y * TILE + x] = covered ? Math.round(covered * a / 255) << 24 | rgb : 0;
+			}
+		}
+		canvas.ctx.putImageData(image, left, top);
+	}
+	return canvas;
+}
+/** The side of a tile (px). WHY tiles: most of what is inside the outline of a big shape is empty. */
+const TILE = 64;
+/** The last one, as a shape is drawn again and again while it is open. @type {{ key: string, coverage: Uint8Array, pattern: CanvasPattern } | null} */
+let last_fill = null;
+/**
+ * @param {CanvasRenderingContext2D} ctx its fillStyle becomes the texture in that color
+ * @param {string} texture
+ * @param {number} x where the shape begins, and the texture with it
+ * @param {number} y
+ */
+function set_textured_fill(ctx, texture, x, y) {
+	const color = String(ctx.fillStyle);
+	const key = `${texture} ${color}`;
+	if (last_fill?.key !== key) {
+		const coverage = last_fill?.key.startsWith(`${texture} `) ? last_fill.coverage : make_fill(texture);
+		last_fill = { key, coverage, pattern: ctx.createPattern(color_coverage(coverage, FILL_SIZE, FILL_SIZE, color), "repeat") };
+	}
+	last_fill.pattern.setTransform(new DOMMatrix([1, 0, 0, 1, Math.round(x), Math.round(y)]));
+	ctx.fillStyle = last_fill.pattern;
+}
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Point[][]} lines
+ * @param {string} texture
+ */
+function draw_textured_outline(ctx, lines, texture) {
+	const all = lines.flat();
+	const [xs, ys] = [all.map(([x]) => x), all.map(([, y]) => y)];
+	// (Corners reach out as far as the outline is thick. What is outside the picture is left out.)
+	const left = Math.max(0, Math.floor(Math.min(...xs) - stroke_size) - 1);
+	const top = Math.max(0, Math.floor(Math.min(...ys) - stroke_size) - 1);
+	const width = Math.min(ctx.canvas.width, Math.ceil(Math.max(...xs) + stroke_size) + 1) - left;
+	const height = Math.min(ctx.canvas.height, Math.ceil(Math.max(...ys) + stroke_size) + 1) - top;
+	if (width <= 0 || height <= 0) {
+		return;
+	}
+	const coverage = new Uint8Array(width * height);
+	/** @type {Set<number>} */
+	const tiles = new Set();
+	const add_tiles = (/** @type {import("../picture-snapshots.js").PictureBox} */ { x1, y1, x2, y2 }) => {
+		for (let row = Math.floor(y1 / TILE); row * TILE < y2; row++) {
+			for (let column = Math.floor(x1 / TILE); column * TILE < x2; column++) {
+				tiles.add(row * Math.ceil(width / TILE) + column);
+			}
+		}
+	};
+	for (const line of lines) {
+		const points = line.map(([x, y]) => ({ x: x - left, y: y - top }))
+			.filter(({ x, y }, i, points) => i === 0 || Math.hypot(x - points[i - 1].x, y - points[i - 1].y) > 1e-3);
+		if (points.length > 1) {
+			const ribbon = new Ribbon(texture, stroke_size, points[0]);
+			ribbon.adds = 0;
+			ribbon.taper = 2;
+			ribbon.follow(coverage, width, height, points, line[0] === line[line.length - 1], add_tiles);
+		}
+	}
+	ctx.drawImage(color_coverage(coverage, width, height, String(ctx.strokeStyle), tiles), left, top);
+}
+// #endregion
+
 /**
  * Draws a shape into a box of the picture, never outside of it, or turned around its middle.
  * @param {CanvasRenderingContext2D} ctx
@@ -235,18 +328,40 @@ function draw_path(ctx, path, x, y, width, height, { fill, stroke }, angle = 0) 
 		return angle ? turn_lines(lines, { x: x + width / 2, y: y + height / 2 }, angle) : lines;
 	};
 	const lines = get_turned_lines(path, inset);
+	if (all_outline) {
+		ctx.save();
+		ctx.fillStyle = ctx.strokeStyle;
+		paint_rows(ctx, fill_rows(lines));
+		ctx.restore();
+	} else {
+		// (A rectangle's corners stay sharp: what is between two of them, the inner one the other way around.)
+		const ring = path === RECTANGLE && stroke_size > 1 ? () => [...get_turned_lines(path, 0), ...get_turned_lines(RECTANGLE_BACKWARD, stroke_size)] : null;
+		draw_lines(ctx, lines, { fill, stroke }, x, y, ring);
+	}
+}
+/**
+ * The fill, then the outline, each with its texture.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Point[][]} lines
+ * @param {{ fill?: boolean, stroke?: boolean }} style
+ * @param {number} x where the shape begins
+ * @param {number} y
+ * @param {(() => Point[][]) | null} [ring] the area of a solid outline, where it is not the usual one
+ */
+function draw_lines(ctx, lines, { fill, stroke }, x, y, ring) {
+	const textures = get_textures();
 	ctx.save();
-	if (fill && !all_outline) {
+	if (fill) {
+		if (textures.fill) {
+			set_textured_fill(ctx, textures.fill, x, y);
+		}
 		paint_rows(ctx, fill_rows(lines));
 	}
 	ctx.fillStyle = ctx.strokeStyle;
-	if (all_outline) {
-		paint_rows(ctx, fill_rows(lines));
-	} else if (stroke && path === RECTANGLE && stroke_size > 1) {
-		// (Its corners stay sharp: what is between two rectangles, the inner one the other way around.)
-		paint_rows(ctx, fill_rows([...get_turned_lines(path, 0), ...get_turned_lines(RECTANGLE_BACKWARD, stroke_size)]));
+	if (stroke && textures.stroke) {
+		draw_textured_outline(ctx, lines, textures.stroke);
 	} else if (stroke) {
-		paint_rows(ctx, outline_rows(lines, stroke_size));
+		paint_rows(ctx, ring ? fill_rows(ring()) : outline_rows(lines, stroke_size));
 	}
 	ctx.restore();
 }
@@ -271,7 +386,7 @@ const turn_lines = (lines, middle, angle) => lines.map((line) => {
 /** Only for what is turned: upright they are the engine's. */
 const RECTANGLE = "M0,0 100,0 100,100 0,100Z";
 const RECTANGLE_BACKWARD = "M0,0 0,100 100,100 100,0Z";
-const OVAL = "M50,0C77.6,0 100,22.4 100,50C100,77.6 77.6,100 50,100C22.4,100 0,77.6 0,50C0,22.4 22.4,0 50,0Z";
+const OVAL = "M100,50C100,77.6 77.6,100 50,100C22.4,100 0,77.6 0,50C0,22.4 22.4,0 50,0C77.6,0 100,22.4 100,50Z";
 /** Paint's corners: 1/6 of the sides. They grow with the box and are stretched with it (D-077 Am. 1). */
 const ROUNDED_RECTANGLE = "M16.5,0L82.5,0C91.6,0 99,7.4 99,16.5L99,82.5C99,91.6 91.6,99 82.5,99L16.5,99C7.4,99 0,91.6 0,82.5L0,16.5C0,7.4 7.4,0 16.5,0Z";
 const rounded_rectangle = get_tool_by_id(TOOL_ROUNDED_RECTANGLE);
@@ -292,8 +407,60 @@ const make_turnable = (tool, path) => {
 	tool.turned_shape = (ctx, x, y, w, h, angle) => { draw_path(ctx, path, x, y, w, h, tool.$options, angle); };
 };
 make_turnable(rounded_rectangle, ROUNDED_RECTANGLE);
-make_turnable(get_tool_by_id(TOOL_RECTANGLE), RECTANGLE);
-make_turnable(get_tool_by_id(TOOL_ELLIPSE), OVAL);
+for (const [id, path] of /** @type {const} */ ([[TOOL_RECTANGLE, RECTANGLE], [TOOL_ELLIPSE, OVAL]])) {
+	const tool = get_tool_by_id(id);
+	make_turnable(tool, path);
+	const { shape } = tool;
+	tool.shape = (ctx, x, y, w, h) => {
+		const { stroke, fill } = get_textures();
+		if (stroke || fill) {
+			draw_path(ctx, path, Math.min(x, x + w), Math.min(y, y + h), Math.abs(w), Math.abs(h), tool.$options);
+		} else {
+			shape.call(tool, ctx, x, y, w, h);
+		}
+	};
+}
+
+// Lines, curves and polygons, where they have a texture.
+/** @param {{ x: number, y: number }[]} points in the middle of their pixels */
+const path_through = (points) => points.map(({ x, y }) => `${x + 0.5},${y + 0.5}`);
+const line_tool = get_tool_by_id(TOOL_LINE);
+const { shape: solid_line } = line_tool;
+line_tool.shape = (ctx, x, y, w, h) => {
+	const { stroke } = get_textures();
+	if (stroke) {
+		draw_textured_outline(ctx, [[[x + 0.5, y + 0.5], [x + w + 0.5, y + h + 0.5]]], stroke);
+	} else {
+		solid_line.call(line_tool, ctx, x, y, w, h);
+	}
+};
+const curve_tool = get_tool_by_id(TOOL_CURVE);
+const { draw_points: draw_solid_curve } = curve_tool;
+curve_tool.draw_points = (ctx, points) => {
+	const { stroke } = get_textures();
+	if (stroke) {
+		const [start, end, bend = start, second_bend = points[2] ?? end] = points;
+		const [a, b, c, d] = path_through([start, bend, second_bend, end]);
+		ctx.strokeStyle = stroke_color;
+		draw_textured_outline(ctx, get_lines(`M${a}C${b} ${c} ${d}`, 0, 0, 100, 100), stroke);
+	} else {
+		draw_solid_curve.call(curve_tool, ctx, points);
+	}
+};
+const polygon_tool = get_tool_by_id(TOOL_POLYGON);
+const { draw_points: draw_solid_polygon } = polygon_tool;
+polygon_tool.draw_points = (ctx, points) => {
+	const textures = get_textures();
+	if (textures.stroke || textures.fill) {
+		const xs = points.map(({ x }) => x);
+		const ys = points.map(({ y }) => y);
+		ctx.fillStyle = fill_color;
+		ctx.strokeStyle = stroke_color;
+		draw_lines(ctx, get_lines(`M${path_through(points).join(" ")}Z`, 0, 0, 100, 100), polygon_tool.$options, Math.min(...xs), Math.min(...ys));
+	} else {
+		draw_solid_polygon.call(polygon_tool, ctx, points);
+	}
+};
 
 /** Shared with the engine's Rectangle, as the toolbar shows one outline and one fill for all shapes. */
 const { $options } = get_tool_by_id(TOOL_RECTANGLE);

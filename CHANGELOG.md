@@ -32,6 +32,7 @@ drawings stay in File > Manage Storage either way.
   Escape, Delete or Ctrl+Z take it away. A line has a handle at each end. Curves and polygons do the same
   once they are finished.
 - A curve bent once follows the pointer more closely, as there. The Brush starts with 3 px, the Airbrush with 8.
+- Outlines and fills with a texture: Crayon, Marker, Oil brush, Natural pencil and Watercolor brush.
 - The other 17 shapes: triangles, diamond, pentagon, hexagon, arrows, stars, callouts, heart
   and lightning, with the outlines of Windows 11 Paint.
 - The Rounded rectangle has its corners: 1/6 of the sides. The middle of every outline lies on the box you

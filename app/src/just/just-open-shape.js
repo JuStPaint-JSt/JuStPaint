@@ -13,6 +13,7 @@ import { undo, update_helper_layer } from "../functions.js";
 import { $G, to_canvas_coords, turn } from "../helpers.js";
 import { box_around, draw_part_of_snapshot, take_snapshot } from "../picture-snapshots.js";
 import { TOOL_LINE, tools } from "../tools.js";
+import { shape_textures } from "./just-ribbon.js";
 import { el, svg_el } from "./just-ui.js";
 
 /** @typedef {{ x: number, y: number }} Point */
@@ -193,7 +194,7 @@ class OpenShape extends OnCanvasObject {
 	}
 	get_style() {
 		const { stroke, fill } = this.tool.$options;
-		return [...Object.values(selected_colors), stroke_size, stroke, fill];
+		return [...Object.values(selected_colors), stroke_size, stroke, fill, ...Object.values(shape_textures)];
 	}
 	/** Draws it anew, over the picture: until drop() it is not on it. */
 	draw() {

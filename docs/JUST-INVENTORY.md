@@ -106,7 +106,7 @@ selection.
 | Tools (`6-text-tool`) | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | Row 1: Pencil, Fill, Text; row 2: Eraser, Color picker, Magnifier (D-059). Eraser: left white (the canvas), right the selected color into the other (D-065). Magnifier: there 10 points per click, 25 from 200 %, 50 from 600 %, right button out (D-056); JSt: 10, 20 ... 50, 75, 100 ... 600, 650 ... 1000 % (D-061) |
 | Brushes (`5-brushes-L/D`) | Brush, Calligraphy brush, Calligraphy pen, Airbrush, Oil brush, Crayon, Marker, Natural pencil, Watercolour brush (each with a stroke preview) | map; each with a size and an Opacity of its own | soft edges: `src/just/just-brush.js` (D-070); the five with a texture: `src/just/just-ribbon.js` (D-078) |
 | Shapes (`5-shapes*`) | scrolling gallery, 23: Line, Curve, Oval, Rectangle, Rounded rectangle, Polygon, Triangle, Right triangle, Diamond, Pentagon, Hexagon, Right/Left/Up/Down arrow, 4-, 5-, 6-point star, Rounded rectangular callout, Oval callout, Cloud callout, Heart, Lightning | map | first 6: the engine's; other 17: `src/just/just-shapes.js`, outlines measured from the VM (D-077, on `v2.1`) |
-| Shapes options | Outline: No outline, Solid outline, Crayon, Marker, Oil brush, Natural pencil, Watercolour brush; Fill: No fill, Solid fill, same 5; Thickness: 1, 3, 5, 8 px (enabled once a shape is chosen) | none/solid: map; textured: dummy | upstream fill styles + stroke sizes; previews in the lists (D-059); "none" for both: empty; 5 px at every start |
+| Shapes options | Outline: No outline, Solid outline, Crayon, Marker, Oil brush, Natural pencil, Watercolour brush; Fill: No fill, Solid fill, same 5; Thickness: 1, 3, 5, 8 px (enabled once a shape is chosen) | map; textured: D-080 | upstream fill styles + stroke sizes; previews in the lists (D-059); "none" for both: empty; 5 px at every start |
 | Colours | Colour 1 / Colour 2 (large circles); 10 x 3 grid: row 1 black, gray, dark red, red, orange, yellow, green, blue, indigo, purple; row 2 white, light gray, brown, pink, gold, light yellow, lime, light turquoise, blue-gray, lavender; row 3 ten custom slots (dashed); Edit colours (rainbow + "+"). The selected one is the main color: left button; the other: right button. File > New keeps which one is selected | map | exact values: measured from the screenshots (facts, not assets); `color-slots.js` (D-064) |
 | Copilot | - | omit | |
 | Layers | Layers panel button | dummy (v3) | |
@@ -155,7 +155,7 @@ white mode, Set As Wallpaper.
 
 ## 8. Dummies (D-036) - checked by a test
 
-Textured outline and fill styles (5 + 5); Layers button; Edit > Copy visible layers (and its context menu item);
+Layers button; Edit > Copy visible layers (and its context menu item);
 (Text: Strikethrough and alignment are real since stage E1, D-044.)
 
 ## 9. Zoom presets, narrow windows, tool letters (owner, stage C)

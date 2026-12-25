@@ -2696,3 +2696,23 @@ gets an "Amendment" under it; numbers are never reused.
 - The small pictures are decoded one after another when they are first shown, not stored.
 - In Just; the Win98 UI has its own gray "Recent File", which could get the names later (D-031).
 - Date: 2026-12-25.
+
+## D-080 Textures for outlines and fills
+- Context: the lists Outline and Fill of the shapes had five dummies: Crayon, Marker, Oil brush, Natural pencil,
+  Watercolor brush. Recorded in the VM (2026-12-25, `captures/vm/rec/open/outlines.png`, `fills.png`).
+- What Paint does: the outline is the ribbon of that brush, wound around the shape clockwise; at 8 px its ends
+  thin out where it starts. The fill is made of short strokes of the brush from left to right, one beside
+  the other, cut off sharp at the shape; it starts with the shape's box, so it is always the same.
+- Decision (`just-ribbon.js`, `just-shapes.js`):
+  - **The outline is our ribbon** (D-078) along the path, its sides meeting in the corners. Where it meets
+    itself nothing adds up. Only the tiles it touches are colored: half the time of the whole box on a big shape.
+  - **The fill is a tile of 512 px made of our ribbon's strokes,** when a texture is first used (0.1 to 0.3 s),
+    then a pattern: as quick as a solid one. Tuned to Paint's: how much it covers (within 3 %), and how much
+    that varies. No bytes to download.
+  - For all shapes, also a line, a curve and a polygon. **A line and a curve have an outline list now,** as
+    there, and with "No outline" they are empty.
+  - A turned shape keeps its fill level (assumed, open to the owner's QA).
+  - The Win98 interface and the black and white mode have none (D-031), as with the brushes.
+- Seen, not changed, the owner's decision: **without an outline Paint fills with the other color** (left button:
+  Color 2, right: Color 1). Ours fills with the button's own color, as MS Paint 98.
+- Date: 2026-12-25.

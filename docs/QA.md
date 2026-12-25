@@ -68,6 +68,13 @@ keeps the version the Service Worker holds until every tab of it is closed
    with what you open from now on. File > Manage Storage still has everything.
 5. Drawings from before this version are not in the list (only in Manage Storage): is that all right?
 
+**Q125 Textures for outlines and fills (D-080).** Just, next to Paint in the VM:
+1. A shape, Outline > Crayon, Marker, Oil brush, Natural pencil, Watercolor brush, 8 px -> the same character as in
+   Paint; the corners are clean. The same with a line, a curve, a polygon.
+2. Fill > each of the five, with and without an outline -> short strokes from left to right, cut off at the shape.
+3. Switch the lists while the shape is still open -> it changes at once. Turn it -> the outline goes with it.
+4. A big photo, a shape over all of it, the old laptop -> it still follows the pointer.
+
 ## Release run
 
 ### Installed app
