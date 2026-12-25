@@ -13,6 +13,10 @@ Settings > About > Take the tour.
 **History in Just** (D-075): every step in one list, with a small picture of what it changed; steps you
 undid and left behind stand on a line of their own.
 
+**File > Recent in Just** (D-079): the last ten drawings that were open here, each with a small picture. The
+History window has them too, as "Earlier drawings". They are the app's own copies, so they open even if the file is
+gone. Settings > Remember recent drawings turns it off and empties the list.
+
 **Settings > Ask about unsaved drawings** turns off the question at the start (D-074 Am. 2). The
 drawings stay in File > Manage Storage either way.
 
@@ -33,6 +37,8 @@ drawings stay in File > Manage Storage either way.
 
 ### Fixed
 - Just: a long title of a message box was cut off at the window's edge.
+- A reload keeps the drawing's name and format; it became "Untitled", a PNG.
+- A submenu too low for the window moves up.
 
 ## 2.0.0 - 2026-12-24
 

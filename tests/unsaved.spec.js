@@ -183,7 +183,7 @@ test("two windows closed without saving: asked about both, the last one first; t
 	await expect(question(window_3)).toContainText('"holiday.2026.jpg" was closed');
 	await question(window_3).locator("button", { hasText: "Open" }).click();
 	await expect.poll(() => is_drawn_at(window_3, [0.3, 0.6])).toBe(true);
-	expect(await window_3.evaluate(() => file_name)).toBe("holiday.2026"); // (the autosave is a PNG)
+	expect(await window_3.evaluate(() => file_name)).toBe("holiday.2026.jpg");
 	const window_4 = await open_window(context, "just-light.css");
 	await expect(question(window_4)).toContainText('"Untitled" was closed');
 	// Drawing goes on without an answer: File > New puts the question away.

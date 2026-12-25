@@ -26,7 +26,7 @@ const menu_text = (label) => localize(label).replace(/^(.*) \(&.\)$/, "&$1");
 const in_user_language = (items) => items.map((item) => (typeof item === "object" && "label" in item ? {
 	...item,
 	label: menu_text(item.label),
-	...("submenu" in item ? { submenu: in_user_language(item.submenu) } : {}),
+	...("submenu" in item && Array.isArray(item.submenu) ? { submenu: in_user_language(item.submenu) } : {}),
 } : item));
 
 /**
@@ -48,6 +48,7 @@ const save_as_format = (label, format_id) => ({
  * @param {ViewCheckbox} view.rulers
  * @param {ViewCheckbox} view.gridlines
  * @param {{ get: () => string, set: (mode: string) => void }} view.toolbar "always" or "auto"
+ * @param {{ any: () => boolean, make_items: () => OSGUIMenuFragment[] }} view.recent the last drawings (D-079)
  * @returns {OSGUITopLevelMenus}
  */
 const english_menus = (view) => ({
@@ -72,10 +73,11 @@ const english_menus = (view) => ({
 			],
 		},
 		{
-			// Disabled with no recent files in Windows 11 Paint too; a browser
-			// needs stored file handles for it (docs/JUST-INVENTORY.md).
+			// Disabled with no recent files in Windows 11 Paint too. Ours are the drawings
+			// in the autosave: a browser gives no lasting access to files (D-079).
 			label: "&Recent",
-			enabled: false,
+			enabled: view.recent.any,
+			submenu: view.recent.make_items,
 		},
 		MENU_DIVIDER,
 		{

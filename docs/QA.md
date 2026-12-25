@@ -9,14 +9,15 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q117) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q123) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
 Q86-Q89: `git show 9acaf54:docs/QA.md`, Q90-Q93: `git show 51d65d8:docs/QA.md`,
 Q94-Q95: `git show ef6ffea:docs/QA.md`, Q96-Q98: `git show 299a2d9:docs/QA.md`,
 Q99-Q101: `git show 929e72c:docs/QA.md`, Q102-Q104: `git show 12ac893:docs/QA.md`,
-Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.md`.
+Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.md`,
+Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -41,15 +42,6 @@ keeps the version the Service Worker holds until every tab of it is closed
 4. Opacity: 30 % for the Brush, 60 % for the eraser, change tools -> each has its own. 0 % -> nothing is
    drawn.
 
-**Q119 The other 17 shapes (D-077).** In Just:
-1. Draw each new shape, from the Triangle to the Lightning -> it looks as in Paint, fills the box
-   you drag (Shift: a square), and stays open with its frame as a rectangle does.
-2. The right button -> outline and fill swap colors. 21 % and 130 % zoom -> it does not jump when you
-   let go.
-3. Choose the Heart, then a Windows 98 theme -> the Tool Box is as always, the Rectangle is chosen.
-4. A Rounded rectangle, square and flat, 8 px -> the corners as in Paint, and the outline goes half of its
-   width over the box you dragged.
-
 **Q120 History in Just (D-075).** Draw a few things, undo three of them, draw something else; Edit > History:
 1. Every step with a small picture of what it changed; what you undid and left behind stands on a line
    of its own, paler. A click or the arrow keys -> the picture as it was then; the mark glides there.
@@ -62,19 +54,15 @@ keeps the version the Service Worker holds until every tab of it is closed
    `app/src/just/just-welcome.js`, in Polish in `app/localization/pl/localizations.js`.
 3. The old laptop -> the animations are smooth.
 
-**Q122 The question about an unsaved drawing (D-074 Am. 2).** The installed app or a private window:
-1. Draw, close with X, start -> the whole title is there, "Untitled" and "Start fresh".
-2. Settings > General > Ask about unsaved drawings: Off. Draw, close, start -> no question; the drawing is
-   in File > Manage Storage.
-3. Take the tour -> "Closed without saving?" shows a window that closes and comes back; its switch is the
-   same one as in Settings. Are the words right?
-
-**Q123 The five new brushes (D-078).** Just, next to Paint in the VM:
-1. Oil brush, Crayon, Marker, Natural pencil, Watercolor brush: a line, a wave, a quick scribble, at 10, 30 and
-   80 px -> the same character as in Paint. The textures are ours, so not every spot is in the same place.
-2. Oil and Watercolor -> a frayed tip at the start, a soft end. A stroke across another one -> darker there.
-3. A size of 12 for the Crayon, 50 % Opacity for the Marker, then other brushes and back -> each kept its own.
-4. The old laptop, a big photo, 248 px -> no lag behind the pointer.
+**Q124 Recent drawings (D-079).** In Just:
+1. Open two or three pictures one after another, draw on one, File > New > Don't save. File > Recent -> all
+   of them, the newest first, each with a small picture, its name and the time. A click -> the drawing as it
+   was, with its name in the title.
+2. Edit > History -> "Earlier drawings" under the steps; a click opens one, and the one you left takes its place.
+3. A second window: the drawing that is open in the first one is not in its list.
+4. Settings > General > Remember recent drawings: Off -> File > Recent is gray; On -> it fills again
+   with what you open from now on. File > Manage Storage still has everything.
+5. Drawings from before this version are not in the list (only in Manage Storage): is that all right?
 
 ## Release run
 

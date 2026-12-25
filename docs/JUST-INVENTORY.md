@@ -49,7 +49,7 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 | Open | Ctrl+O | map | `file_open` |
 | Import to canvas > From a file | - | map | `paste_image_from_file` flow |
 | Import to canvas > From scanner or camera | - | omit (disabled in VM too) | |
-| Recent > file list | - | map: disabled, as in the VM with no recent files (stage C) | browser: no lasting access to files in Brave; proposal: our autosaves (D-079) |
+| Recent > file list | - | ours: the last 10 drawings from the autosave, with small pictures (D-079) | `just-recent.js`; browser: no lasting access to files in Brave |
 | Save | Ctrl+S | map | `file_save` |
 | Save as > PNG / JPEG / BMP / GIF picture, Other format | F12 | map | `file_save_as` with a preset format; Other format = the full dialog |
 | Save as project | Ctrl+Shift+S | omit | Microsoft's .paint format; a layered project format is a v3 question |

@@ -413,8 +413,10 @@ interface OSGUIMenuItem {
 	 * that determines whether the item should be enabled, returning `true` to enable the item, `false` to disable.
 	 */
 	enabled?: boolean | (() => boolean);
-	/** An array of menu item specifications to create a submenu */
-	submenu?: OSGUIMenuFragment[];
+	/** An array of menu item specifications to create a submenu, or a function that makes them each time it opens (ours, D-079) */
+	submenu?: OSGUIMenuFragment[] | (() => OSGUIMenuFragment[]);
+	/** Shown in the column of the check marks (ours, D-079) */
+	iconElement?: Element;
 	/** For implementing a status bar. An `info` event is emitted when rolling over the item with this description. */
 	description?: string;
 

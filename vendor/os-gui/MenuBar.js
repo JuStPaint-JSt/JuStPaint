@@ -501,12 +501,12 @@ function MenuBar(menus) {
 	// TODO: expose API for context menus (i.e. floating menu popups)
 	/**
 	 * A floating menu popup.
-	 * @param {OSGUIMenuFragment[]} menu_items 
+	 * @param {OSGUIMenuFragment[] | null} menu_items null: setItems() comes before it is shown
 	 * @param {{ parentMenuPopup?: MenuPopup }} [options]
 	 */
 	function MenuPopup(menu_items, { parentMenuPopup } = {}) {
 		this.parentMenuPopup = parentMenuPopup;
-		this.menuItems = menu_items;
+		this.menuItems = menu_items ?? [];
 		/** one-to-one with menuItems
 		 * @type {HTMLElement[]} */
 		this.itemElements = [];
@@ -533,6 +533,13 @@ function MenuBar(menus) {
 		 * }[]}
 		 */
 		let submenus = [];
+		/** What each item does before the menu shows. @type {(() => void)[]} */
+		let updates = [];
+		menu_popup_el.addEventListener("update", () => {
+			for (const update of updates) {
+				update();
+			}
+		});
 
 		menu_popup_el.addEventListener("keydown", handleKeyDown);
 
@@ -668,7 +675,11 @@ function MenuBar(menus) {
 					console.warn("Menu item option `shortcut` is deprecated; use `shortcutLabel` instead (and ideally provide `ariaKeyShortcuts` as well)");
 				}
 
-				menu_popup_el.addEventListener("update", () => {
+				if (item.iconElement) {
+					checkbox_area_el.appendChild(item.iconElement);
+				}
+
+				updates.push(() => {
 					// item_el.disabled = is_disabled(item); // doesn't work, probably because it's a <tr>
 					if (is_disabled(item)) {
 						item_el.setAttribute("disabled", "");
@@ -716,7 +727,9 @@ function MenuBar(menus) {
 					item_el.classList.add("has-submenu"); // @TODO: remove this, and use [aria-haspopup] instead (note true = menu)
 					submenu_area_el.classList.toggle("point-right", get_direction() === "rtl");
 
-					const submenu_popup = new MenuPopup(item.submenu, { parentMenuPopup: this });
+					// A function makes the items anew each time the submenu opens.
+					const make_items = typeof item.submenu === "function" ? item.submenu : null;
+					const submenu_popup = new MenuPopup(make_items ? null : item.submenu, { parentMenuPopup: this });
 					submenu_popup_el = submenu_popup.element;
 					document.body?.appendChild(submenu_popup_el);
 					submenu_popup_el.style.display = "none";
@@ -740,6 +753,9 @@ function MenuBar(menus) {
 							return;
 						}
 						close_submenus_at_this_level();
+						if (make_items) {
+							submenu_popup.setItems(make_items());
+						}
 
 						item_el.setAttribute("aria-expanded", "true");
 
@@ -790,6 +806,11 @@ function MenuBar(menus) {
 									submenu_popup_el.style.left = "0";
 								}
 							}
+						}
+
+						// Too low: it moves up, as a native menu.
+						if (submenu_popup_rect.bottom > innerHeight) {
+							submenu_popup_el.style.top = `${Math.max(0, innerHeight - submenu_popup_rect.height) + window.scrollY}px`;
 						}
 
 						submenu_popup_el.focus({ preventScroll: true });
@@ -918,35 +939,49 @@ function MenuBar(menus) {
 			}
 		};
 
-		if (menu_items.length === 0) {
-			menu_items = [{
-				label: "(Empty)",
-				enabled: false,
-			}];
-		}
-		let init_index = 0;
-		for (const item of menu_items) {
-			if (typeof item === "object" && "radioItems" in item) {
-				const tbody = E("tbody", { role: "group" }); // multiple tbody elements are allowed, can be used for grouping rows,
-				// and in this case providing an ARIA role for the radio group.
-				if (item.ariaLabel) {
-					tbody.setAttribute("aria-label", item.ariaLabel);
-				}
-
-				for (const radio_item of item.radioItems) {
-					radio_item.checkbox = {
-						type: "radio",
-						check: () => radio_item.value === item.getValue(),
-						toggle: () => {
-							item.setValue(radio_item.value);
-						},
-					};
-					add_menu_item(tbody, radio_item, init_index++);
-				}
-				menu_popup_table_el.appendChild(tbody);
-			} else {
-				add_menu_item(menu_popup_table_el, item, init_index++);
+		/**
+		 * Replaces all items. (Not for items with submenus of their own: the old ones would stay in the page.)
+		 * @param {OSGUIMenuFragment[]} menu_items
+		 */
+		this.setItems = (menu_items) => {
+			this.highlight(-1);
+			this.menuItems = menu_items;
+			this.itemElements = [];
+			updates = [];
+			menu_popup_table_el.textContent = "";
+			if (menu_items.length === 0) {
+				menu_items = [{
+					label: "(Empty)",
+					enabled: false,
+				}];
 			}
+			let init_index = 0;
+			for (const item of menu_items) {
+				if (typeof item === "object" && "radioItems" in item) {
+					const tbody = E("tbody", { role: "group" }); // multiple tbody elements are allowed, can be used for grouping rows,
+					// and in this case providing an ARIA role for the radio group.
+					if (item.ariaLabel) {
+						tbody.setAttribute("aria-label", item.ariaLabel);
+					}
+
+					for (const radio_item of item.radioItems) {
+						radio_item.checkbox = {
+							type: "radio",
+							check: () => radio_item.value === item.getValue(),
+							toggle: () => {
+								item.setValue(radio_item.value);
+							},
+						};
+						add_menu_item(tbody, radio_item, init_index++);
+					}
+					menu_popup_table_el.appendChild(tbody);
+				} else {
+					add_menu_item(menu_popup_table_el, item, init_index++);
+				}
+			}
+		};
+		if (menu_items) {
+			this.setItems(menu_items);
 		}
 	}
 

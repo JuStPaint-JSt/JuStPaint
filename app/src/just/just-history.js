@@ -7,6 +7,7 @@
 // Loaded when it is first opened (just.js).
 import { go_to_history_node } from "../functions.js";
 import { $G } from "../helpers.js";
+import { make_earlier_drawings } from "./just-recent.js";
 import { animations_on, el, icon, svg_el } from "./just-ui.js";
 
 /** The height of a step, as in just.css (px). */
@@ -184,6 +185,7 @@ function show_history() {
 	const lines = el("div");
 	const count = el("div", "just-history-count");
 	list.append(mark, lines);
+	const earlier = make_earlier_drawings();
 
 	/** @type {Map<HistoryNode, HTMLElement>} */
 	const rows = new Map();
@@ -223,6 +225,7 @@ function show_history() {
 			rows.forEach((row) => { row.remove(); in_view.unobserve(row); });
 			rows.clear();
 			step_at.clear();
+			earlier.refresh(); // (the one that was open is among them now)
 		}
 		const { svg, width } = draw_lines(steps);
 		lines.replaceChildren(svg);
@@ -267,7 +270,7 @@ function show_history() {
 
 	const $w = $history = $Window({ title: localize("History"), resizable: false, maximizeButton: false, minimizeButton: false });
 	$w.addClass("just-history");
-	$w.$content.append(count, list);
+	$w.$content.append(count, list, earlier.section);
 	const on_update = () => { update(); };
 	$G.on("history-update", on_update);
 	$w.on("close", () => {
@@ -279,6 +282,7 @@ function show_history() {
 	$w.center();
 	update(true);
 	list.focus();
+	earlier.refresh().then(() => { $w.center(); }); // (before the window is first painted, or a moment later)
 }
 
 export { show_history };

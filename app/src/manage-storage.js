@@ -104,9 +104,9 @@ function manage_storage() {
 	// (Autosaves live in IndexedDB since D-034, the newest first (D-035); this dialog only manages images.)
 	autosave_store.entries().then((entries) => {
 		if (closed) return;
-		for (const [k, blob] of entries) {
+		for (const [k, { image }] of entries) {
 			if (k.match(/^image#/)) {
-				addRow(k, blob);
+				addRow(k, image);
 			}
 		}
 		if ($table.find("tr").length == 0) {

@@ -1303,7 +1303,7 @@ test("an unreadable source file does not put the next document into the old sess
 
 	const stored = await page.evaluate(async (key) => {
 		const { autosave_store } = await import("/src/storage.js");
-		const bitmap = await createImageBitmap(await autosave_store.get(key), { colorSpaceConversion: "none" });
+		const bitmap = await createImageBitmap((await autosave_store.get(key)).image, { colorSpaceConversion: "none" });
 		const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
 		const ctx = canvas.getContext("2d");
 		ctx.drawImage(bitmap, 0, 0);

@@ -28,7 +28,7 @@ const hide_app = (page) => page.evaluate(() => {
 const autosave_difference = (page) => page.evaluate(async () => {
 	const { autosave_store } = await import("/src/storage.js");
 	const { make_canvas } = await import("/src/helpers.js");
-	const blob = await autosave_store.get(location.hash.replace("#local:", "image#"));
+	const blob = (await autosave_store.get(location.hash.replace("#local:", "image#")))?.image;
 	if (!blob) {
 		return Infinity;
 	}

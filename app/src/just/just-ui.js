@@ -228,7 +228,7 @@ document.addEventListener("pointerover", (event) => {
 	if (event.pointerType !== "mouse" || !(event.target instanceof Element) || event.target.closest(".menu-popup")) {
 		return;
 	}
-	const target = /** @type {HTMLElement | null} */ (event.target.closest(".jspaint-just [data-tooltip], .just-flyout [data-tooltip]"));
+	const target = /** @type {HTMLElement | null} */ (event.target.closest(".jspaint-just [data-tooltip], .just-flyout [data-tooltip], .just-earlier [data-tooltip]"));
 	if (target === tooltip_target) {
 		return;
 	}

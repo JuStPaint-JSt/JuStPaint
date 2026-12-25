@@ -2656,7 +2656,7 @@ gets an "Amendment" under it; numbers are never reused.
   Paint's 1 px Brush has holes in quick flat lines; ours has none.
 - Date: 2026-12-25.
 
-## D-079 File > Recent, joined with History (PROPOSED, waits for the owner's OK)
+## D-079 File > Recent, joined with History
 - Context (owner, 2026-12-25): File > Recent is gray. The app should remember what was open lately, as
   Windows 11 Paint does, and that should be joined with the new History (D-075), which Paint does not
   have at all.
@@ -2664,18 +2664,23 @@ gets an "Amendment" under it; numbers are never reused.
   exist there; only "Open with" of the installed app brings a handle). A list of names alone
   would open nothing. But **every picture that was open already has its autosave here** (File >
   Manage Storage), saved or not.
-- Proposal:
-  1. **File > Recent:** the last 10 pictures, the newest first, each with its name and a small
-     picture (Paint has names only). A click opens our copy, after the usual question about
-     unsaved changes. The name goes into the autosave (`storage.js`); no new store, no new permission.
-     Where there is a handle, Save still writes into the same file.
+- Decision (owner's OK the same day):
+  1. **File > Recent:** the last 10 pictures, the newest first, each with its name, a small
+     picture and when it was last here (Paint has names only). A click opens our copy, after the usual question about
+     unsaved changes. The name and the format go into the autosave (`storage.js`); no new store, no new permission.
   2. **The History window gets "Earlier drawings"** under the steps: the same ten as small pictures.
      So one window has the steps of this drawing and the drawings before it.
   3. Settings > General: "Remember recent drawings"; off empties the list. Removing one: Manage Storage.
-  4. Later, only if measured well: **the steps themselves survive a restart** (Undo and History of a
+  4. Later (v2.2), only if measured well: **the steps themselves survive a restart** (Undo and History of a
      drawing that is opened again). It costs disk and work at every autosave, so its own decision.
-- Where: 1 to 3 in v2.1, 4 in v2.2. In Just; the Win98 UI has its own gray "Recent File", which could
-  get the names later (D-031).
-- Open: the opened copy is as the drawing was in the app when it was last open, not as the file is on the
-  disk now. In Brave there is no other way; the list has to say so where the two can differ.
+- Not in the list: a drawing that is open now, in this window or another one (one drawing in two windows would
+  overwrite itself); a canvas nobody drew on (each start leaves one); autosaves from before this version, which
+  cannot be told from such a canvas (they stay in Manage Storage); the same file with the same size twice.
+- The opened copy is as the drawing was in the app when it was last open, not as the file is on the
+  disk now. In Brave there is no other way; a line under the list says so.
+- The proposal also said that Save would write into the same file where there is a handle. Wrong: Save always
+  downloads a file here (D-010, `enable_fs_access_api` is off), so no handle is kept.
+- Also: a reload keeps the drawing's name and format (it was "Untitled", a PNG, before).
+- The small pictures are decoded one after another when they are first shown, not stored.
+- In Just; the Win98 UI has its own gray "Recent File", which could get the names later (D-031).
 - Date: 2026-12-25.

@@ -70,7 +70,7 @@ function* traverse_menu(menu_items, menu_element) {
 			continue;
 		}
 		yield [menu_item, menu_item_element];
-		if (menu_item.submenu) {
+		if (Array.isArray(menu_item.submenu)) { // (not one that is made each time it opens)
 			yield* traverse_menu(menu_item.submenu, document.getElementById(menu_item_element.getAttribute("aria-controls")));
 		}
 		// if (menu_item.radioItems) {

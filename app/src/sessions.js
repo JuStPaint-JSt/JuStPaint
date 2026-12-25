@@ -1,13 +1,13 @@
 // @ts-check
-/* global file_name:writable, saved:writable */
+/* global file_format:writable, file_name:writable, saved:writable */
 /* global current_history_node, localize, main_canvas, pointer_active, redos, selection, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { are_you_sure, open_from_image_info, read_image_file, redo, show_error_message, undo, update_title } from "./functions.js";
+import { are_you_sure, cancel, deselect, open_from_image_info, read_image_file, redo, show_error_message, undo, update_title } from "./functions.js";
 import { $G, debounce, make_canvas } from "./helpers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
-import { asks_about_unsaved, autosave_store } from "./storage.js";
+import { asks_about_unsaved, autosave_store, recent_since, remembers_recent } from "./storage.js";
 import { get_ui_family } from "./theme.js";
 
 const log = (...args) => {
@@ -20,11 +20,6 @@ try {
 	localStorageAvailable = localStorage._available;
 	delete localStorage._available;
 } catch (_error) { /* ignore */ }
-
-// @TODO: keep other data in addition to the image data
-// such as the file_name and other state
-// (maybe even whether it's considered saved? idk about that)
-// I could have the image in one storage slot and the state in another
 
 const match_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
 const canvas_has_any_apparent_image_data = (canvas = main_canvas) =>
@@ -300,8 +295,9 @@ function note_unsaved(session_id, name) {
  * all of that with the page. A drawing whose window was closed within a second of the
  * last stroke (more for a big one) came back without that stroke.
  * @param {string} key of the autosave
+ * @param {import("./storage.js").AutosavedFile} [file]
  */
-function hand_over(key) {
+function hand_over(key, file) {
 	const { controller } = navigator.serviceWorker ?? {};
 	if (!controller) {
 		return;
@@ -309,7 +305,7 @@ function hand_over(key) {
 	try {
 		const { ctx, width, height } = picture_as_shown(false);
 		const { buffer } = ctx.getImageData(0, 0, width, height).data;
-		controller.postMessage({ key, width, height, pixels: buffer, threshold: match_threshold }, [buffer]);
+		controller.postMessage({ key, width, height, pixels: buffer, threshold: match_threshold, file }, [buffer]);
 	} catch (error) {
 		log("Could not hand the picture over:", error);
 	}
@@ -346,16 +342,29 @@ class LocalSession {
 		const ls_key = `image#${session_id}`;
 		log(`Local storage key: ${ls_key}`);
 
+		/** Whether anybody drew on it or opened something: else it is no drawing to come back to. */
+		let is_drawing = false;
+		/** What the autosave says about the drawing besides the picture (D-079). */
+		const get_file = () => {
+			const has_name = ![localize("untitled"), localize("Untitled")].includes(file_name); // (see reset_file)
+			is_drawing ||= undos.length > 0 || !saved || has_name;
+			if (!is_drawing || !remembers_recent()) {
+				return undefined;
+			}
+			return { name: has_name ? file_name : "", format: file_format };
+		};
+
 		/**
 		 * @param {Promise<Blob | null>} blob_promise - null: nothing to store
 		 */
 		const write_snapshot = (blob_promise) => {
+			const file = get_file();
 			// Handled in the chain below, which may attach only after the previous
 			// write; without this, an early failure is an "unhandled rejection".
 			blob_promise.catch(() => { });
 			last_write = last_write
 				.then(() => blob_promise)
-				.then((blob) => blob ? autosave_store.set(ls_key, blob) : undefined)
+				.then((blob) => blob ? autosave_store.set(ls_key, blob, file) : undefined)
 				.catch((error) => {
 					if (error?.name === "QuotaExceededError") {
 						storage_quota_exceeded();
@@ -505,7 +514,7 @@ class LocalSession {
 		this.save_on_close = () => {
 			note();
 			if (!is_stored(written) && !($recovery_window && !$recovery_window.closed)) {
-				hand_over(ls_key);
+				hand_over(ls_key, get_file());
 			}
 		};
 		window.addEventListener("pagehide", this.save_on_close);
@@ -513,23 +522,33 @@ class LocalSession {
 		this.mark_ended = () => {
 			ended = true;
 		};
-		last_write.then(handed_over).then(() => autosave_store.get(ls_key)).then((blob) => {
+		last_write.then(handed_over).then(() => autosave_store.get(ls_key)).then((autosave) => {
 			if (ended) {
 				return;
 			}
-			if (blob) {
-				read_image_file(blob, (error, info) => {
+			if (autosave) {
+				const { image, file } = autosave;
+				read_image_file(image, (error, info) => {
 					if (error) {
 						show_error_message(localize("Failed to open image from local storage."), error);
 					} else if (!ended) {
 						open_from_image_info(info, () => {
 							stored = written = get_shown();
-							const name = read_unsaved().get(session_id);
-							if (name !== undefined) {
-								// It still is in no file. (The autosave is a PNG, whatever it was.)
-								saved = false;
-								file_name = name.replace(/\.[^.]+$/, "");
-								update_title();
+							const unsaved_name = read_unsaved().get(session_id);
+							if (file) {
+								is_drawing = true;
+								file_name = file.name || file_name;
+								file_format = file.format;
+							} else if (unsaved_name !== undefined) {
+								// (Its format is not known: the autosave is a PNG, whatever it was.)
+								file_name = unsaved_name.replace(/\.[^.]+$/, "");
+							}
+							// It still is in no file.
+							saved = unsaved_name === undefined;
+							update_title();
+							if (session_id === reopened_id) {
+								// Now it is the last one that was open. (Its PNG is stored again as it is.)
+								this.save_image_to_storage_soon();
 							}
 						}, null, true, true);
 					}
@@ -728,6 +747,73 @@ async function ask_about_unsaved() {
 	return false;
 }
 
+/** How many drawings File > Recent has. */
+const RECENT_MAX = 10;
+/**
+ * @typedef {import("./storage.js").Autosave & { id: string }} RecentDrawing
+ */
+/**
+ * The last drawings that were open here, the newest first, for File > Recent and the History window
+ * (D-079); without those that are open now, in this window or another one.
+ * @returns {Promise<RecentDrawing[]>}
+ */
+async function get_recent_drawings() {
+	const since = recent_since();
+	if (since === Infinity) {
+		return [];
+	}
+	await last_write; // (the drawing that was just left)
+	const [entries, locks] = await Promise.all([autosave_store.entries(), navigator.locks?.query()]);
+	const open = new Set(locks?.held.map(({ name }) => name));
+	const files = new Set();
+	/** @type {RecentDrawing[]} */
+	const drawings = [];
+	for (const [key, autosave] of entries) {
+		const id = key.replace("image#", "");
+		if (!autosave.file || autosave.saved < since || id === current_session?.id || open.has(lock_name(id))) {
+			continue;
+		}
+		// Every time a file is opened it gets an autosave of its own: the last one is enough,
+		// unless it was changed.
+		const { name } = autosave.file;
+		const file = `${autosave.image.size} ${name}`;
+		if (name && files.has(file)) {
+			continue;
+		}
+		files.add(file);
+		drawings.push({ id, ...autosave });
+		if (drawings.length === RECENT_MAX) {
+			break;
+		}
+	}
+	return drawings;
+}
+/** The drawing that was opened with open_drawing(). */
+let reopened_id = "";
+/**
+ * Opens a drawing from its autosave, in place of the one that is open.
+ * @param {string} session_id
+ */
+async function open_drawing(session_id) {
+	// What could change since the list was made. (One drawing in two windows would overwrite itself.)
+	const problem = await is_open_elsewhere(session_id) ? "This drawing is open in another window." :
+		!await autosave_store.get(`image#${session_id}`).catch(() => null) ? "This drawing was removed in Manage storage." : "";
+	if (problem) {
+		showMessageBox({ message: localize(problem) });
+		return;
+	}
+	are_you_sure(() => {
+		deselect();
+		cancel();
+		note_unsaved(current_session.id, null); // (as new_local_session)
+		$unsaved_question?.close();
+		end_current_session();
+		saved = true; // (that was asked)
+		reopened_id = session_id;
+		show_session_in_url(session_id, "pushState");
+	});
+}
+
 // @TODO: Session GUI
 // @TODO: Indicate when the session ID is invalid
 // @TODO: Indicate when the session switches
@@ -738,7 +824,7 @@ async function ask_about_unsaved() {
 log("Initializing with location hash:", location.hash);
 update_session_from_location_hash();
 
-export { ask_about_unsaved, new_local_session };
+export { ask_about_unsaved, get_recent_drawings, new_local_session, open_drawing };
 // Temporary globals until all dependent code is converted to ES Modules
 window.new_local_session = new_local_session; // used by functions.js
 

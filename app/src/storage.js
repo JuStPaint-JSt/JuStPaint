@@ -17,6 +17,27 @@ const set_asks_about_unsaved = (on) => {
 	} catch { /* storage blocked: no drawings to ask about either */ }
 };
 
+/** Settings > "Remember recent drawings" (D-079): "off", or since when (ms since 1970). */
+const RECENT_KEY = "jspaint recent drawings";
+/**
+ * Drawings stored from this moment on are in File > Recent: 0 unless it was turned off once
+ * (that empties the list), Infinity while it is off.
+ */
+const recent_since = () => {
+	try {
+		return localStorage[RECENT_KEY] === "off" ? Infinity : Number(localStorage[RECENT_KEY] ?? 0) || 0;
+	} catch {
+		return Infinity;
+	}
+};
+const remembers_recent = () => recent_since() !== Infinity;
+/** @param {boolean} on */
+const set_remembers_recent = (on) => {
+	try {
+		localStorage[RECENT_KEY] = on ? String(Date.now()) : "off";
+	} catch { /* storage blocked: no drawings to remember either */ }
+};
+
 const localStore = {
 	/**
 	 * @param {Record<string, unknown>} defaults the keys to read, and what they are if nothing is stored
@@ -130,26 +151,31 @@ function open_autosave_db() {
  * @typedef {object} Autosave
  * @property {Blob} image - a PNG
  * @property {number} saved - when it was stored (ms since 1970), for the newest-first list
+ * @property {AutosavedFile} [file] - none: nobody drew on it yet, or the recent drawings are not
+ *   remembered, or it is from before 2.1 (D-079)
+ */
+/**
+ * What the drawing is called and what Save makes of it.
+ * @typedef {object} AutosavedFile
+ * @property {string} name - "" for a drawing that was never in a file
+ * @property {string} format - an image format's ID
  */
 
 const autosave_store = {
 	/**
 	 * @param {string} key - `image#<session id>`
-	 * @returns {Promise<Blob | undefined>}
+	 * @returns {Promise<Autosave | undefined>}
 	 */
-	get: async (key) => {
-		/** @type {Autosave | undefined} */
-		const autosave = await autosave_transaction("readonly", (store) => store.get(key));
-		return autosave?.image;
-	},
+	get: (key) => autosave_transaction("readonly", (store) => store.get(key)),
 	/**
 	 * @param {string} key
 	 * @param {Blob} image - a PNG
+	 * @param {AutosavedFile} [file]
 	 * @returns {Promise<void>}
 	 */
-	set: async (key, image) => {
+	set: async (key, image, file) => {
 		/** @type {Autosave} */
-		const autosave = { image, saved: Date.now() };
+		const autosave = { image, saved: Date.now(), ...(file && { file }) };
 		await autosave_transaction("readwrite", (store) => { store.put(autosave, key); });
 	},
 	/**
@@ -161,7 +187,7 @@ const autosave_store = {
 	},
 	/**
 	 * All autosaves, the newest first.
-	 * @returns {Promise<[string, Blob][]>}
+	 * @returns {Promise<[string, Autosave][]>}
 	 */
 	entries: async () => {
 		/** @type {IDBValidKey[]} */
@@ -175,11 +201,10 @@ const autosave_store = {
 			values_request.onsuccess = () => { autosaves = values_request.result; };
 		});
 		return keys
-			.map((key, i) => ({ key: String(key), autosave: autosaves[i] }))
-			.sort((a, b) => b.autosave.saved - a.autosave.saved)
-			.map(({ key, autosave }) => /** @type {[string, Blob]} */([key, autosave.image]));
+			.map((key, i) => /** @type {[string, Autosave]} */([String(key), autosaves[i]]))
+			.sort(([, a], [, b]) => b.saved - a.saved);
 	},
 };
 
-export { asks_about_unsaved, autosave_store, localStore, set_asks_about_unsaved };
+export { asks_about_unsaved, autosave_store, localStore, recent_since, remembers_recent, set_asks_about_unsaved, set_remembers_recent };
 

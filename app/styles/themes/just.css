@@ -732,6 +732,7 @@ body {
 .just-tooltip {
 	position: fixed;
 	z-index: 100001;
+	width: max-content;
 	max-width: 320px;
 	padding: 5px 8px 6px;
 	background: var(--just-tooltip);
@@ -740,7 +741,7 @@ body {
 	box-shadow: var(--just-shadow);
 	font-size: 12px;
 	pointer-events: none;
-	white-space: nowrap;
+	white-space: pre-line;
 }
 /* #endregion */
 
@@ -2114,6 +2115,71 @@ input:invalid {
 }
 .just-animations .just-history-step > * {
 	transition: opacity 167ms linear;
+}
+
+/* The drawings before this one (D-079, just-recent.js), under the steps and in File > Recent */
+.just-history-list:has(+ .just-earlier:not([hidden])) {
+	height: clamp(144px, 100vh - 370px, 384px); /* 3 to 8 steps */
+}
+.just-earlier {
+	margin: 8px -8px 0;
+	padding: 0 16px 8px;
+	border-top: 1px solid var(--just-divider);
+}
+.just-earlier h2 {
+	margin: 0;
+	padding: 10px 0;
+	font-size: 12px;
+	font-weight: 400;
+	color: var(--just-text-secondary);
+}
+.just-earlier-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 52px);
+	gap: 8px 7px;
+}
+.window-content .just-earlier-drawing { /* (more than the windows' own buttons) */
+	display: block;
+	min-width: 0;
+	height: auto;
+	padding: 0;
+	border: 0;
+	line-height: 0;
+}
+.window-content .just-earlier-drawing:hover:enabled {
+	outline: 2px solid var(--just-accent);
+}
+.window-content .just-earlier-drawing:active:enabled {
+	opacity: 0.8;
+}
+.window-content .just-earlier-drawing:focus-visible:enabled {
+	outline: 2px solid var(--just-focus);
+}
+.just-recent-thumbnail {
+	width: 52px;
+	height: 38px;
+	border-radius: var(--just-radius);
+	box-shadow: 0 0 0 1px var(--just-swatch-stroke);
+	background: #fff;
+}
+.menu-item:has(.just-recent-thumbnail) td {
+	height: 46px;
+}
+.menu-item-checkbox-area > .just-recent-thumbnail {
+	display: block;
+	margin-right: 4px;
+}
+.menu-item-checkbox-area:has(> .just-recent-thumbnail)::after {
+	display: none;
+}
+.menu-item:has(.just-recent-thumbnail) .menu-item-label {
+	max-width: 260px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.menu-popup:has(.just-recent-thumbnail) .menu-item[disabled] {
+	font-size: 12px;
 }
 
 /* Manage Storage */

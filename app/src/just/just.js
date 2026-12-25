@@ -12,6 +12,7 @@ import { $G } from "../helpers.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
 import { set_message_sounds } from "../msgbox.js";
+import { remembers_recent, set_remembers_recent } from "../storage.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity } from "../tools.js";
 import { MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
@@ -186,6 +187,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 
 	// #region Menu row
 	const status_bar = el("div", "jspaint-just just-status-bar");
+	/** File > Recent (D-079), loaded when the menu first opens. @type {typeof import("./just-recent.js")} */
+	let recent;
+	let has_recent = false;
 	const just_menus = make_just_menus({
 		status_bar: {
 			toggle: () => { status_bar.hidden = !status_bar.hidden; },
@@ -196,6 +200,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		toolbar: {
 			get: () => (toolbar_auto ? "auto" : "always"),
 			set: (mode) => { set_toolbar_auto(mode === "auto"); },
+		},
+		recent: {
+			any: () => has_recent,
+			make_items: () => recent.make_recent_items(),
 		},
 	});
 	const menu_bar = MenuBar(just_menus);
@@ -218,6 +226,15 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		// (Not their submenus: Windows 11 Paint has no icons there.)
 		add_menu_icons(document.getElementById(button.getAttribute("aria-controls") ?? ""));
 	}
+	const file_popup = document.getElementById(menu_bar.element.querySelector(".menu-button").getAttribute("aria-controls"));
+	file_popup.addEventListener("update", async () => {
+		recent ??= await import("./just-recent.js");
+		const had_recent = has_recent;
+		has_recent = (await recent.refresh_recent()).length > 0;
+		if (has_recent !== had_recent) {
+			file_popup.dispatchEvent(new CustomEvent("update"));
+		}
+	});
 	follow_window_shortcuts(menu_bar, just_menus);
 	// Dummy menu items (D-036) describe themselves as "Coming soon!".
 	/** @param {HTMLElement} menu_element */
@@ -753,6 +770,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	// The choices are kept per browser (D-037, D-074 Am. 2).
 	const animation_card = make_toggle_card("animation", "Animations", "Smooth transitions in the app", animations_on, set_animations);
+	const recent_card = make_toggle_card("history", "Remember recent drawings", "For File > Recent and History; off empties the list", remembers_recent, set_remembers_recent);
 	const unsaved_card = make_unsaved_card();
 	// "Version 1.7.0" in the Win98 About -> "JuStPaint 1.7.0", as Windows 11's "Paint 11...".
 	const version = (document.getElementById("jspaint-version")?.textContent ?? "").replace(/^Version /, "JuStPaint ");
@@ -781,6 +799,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				animation_card.card,
 				language,
 				el("h2", "", [localize("General")]),
+				recent_card.card,
 				unsaved_card.card,
 				el("h2", "", [localize("Classic interface")]),
 				el("div", "just-card", [
