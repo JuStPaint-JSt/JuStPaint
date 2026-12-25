@@ -22,7 +22,7 @@ import { close_open_shape, handle_open_shape_key, keep_shape_open } from "./just
 import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
-import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, read_option, set_animations, set_animations_active, set_icon, show_tooltip, write_option } from "./just-ui.js";
+import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, write_option } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The size slider's range (px), as in Windows 11 Paint (D-037). */
@@ -750,27 +750,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			}
 		}
 	};
-	// A Windows 11 Settings toggle card; the choice is kept per browser (D-037).
-	const animation_switch = el("input", "just-switch");
-	animation_switch.type = "checkbox";
-	animation_switch.setAttribute("role", "switch");
-	const animation_state = el("span");
-	const show_animation_state = () => {
-		animation_state.textContent = localize(animation_switch.checked ? "On" : "Off");
-	};
-	animation_switch.addEventListener("change", () => {
-		set_animations(animation_switch.checked);
-		show_animation_state();
-	});
-	const animation_card = el("label", "just-card just-toggle-card", [
-		icon("animation"),
-		el("span", "just-toggle-text", [
-			el("span", "", [localize("Animations")]),
-			el("span", "just-toggle-description", [localize("Smooth transitions in the app")]),
-		]),
-		animation_state,
-		animation_switch,
-	]);
+	// The choices are kept per browser (D-037, D-074 Am. 2).
+	const animation_card = make_toggle_card("animation", "Animations", "Smooth transitions in the app", animations_on, set_animations);
+	const unsaved_card = make_unsaved_card();
 	// "Version 1.7.0" in the Win98 About -> "JuStPaint 1.7.0", as Windows 11's "Paint 11...".
 	const version = (document.getElementById("jspaint-version")?.textContent ?? "").replace(/^Version /, "JuStPaint ");
 	/**
@@ -795,8 +777,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			el("div", "just-settings-column", [
 				el("h2", "", [localize("Appearance")]),
 				app_theme,
-				animation_card,
+				animation_card.card,
 				language,
+				el("h2", "", [localize("General")]),
+				unsaved_card.card,
 				el("h2", "", [localize("Classic interface")]),
 				el("div", "just-card", [
 					el("p", "just-card-text", [localize("The Windows 98 look of JS Paint. It stays, as a tribute to its author, Isaiah Odhner, and for everyone who likes it better.")]),
@@ -851,8 +835,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		app.classList.toggle("just-settings-open", show);
 		if (show) {
 			show_choices();
-			animation_switch.checked = animations_on();
-			show_animation_state();
+			animation_card.show();
+			unsaved_card.show();
 			if (move_focus) {
 				settings.querySelector("button")?.focus();
 			}

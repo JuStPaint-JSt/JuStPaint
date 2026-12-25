@@ -2282,7 +2282,7 @@ test("the engine's windows look like Windows 11's (D-052)", async ({ page, guard
 	await engine("saved = false; window.answer = 'none'; m.are_you_sure(() => { window.answer = 'go on'; }, () => { window.answer = 'canceled'; });");
 	const box = page.locator(".window.message-box");
 	await expect(box.locator(".window-title")).toHaveText("Do you want to save your work?");
-	await expect(box).toContainText('There are unsaved changes in "untitled".');
+	await expect(box).toContainText('There are unsaved changes in "Untitled".');
 	await expect(box.locator("button:visible")).toHaveText(["Save", "Don't save", "Cancel"]);
 	await expect(box.locator("img")).toBeHidden();
 	const widths = await box.locator(".window-content > button").evaluateAll((buttons) => buttons.map((b) => Math.round(b.offsetWidth)));

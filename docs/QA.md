@@ -9,14 +9,14 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q115) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q117) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
 Q86-Q89: `git show 9acaf54:docs/QA.md`, Q90-Q93: `git show 51d65d8:docs/QA.md`,
 Q94-Q95: `git show ef6ffea:docs/QA.md`, Q96-Q98: `git show 299a2d9:docs/QA.md`,
 Q99-Q101: `git show 929e72c:docs/QA.md`, Q102-Q104: `git show 12ac893:docs/QA.md`,
-Q105-Q115: `git show a817dc3:docs/QA.md`.
+Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -25,29 +25,6 @@ keeps the version the Service Worker holds until every tab of it is closed
 **A first start**, without touching your own settings: a private window (Ctrl+Shift+N).
 
 ## Open
-
-**Q116 A drawing closed without saving (D-074).** In the installed app, Just and Classic Light:
-1. Draw, and close the window with its X right after the last stroke. Start the app -> it asks "Do
-   you want to open your last drawing?". **Open** -> the drawing, with that last stroke.
-2. Close it again, start -> asked again (it still is in no file). **Start new** -> an empty picture;
-   the next start does not ask. File > Manage Storage still has the drawing.
-3. Draw, File > Save, close, start -> no question. The same with File > Exit > Don't save.
-4. One window with a drawing open, start a second one -> no question.
-5. A drawing closed without saving, then a picture opened with Dolphin's Open With -> the picture,
-   no question.
-
-**Q117 What your QA found (2.0.0).**
-1. The installed app: Just Light, then Just Dark, close, start -> the title bar is dark from the
-   first moment. If it still flashes, only then: the browser shows the manifest's color before the
-   page is there, and that cannot be changed.
-2. The old laptop (the whole new `app/` folder): Ctrl+wheel -> smooth. Fill on 3000x2600 -> about
-   half the time of before. Ctrl+Z after it, at once and after 3 seconds -> how long each? If over half a
-   second: open `brave://gpu` there and send the first 15 lines ("Graphics Feature Status").
-3. The browser's install window -> your description, the picture with your logo and About.
-4. Settings > About and Help > About -> the three lines are gone. GitHub, the README -> your
-   earlier text; new in it: "Two interfaces" and two sentences on Windows 11 Paint under Performance.
-5. Just, Transparent selection on, Color 1 and then Color 2 selected -> a moved selection leaves
-   out the color that is **not** selected, as in your VM.
 
 **Q114 A new shape stays open (D-072).** In Just, and the last point also in Windows 11 Paint:
 1. Draw a rectangle -> a dashed frame with 8 handles. Drag the inside: it moves; drag a handle: it
@@ -86,6 +63,13 @@ keeps the version the Service Worker holds until every tab of it is closed
 2. Settings > About > Take the tour -> every page: is the text right, does the picture show it? The words are in
    `app/src/just/just-welcome.js`, in Polish in `app/localization/pl/localizations.js`.
 3. The old laptop -> the animations are smooth.
+
+**Q122 The question about an unsaved drawing (D-074 Am. 2).** The installed app or a private window:
+1. Draw, close with X, start -> the whole title is there, "Untitled" and "Start fresh".
+2. Settings > General > Ask about unsaved drawings: Off. Draw, close, start -> no question; the drawing is
+   in File > Manage Storage.
+3. Take the tour -> "Closed without saving?" shows a window that closes and comes back; its switch is the
+   same one as in Settings. Are the words right?
 
 ## Release run
 

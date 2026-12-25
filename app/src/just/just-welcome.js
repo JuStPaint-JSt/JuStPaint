@@ -3,7 +3,7 @@
 // The first time in Just: a welcome window, and a tour for who wants it (D-076). Every page is
 // one thing, shown by a small moving picture made of our own icons and shapes: no videos, no
 // pictures to download. Loaded only when it is shown, its styles too.
-import { button, el, icon, leave, svg_el } from "./just-ui.js";
+import { button, el, icon, leave, make_unsaved_card, svg_el } from "./just-ui.js";
 
 /** Under the first page. Donate comes in with its address (D-038, D-076). */
 const LINKS = [
@@ -123,6 +123,21 @@ const PAGES = [
 			...[50, 90, 130, 290, 350].map((x) => svg_el("circle", { cx: String(x), cy: "80", r: "7" })),
 			svg_el("circle", { "class": "now", cx: "50", cy: "80", r: "12" }),
 		])],
+	},
+	{
+		title: "Closed without saving?",
+		text: "Your drawing is still here: the next start asks whether to open it.",
+		make: () => [el("div", "just-welcome-again", [
+			icon("recent"),
+			svg_el("svg", { viewBox: "0 0 220 150" }, [
+				svg_el("rect", { "class": "window", x: "1", y: "1", width: "218", height: "148", rx: "8" }),
+				svg_el("path", { "class": "close", d: "M200 10l8 8m0-8l-8 8" }),
+				svg_el("path", { "class": "paper", d: "M14 28h192v108H14z" }),
+				svg_el("path", { d: "M34 112C60 40 88 130 112 82S160 52 186 60", stroke: "#0078d7" }),
+				svg_el("path", { d: "M52 52a10 10 0 1 0 .1 0z", stroke: "#f7630c" }),
+			]),
+		])],
+		more: () => [make_unsaved_card().card],
 	},
 	{
 		title: "Tiny, and yours",

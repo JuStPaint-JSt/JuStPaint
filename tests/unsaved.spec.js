@@ -80,10 +80,10 @@ test("a reload right after a stroke keeps it", async ({ page, context }) => {
 });
 
 for (const [theme, language, title, message, open, start_new] of [
-	["just-light.css", "en", "Do you want to open your last drawing?", '"untitled" was closed without saving.', "Open", "Start new"],
-	["just-dark.css", "pl", "Czy chcesz otworzyć ostatni rysunek?", 'Rysunek "bez nazwy" zamknięto bez zapisania.', "Otwórz", "Zacznij nowy"],
-	["system", "en", "Paint", "untitled was closed without saving.\nDo you want to open it?", "Open", "Start new"],
-	["system", "pl", "Paint", "Rysunek bez nazwy zamknięto bez zapisania.\nCzy chcesz go otworzyć?", "Otwórz", "Zacznij nowy"],
+	["just-light.css", "en", "Do you want to open your last drawing?", '"Untitled" was closed without saving.', "Open", "Start fresh"],
+	["just-dark.css", "pl", "Czy chcesz otworzyć ostatni rysunek?", 'Rysunek "Bez tytułu" zamknięto bez zapisania.', "Otwórz", "Zacznij od nowa"],
+	["system", "en", "Paint", "untitled was closed without saving.\nDo you want to open it?", "Open", "Start fresh"],
+	["system", "pl", "Paint", "Rysunek bez nazwy zamknięto bez zapisania.\nCzy chcesz go otworzyć?", "Otwórz", "Zacznij od nowa"],
 ]) {
 	test(`the next start asks about a drawing closed without saving: ${theme}, ${language}`, async ({ page, context }) => {
 		await context.addInitScript((language) => {
@@ -100,6 +100,9 @@ for (const [theme, language, title, message, open, start_new] of [
 		// Open: the drawing, in its session, still not saved; the empty picture leaves nothing.
 		const window_2 = await open_window(context, theme);
 		const box = question(window_2);
+		// The title is there to its last letter, whatever font the system has.
+		await window_2.addStyleTag({ content: "* { letter-spacing: 0.06em !important; }" });
+		expect(await box.locator(".window-title").evaluate((title) => title.scrollWidth - title.clientWidth)).toBeLessThanOrEqual(0);
 		await expect(box.locator(".window-title")).toHaveText(title);
 		await expect(box).toContainText(message);
 		await box.locator("button", { hasText: open }).click();
@@ -109,7 +112,7 @@ for (const [theme, language, title, message, open, start_new] of [
 		await expect(question(window_2)).toHaveCount(0);
 		await close_window(window_2);
 
-		// Nothing changed since, and it still is in no file: asked again. Start new: not any more.
+		// Nothing changed since, and it still is in no file: asked again. Start fresh: not any more.
 		const window_3 = await open_window(context, theme);
 		await question(window_3).locator("button", { hasText: start_new }).click();
 		expect(await is_drawn_at(window_3, [0.3, 0.2])).toBe(false);
@@ -182,8 +185,41 @@ test("two windows closed without saving: asked about both, the last one first; t
 	await expect.poll(() => is_drawn_at(window_3, [0.3, 0.6])).toBe(true);
 	expect(await window_3.evaluate(() => file_name)).toBe("holiday.2026"); // (the autosave is a PNG)
 	const window_4 = await open_window(context, "just-light.css");
-	await expect(question(window_4)).toContainText('"untitled" was closed');
+	await expect(question(window_4)).toContainText('"Untitled" was closed');
 	// Drawing goes on without an answer: File > New puts the question away.
 	await window_4.evaluate(async () => { (await import("/src/functions.js")).file_new(); });
 	await expect(question(window_4)).toHaveCount(0);
+});
+
+test("Settings > Ask about unsaved drawings: off, no question; the tour has the same switch", async ({ page, context }) => {
+	await first_visit(page);
+	const window_1 = await open_window(context, "just-light.css");
+	await window_1.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	const in_settings = window_1.locator(".just-settings").getByRole("switch", { name: "Ask about unsaved drawings" });
+	await expect(in_settings).toBeChecked();
+	await window_1.locator(".just-settings").getByRole("button", { name: "Take the tour" }).click();
+	const tour = window_1.locator("dialog.just-welcome[open]");
+	while (await tour.getByRole("switch").count() === 0) {
+		await tour.locator(".just-dialog-footer .just-button").last().click();
+	}
+	await expect(tour.locator("h2")).toHaveText("Closed without saving?");
+	await tour.getByRole("switch").click();
+	await window_1.keyboard.press("Escape");
+	await expect(tour).toHaveCount(0);
+	await window_1.locator('.just-settings [data-tooltip="Back"]').click();
+	await window_1.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	await expect(in_settings).not.toBeChecked();
+	await window_1.locator('.just-settings [data-tooltip="Back"]').click();
+	await draw(window_1, [0.2, 0.2], [0.4, 0.2]);
+	const session = new URL(window_1.url()).hash;
+	await close_window(window_1);
+	const window_2 = await open_window(context, "just-light.css");
+	await no_question(window_2);
+	// Nothing was deleted, and it is asked about once the switch is on again.
+	await window_2.evaluate(() => { localStorage["jspaint ask about unsaved drawings"] = "on"; });
+	await close_window(window_2);
+	const window_3 = await open_window(context, "just-light.css");
+	await question(window_3).locator("button", { hasText: "Open" }).click();
+	await expect.poll(() => is_drawn_at(window_3, [0.3, 0.2])).toBe(true);
+	expect(new URL(window_3.url()).hash).toBe(session);
 });

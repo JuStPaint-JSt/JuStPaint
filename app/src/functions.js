@@ -671,7 +671,7 @@ function reset_selected_colors() {
 function reset_file() {
 	set_file_info(null);
 	system_file_handle = null;
-	file_name = localize("untitled");
+	file_name = localize(get_ui_family() === "just" ? "Untitled" : "untitled"); // (each as its Paint)
 	file_format = "image/png";
 	saved = true;
 	update_title();

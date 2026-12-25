@@ -2469,6 +2469,15 @@ gets an "Amendment" under it; numbers are never reused.
     one: not asked again. Somebody who draws before the question can appear is left alone.
   - Where the browser has no Web Locks (plain http, not localhost) there is no question.
 
+- Amendment 2 (owner, 2026-12-25, after Q116; v2.1):
+  - The title did not fit into the window (a wide font): titles of message boxes in Just go on in a
+    second line, and this window is wider.
+  - **"Start fresh"** instead of "Start new", in both interfaces. A new picture is called
+    **"Untitled"** in Just, as in Windows 11 Paint; in the Win98 UI it stays "untitled" (D-031).
+  - **A switch in Settings > General, "Ask about unsaved drawings"**, on by default. Off: no question
+    at the start, in both interfaces; the drawings stay in File > Manage Storage.
+  - The tour (D-076) gets a page about it, with the same switch, so it can be chosen there.
+
 ## D-075 History in Just gets a look of its own
 - Context (owner, 2026-12-24): the History window is upstream's plain list with a `<select>`, also
   in Just. It has to look as good as the rest: Fluent, as if Windows 11 had it, with animations as
@@ -2488,7 +2497,7 @@ gets an "Amendment" under it; numbers are never reused.
 - First version (2026-12-24, branch `v2.1-history`, pictures shown to the owner): **one list instead of
   Timeline and Branches.** Every step in the order it was made; a line at the side joins them, and steps
   that were undone and left behind stand on a line of their own, as in a git graph. So there is
-  nothing to switch, and an ordinary history looks like a plain list. Open to the owner's OK.
+  nothing to switch, and an ordinary history looks like a plain list. **The owner's OK: 2026-12-25.**
 
 ## D-076 The first time in Just: an entrance and a short welcome
 - Context (owner, 2026-12-24): the first start in Just, also the first change from the Windows 98
@@ -2610,3 +2619,5 @@ gets an "Amendment" under it; numbers are never reused.
 - Seen, not changed: Paint's Rounded rectangle has corners of 1/6 of its side; ours has the 8 px of
   Windows 98.
 - Date: 2026-12-24.
+- Amendment 1 (owner, 2026-12-25): **Just's Rounded rectangle gets Paint's corners**, the Win98 one keeps
+  its 8 px.

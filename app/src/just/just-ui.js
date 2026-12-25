@@ -3,6 +3,7 @@
 // Small building blocks of the Just UI (D-036): icons, buttons, tooltips,
 // flyouts. Plain DOM, no framework (D-004). Labels and tooltips are given in
 // English; they show in the user's language (D-068).
+import { asks_about_unsaved, set_asks_about_unsaved } from "../storage.js";
 
 const ICONS = "images/just/icons.svg";
 
@@ -67,6 +68,43 @@ function set_animations_active(active) {
 		}));
 	}
 }
+
+/**
+ * A Windows 11 Settings card with a switch.
+ * @param {string} icon_id
+ * @param {string} name
+ * @param {string} description
+ * @param {() => boolean} is_on
+ * @param {(on: boolean) => void} set
+ */
+function make_toggle_card(icon_id, name, description, is_on, set) {
+	const toggle = el("input", "just-switch");
+	toggle.type = "checkbox";
+	toggle.setAttribute("role", "switch");
+	const state = el("span");
+	/** Shows what is chosen now. */
+	const show = () => {
+		toggle.checked = is_on();
+		state.textContent = localize(toggle.checked ? "On" : "Off");
+	};
+	toggle.addEventListener("change", () => {
+		set(toggle.checked);
+		show();
+	});
+	show();
+	const card = el("label", "just-card just-toggle-card", [
+		icon(icon_id),
+		el("span", "just-toggle-text", [
+			el("span", "", [localize(name)]),
+			el("span", "just-toggle-description", [localize(description)]),
+		]),
+		state,
+		toggle,
+	]);
+	return { card, show };
+}
+/** Whether the start asks about a drawing closed without saving (D-074 Am. 2): in Settings and in the tour. */
+const make_unsaved_card = () => make_toggle_card("recent", "Ask about unsaved drawings", "At the start, if the last one was closed without saving", asks_about_unsaved, set_asks_about_unsaved);
 
 /**
  * Takes an element out of the page once its way out (just.css) is over; at
@@ -428,4 +466,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { COMING_SOON, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, read_option, set_animations, set_animations_active, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };
+export { COMING_SOON, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };

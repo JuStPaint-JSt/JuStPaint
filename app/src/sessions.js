@@ -7,7 +7,7 @@ import { are_you_sure, open_from_image_info, read_image_file, redo, show_error_m
 import { $G, debounce, make_canvas } from "./helpers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
-import { autosave_store } from "./storage.js";
+import { asks_about_unsaved, autosave_store } from "./storage.js";
 import { get_ui_family } from "./theme.js";
 
 const log = (...args) => {
@@ -681,11 +681,11 @@ const is_open_elsewhere = async (session_id) => {
 /**
  * At the start: asks about the last drawing whose window was closed without saving it to
  * a file (D-074). WHY then: a page that is being closed can only show the browser's own
- * question. "Start new" deletes nothing: the drawing stays in File > Manage Storage.
+ * question. "Start fresh" deletes nothing: the drawing stays in File > Manage Storage.
  * @returns {Promise<boolean>} whether it asked; once that is answered
  */
 async function ask_about_unsaved() {
-	if (!started_new) {
+	if (!started_new || !asks_about_unsaved()) {
 		return false;
 	}
 	await handed_over();
@@ -706,8 +706,9 @@ async function ask_about_unsaved() {
 			message: localize(just ? "\"%1\" was closed without saving." : "%1 was closed without saving.\nDo you want to open it?", name),
 			buttons: [
 				{ label: localize("Open"), value: "open", default: true },
-				{ label: localize("Start new"), value: "new" },
+				{ label: localize("Start fresh"), value: "new" },
 			],
+			windowOptions: just ? { innerWidth: 460 } : {}, // (for the title in one line)
 		});
 		$unsaved_question = $window;
 		const answer = await promise;

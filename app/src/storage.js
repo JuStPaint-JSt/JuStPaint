@@ -1,5 +1,22 @@
 // @ts-check
 
+/** Settings > "Ask about unsaved drawings" (D-074 Am. 2). */
+const ASK_KEY = "jspaint ask about unsaved drawings";
+/** Whether the start asks about a drawing that was closed without saving: yes, until turned off. */
+const asks_about_unsaved = () => {
+	try {
+		return localStorage[ASK_KEY] !== "off";
+	} catch {
+		return true;
+	}
+};
+/** @param {boolean} on */
+const set_asks_about_unsaved = (on) => {
+	try {
+		localStorage[ASK_KEY] = on ? "on" : "off";
+	} catch { /* storage blocked: no drawings to ask about either */ }
+};
+
 const localStore = {
 	/**
 	 * @param {Record<string, unknown>} defaults the keys to read, and what they are if nothing is stored
@@ -164,5 +181,5 @@ const autosave_store = {
 	},
 };
 
-export { autosave_store, localStore };
+export { asks_about_unsaved, autosave_store, localStore, set_asks_about_unsaved };
 

@@ -13,6 +13,9 @@ Settings > About > Take the tour.
 **History in Just** (D-075): every step in one list, with a small picture of what it changed; steps you
 undid and left behind stand on a line of their own.
 
+**Settings > Ask about unsaved drawings** turns off the question at the start (D-074 Am. 2). The
+drawings stay in File > Manage Storage either way.
+
 **Just**, as in Windows 11 Paint:
 - The Brush has soft edges. Everything else and the Windows 98 interface keep their sharp ones.
 - The Calligraphy brushes write with a thin slanted line, the Airbrush sprays evenly over its
@@ -22,6 +25,10 @@ undid and left behind stand on a line of their own.
   another color, outline, fill or size. Escape, Delete or Ctrl+Z take it away.
 - The other 17 shapes: triangles, diamond, pentagon, hexagon, arrows, stars, callouts, heart
   and lightning, with the outlines of Windows 11 Paint.
+- A new picture is called "Untitled".
+
+### Fixed
+- Just: a long title of a message box was cut off at the window's edge.
 
 ## 2.0.0 - 2026-12-24
 

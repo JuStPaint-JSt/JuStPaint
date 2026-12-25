@@ -254,6 +254,44 @@
 	stroke: var(--just-accent);
 	transform: translateX(300px);
 }
+.just-welcome-again {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 220px;
+	height: 150px;
+	outline: 2px dashed var(--just-text-disabled);
+	outline-offset: -2px;
+	border-radius: 8px;
+}
+.just-welcome-again > .just-icon {
+	width: 40px;
+	height: 40px;
+	color: var(--just-text-secondary);
+}
+.just-welcome-again > svg:last-child {
+	position: absolute;
+	inset: 0;
+	fill: none;
+	stroke-width: 9;
+	stroke-linecap: round;
+}
+.just-welcome-again .window {
+	fill: var(--just-dialog);
+	stroke: var(--just-flyout-stroke);
+	stroke-width: 1;
+}
+.just-welcome-again .paper {
+	fill: #fff;
+}
+.just-welcome-again .close {
+	stroke: var(--just-text-secondary);
+	stroke-width: 1.2;
+}
+.just-welcome-page > .just-toggle-card {
+	margin-top: 16px;
+	text-align: left;
+}
 .just-welcome-thanks {
 	display: grid;
 	place-items: center;
@@ -314,6 +352,18 @@
 		transform: scale(0.45, 0.6);
 	}
 }
+/* (Closed, and there again.) */
+@keyframes just-welcome-again {
+	from {
+		transform: none;
+		opacity: 1;
+	}
+	18%,
+	60% {
+		transform: scale(0.88);
+		opacity: 0;
+	}
+}
 @keyframes just-welcome-walk {
 	from {
 		transform: none;
@@ -351,6 +401,9 @@
 }
 .just-animations .just-welcome-shape {
 	animation: just-welcome-stretch 900ms var(--just-brake) backwards 350ms;
+}
+.just-animations .just-welcome-again > svg:last-child {
+	animation: just-welcome-again 1800ms var(--just-brake) backwards 700ms;
 }
 .just-animations .just-welcome-history .now {
 	animation: just-welcome-walk 1200ms steps(4, end) backwards 400ms;
