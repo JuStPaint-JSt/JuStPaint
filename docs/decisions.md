@@ -2655,3 +2655,27 @@ gets an "Amendment" under it; numbers are never reused.
 - Also seen: Paint's Calligraphy brushes draw nothing at a click; ours leave their line (it stays), and
   Paint's 1 px Brush has holes in quick flat lines; ours has none.
 - Date: 2026-12-25.
+
+## D-079 File > Recent, joined with History (PROPOSED, waits for the owner's OK)
+- Context (owner, 2026-12-25): File > Recent is gray. The app should remember what was open lately, as
+  Windows 11 Paint does, and that should be joined with the new History (D-075), which Paint does not
+  have at all.
+- Checked: Brave gives a page no lasting access to a file it opened (`showOpenFilePicker` does not
+  exist there; only "Open with" of the installed app brings a handle). A list of names alone
+  would open nothing. But **every picture that was open already has its autosave here** (File >
+  Manage Storage), saved or not.
+- Proposal:
+  1. **File > Recent:** the last 10 pictures, the newest first, each with its name and a small
+     picture (Paint has names only). A click opens our copy, after the usual question about
+     unsaved changes. The name goes into the autosave (`storage.js`); no new store, no new permission.
+     Where there is a handle, Save still writes into the same file.
+  2. **The History window gets "Earlier drawings"** under the steps: the same ten as small pictures.
+     So one window has the steps of this drawing and the drawings before it.
+  3. Settings > General: "Remember recent drawings"; off empties the list. Removing one: Manage Storage.
+  4. Later, only if measured well: **the steps themselves survive a restart** (Undo and History of a
+     drawing that is opened again). It costs disk and work at every autosave, so its own decision.
+- Where: 1 to 3 in v2.1, 4 in v2.2. In Just; the Win98 UI has its own gray "Recent File", which could
+  get the names later (D-031).
+- Open: the opened copy is as the drawing was in the app when it was last open, not as the file is on the
+  disk now. In Brave there is no other way; the list has to say so where the two can differ.
+- Date: 2026-12-25.
