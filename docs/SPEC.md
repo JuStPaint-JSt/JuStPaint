@@ -98,9 +98,9 @@ In this order (D-029, D-037, D-041):
   (`JUST-INVENTORY.md`). Fluent UI System Icons (MIT), system fonts, no
   Microsoft assets.
 - **v2.1 - drawing features behind the dummies:** soft brush edges (D-070), opacity (D-071)
-  and a new shape that stays open to changes until a click elsewhere (D-072): built; new
-  brush types, the remaining shapes, outline and fill styles; a rotate handle on
-  selections and text boxes.
+  and a new shape that stays open to changes until a click elsewhere (D-072), the remaining
+  shapes (D-077), the brushes with a texture (D-078): built; outline and fill styles; a rotate
+  handle on shapes, selections and text boxes.
 - **v2.5 - mobile:** a touch UI for phones.
 - **v3 - layers** (upstream has a single canvas).
 - **v3.1 - Remove background:** a small local algorithm, no AI (D-062).

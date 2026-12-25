@@ -34,11 +34,12 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 **Q118 The brushes as in Windows 11 Paint (D-070 Am. 1, D-071 Am. 1).** Just, next to Paint in the VM:
 1. Calligraphy brush and pen, 30 px, a click and a wave -> a thin slanted line, sharp edges, as in
-   Paint. In Paint, press and let go without moving at all: does it draw anything? (Ours: the line.)
+   Paint. (After a click without a move ours leaves its line, Paint nothing.)
 2. The Brush at 1, 3, 10, 80 px, a click and a wave, at 1000 % -> the same soft edge.
-3. Airbrush: hold still -> an even round spot; the Size slider at the bottom -> 4 px.
+3. Airbrush: hold still at 10, 30 and 80 px -> an even round spot, filling as fast as in Paint (much slower than
+   before at 80 px: is that all right?); the Size slider at the bottom -> 4 px.
 4. Opacity: 30 % for the Brush, 60 % for the eraser, change tools -> each has its own. 0 % -> nothing is
-   drawn. In Paint: do the Calligraphy brushes have an Opacity and a Size of their own? (Ours: the Brush's.)
+   drawn.
 
 **Q119 The other 17 shapes (D-077).** In Just:
 1. Draw each new shape, from the Triangle to the Lightning -> it looks as in Paint, fills the box
@@ -67,6 +68,13 @@ keeps the version the Service Worker holds until every tab of it is closed
    in File > Manage Storage.
 3. Take the tour -> "Closed without saving?" shows a window that closes and comes back; its switch is the
    same one as in Settings. Are the words right?
+
+**Q123 The five new brushes (D-078).** Just, next to Paint in the VM:
+1. Oil brush, Crayon, Marker, Natural pencil, Watercolor brush: a line, a wave, a quick scribble, at 10, 30 and
+   80 px -> the same character as in Paint. The textures are ours, so not every spot is in the same place.
+2. Oil and Watercolor -> a frayed tip at the start, a soft end. A stroke across another one -> darker there.
+3. A size of 12 for the Crayon, 50 % Opacity for the Marker, then other brushes and back -> each kept its own.
+4. The old laptop, a big photo, 248 px -> no lag behind the pointer.
 
 ## Release run
 

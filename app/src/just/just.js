@@ -1,6 +1,6 @@
 // @ts-check
 /* global available_languages, get_language, get_language_endonym, localize, MenuBar, set_language */
-/* global airbrush_size:writable, brush_size:writable, eraser_size:writable, pencil_size:writable, stroke_size:writable */
+/* global airbrush_size:writable, brush_shape, brush_size:writable, eraser_size:writable, pencil_size:writable, stroke_size:writable */
 /* global $canvas_area, default_stroke_size, magnification, main_canvas, pointer, pointer_active, redos, selected_colors, selected_tool, selected_tools, selection, textbox, tool_go, undos */
 // The "Just" UI: Windows 11 Paint chrome for the Just Light / Just Dark themes
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
@@ -554,11 +554,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const tolerance = percent_slider("fill", "Tolerance", 0, (percent) => { set_fill_tolerance(is_active ? percent : 0); });
 	const opacity = percent_slider("opacity", "Opacity", 100, (percent) => { set_stroke_opacity(is_active ? percent / 100 : 1); });
 	opacity.card.classList.add("just-opacity-card");
-	// Each tool has its own, as in Windows 11 Paint (D-071).
-	/** @type {Partial<Record<ToolID, string>>} */
+	// Each tool and each brush has its own, as in Windows 11 Paint (D-071, D-078).
+	/** @type {Record<string, string>} */
 	const opacities = {};
+	const opacity_of = () => (selected_tool.id === TOOL_BRUSH ? brush_shape : selected_tool.id);
 	opacity.slider.addEventListener("input", () => {
-		opacities[selected_tool.id] = opacity.slider.value;
+		opacities[opacity_of()] = opacity.slider.value;
 		show_size_preview();
 	});
 	opacity.slider.addEventListener("pointerdown", start_size_drag);
@@ -573,7 +574,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		side.hidden = !size && !fill;
 		size_slider.parentElement.hidden = !size;
 		opacity.card.hidden = !size || SHAPE_TOOLS.includes(selected_tool.id);
-		opacity.slider.value = opacities[selected_tool.id] ?? "100";
+		opacity.slider.value = opacities[opacity_of()] ?? "100";
 		opacity.show();
 		tolerance.card.hidden = !fill;
 		if (size) {

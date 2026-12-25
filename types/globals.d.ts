@@ -686,7 +686,7 @@ interface PixelContext extends CanvasRenderingContext2D {
 	canvas: PixelCanvas;
 }
 
-type BrushShape = "circle" | "square" | "reverse_diagonal" | "diagonal";
+type BrushShape = "circle" | "square" | "reverse_diagonal" | "diagonal" | "oil" | "crayon" | "marker" | "natural_pencil" | "watercolor";
 
 type ColorSelectionSlot = "foreground" | "background" | "ternary";
 

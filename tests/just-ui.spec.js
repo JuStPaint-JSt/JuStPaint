@@ -132,12 +132,18 @@ test("dummies only say Coming soon! (D-036)", async ({ page }) => {
 		await expect(page.locator(".just-tooltip")).toBeVisible();
 		await expect(page.locator(".just-tooltip")).toContainText("Coming soon!");
 	}
+	const in_list = page.locator(".just-flyout:visible .just-dummy");
 	await page.locator(".just-group-brushes .just-split-more").click();
-	const brush_dummies = page.locator(".just-flyout:visible .just-dummy");
-	expect(await brush_dummies.count()).toBe(5);
-	await brush_dummies.first().click();
+	await expect(in_list).toHaveCount(0); // (since D-078)
+	await page.keyboard.press("Escape");
+	// The textures of a shape's outline.
+	await page.locator('.just-shape[data-tooltip="Rectangle"]').click();
+	await toolbar(page).locator('[data-tooltip="Outline"]').last().click();
+	await expect(in_list).toHaveCount(5);
+	await in_list.first().click();
 	await expect(page.locator(".just-tooltip")).toContainText("Coming soon!");
 	await page.keyboard.press("Escape");
+	await toolbar(page).locator('[data-tooltip^="Pencil"]').click();
 	// A dummy menu item: the tooltip shows on hover and goes on the next item.
 	await page.keyboard.press("Alt+E");
 	await page.locator(".menu-popup:visible .menu-item[aria-label='Copy visible layers']").hover();
@@ -380,9 +386,9 @@ test("smooth zoom: one movement per wheel series, Animations setting (D-037)", a
 	await openJust(page, "just-light.css", { animation: null });
 	// No choice stored and no reduced motion: on.
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
-	const toggle = page.locator(".just-settings .just-switch");
+	const toggle = page.locator(".just-settings .just-switch").first();
 	await expect(toggle).toBeChecked();
-	await expect(page.locator(".just-toggle-card")).toContainText("On");
+	await expect(page.locator(".just-toggle-card").first()).toContainText("On");
 	await page.locator('.just-settings [data-tooltip="Back"]').click();
 
 	// Two wheel notches over a point at 300 % (the slider is instant).
@@ -425,9 +431,9 @@ test("smooth zoom: one movement per wheel series, Animations setting (D-037)", a
 
 	// Off: zoom changes at once; the choice is kept.
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
-	await page.locator(".just-toggle-card").click();
+	await page.locator(".just-toggle-card").first().click();
 	await expect(toggle).not.toBeChecked();
-	await expect(page.locator(".just-toggle-card")).toContainText("Off");
+	await expect(page.locator(".just-toggle-card").first()).toContainText("Off");
 	expect(await page.evaluate(() => localStorage["jspaint just animations"])).toBe("off");
 	await page.locator('.just-settings [data-tooltip="Back"]').click();
 	await page.keyboard.press("Control+0");
@@ -2611,7 +2617,7 @@ test("animations: only opacity and transform, off with the setting (D-054)", asy
 	};
 	expect(await open()).toContain("just-from-above");
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
-	await page.locator(".just-toggle-card input").click();
+	await page.getByRole("switch", { name: "Animations" }).click();
 	await page.locator('.just-settings [data-tooltip="Back"]').click();
 	expect(await open()).toEqual([]);
 });
@@ -2812,10 +2818,10 @@ test("the text bar and the sliders come and go, but not at the start (D-056)", a
 	// Turned off and on again: what is there stays as it is.
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
 	await page.waitForTimeout(400);
-	await page.locator(".just-toggle-card input").click();
+	await page.getByRole("switch", { name: "Animations" }).click();
 	await page.waitForTimeout(100); // (the events come with the next frame)
 	await moved();
-	await page.locator(".just-toggle-card input").click();
+	await page.getByRole("switch", { name: "Animations" }).click();
 	await page.waitForTimeout(100);
 	// (The toolbar and the sliders get ready to fade in again, behind the page.)
 	expect((await moved()).filter((name) => !/just-switch|just-toolbar|just-side/.test(name))).toEqual([]);

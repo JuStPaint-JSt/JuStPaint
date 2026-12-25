@@ -2630,3 +2630,28 @@ gets an "Amendment" under it; numbers are never reused.
     `tools.js` widens the box; the shapes themselves draw as before. In the Win98 UI it stays inside.
   - Confirmed: a flat box stretches the callouts' corners and the cloud; a shape is upright whichever
     corner the drag starts from; without an outline the fill has the whole box.
+
+## D-078 The five brushes with a texture
+- Context: Oil brush, Crayon, Marker, Natural pencil and Watercolor brush were dummies in Just. Recorded in
+  the VM (2026-12-25, `captures/vm/rec/`): straight lines, a wave and a loop at 10, 30 and 80 px.
+- What Paint does: a **ribbon** as wide as the size, cut straight at both ends, turned with the direction.
+  Its texture starts anew with each stroke and lies along the way, always the same one. Oil and
+  Watercolor begin as a frayed tip and fade out over half their size past the end. Where a ribbon
+  crosses itself the color adds up. A click without a move draws nothing. **Every brush has a size and an
+  Opacity of its own**; they start at 30 px (Natural pencil 4), the smallest is 4 px (Natural pencil 1).
+- Options for the textures: (a) pictures cut out of Paint's strokes: Microsoft's work, so no; (b) our own
+  pictures: more files to load; **(c) our own noise, computed when a brush is first used (chosen):** no
+  bytes to download, tuned to the measured means and to how much they vary. So they look alike, not
+  pixel by pixel the same.
+- Decision (`app/src/just/just-ribbon.js`): between two cross-sections of the ribbon two triangles, each
+  with the texture's place running along; neighbors share their edge, so nothing is painted twice. The
+  direction is smoothed over a third of the size: the pointer moves on whole pixels, and a wide
+  ribbon would tremble. It also never turns so fast that its inner side goes backward, and a short step to the
+  side waits for the next one: else up to 4.6 % of the pixels were painted twice, as dark stripes. They go into the stroke's mask like the soft Brush (D-070), so Opacity,
+  Undo, the preview and the commit know nothing about them.
+- The Win98 interface and the black and white mode do not have them: the round Brush instead (D-031).
+- The Airbrush in Just: about 345 dots a second at every size, as measured there (ours had up to six times
+  as many at 80 px).
+- Also seen: Paint's Calligraphy brushes draw nothing at a click; ours leave their line (it stays), and
+  Paint's 1 px Brush has holes in quick flat lines; ours has none.
+- Date: 2026-12-25.

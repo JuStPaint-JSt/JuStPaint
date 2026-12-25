@@ -18,8 +18,10 @@ drawings stay in File > Manage Storage either way.
 
 **Just**, as in Windows 11 Paint:
 - The Brush has soft edges. Everything else and the Windows 98 interface keep their sharp ones.
+- **Oil brush, Crayon, Marker, Natural pencil and Watercolor brush**, with textures of our own. Every brush
+  keeps its own size and Opacity.
 - The Calligraphy brushes write with a thin slanted line, the Airbrush sprays evenly over its
-  circle and goes down to 4 px.
+  circle, as densely as there, and goes down to 4 px.
 - The Opacity slider works, for the pencil, the brushes and the eraser. Each remembers its own.
 - A new shape stays open to changes until a click elsewhere: move it, resize it, give it
   another color, outline, fill or size. Escape, Delete or Ctrl+Z take it away.

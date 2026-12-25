@@ -1,5 +1,5 @@
 // @ts-check
-/* global brush_shape:writable, return_to_tools:writable, stroke_size:writable, tool_transparent_mode:writable */
+/* global brush_shape:writable, brush_size:writable, return_to_tools:writable, stroke_size:writable, tool_transparent_mode:writable */
 /* global localize, selected_colors, selected_tool, selection */
 // The Just toolbar (D-036, docs/JUST-INVENTORY.md section 3): the groups of
 // Windows 11 Paint, wired to the engine. Features the engine lacks are
@@ -7,7 +7,7 @@
 import { get_color_slots, select_color_slot, set_color_slots_selectable } from "../color-slots.js";
 import { crop_to_selection, delete_selection, get_tool_by_id, image_stretch_and_skew, invert_selection, select_all, select_tool } from "../functions.js";
 import { $G } from "../helpers.js";
-import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
+import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT, TEXTURED_BRUSHES } from "../tools.js";
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
 import { path_shapes } from "./just-shapes.js";
@@ -46,18 +46,19 @@ const STROKE = "M4 9C13 2 21 4 29 7s16 4 23-3";
 /**
  * The look of each is a sketch: lines over each other, [thickness, opacity,
  * shift down, distance of dots (0: a line)], or a filled outline of its own.
- * @type {{ name: string, tool?: ToolID, shape?: BrushShape, d?: string, lines?: number[][] }[]}
+ * `size`: at the start, as there.
+ * @type {{ name: string, tool: ToolID, shape?: BrushShape, size?: number, d?: string, lines?: number[][] }[]}
  */
 const BRUSHES = [
 	{ name: "Brush", tool: TOOL_BRUSH, shape: "circle", lines: [[3.8, 1, 0, 0]] },
-	{ name: "Calligraphy brush", tool: TOOL_BRUSH, shape: "reverse_diagonal", d: "M3 9.5C13 2.5 21 3 30 6s16 2 23-4C46 11 37 10.5 29 8.5S13 5 3 9.5z" },
-	{ name: "Calligraphy pen", tool: TOOL_BRUSH, shape: "diagonal", d: "M2.5 7.5C13 0 21 2.5 30 5.5s15 3 21-4l2 2.5C45 11.5 37 10.5 29 8.5S14 5 5 11z" },
+	{ name: "Calligraphy brush", tool: TOOL_BRUSH, shape: "reverse_diagonal", size: 5, d: "M3 9.5C13 2.5 21 3 30 6s16 2 23-4C46 11 37 10.5 29 8.5S13 5 3 9.5z" },
+	{ name: "Calligraphy pen", tool: TOOL_BRUSH, shape: "diagonal", size: 5, d: "M2.5 7.5C13 0 21 2.5 30 5.5s15 3 21-4l2 2.5C45 11.5 37 10.5 29 8.5S14 5 5 11z" },
 	{ name: "Airbrush", tool: TOOL_AIRBRUSH, lines: [[0.7, 0.8, -2, 1.7], [0.8, 0.9, -1, 1.3], [0.8, 0.9, 0, 1.1], [0.8, 0.9, 1, 1.4], [0.7, 0.8, 2, 1.9]] },
-	{ name: "Oil brush", lines: [[4.6, 0.7, 0, 0], [0.7, 0.8, -1.2, 0], [0.9, 0.8, 1, 0]] },
-	{ name: "Crayon", lines: [[2.6, 0.9, 0, 0], [1.1, 1, -1.7, 1.6], [1.3, 1, 1.6, 1.9]] },
-	{ name: "Marker", lines: [[5.4, 0.9, 0, 0]] },
-	{ name: "Natural pencil", lines: [[2.4, 0.5, 0, 0], [0.6, 0.6, -0.7, 0.9], [0.6, 0.6, 0.6, 1.1]] },
-	{ name: "Watercolor brush", lines: [[5, 0.4, 0, 0], [2.4, 0.4, 0.6, 0]] },
+	{ name: "Oil brush", tool: TOOL_BRUSH, shape: "oil", size: 30, lines: [[4.6, 0.7, 0, 0], [0.7, 0.8, -1.2, 0], [0.9, 0.8, 1, 0]] },
+	{ name: "Crayon", tool: TOOL_BRUSH, shape: "crayon", size: 30, lines: [[2.6, 0.9, 0, 0], [1.1, 1, -1.7, 1.6], [1.3, 1, 1.6, 1.9]] },
+	{ name: "Marker", tool: TOOL_BRUSH, shape: "marker", size: 30, lines: [[5.4, 0.9, 0, 0]] },
+	{ name: "Natural pencil", tool: TOOL_BRUSH, shape: "natural_pencil", size: 4, lines: [[2.4, 0.5, 0, 0], [0.6, 0.6, -0.7, 0.9], [0.6, 0.6, 0.6, 1.1]] },
+	{ name: "Watercolor brush", tool: TOOL_BRUSH, shape: "watercolor", size: 30, lines: [[5, 0.4, 0, 0], [2.4, 0.4, 0.6, 0]] },
 ];
 /** @param {string} name a brush, or the texture of an outline or fill */
 function stroke_preview(name) {
@@ -314,22 +315,32 @@ function build_toolbar(set_text_color) {
 
 	// #region Brushes
 	let last_brush = BRUSHES[0];
+	/** Each brush has a size of its own, as in Windows 11 Paint (D-078). @type {Partial<Record<BrushShape, number>>} */
+	const brush_sizes = {};
 	const brushes_flyout = make_flyout();
 	for (const brush of BRUSHES) {
-		const row = { label: brush.name, preview: stroke_preview(brush.name) };
-		brushes_flyout.append(brush.tool ?
-			choice_item({ ...row, action: () => { choose_brush(brush); } }, () => is_brush(brush)) :
-			make_dummy(flyout_item(row), brush.name));
+		brushes_flyout.append(choice_item({ label: brush.name, preview: stroke_preview(brush.name), action: () => { choose_brush(brush); } }, () => is_brush(brush)));
 	}
 	/** @param {typeof BRUSHES[number]} brush */
 	function is_brush(brush) {
 		return selected_tool.id === brush.tool && (!brush.shape || brush.shape === brush_shape);
 	}
+	/**
+	 * @param {BrushShape} shape
+	 * @param {number} [size] the first time
+	 */
+	function choose_brush_shape(shape, size) {
+		if (shape !== brush_shape) {
+			brush_sizes[brush_shape] = brush_size;
+			brush_shape = shape;
+			brush_size = brush_sizes[shape] ?? size ?? brush_size;
+		}
+	}
 	/** @param {typeof BRUSHES[number]} brush */
 	function choose_brush(brush) {
 		last_brush = brush;
 		if (brush.shape) {
-			brush_shape = brush.shape;
+			choose_brush_shape(brush.shape, brush.size);
 		}
 		select_tool(get_tool_by_id(brush.tool));
 		$G.trigger("option-changed");
@@ -341,7 +352,7 @@ function build_toolbar(set_text_color) {
 		action: () => { choose_brush(last_brush); },
 	});
 	on_update(() => {
-		const current = BRUSHES.find((brush) => brush.tool && is_brush(brush));
+		const current = BRUSHES.find(is_brush);
 		if (current) {
 			last_brush = current;
 		}
@@ -539,6 +550,9 @@ function build_toolbar(set_text_color) {
 		}
 		if (!stroke && !fill) {
 			set_shape_style({ stroke: true }); // the Win98 UI has no empty shapes
+		}
+		if (TEXTURED_BRUSHES.includes(brush_shape)) {
+			choose_brush_shape("circle"); // nor these brushes
 		}
 		// Nor the shapes of just-shapes.js: a Rectangle is the nearest, also as the tool that
 		// comes back after a click with the Magnifier.

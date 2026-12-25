@@ -8,6 +8,7 @@
 // half-covered pixels: the edge gets hard and bumpy. Here the highest coverage
 // counts, so a stroke looks the same however many pieces it had.
 import { make_canvas } from "../helpers.js";
+import { RIBBONS, Ribbon } from "./just-ribbon.js";
 
 /** @typedef {import("../picture-snapshots.js").PictureBox} Box */
 /** @typedef {{ x: number, y: number }} Point the pointer's: whole pixels */
@@ -33,7 +34,7 @@ function make_brush(shape, size) {
 		fade: Math.min(1, size / 10),
 		// The calligraphy brushes are a slanted line across that circle: from the middle
 		// to its end. (Of 1 px they are as the Brush.)
-		nib: shape === "circle" || size === 1 ? null : { x: half, y: shape === "reverse_diagonal" ? -half : half },
+		nib: !/diagonal/.test(shape) || size === 1 ? null : { x: half, y: shape === "reverse_diagonal" ? -half : half },
 	};
 }
 
@@ -193,8 +194,33 @@ function put_coverage(ctx, coverage, width, { x1, y1, x2, y2 }) {
 /** The last stamp: the brush cursor is drawn in every frame, mostly the same. */
 const stamp = { key: "", canvas: make_canvas(1, 1) };
 
+/**
+ * Shows what the ribbon has painted since the last time.
+ * @param {PixelCanvas} mask_canvas
+ * @param {Uint8Array} coverage
+ */
+function put_ribbon(mask_canvas, coverage) {
+	if (ribbon.box) {
+		put_coverage(mask_canvas.ctx, coverage, mask_canvas.width, ribbon.box);
+		ribbon.box = null;
+	}
+}
+
+/** The stroke of a brush with a texture (D-078), while it is drawn. @type {Ribbon | null} */
+let ribbon = null;
+
 /** What tools.js uses instead of the full pixels of Windows 98 while Just is shown. */
 const soft_brush = {
+	/** A new stroke. */
+	begin() {
+		ribbon = null;
+	},
+	/**
+	 * How far around the pointer it paints, as a size. (What fades out after a ribbon's end is as
+	 * far away as the corner of a square.)
+	 * @param {{ shape: BrushShape, size: number }} brush
+	 */
+	reach: ({ shape, size }) => (shape in RIBBONS ? size * 1.5 : size),
 	/**
 	 * Paints a piece of a stroke on its mask.
 	 * @param {PixelCanvas} mask_canvas
@@ -204,8 +230,14 @@ const soft_brush = {
 	 * @param {{ shape: BrushShape, size: number }} brush
 	 */
 	paint(mask_canvas, coverage, from, to, { shape, size }) {
-		const brush = make_brush(shape, size);
 		const { width, height } = mask_canvas;
+		if (shape in RIBBONS) {
+			ribbon ??= new Ribbon(shape, size, from);
+			ribbon.move(coverage, width, height, to);
+			put_ribbon(mask_canvas, coverage);
+			return;
+		}
+		const brush = make_brush(shape, size);
 		const dx = to.x - from.x;
 		const dy = to.y - from.y;
 		const pieces = Math.ceil(Math.hypot(dx, dy) / Math.max(PIECE, size)) || 1;
@@ -218,7 +250,22 @@ const soft_brush = {
 		}
 	},
 	/**
-	 * Draws the brush once, at a point (the brush cursor, the size preview).
+	 * The stroke is over.
+	 * @param {PixelCanvas} mask_canvas
+	 * @param {Uint8Array} coverage
+	 * @returns {boolean} whether anything was drawn: a click with a ribbon draws nothing
+	 */
+	end(mask_canvas, coverage) {
+		if (!ribbon) {
+			return true;
+		}
+		const drawn = ribbon.end(coverage, mask_canvas.width, mask_canvas.height);
+		put_ribbon(mask_canvas, coverage);
+		ribbon = null;
+		return drawn;
+	},
+	/**
+	 * Draws the brush once, at a point (the brush cursor, the size preview); one with a texture as a circle.
 	 * @param {CanvasRenderingContext2D} ctx
 	 * @param {Point} point
 	 * @param {{ shape: BrushShape, size: number }} brush

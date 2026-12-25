@@ -157,6 +157,8 @@ function set_magnifier_zoom(zoom) {
  * @type {typeof import("./just/just-brush.js").soft_brush | null}
  */
 let soft_brush = null;
+/** The brushes only the Just UI has (D-078). @type {BrushShape[]} */
+const TEXTURED_BRUSHES = ["oil", "crayon", "marker", "natural_pencil", "watercolor"];
 /** @param {typeof soft_brush} brush */
 function set_soft_brush(brush) {
 	soft_brush = brush;
@@ -710,7 +712,11 @@ const tools = [{
 	dynamic_preview_cursor: true,
 	soft_edges: true,
 	get_brush() {
-		return { size: brush_size, shape: brush_shape };
+		// (Those with a texture are soft_brush's alone: D-078.)
+		return { size: brush_size, shape: TEXTURED_BRUSHES.includes(brush_shape) && (!soft_brush || monochrome) ? "circle" : brush_shape };
+	},
+	get lowest_size() {
+		return TEXTURED_BRUSHES.includes(brush_shape) && brush_shape !== "natural_pencil" ? 4 : 1; // (as in Windows 11 Paint)
 	},
 	$options: $choose_brush,
 }, {
@@ -727,9 +733,11 @@ const tools = [{
 	paint_mask(ctx, x, y) {
 		const r = airbrush_size / 2;
 		// WHY not ~~ in the Just UI: it rounds toward the middle, whose row and column get
-		// twice the dots then. Windows 11 Paint spreads them evenly (D-070).
-		const dot = get_ui_family() === "just" ? (offset) => Math.floor(offset + airbrush_size % 2 / 2) : Math.trunc;
-		for (let i = 0; i < 6 + r / 5; i++) {
+		// twice the dots then. Windows 11 Paint spreads them evenly (D-070), about 345 in a
+		// second whatever the size (D-078).
+		const just = get_ui_family() === "just";
+		const dot = just ? (offset) => Math.floor(offset + airbrush_size % 2 / 2) : Math.trunc;
+		for (let i = 0; i < (just ? 2 : 6 + r / 5); i++) {
 			const rx = (Math.random() * 2 - 1) * r;
 			const ry = (Math.random() * 2 - 1) * r;
 			const d = rx * rx + ry * ry;
@@ -1605,7 +1613,7 @@ function set_up_tool(tool) {
 		};
 	}
 	if (tool.get_brush) {
-		tool.mask_reach = () => tool.get_brush().size;
+		tool.mask_reach = () => (has_soft_edges(tool) ? soft_brush.reach(tool.get_brush()) : tool.get_brush().size);
 		tool.paint_mask = (mask_ctx) => {
 			const brush = tool.get_brush();
 			// WHY not upstream's way (D-037): upstream drew the brush's
@@ -1637,6 +1645,7 @@ function set_up_tool(tool) {
 		};
 		tool.pointerdown = () => {
 			tool.mask_canvas = mask.begin();
+			soft_brush?.begin();
 		};
 		tool.paint = (_ctx, x, y) => {
 			// (No stroke of its own: the tool was picked during another tool's
@@ -1655,8 +1664,9 @@ function set_up_tool(tool) {
 			if (!tool.mask_canvas) {
 				return; // not sure why this would happen per se
 			}
-			// Opacity 0 % (D-071): nothing is drawn, so there is no step in the history either.
-			if (stroke_opacity === 0 && !monochrome) {
+			const is_drawn = !has_soft_edges(tool) || soft_brush.end(tool.mask_canvas, mask.get_coverage());
+			// Nothing is drawn (D-078; Opacity 0 %, D-071), so there is no step in the history either.
+			if (!is_drawn || (stroke_opacity === 0 && !monochrome)) {
 				end_stroke();
 				return;
 			}
@@ -1714,7 +1724,7 @@ tools.forEach(set_up_tool);
 
 
 export {
-	has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity, set_up_tool,
+	TEXTURED_BRUSHES, has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity, set_up_tool,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,
