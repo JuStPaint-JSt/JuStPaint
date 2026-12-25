@@ -255,6 +255,10 @@ shared pages by how many processes share them, and every page here, JS Paint's t
 | Requests at start (+3 s) | 113 | 63 | 57 | 59 | 66 |
 | Bytes received at start | 4,069,325 | 966,137 | 770,217 | 820,994 | 975,467 |
 
+After the last fixes (D-074, the code review; 2026-12-24, `start.mjs`, Just Light, 5 rounds each, with other
+programs running): start 285 -> 294 ms, all processes 458 -> 459 MB, heap 3.0 MB as before: within the noise,
+so the table stands.
+
 2.0.0 has all of Just's new functions and starts like 1.8.0. A 3072x2048 picture after 50
 strokes (`undo-memory.mjs`, a single run, the page's process + GPU buffers): JS Paint 1,346 +
 1,080 MB, the Win98 UI 95 + 373, Just 103 + 627.
