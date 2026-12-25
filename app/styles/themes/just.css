@@ -988,6 +988,7 @@ body {
 }
 .selection::after,
 .textbox::after,
+.turned-frame::after,
 .open-shape::after {
 	content: "";
 	position: absolute;
@@ -1002,7 +1003,7 @@ body {
 	touch-action: none;
 }
 /* Turns it (Windows 11 Paint's: 25 px, 22 px over the frame, gone while it is dragged). */
-.open-shape-turn {
+.turning-handle {
 	position: absolute;
 	left: 50%;
 	top: -22px;
@@ -1013,10 +1014,27 @@ body {
 	background: #fff;
 	cursor: grab;
 }
-.open-shape.turning .open-shape-turn {
+.turning .turning-handle {
 	opacity: 0;
 }
-.open-shape-turn svg {
+/* A selection that was turned: its frame, with handles of its own (just-turn-selection.js). It is
+   shown over the selection's own box, which stays upright, and is gone while it turns. */
+.turned-frame {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	translate: -50% -50%;
+	pointer-events: none;
+}
+.turned-frame > :is(.grab-region, .turning-handle) {
+	pointer-events: auto;
+}
+.selection.turning :is(.turned-frame, .selection-outline),
+.selection:is(.turned, .turning)::after,
+.selection.turned > :is(.handle, .grab-region, .turning-handle) {
+	visibility: hidden;
+}
+.turning-handle svg {
 	display: block;
 	fill: none;
 	stroke: #000;
@@ -2169,7 +2187,7 @@ input:invalid {
 }
 
 /* The drawings before this one (D-079, just-recent.js), under the steps and in File > Recent */
-.just-history-list:has(+ .just-earlier:not([hidden])) {
+.just-history-list:has(+ * > .just-earlier:not([hidden])) {
 	height: clamp(144px, 100vh - 370px, 384px); /* 3 to 8 steps */
 }
 .just-earlier {

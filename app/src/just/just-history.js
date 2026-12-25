@@ -7,7 +7,7 @@
 // Loaded when it is first opened (just.js).
 import { go_to_history_node } from "../functions.js";
 import { $G } from "../helpers.js";
-import { make_earlier_drawings } from "./just-recent.js";
+import { remembers_recent } from "../storage.js";
 import { animations_on, el, icon, svg_el } from "./just-ui.js";
 
 /** The height of a step, as in just.css (px). */
@@ -36,6 +36,7 @@ const STEPS = {
 	"Smear Selection": ["select"],
 	"Move Selection": ["select"],
 	"Resize Selection": ["select"],
+	"Turn Selection": ["rotate"],
 	"Stamp Selection": ["select"],
 	"Eraser/Color Eraser": ["eraser", "Eraser"],
 	"Fill With Color": ["fill", "Fill"],
@@ -185,7 +186,22 @@ function show_history() {
 	const lines = el("div");
 	const count = el("div", "just-history-count");
 	list.append(mark, lines);
-	const earlier = make_earlier_drawings();
+	/** "Earlier drawings", under the steps (D-079); not even loaded while Settings has them off (D-082). */
+	const earlier = el("div");
+	/** @type {{ section: HTMLElement, refresh: () => Promise<void> } | null} */
+	let drawings = null;
+	const refresh_earlier = async () => {
+		if (!remembers_recent()) {
+			drawings?.section.remove();
+			drawings = null;
+			return;
+		}
+		if (!drawings) {
+			drawings = (await import("./just-recent.js")).make_earlier_drawings();
+			earlier.append(drawings.section);
+		}
+		await drawings.refresh();
+	};
 
 	/** @type {Map<HistoryNode, HTMLElement>} */
 	const rows = new Map();
@@ -225,7 +241,7 @@ function show_history() {
 			rows.forEach((row) => { row.remove(); in_view.unobserve(row); });
 			rows.clear();
 			step_at.clear();
-			earlier.refresh(); // (the one that was open is among them now)
+			refresh_earlier(); // (the one that was open is among them now)
 		}
 		const { svg, width } = draw_lines(steps);
 		lines.replaceChildren(svg);
@@ -270,7 +286,7 @@ function show_history() {
 
 	const $w = $history = $Window({ title: localize("History"), resizable: false, maximizeButton: false, minimizeButton: false });
 	$w.addClass("just-history");
-	$w.$content.append(count, list, earlier.section);
+	$w.$content.append(count, list, earlier);
 	const on_update = () => { update(); };
 	$G.on("history-update", on_update);
 	$w.on("close", () => {
@@ -282,7 +298,7 @@ function show_history() {
 	$w.center();
 	update(true);
 	list.focus();
-	earlier.refresh().then(() => { $w.center(); }); // (before the window is first painted, or a moment later)
+	refresh_earlier().then(() => { $w.center(); }); // (before the window is first painted, or a moment later)
 }
 
 export { show_history };

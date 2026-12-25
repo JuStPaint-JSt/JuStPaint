@@ -300,3 +300,28 @@ test("a double click opens a drawing, without a message", async ({ page }) => {
 	await page.waitForTimeout(700); // (it waited 500 ms for the window that has the drawing open: this one)
 	await expect(question(page)).toHaveCount(0);
 });
+
+test("turned off, nothing of it is loaded: neither its code nor the autosaves", async ({ page }) => {
+	await page.addInitScript(() => { localStorage["jspaint recent drawings"] = "off"; });
+	const loaded = [];
+	page.on("request", (request) => { loaded.push(new URL(request.url()).pathname); });
+	await openJust(page);
+	await page.evaluate(async () => {
+		const { autosave_store } = await import("/src/storage.js");
+		window.lists_read = 0;
+		const { entries } = autosave_store;
+		autosave_store.entries = () => { window.lists_read++; return entries(); };
+	});
+	await open_file(page, "red.png", "#ff0000");
+	await wait_for_file(page, "red.png");
+	await file_menu(page).click();
+	await page.waitForTimeout(300);
+	await expect(recent(page)).toHaveAttribute("aria-disabled", "true");
+	await page.keyboard.press("Escape");
+	await page.evaluate(async (functions) => { (await import(functions)).show_document_history(); }, functions);
+	await expect(page.locator(".just-history-list")).toBeVisible();
+	await page.waitForTimeout(300);
+	expect(loaded.filter((path) => path.includes("just-recent"))).toEqual([]);
+	expect(await page.evaluate(() => window.lists_read)).toBe(0);
+	await expect(page.locator(".just-earlier")).toHaveCount(0);
+});

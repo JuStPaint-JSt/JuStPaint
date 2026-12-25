@@ -22,6 +22,35 @@ import { el, svg_el } from "./just-ui.js";
 /** @type {OpenShape | null} */
 let open_shape = null;
 
+// #region Turning, also of a selection (just-turn-selection.js)
+/** With Shift: 15 degrees. */
+const ANGLE_STEP = Math.PI / 12;
+/** The round handle over a frame. */
+const make_turning_handle = () => el("div", "turning-handle", [svg_el("svg", { viewBox: "0 0 26 26" }, [
+	svg_el("circle", { cx: "13", cy: "13", r: "12.5" }),
+	svg_el("path", { d: "M5.5 14v-1a7.5 7.5 0 1 1 12 6M16 15.5V20h4.5" }),
+	svg_el("circle", { cx: "13", cy: "13", r: "1.5" }),
+])]);
+/**
+ * From a press of the round handle until the button is released.
+ * @param {HTMLElement} element what is turned, around its middle
+ * @param {(angle: number) => void} go in radians, clockwise
+ * @param {() => void} end
+ */
+function follow_turning(element, go, end) {
+	// (In screen pixels: in the picture's own a small shape would turn in jumps.)
+	const { left, top, width, height } = element.getBoundingClientRect();
+	$G.on("pointermove.turning", ({ clientX, clientY, shiftKey }) => {
+		const angle = Math.atan2(clientX - left - width / 2, top + height / 2 - clientY);
+		go(shiftKey ? Math.round(angle / ANGLE_STEP) * ANGLE_STEP : angle);
+	});
+	$G.one("pointerup.turning", () => {
+		$G.off("pointermove.turning");
+		end();
+	});
+}
+// #endregion
+
 /**
  * @param {Point[]} points
  * @returns {Rect}
@@ -112,23 +141,20 @@ class OpenShape extends OnCanvasObject {
 		this.$el.triggerHandler("update");
 	}
 	add_turning_handle() {
-		const handle = el("div", "open-shape-turn", [svg_el("svg", { viewBox: "0 0 26 26" }, [
-			svg_el("circle", { cx: "13", cy: "13", r: "12.5" }),
-			svg_el("path", { d: "M5.5 14v-1a7.5 7.5 0 1 1 12 6M16 15.5V20h4.5" }),
-			svg_el("circle", { cx: "13", cy: "13", r: "1.5" }),
-		])]);
+		const handle = make_turning_handle();
 		handle.addEventListener("pointerdown", (event) => {
 			if (event.button !== 0) { return; }
-			// (In screen pixels: in the picture's own a small shape would turn in jumps.)
-			const { left, top, width, height } = this.$el[0].getBoundingClientRect();
 			this.$el.addClass("turning");
-			this.follow_pointer((_pointer, { clientX, clientY, shiftKey }) => {
-				const angle = Math.atan2(clientX - left - width / 2, top + height / 2 - clientY);
-				this.angle = shiftKey ? Math.round(angle / ANGLE_STEP) * ANGLE_STEP : angle;
+			follow_turning(this.$el[0], (angle) => {
+				if (open_shape !== this) { return; } // (it was put down meanwhile)
+				this.angle = angle;
 				this.draw();
 				this.position(true);
 				this.$el.triggerHandler("update");
-			}, () => { this.$el.removeClass("turning"); });
+			}, () => {
+				this.$el.removeClass("turning");
+				this.drop();
+			});
 		});
 		this.$el.append(handle);
 	}
@@ -161,14 +187,12 @@ class OpenShape extends OnCanvasObject {
 	}
 	/**
 	 * From a press until the button is released.
-	 * @param {(pointer: Point, event: JQuery.TriggeredEvent) => void} go
-	 * @param {() => void} [end]
+	 * @param {(pointer: Point) => void} go
 	 */
-	follow_pointer(go, end) {
-		$G.on("pointermove.open-shape", (event) => { go(to_canvas_coords(event), event); });
+	follow_pointer(go) {
+		$G.on("pointermove.open-shape", (event) => { go(to_canvas_coords(event)); });
 		$G.one("pointerup.open-shape", () => {
 			$G.off("pointermove.open-shape");
-			end?.();
 			this.drop();
 		});
 	}
@@ -198,6 +222,15 @@ class OpenShape extends OnCanvasObject {
 	}
 	/** Draws it anew, over the picture: until drop() it is not on it. */
 	draw() {
+		if (!this.angle) {
+			// (What was resized while it was turned can stand between two pixels: upright it would be blurred.)
+			const [dx, dy] = [Math.round(this.x) - this.x, Math.round(this.y) - this.y];
+			if (dx || dy) {
+				this.x += dx;
+				this.y += dy;
+				this.points = this.points.map(({ x, y }) => ({ x: Math.round(x + dx), y: Math.round(y + dy) }));
+			}
+		}
 		if (!this.tool.shape_canvas) {
 			this.tool.begin_shape();
 			draw_part_of_snapshot(main_ctx, this.node.parent.picture, this.box);
@@ -275,9 +308,6 @@ function close_from_outside(event) {
 	}
 }
 
-/** With Shift: 15 degrees. */
-const ANGLE_STEP = Math.PI / 12;
-
 /** @type {Record<string, [number, number]>} */
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
@@ -325,4 +355,4 @@ for (const tool of tools) {
 	}
 }
 
-export { close_open_shape, handle_open_shape_key, keep_shape_open };
+export { close_open_shape, follow_turning, handle_open_shape_key, keep_shape_open, make_turning_handle };

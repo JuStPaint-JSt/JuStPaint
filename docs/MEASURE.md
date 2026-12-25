@@ -38,6 +38,7 @@ folders as `name=folder` and run them in turn. An older version:
 | `frames.mjs` | frame times and page layouts on a CPU slowed down 4x |
 | `big-picture.mjs` | frame times by picture size, up to 24 million pixels |
 | `animations.mjs` | the Just UI with its animations on and off: memory, CPU, frames, delays |
+| `switches.mjs` | the animations and the recent drawings, both on and both off: memory |
 | `film-start.mjs` | every frame painted during a start (flashes) |
 | `start-coverage.mjs` | what a start downloads and how much of it runs |
 | `compare-libs.mjs` | `app/lib/` against `vendor/` (D-050) |
@@ -366,3 +367,18 @@ Win98 UI, a 4096x3072 picture, `first-moves.mjs`, median of 2, before -> after (
 | Eraser, right button (color eraser) | 311 -> 33 | 0.9 -> 1.8 |
 | Color picker | 191 -> 32 | 0.1 -> 2.8 |
 | Magnifier, hovering (Win98 only) | 192 -> 2 | 10.4 -> 0.3 |
+
+### 3.10 2026-12-25: v2.1's shapes and Recent, and what the switches save (D-079 to D-082)
+
+Development machine, Just UI, with other work running, so only the medians count.
+
+`start.mjs`, 5 rounds, 2.0.0 -> now: start 305 -> 309 ms, all processes 464 -> 467 MB, GPU buffers 150 -> 150 MB, JS
+heap 3.0 -> 3.1 MB.
+
+`switches.mjs`, 4 rounds: ten drawings of 3000x2000 in the autosave, File > Recent three times, then History.
+
+| Settings > Animations and Remember recent drawings | Both off | Both on |
+|---|---|---|
+| Memory, all browser processes | 529 MB | 547 MB |
+| GPU buffers | 137 MB | 163 MB |
+| JS heap | 3.97 MB | 4.04 MB |

@@ -66,14 +66,22 @@ keeps the version the Service Worker holds until every tab of it is closed
 3. A second window: the drawing that is open in the first one is not in its list.
 4. Settings > General > Remember recent drawings: Off -> File > Recent is gray; On -> it fills again
    with what you open from now on. File > Manage Storage still has everything.
-5. Drawings from before this version are not in the list (only in Manage Storage): is that all right?
+5. Two quick clicks on two drawings under "Earlier drawings" -> the second one opens, the first one is still right.
+6. Drawings from before this version are not in the list (only in Manage Storage): is that all right?
 
 **Q125 Textures for outlines and fills (D-080).** Just, next to Paint in the VM:
 1. A shape, Outline > Crayon, Marker, Oil brush, Natural pencil, Watercolor brush, 8 px -> the same character as in
    Paint; the corners are clean. The same with a line, a curve, a polygon.
 2. Fill > each of the five, with and without an outline -> short strokes from left to right, cut off at the shape.
+   Without an outline the left button fills with Color 2, the right one with Color 1, as in Paint.
 3. Switch the lists while the shape is still open -> it changes at once. Turn it -> the outline goes with it.
 4. A big photo, a shape over all of it, the old laptop -> it still follows the pointer.
+
+**Q126 Turning a selection (D-081).** In Just:
+1. Select a part of a picture, drag the round handle -> it turns with the pointer; let go -> the frame stands as it does.
+   Shift -> by 15 degrees. Turn it a few times and back -> as sharp as before.
+2. Then move it, resize it by a side, Ctrl+C and Ctrl+V, Flip, click beside it -> what you see is what you get.
+3. A free-form selection -> its dashed outline turns too. At 50 % and 300 %.
 
 ## Release run
 

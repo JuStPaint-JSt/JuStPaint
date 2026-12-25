@@ -789,7 +789,12 @@ const tools = [{
 	/** The color it is drawn with. @type {import("./color-slots.js").MainColorSlot} */
 	color_slot: "foreground",
 	pointerup(ctx, _x, _y) {
-		if (this.points.length >= 4) {
+		const [start, end] = this.points;
+		if (keep_shape_open && this.points.length === 2 && start.x === end.x && start.y === end.y) {
+			this.cancel(); // (a click: it has put down the curve before this one, no more)
+		} else if (this.points.length >= 4 && draws_nothing(this)) {
+			this.cancel(); // (as a polygon: it was only shown while it was drawn)
+		} else if (this.points.length >= 4) {
 			const { points } = this;
 			const changed = box_around(points, stroke_size * 2);
 			undoable({

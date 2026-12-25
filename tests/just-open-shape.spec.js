@@ -1,6 +1,6 @@
 // A new shape in the Just UI stays open to changes until a click elsewhere (D-072).
 // (App globals, read inside page.evaluate().)
-/* global current_history_node, main_canvas, main_ctx, redos, selected_colors, selected_tool, stroke_size, undos */
+/* global current_history_node, main_canvas, main_ctx, redos, selected_colors, selected_tool, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
 import { openJust, selectTool, waitForAutosave } from "./helpers.js";
 
@@ -148,7 +148,7 @@ test("a curve bent once goes three quarters of the way to the pointer, as in Win
 
 /** The round handle over the frame, at 100 %. */
 const turning_handle = async (page) => {
-	const box = await page.locator(".open-shape-turn").boundingBox();
+	const box = await page.locator(".turning-handle").boundingBox();
 	return [box.x + box.width / 2, box.y + box.height / 2];
 };
 /** Turns the open shape: drags the round handle to a place on the picture (at 100 %). */
@@ -246,6 +246,81 @@ for (const finish of ["at its start", "a double click"]) {
 		expect((await picture(page)).steps).toBe(1);
 	});
 }
+
+test("a click that puts down a curve does not begin the next one", async ({ page }) => {
+	await pick_shape(page, "Curve");
+	await drag(page, [[100, 200], [300, 200]]);
+	await drag(page, [[150, 100]]);
+	await drag(page, [[250, 100]]);
+	await expect(frame(page)).toHaveCount(1);
+	await drag(page, [[50, 50]]);
+	await expect(frame(page)).toHaveCount(0);
+	expect(await page.evaluate(() => selected_tool.points)).toEqual([]);
+	await drag(page, [[60, 260], [200, 300]], { release: false });
+	expect(await page.evaluate(() => selected_tool.points)).toEqual([{ x: 60, y: 260 }, { x: 200, y: 300 }]);
+	await page.mouse.up();
+	await page.keyboard.press("Escape");
+});
+
+const set_style = (page, style) => page.evaluate(async (style) => {
+	const { get_tool_by_id } = await import("/src/functions.js");
+	if (style.size) { stroke_size = style.size; }
+	Object.assign(get_tool_by_id("TOOL_RECTANGLE").$options, style.options);
+	(await import("/src/helpers.js")).$G.trigger("option-changed");
+}, style);
+/** How many pixels of a part of the picture are dark. */
+const dark_in = (page, part) => page.evaluate((part) => {
+	const { data } = main_ctx.getImageData(...part);
+	return data.filter((value, i) => i % 4 === 0 && value < 128).length;
+}, part);
+
+test("a triangle dragged to the upper left stays upright when it is turned", async ({ page }) => {
+	await set_colors(page, { background: "#000000" });
+	await pick_shape(page, "Triangle");
+	await set_style(page, { options: { stroke: false, fill: true } });
+	await drag(page, [[300, 220], [180, 100]]);
+	expect(await dark_in(page, [180, 100, 121, 30])).toBeLessThan(await dark_in(page, [180, 190, 121, 30]) / 3);
+	await page.keyboard.down("Shift");
+	await turn_to(page, [262, 60]); // (30 degrees)
+	await turn_to(page, [240, 40]); // (and back)
+	await turn_to(page, [255, 60]); // (15)
+	await page.keyboard.up("Shift");
+	expect(await dark_in(page, [170, 90, 141, 40])).toBeLessThan(await dark_in(page, [170, 180, 141, 60]) / 2);
+});
+
+test("a small rectangle with a thick outline has no hole when it is turned", async ({ page }) => {
+	await pick_shape(page, "Rectangle");
+	await set_style(page, { size: 50, options: { stroke: true, fill: false } });
+	await drag(page, [[200, 180], [230, 210]]);
+	await page.keyboard.down("Shift");
+	await turn_to(page, [260, 130]);
+	await page.keyboard.up("Shift");
+	expect(await dark_in(page, [205, 185, 20, 20])).toBe(400);
+});
+
+test("resized while turned, then upright again: sharp", async ({ page }) => {
+	await pick_shape(page, "Rectangle");
+	await drag(page, [[150, 150], [281, 231]]);
+	await page.keyboard.down("Shift");
+	await turn_to(page, [270, 95]); // (30 degrees)
+	await page.keyboard.up("Shift");
+	const handle = await page.locator(".open-shape .handle").nth(7).boundingBox();
+	const canvas = await page.locator(".main-canvas").boundingBox();
+	const [x, y] = [handle.x + 2.5 - canvas.x, handle.y + 2.5 - canvas.y];
+	await drag(page, [[x, y], [x + 31, y + 17]].map((point) => point.map(Math.round)));
+	await page.keyboard.down("Shift");
+	const middle = await page.evaluate(() => {
+		const [shape, picture] = [document.querySelector(".open-shape"), main_canvas].map((element) => element.getBoundingClientRect());
+		return shape.x + shape.width / 2 - picture.x;
+	});
+	await turn_to(page, [middle, 20]);
+	await page.keyboard.up("Shift");
+	expect(await page.evaluate(() => document.querySelector(".open-shape").style.rotate)).toMatch(/^$|^0rad$/);
+	expect(await page.evaluate(() => {
+		const { data } = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+		return data.filter((value) => value > 30 && value < 225).length;
+	})).toBe(0);
+});
 
 test("a polygon that another tool finishes is on the picture for good", async ({ page }) => {
 	await pick_shape(page, "Polygon");

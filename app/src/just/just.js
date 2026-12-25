@@ -9,6 +9,7 @@
 import { get_color_slots, get_empty_color } from "../color-slots.js";
 import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, is_latest_news_unseen, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
+import { set_selection_hooks } from "../OnCanvasSelection.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
 import { set_message_sounds } from "../msgbox.js";
@@ -23,6 +24,7 @@ import { close_open_shape, handle_open_shape_key, keep_shape_open } from "./just
 import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
+import { forget_turned, make_not_turnable, make_turnable } from "./just-turn-selection.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, write_option } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
@@ -88,6 +90,8 @@ const NOT_FOR_TOOL_KEYS = ".menus, .menu-popup, .window, .just-flyout";
 const SHAPE_SIZE = 5;
 const BRUSH_SIZE = 3;
 const AIRBRUSH_SIZE = 8;
+/** Whether the Just UI gives them when it comes: at the start, and if it had them when it went. */
+let own_sizes = { brush: true, airbrush: true };
 /** The smallest margin around the centered canvas (px). */
 const CANVAS_MARGIN = 16;
 
@@ -230,9 +234,13 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	}
 	const file_popup = document.getElementById(menu_bar.element.querySelector(".menu-button").getAttribute("aria-controls"));
 	file_popup.addEventListener("update", async () => {
-		recent ??= await import("./just-recent.js");
 		const had_recent = has_recent;
-		has_recent = (await recent.refresh_recent()).length > 0;
+		if (remembers_recent()) { // (else it is not even loaded, D-082)
+			recent ??= await import("./just-recent.js");
+			has_recent = (await recent.refresh_recent()).length > 0;
+		} else {
+			has_recent = false;
+		}
 		if (has_recent !== had_recent) {
 			file_popup.dispatchEvent(new CustomEvent("update"));
 		}
@@ -772,7 +780,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	// The choices are kept per browser (D-037, D-074 Am. 2).
 	const animation_card = make_toggle_card("animation", "Animations", "Smooth transitions in the app", animations_on, set_animations);
-	const recent_card = make_toggle_card("history", "Remember recent drawings", "For File > Recent and History; off empties the list", remembers_recent, set_remembers_recent);
+	const recent_card = make_toggle_card("history", "Remember recent drawings", "For File > Recent and History; off empties the list", remembers_recent, (on) => {
+		set_remembers_recent(on);
+		if (!on) {
+			recent?.forget_recent();
+		}
+	});
 	const unsaved_card = make_unsaved_card();
 	// "Version 1.7.0" in the Win98 About -> "JuStPaint 1.7.0", as Windows 11's "Paint 11...".
 	const version = (document.getElementById("jspaint-version")?.textContent ?? "").replace(/^Version /, "JuStPaint ");
@@ -1091,6 +1104,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_magnifier_zoom((out) => { magnifier_step(out, last_press); });
 				set_soft_brush(soft_brush);
 				set_shape_keeper(keep_shape_open);
+				set_selection_hooks({ created: make_turnable, replaced: forget_turned });
+				if (selection) {
+					make_turnable(/** @type {import("../OnCanvasSelection.js").OnCanvasSelection} */(selection));
+				}
 				set_message_sounds({ error: "audio/ocean/dialog-warning-auth.opus", other: "audio/ocean/dialog-question.opus" });
 				window.$Window.leave = leave;
 				set_animations_active(true);
@@ -1106,12 +1123,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					if (stroke_size === default_stroke_size) {
 						stroke_size = SHAPE_SIZE;
 					}
-					if (brush_size === default_brush_size) {
-						brush_size = BRUSH_SIZE;
-					}
-					if (airbrush_size === default_airbrush_size) {
-						airbrush_size = AIRBRUSH_SIZE;
-					}
+				}
+				if (own_sizes.brush && brush_size === default_brush_size) {
+					brush_size = BRUSH_SIZE;
+				}
+				if (own_sizes.airbrush && airbrush_size === default_airbrush_size) {
+					airbrush_size = AIRBRUSH_SIZE;
 				}
 				activated_before = true;
 				tolerance.show();
@@ -1131,12 +1148,24 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_soft_brush(null);
 				close_open_shape();
 				set_shape_keeper(null);
+				set_selection_hooks(null);
+				if (selection) {
+					make_not_turnable(/** @type {import("../OnCanvasSelection.js").OnCanvasSelection} */(selection));
+				}
 				set_message_sounds(null);
 				window.$Window.leave = null;
 				set_animations_active(false);
 				text_bar.set_active(false);
 				set_toolbar_active(false);
 				close_just_dialog();
+				// Its starting sizes are not in the Win98 Tool Box (D-078 Am. 1): that one has its own back.
+				own_sizes = { brush: brush_size === BRUSH_SIZE, airbrush: airbrush_size === AIRBRUSH_SIZE };
+				if (own_sizes.brush) {
+					brush_size = default_brush_size;
+				}
+				if (own_sizes.airbrush) {
+					airbrush_size = default_airbrush_size;
+				}
 				set_canvas_view_active(false);
 				tolerance.show(); // 0: the Win98 family fills as upstream
 				opacity.show(); // 100 %

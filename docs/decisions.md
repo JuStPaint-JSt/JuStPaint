@@ -2692,7 +2692,11 @@ gets an "Amendment" under it; numbers are never reused.
   disk now. In Brave there is no other way; a line under the list says so.
 - The proposal also said that Save would write into the same file where there is a handle. Wrong: Save always
   downloads a file here (D-010, `enable_fs_access_api` is off), so no handle is kept.
-- Also: a reload keeps the drawing's name and format (it was "Untitled", a PNG, before).
+- Also: a reload keeps the drawing's name and format (it was "Untitled", a PNG, before), and whether a file
+  has all of it: a drawing left with "Don't save" and opened again still asks.
+- A session does not write before the canvas shows its own picture (code review): with two quick clicks the
+  first drawing's autosave got the picture that was open before, for good. The same could happen before
+  with the browser's Back button.
 - The small pictures are decoded one after another when they are first shown, not stored.
 - In Just; the Win98 UI has its own gray "Recent File", which could get the names later (D-031).
 - Date: 2026-12-25.
@@ -2713,6 +2717,36 @@ gets an "Amendment" under it; numbers are never reused.
     there, and with "No outline" they are empty.
   - A turned shape keeps its fill level (assumed, open to the owner's QA).
   - The Win98 interface and the black and white mode have none (D-031), as with the brushes.
-- Seen, not changed, the owner's decision: **without an outline Paint fills with the other color** (left button:
-  Color 2, right: Color 1). Ours fills with the button's own color, as MS Paint 98.
+- **Without an outline the fill has the other color, as in Paint** (left button: Color 2, right: Color 1; owner,
+  2026-12-25). It had the button's own one, as in MS Paint 98; the Win98 UI keeps that (D-031).
+- Date: 2026-12-25.
+
+## D-081 The round handle turns a selection
+- Context: Windows 11 Paint has the same round handle over a selection as over a shape (D-072 Am. 1). Recorded in
+  the VM (2026-12-25): the frame turns with it and is gone while it turns; the pixels stay whole ones, no
+  half colors.
+- Options: (a) a selection with an angle, which moving, copying, cropping, saving, the autosave and the history
+  would all have to know; **(b) what is turned is drawn into a new upright selection around it (chosen,
+  `just-turn-selection.js`):** the engine knows nothing, only gives two hooks. The frame that is shown is
+  turned, with handles of its own.
+- Always drawn from the pixels as they were before the first turn, so turning again and again loses nothing. Flip,
+  Resize and Invert take what is seen as the new selection.
+- Shift turns by 15 degrees (ours, Paint has nothing there). Undo passes over it, as over moving a selection; a
+  selection that comes back with Undo or Redo has an upright frame.
+- Open: **the text box.** Paint's inventory shows a round handle there too, but none was seen in the recording
+  (a wide box, 96 px letters). Our editor would have to work turned: a decision of its own, not in v2.1.
+- Date: 2026-12-25.
+
+## D-082 What is turned off costs nothing
+- Context (owner, 2026-12-25): who turns off the animations or the recent drawings wants the most speed; then
+  their code and pictures must not be loaded or kept in memory either.
+- Decision: a switch in Settings is asked **before** anything of its feature is loaded, and turning it off lets go
+  of what is loaded already.
+  - "Remember recent drawings" off: File and History load neither `just-recent.js` nor the list of
+    autosaves; the small pictures and the list are given back at once.
+  - "Animations" off: no rule of the animations applies and no timer runs (D-054, D-056). What it saves is
+    measured with `scripts/bench/animations.mjs`, not claimed.
+  - Measured, both off (`docs/MEASURE.md` 3.10): 18 MB of memory and 26 MB of GPU buffers less.
+  - "Ask about unsaved drawings" off: the start does not look into the autosaves.
+- The same for every later switch.
 - Date: 2026-12-25.

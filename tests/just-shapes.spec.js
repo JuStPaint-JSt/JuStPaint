@@ -134,11 +134,11 @@ for (const name of [...Object.keys(CORNERS), ...Object.keys(POINTS)]) {
 			expect(await look(page), button).toEqual({ box: null, others: 0 });
 		}
 
-		// Without an outline the fill has the whole box, and the button's color. (A sharp tip is
+		// Without an outline the fill has the whole box, and the other color. (A sharp tip is
 		// thinner than a pixel at its end.)
 		await shape_option(page, "Outline", "No outline");
 		await drag(page, FROM, TO);
-		const { box, others } = await look(page, [RED]);
+		const { box, others } = await look(page, [BLUE]);
 		expect(others).toBe(0);
 		box.forEach((side, i) => {
 			const short_by = i < 2 ? side - pixels_of(0)[i] : pixels_of(0)[i] - side;

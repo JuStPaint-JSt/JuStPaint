@@ -11,15 +11,15 @@ const pick_style = async (page, list, name) => {
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: new RegExp(`^${name}$`) }).click();
 };
 /** In picture pixels, at 100 %. */
-async function drag(page, points) {
+async function drag(page, points, button = /** @type {"left" | "right"} */ ("left")) {
 	const { x, y } = await page.locator(".main-canvas").boundingBox();
 	const at = (point) => [x + point[0] + 0.5, y + point[1] + 0.5];
 	await page.mouse.move(...at(points[0]));
-	await page.mouse.down();
+	await page.mouse.down({ button });
 	for (const point of points.slice(1)) {
 		await page.mouse.move(...at(point), { steps: 4 });
 	}
-	await page.mouse.up();
+	await page.mouse.up({ button });
 }
 /** How dark a part of the picture is on average (0 to 100), and its darkest and lightest pixel. */
 const look = (page, [x, y, width, height]) => page.evaluate(([x, y, width, height]) => {
@@ -74,7 +74,7 @@ test("fills: as dark as Paint's, only inside, the same every time", async ({ pag
 	for (const name of NAMES) {
 		await pick_shape(page, "Rectangle");
 		await pick_style(page, "Fill", name);
-		await drag(page, [[100, 60], [300, 260]]);
+		await drag(page, [[100, 60], [300, 260]], "right"); // (the fill has the other button's color)
 		await page.keyboard.press("Enter");
 		const { mean } = await look(page, [100, 60, 200, 200]);
 		expect(Math.abs(mean - COVERS[name]), `${name}: ${mean}`).toBeLessThan(5);
@@ -82,7 +82,7 @@ test("fills: as dark as Paint's, only inside, the same every time", async ({ pag
 			expect((await look(page, beside)).most, name).toBeLessThan(1);
 		}
 		// (The texture starts with the shape.)
-		await drag(page, [[330, 90], [530, 290]]);
+		await drag(page, [[330, 90], [530, 290]], "right");
 		await page.keyboard.press("Enter");
 		const difference = await page.evaluate(() => {
 			const [a, b] = [[110, 70], [340, 100]].map(([x, y]) => main_ctx.getImageData(x, y, 180, 180).data);
@@ -115,7 +115,7 @@ for (const name of ["Line", "Curve", "Polygon", "Oval", "Rounded rectangle", "He
 		expect(drawn.mean).toBeGreaterThan(solid.mean * 0.15);
 		if (name !== "Line") {
 			const picture = await page.locator(".main-canvas").boundingBox();
-			const handle = await page.locator(".open-shape-turn").boundingBox();
+			const handle = await page.locator(".turning-handle").boundingBox();
 			await page.mouse.move(handle.x + 13, handle.y + 13);
 			await page.mouse.down();
 			await page.mouse.move(picture.x + 260, picture.y + 100, { steps: 4 });
@@ -132,6 +132,22 @@ for (const name of ["Line", "Curve", "Polygon", "Oval", "Rounded rectangle", "He
 		expect(await page.evaluate(() => undos.length)).toBe(0);
 	});
 }
+
+test("a line, a curve and a rectangle without outline and fill leave nothing, and no step", async ({ page }) => {
+	await pick_shape(page, "Rectangle");
+	await pick_style(page, "Outline", "No outline");
+	for (const name of ["Line", "Curve", "Rectangle"]) {
+		await pick_shape(page, name);
+		await drag(page, [[100, 100], [300, 220]]);
+		if (name === "Curve") {
+			await drag(page, [[150, 220]]);
+			await drag(page, [[250, 100]]);
+		}
+		expect((await look(page, [0, 0, 500, 380])).most, name).toBeLessThan(1);
+		expect(await page.evaluate(() => undos.length), name).toBe(0);
+		await expect(page.locator(".open-shape"), name).toHaveCount(0);
+	}
+});
 
 test("the lists show what is chosen; the Win98 UI and black and white have no textures", async ({ page }) => {
 	await pick_shape(page, "Rectangle");

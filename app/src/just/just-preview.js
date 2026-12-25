@@ -119,7 +119,7 @@ function preview_extent() {
 		}
 		const points = SHAPE_TOOLS.includes(tool.id) && (tool.shape_points.length ? tool.shape_points : tool.points);
 		if (points?.length) {
-			extent = union(extent, box_around(points, stroke_size));
+			extent = union(extent, box_around(points, Math.max(2, stroke_size) * 2)); // (as end_shape: corners reach out)
 		}
 	}
 	return extent;

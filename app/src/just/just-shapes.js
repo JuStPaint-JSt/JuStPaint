@@ -320,6 +320,8 @@ function draw_textured_outline(ctx, lines, texture) {
  * @param {number} [angle] radians, clockwise
  */
 function draw_path(ctx, path, x, y, width, height, { fill, stroke }, angle = 0) {
+	// Always upright, whichever corner the drag started from.
+	[x, y, width, height] = [Math.min(x, x + width), Math.min(y, y + height), Math.abs(width), Math.abs(height)];
 	// (Smaller than its outline is thick: all of it has the outline's color, as the Oval.)
 	const all_outline = stroke && Math.min(width, height) < stroke_size;
 	const inset = stroke && !all_outline ? stroke_size / 2 : 0;
@@ -335,7 +337,9 @@ function draw_path(ctx, path, x, y, width, height, { fill, stroke }, angle = 0) 
 		ctx.restore();
 	} else {
 		// (A rectangle's corners stay sharp: what is between two of them, the inner one the other way around.)
-		const ring = path === RECTANGLE && stroke_size > 1 ? () => [...get_turned_lines(path, 0), ...get_turned_lines(RECTANGLE_BACKWARD, stroke_size)] : null;
+		// (Nothing is between the sides of a small one.)
+		const has_inside = Math.min(width, height) > 2 * stroke_size;
+		const ring = path === RECTANGLE && stroke_size > 1 ? () => [...get_turned_lines(path, 0), ...(has_inside ? get_turned_lines(RECTANGLE_BACKWARD, stroke_size) : [])] : null;
 		draw_lines(ctx, lines, { fill, stroke }, x, y, ring);
 	}
 }
@@ -393,7 +397,7 @@ const rounded_rectangle = get_tool_by_id(TOOL_ROUNDED_RECTANGLE);
 const { shape: win98_rounded_rectangle } = rounded_rectangle;
 rounded_rectangle.shape = (ctx, x, y, w, h) => {
 	if (get_ui_family() === "just") {
-		draw_path(ctx, ROUNDED_RECTANGLE, Math.min(x, x + w), Math.min(y, y + h), Math.abs(w), Math.abs(h), rounded_rectangle.$options);
+		draw_path(ctx, ROUNDED_RECTANGLE, x, y, w, h, rounded_rectangle.$options);
 	} else {
 		win98_rounded_rectangle.call(rounded_rectangle, ctx, x, y, w, h);
 	}
@@ -414,7 +418,7 @@ for (const [id, path] of /** @type {const} */ ([[TOOL_RECTANGLE, RECTANGLE], [TO
 	tool.shape = (ctx, x, y, w, h) => {
 		const { stroke, fill } = get_textures();
 		if (stroke || fill) {
-			draw_path(ctx, path, Math.min(x, x + w), Math.min(y, y + h), Math.abs(w), Math.abs(h), tool.$options);
+			draw_path(ctx, path, x, y, w, h, tool.$options);
 		} else {
 			shape.call(tool, ctx, x, y, w, h);
 		}
@@ -474,9 +478,8 @@ const path_shapes = Object.entries(SHAPE_PATHS).map(([name, path]) => {
 		help_icon: "p_poly.gif",
 		description: "",
 		cursor: ["precise", [16, 16], "crosshair"],
-		// Always upright, whichever corner the drag starts from.
 		shape(ctx, x, y, w, h) {
-			draw_path(ctx, path, Math.min(x, x + w), Math.min(y, y + h), Math.abs(w), Math.abs(h), $options);
+			draw_path(ctx, path, x, y, w, h, $options);
 		},
 		end: close_open_shape,
 		$options,

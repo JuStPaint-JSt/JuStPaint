@@ -166,6 +166,23 @@ for (const [ui, start, sizes] of [["Just, as Windows 11 Paint", openJust, [3, 8]
 	});
 }
 
+test("the Win98 UI has its own starting sizes also after Just, and Just its own again", async ({ page }) => {
+	await openJust(page);
+	const sizes = () => page.evaluate(() => [brush_size, airbrush_size]);
+	const theme = async (theme, there) => {
+		await page.evaluate(async (theme) => { (await import("/src/theme.js")).set_theme(theme); }, theme);
+		await expect(page.locator(there)).toBeVisible();
+	};
+	await theme("classic.css", ".tool.selected");
+	expect(await sizes()).toEqual([4, 9]);
+	await theme("just-light.css", ".just-toolbar");
+	expect(await sizes()).toEqual([3, 8]);
+	// (A size that was chosen stays.)
+	await page.evaluate(() => { brush_size = 20; });
+	await theme("classic.css", ".tool.selected");
+	expect(await sizes()).toEqual([20, 9]);
+});
+
 test("every brush keeps a size and an Opacity of its own; the smallest is 4 px, of the Natural pencil 1", async ({ page }) => {
 	await open(page);
 	const size = page.locator(".just-side input").first();

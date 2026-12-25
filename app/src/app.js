@@ -986,7 +986,9 @@ $G.on("theme-load", (_event, info) => {
 function update_fill_and_stroke_colors_and_lineWidth(selected_tool, right_button = reverse) {
 	main_ctx.lineWidth = stroke_size;
 
-	const reverse_because_fill_only = !!(selected_tool.$options && selected_tool.$options.fill && !selected_tool.$options.stroke);
+	// (A shape without an outline is filled with the main color, as in MS Paint 98. In the Just UI the
+	// fill always has the other one, as in Windows 11 Paint: D-080.)
+	const reverse_because_fill_only = !!(selected_tool.$options && selected_tool.$options.fill && !selected_tool.$options.stroke) && get_ui_family() !== "just";
 	// WHY not `reverse` alone: it is undefined until the first click, which upstream takes for
 	// the right button (the brush under the pointer has its color). Only the Win98 UI keeps that.
 	const is_right = right_button ?? has_third_color();

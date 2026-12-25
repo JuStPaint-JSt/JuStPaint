@@ -147,16 +147,17 @@ for (const [name, [draw, outline]] of Object.entries(SHAPES)) {
 			expect(await colors(page, outline), `${where}: outline`).toBe(main);
 			expect(await colors(page, [0.5, 0.5]), `${where}: fill`).toBe(other);
 		}
-		// Only a fill, only an outline: the button's color.
+		// Only an outline: the button's color. Only a fill: the other one, as in Windows 11 Paint (D-080).
 		for (const [stroke, fill, at] of [["No outline", "Solid fill", [0.5, 0.5]], ["Solid outline", "No fill", outline]]) {
 			await choose_style(page, "Outline", stroke);
 			await choose_style(page, "Fill", fill);
-			for (const [selected, button, main] of CASES) {
+			for (const [selected, button, main, other] of CASES) {
+				const expected = stroke === "No outline" ? other : main;
 				await reset(page);
 				await slot(page, selected).click();
 				await draw(page, button);
-				expect(await colors(page, at), `${stroke}, ${fill}, ${selected}, ${button} button`).toBe(main);
-				expect(await colors(page)).toBe(main);
+				expect(await colors(page, at), `${stroke}, ${fill}, ${selected}, ${button} button`).toBe(expected);
+				expect(await colors(page)).toBe(expected);
 			}
 		}
 	});

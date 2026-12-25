@@ -16,6 +16,16 @@ import { TOOL_SELECT } from "./tools.js";
  */
 const get_see_through_color = () => selected_colors[get_color_slots().other];
 
+/**
+ * The Just UI lets a selection be turned (D-081).
+ * @type {{ created: (selection: OnCanvasSelection) => void, replaced: (selection: OnCanvasSelection) => void } | null}
+ */
+let selection_hooks = null;
+/** @param {typeof selection_hooks} hooks */
+function set_selection_hooks(hooks) {
+	selection_hooks = hooks;
+}
+
 class OnCanvasSelection extends OnCanvasObject {
 	/**
 	 * @param {number} x
@@ -162,6 +172,7 @@ class OnCanvasSelection extends OnCanvasObject {
 		$canvas_area.trigger("resize"); // could use "update" event instead if this is just to hide the main canvas handles
 		$status_position.text("");
 		$status_size.text("");
+		selection_hooks?.created(this);
 	}
 	/** Takes the selection's shape out of the picture. */
 	cut_out_background() {
@@ -251,6 +262,7 @@ class OnCanvasSelection extends OnCanvasObject {
 	 * @param {PixelCanvas} new_source_canvas
 	 */
 	replace_source_canvas(new_source_canvas) {
+		selection_hooks?.replaced(this);
 		this.source_canvas = new_source_canvas;
 		const new_canvas = make_canvas(new_source_canvas);
 		$(this.canvas).replaceWith(new_canvas);
@@ -326,10 +338,11 @@ class OnCanvasSelection extends OnCanvasObject {
 	destroy() {
 		super.destroy();
 		this.handles.destroy();
+		selection_hooks?.replaced(this);
 		$G.off("option-changed", this._on_option_changed);
 		update_helper_layer(); // @TODO: under-grid specific helper layer?
 	}
 }
 
-export { OnCanvasSelection };
+export { OnCanvasSelection, set_selection_hooks };
 

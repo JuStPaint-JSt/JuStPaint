@@ -15,7 +15,7 @@ undid and left behind stand on a line of their own.
 
 **File > Recent in Just** (D-079): the last ten drawings that were open here, each with a small picture. The
 History window has them too, as "Earlier drawings". They are the app's own copies, so they open even if the file is
-gone. Settings > Remember recent drawings turns it off and empties the list.
+gone. Settings > Remember recent drawings turns it off and empties the list; then nothing of it is loaded.
 
 **Settings > Ask about unsaved drawings** turns off the question at the start (D-074 Am. 2). The
 drawings stay in File > Manage Storage either way.
@@ -32,14 +32,18 @@ drawings stay in File > Manage Storage either way.
   Escape, Delete or Ctrl+Z take it away. A line has a handle at each end. Curves and polygons do the same
   once they are finished.
 - A curve bent once follows the pointer more closely, as there. The Brush starts with 3 px, the Airbrush with 8.
+- A round handle over a selection turns it, from the original pixels each time.
 - Outlines and fills with a texture: Crayon, Marker, Oil brush, Natural pencil and Watercolor brush.
 - The other 17 shapes: triangles, diamond, pentagon, hexagon, arrows, stars, callouts, heart
   and lightning, with the outlines of Windows 11 Paint.
+- A shape without an outline is filled with the other color: Color 2 with the left button.
 - The Rounded rectangle has its corners: 1/6 of the sides. The middle of every outline lies on the box you
   drag.
 - A new picture is called "Untitled".
 
 ### Fixed
+- A drawing in the autosave could be overwritten by the one that was open before, when another one was opened
+  before it had loaded.
 - Just: a long title of a message box was cut off at the window's edge.
 - A reload keeps the drawing's name and format; it became "Untitled", a PNG.
 - A submenu too low for the window moves up.

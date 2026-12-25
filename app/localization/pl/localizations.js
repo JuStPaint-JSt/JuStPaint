@@ -734,6 +734,7 @@ loaded_localizations("pl", {
 	"Enlarge Canvas For Paste": "Powiększenie obrazu do wklejenia",
 	"Invert Selection": "Odwrócenie zaznaczenia",
 	"Resize Selection": "Zmiana rozmiaru zaznaczenia",
+	"Turn Selection": "Obrót zaznaczenia",
 	"Stamp Selection": "Odbicie zaznaczenia",
 	"Deselect": "Usunięcie zaznaczenia",
 	"Finish Text": "Zakończenie tekstu",
