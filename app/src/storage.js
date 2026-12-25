@@ -159,6 +159,7 @@ function open_autosave_db() {
  * @typedef {object} AutosavedFile
  * @property {string} name - "" for a drawing that was never in a file
  * @property {string} format - an image format's ID
+ * @property {boolean} [saved] - whether the file has all of it
  */
 
 const autosave_store = {

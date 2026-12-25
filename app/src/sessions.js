@@ -342,6 +342,12 @@ class LocalSession {
 		const ls_key = `image#${session_id}`;
 		log(`Local storage key: ${ls_key}`);
 
+		/**
+		 * Whether the canvas shows this session's picture. WHY: a stored one takes a moment to load, and
+		 * until then the canvas has the drawing that was open before. Saved now, that one
+		 * would take the place of this one, for good (e.g. two quick clicks in File > Recent).
+		 */
+		let has_canvas = session_id === fresh_id;
 		/** Whether anybody drew on it or opened something: else it is no drawing to come back to. */
 		let is_drawing = false;
 		/** What the autosave says about the drawing besides the picture (D-079). */
@@ -351,7 +357,7 @@ class LocalSession {
 			if (!is_drawing || !remembers_recent()) {
 				return undefined;
 			}
-			return { name: has_name ? file_name : "", format: file_format };
+			return { name: has_name ? file_name : "", format: file_format, saved };
 		};
 
 		/**
@@ -414,12 +420,25 @@ class LocalSession {
 		const is_stored = (as = stored) => get_shown().every((part, i) => part === as[i]);
 		/** Whether the user was asked and does not want to save it: File > Exit. */
 		let given_up = false;
-		const note = this.note = () => { note_unsaved(session_id, saved || given_up ? null : file_name); };
+		const note = this.note = () => {
+			if (has_canvas) {
+				note_unsaved(session_id, saved || given_up ? null : file_name);
+			}
+		};
+		/** The user was asked about saving it: not again at the next start. */
+		this.was_asked = () => {
+			if (has_canvas) {
+				note_unsaved(session_id, null);
+			}
+		};
 		// For other windows: this drawing is open here, until the session or the window ends.
 		const until_the_end = /** @type {Promise<void>} */ (new Promise((resolve) => { this.unlock = resolve; }));
 		navigator.locks?.request(lock_name(session_id), () => until_the_end).catch(() => { });
 		// save image to storage
 		this.save_image_to_storage_immediately = () => {
+			if (!has_canvas) {
+				return;
+			}
 			stored = get_shown();
 			// WHY (D-035): while the current state is a PNG just opened (or restored),
 			// the canvas holds exactly that file: it is stored as is, with no
@@ -513,7 +532,7 @@ class LocalSession {
 		// The window closes (or reloads): what is not written now never will be from here.
 		this.save_on_close = () => {
 			note();
-			if (!is_stored(written) && !($recovery_window && !$recovery_window.closed)) {
+			if (has_canvas && !is_stored(written) && !($recovery_window && !$recovery_window.closed)) {
 				hand_over(ls_key, get_file());
 			}
 		};
@@ -530,9 +549,11 @@ class LocalSession {
 				const { image, file } = autosave;
 				read_image_file(image, (error, info) => {
 					if (error) {
+						has_canvas = true; // (there is nothing to lose, and what is drawn now needs a place)
 						show_error_message(localize("Failed to open image from local storage."), error);
 					} else if (!ended) {
 						open_from_image_info(info, () => {
+							has_canvas = true;
 							stored = written = get_shown();
 							const unsaved_name = read_unsaved().get(session_id);
 							if (file) {
@@ -543,8 +564,8 @@ class LocalSession {
 								// (Its format is not known: the autosave is a PNG, whatever it was.)
 								file_name = unsaved_name.replace(/\.[^.]+$/, "");
 							}
-							// It still is in no file.
-							saved = unsaved_name === undefined;
+							// It still is in no file, or the file has not all of it.
+							saved = unsaved_name === undefined && file?.saved !== false;
 							update_title();
 							if (session_id === reopened_id) {
 								// Now it is the last one that was open. (Its PNG is stored again as it is.)
@@ -555,9 +576,11 @@ class LocalSession {
 				});
 			} else {
 				// no image stored, so lets save the blank canvas
+				has_canvas = true;
 				this.save_image_to_storage_soon();
 			}
 		}, (error) => {
+			has_canvas = true;
 			if (localStorageAvailable) {
 				show_error_message(localize("Failed to retrieve image from local storage."), error);
 			} else {
@@ -615,7 +638,12 @@ const end_current_session = (empty) => {
 		current_session = null;
 	}
 };
-const generate_session_id = () => (Math.random() * (2 ** 32)).toString(16).replace(".", "");
+/** The last one made here: nothing is stored for it, the canvas is its own from the start. */
+let fresh_id = "";
+const generate_session_id = () => {
+	fresh_id = (Math.random() * (2 ** 32)).toString(16).replace(".", "");
+	return fresh_id;
+};
 /**
  * Puts the session in the URL, in place of whatever a link had there.
  * @param {string} session_id
@@ -672,9 +700,7 @@ $G.on("hashchange popstate change-url-params", (e) => {
 
 const new_local_session = () => {
 	// (File > New and Open have asked about saving: not again at the next start.)
-	if (current_session) {
-		note_unsaved(current_session.id, null);
-	}
+	current_session?.was_asked();
 	$unsaved_question?.close();
 	end_current_session();
 	log("Changing URL to start new session...");
@@ -790,14 +816,21 @@ async function get_recent_drawings() {
 }
 /** The drawing that was opened with open_drawing(). */
 let reopened_id = "";
+/** Whether open_drawing() is looking whether it can. */
+let is_checking = false;
 /**
  * Opens a drawing from its autosave, in place of the one that is open.
  * @param {string} session_id
  */
 async function open_drawing(session_id) {
+	if (is_checking || session_id === current_session?.id) {
+		return; // (a double click)
+	}
+	is_checking = true;
 	// What could change since the list was made. (One drawing in two windows would overwrite itself.)
 	const problem = await is_open_elsewhere(session_id) ? "This drawing is open in another window." :
 		!await autosave_store.get(`image#${session_id}`).catch(() => null) ? "This drawing was removed in Manage storage." : "";
+	is_checking = false;
 	if (problem) {
 		showMessageBox({ message: localize(problem) });
 		return;
@@ -805,7 +838,7 @@ async function open_drawing(session_id) {
 	are_you_sure(() => {
 		deselect();
 		cancel();
-		note_unsaved(current_session.id, null); // (as new_local_session)
+		current_session?.was_asked(); // (as new_local_session)
 		$unsaved_question?.close();
 		end_current_session();
 		saved = true; // (that was asked)

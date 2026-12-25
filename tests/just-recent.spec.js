@@ -95,9 +95,10 @@ test("File > Recent asks about unsaved changes; the drawing left behind is in th
 	expect(await page.evaluate(() => saved)).toBe(true);
 	await open_recent(page);
 	expect(await labels(page)).toEqual(["Untitled"]);
-	// (Its stroke was handed over with it.)
+	// (Its stroke was handed over with it. It is in no file, so it still is not saved.)
 	await recent_items(page).first().click();
 	await expect.poll(() => page.evaluate(() => main_canvas.width)).not.toBe(300);
+	expect(await page.evaluate(() => saved)).toBe(false);
 	expect(await page.evaluate(() => {
 		const { data } = main_ctx.getImageData(main_canvas.width * 0.3 - 20, main_canvas.height * 0.2 - 20, 40, 40);
 		return data.some((value, i) => i % 4 === 0 && value < 100);
@@ -155,7 +156,7 @@ test("a window closed right after a stroke: the drawing keeps its name in the li
 		return [saved, file];
 	});
 	await expect.poll(async () => (await last())[0]).toBeGreaterThan(before);
-	expect((await last())[1]).toEqual({ name: "red.jpg", format: "image/jpeg" });
+	expect((await last())[1]).toEqual({ name: "red.jpg", format: "image/jpeg", saved: false });
 	await question(next).locator("button", { hasText: "Start fresh" }).click();
 	await open_recent(next);
 	expect(await labels(next)).toEqual(["red.jpg"]);
@@ -186,6 +187,15 @@ test("ten at most; the same file opened twice is there once", async ({ page }) =
 	expect(await labels(page)).toEqual([..."lkjihgfedc"].map((name) => `${name}.png`));
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
+	// On a very low one there are fewer, the newest: a menu does not scroll.
+	await page.setViewportSize({ width: 1100, height: 360 });
+	await open_recent(page);
+	const low = await page.locator(".menu-popup:visible").first().boundingBox();
+	expect(low.y + low.height).toBeLessThanOrEqual(360);
+	expect(await labels(page)).toEqual([..."lkjihg"].map((name) => `${name}.png`));
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Escape");
+	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.evaluate(async (functions) => {
 		const { autosave_store } = await import("/src/storage.js");
 		await Promise.all([..."bcdefghijkl"].map((name) => autosave_store.remove(`image#${name}`)));
@@ -247,4 +257,46 @@ test("History has the earlier drawings under the steps, and follows when one is 
 	await expect(earlier(page).first()).toHaveAttribute("aria-label", /^blue\.png, /);
 	await expect(earlier(page)).toHaveCount(1);
 	await expect(page.locator(".just-history-step")).toHaveCount(1);
+});
+
+test("two quick clicks: the first drawing is not overwritten by what was on the canvas", async ({ page }) => {
+	await openJust(page);
+	const ids = {};
+	for (const [name, color] of [["red.png", "#ff0000"], ["blue.png", "#0000ff"], ["green.png", "#00ff00"]]) {
+		await open_file(page, name, color);
+		await wait_for_file(page, name);
+		ids[name] = new URL(page.url()).hash.replace("#local:", "");
+	}
+	/** What is stored of a drawing. */
+	const stored = (id) => page.evaluate(async (id) => {
+		const { image, file } = await (await import("/src/storage.js")).autosave_store.get(`image#${id}`);
+		const ctx = new OffscreenCanvas(1, 1).getContext("2d");
+		ctx.drawImage(await createImageBitmap(image), -100, -100);
+		return [file.name, ...[...ctx.getImageData(0, 0, 1, 1).data].map((value) => Math.round(value / 51) * 51)];
+	}, id);
+	expect(await stored(ids["red.png"])).toEqual(["red.png", 255, 0, 0, 255]);
+	await page.evaluate(async ([red, blue]) => {
+		const { open_drawing } = await import("/src/sessions.js");
+		await open_drawing(red);
+		await open_drawing(blue); // (red has not been loaded yet)
+	}, [ids["red.png"], ids["blue.png"]]);
+	await expect.poll(() => page.evaluate(() => file_name)).toBe("blue.png");
+	await page.waitForTimeout(1500);
+	expect(await stored(ids["red.png"])).toEqual(["red.png", 255, 0, 0, 255]);
+	expect(await stored(ids["green.png"])).toEqual(["green.png", 0, 255, 0, 255]);
+	await open_recent(page);
+	expect((await labels(page)).toSorted()).toEqual(["green.png", "red.png"]);
+});
+
+test("a double click opens a drawing, without a message", async ({ page }) => {
+	await openJust(page);
+	await open_file(page, "red.png", "#ff0000");
+	await wait_for_file(page, "red.png");
+	await open_file(page, "blue.png", "#0000ff");
+	await wait_for_file(page, "blue.png");
+	await page.evaluate(async (functions) => { (await import(functions)).show_document_history(); }, functions);
+	await earlier(page).first().dblclick();
+	await expect.poll(() => pixel(page)).toEqual([255, 0, 0, 255]);
+	await page.waitForTimeout(700); // (it waited 500 ms for the window that has the drawing open: this one)
+	await expect(question(page)).toHaveCount(0);
 });

@@ -10,6 +10,7 @@ import { el } from "./just-ui.js";
 
 /** As in just.css (px). */
 const THUMBNAIL = { width: 52, height: 38 };
+const ITEM_HEIGHT = 46;
 const TIME = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
@@ -25,6 +26,12 @@ async function refresh_recent() {
 		}
 	}
 	return drawings;
+}
+
+/** The switch in Settings was turned off: nothing of it stays in memory (D-082). */
+function forget_recent() {
+	drawings = [];
+	thumbnails.clear();
 }
 
 // #region Small pictures
@@ -85,8 +92,10 @@ function describe({ file, saved }) {
 }
 
 function make_recent_items() {
+	// (A menu does not scroll: on a low screen only as many as fit. The others are in History.)
+	const fitting = Math.max(1, Math.floor((innerHeight - 50) / ITEM_HEIGHT));
 	/** @type {OSGUIMenuFragment[]} */
-	const items = drawings.map((drawing) => {
+	const items = drawings.slice(0, fitting).map((drawing) => {
 		const { name, when } = describe(drawing);
 		return {
 			label: AccessKeys.escape(name),
@@ -125,4 +134,4 @@ function make_earlier_drawings() {
 	return { section, refresh };
 }
 
-export { make_earlier_drawings, make_recent_items, refresh_recent };
+export { forget_recent, make_earlier_drawings, make_recent_items, refresh_recent };
