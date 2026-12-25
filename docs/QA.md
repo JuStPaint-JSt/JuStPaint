@@ -26,13 +26,12 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q114 A new shape stays open (D-072).** In Just, and the last point also in Windows 11 Paint:
+**Q114 A new shape stays open (D-072).** In Just:
 1. Draw a rectangle -> a dashed frame with 8 handles. Drag the inside: it moves; drag a handle: it
    follows at once. Pick another palette color, Fill > Solid fill, another Size -> it changes.
 2. Click beside it -> the frame goes, the shape stays, nothing new is drawn. Drag beside it -> the
    next shape. Escape, Delete or Ctrl+Z while the frame is there -> the shape is gone.
-3. Windows 11 Paint: do the arrow keys move the shape? What does Enter do, and Delete? Does a line
-   get the same frame, or only a handle at each end? A curve and a polygon?
+
 **Q118 The brushes as in Windows 11 Paint (D-070 Am. 1, D-071 Am. 1).** Just, next to Paint in the VM:
 1. Calligraphy brush and pen, 30 px, a click and a wave -> a thin slanted line, sharp edges, as in
    Paint. In Paint, press and let go without moving at all: does it draw anything? (Ours: the line.)
@@ -41,16 +40,14 @@ keeps the version the Service Worker holds until every tab of it is closed
 4. Opacity: 30 % for the Brush, 60 % for the eraser, change tools -> each has its own. 0 % -> nothing is
    drawn. In Paint: do the Calligraphy brushes have an Opacity and a Size of their own? (Ours: the Brush's.)
 
-**Q119 The other 17 shapes (D-077).** In Just, and the last point in Windows 11 Paint:
+**Q119 The other 17 shapes (D-077).** In Just:
 1. Draw each new shape, from the Triangle to the Lightning -> it looks as in Paint, fills the box
    you drag (Shift: a square), and stays open with its frame as a rectangle does.
 2. The right button -> outline and fill swap colors. 21 % and 130 % zoom -> it does not jump when you
    let go.
 3. Choose the Heart, then a Windows 98 theme -> the Tool Box is as always, the Rectangle is chosen.
-4. Windows 11 Paint, 8 px, Solid fill: a rounded rectangle, a rounded callout and a cloud in a flat box
-   (400 x 100) -> are the corners still round, or stretched? An up arrow dragged from the lower right
-   to the upper left -> which way does it point? A heart with No outline, and a star of 20 x 20 px
-   with 30 px Size -> how do they look? As PNG, please.
+4. A Rounded rectangle, square and flat, 8 px -> the corners as in Paint, and the outline goes half of its
+   width over the box you dragged.
 
 **Q120 History in Just (D-075).** Draw a few things, undo three of them, draw something else; Edit > History:
 1. Every step with a small picture of what it changed; what you undid and left behind stands on a line

@@ -1542,9 +1542,20 @@ function set_up_tool(tool) {
 			ctx.fillStyle = main_ctx.fillStyle;
 			ctx.strokeStyle = main_ctx.strokeStyle;
 			ctx.lineWidth = main_ctx.lineWidth;
-			if (!draws_nothing(tool)) {
-				tool.shape(ctx, from.x, from.y, to.x - from.x, to.y - from.y);
+			if (draws_nothing(tool)) {
+				return;
 			}
+			let [x, y, width, height] = [from.x, from.y, to.x - from.x, to.y - from.y];
+			// In the Just UI the middle of the outline lies on the box that was dragged, as in
+			// Windows 11 Paint (D-077 Am. 1); in the Win98 UI the box has all of it inside.
+			// (A line has no box.)
+			if (keep_shape_open && tool.$options?.stroke) {
+				x = Math.min(from.x, to.x) - Math.floor(stroke_size / 2);
+				y = Math.min(from.y, to.y) - Math.floor(stroke_size / 2);
+				width = Math.abs(width) + stroke_size;
+				height = Math.abs(height) + stroke_size;
+			}
+			tool.shape(ctx, x, y, width, height);
 		};
 		/** Puts it on the picture. @returns {import("./picture-snapshots.js").PictureBox} where */
 		tool.end_shape = () => {

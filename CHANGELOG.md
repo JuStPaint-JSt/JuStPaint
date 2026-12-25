@@ -25,6 +25,8 @@ drawings stay in File > Manage Storage either way.
   another color, outline, fill or size. Escape, Delete or Ctrl+Z take it away.
 - The other 17 shapes: triangles, diamond, pentagon, hexagon, arrows, stars, callouts, heart
   and lightning, with the outlines of Windows 11 Paint.
+- The Rounded rectangle has its corners: 1/6 of the sides. The middle of every outline lies on the box you
+  drag.
 - A new picture is called "Untitled".
 
 ### Fixed

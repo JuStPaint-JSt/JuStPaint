@@ -3,7 +3,8 @@
 // The shapes of Windows 11 Paint that Windows 98 did not have (D-077). They are tools like the
 // engine's (tools.js), but not in its list: the Win98 Tool Box shows that one.
 import { get_tool_by_id } from "../functions.js";
-import { TOOL_RECTANGLE, set_up_tool } from "../tools.js";
+import { get_ui_family } from "../theme.js";
+import { TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, set_up_tool } from "../tools.js";
 import { row_inside } from "./just-brush.js";
 import { close_open_shape } from "./just-open-shape.js";
 
@@ -240,6 +241,18 @@ function draw_path(ctx, path, x, y, width, height, { fill, stroke }) {
 	}
 	ctx.restore();
 }
+
+/** Paint's corners: 1/6 of the sides. They grow with the box and are stretched with it (D-077 Am. 1). */
+const ROUNDED_RECTANGLE = "M16.5,0L82.5,0C91.6,0 99,7.4 99,16.5L99,82.5C99,91.6 91.6,99 82.5,99L16.5,99C7.4,99 0,91.6 0,82.5L0,16.5C0,7.4 7.4,0 16.5,0Z";
+const rounded_rectangle = get_tool_by_id(TOOL_ROUNDED_RECTANGLE);
+const { shape: win98_rounded_rectangle } = rounded_rectangle;
+rounded_rectangle.shape = (ctx, x, y, w, h) => {
+	if (get_ui_family() === "just") {
+		draw_path(ctx, ROUNDED_RECTANGLE, Math.min(x, x + w), Math.min(y, y + h), Math.abs(w), Math.abs(h), rounded_rectangle.$options);
+	} else {
+		win98_rounded_rectangle.call(rounded_rectangle, ctx, x, y, w, h);
+	}
+};
 
 /** Shared with the engine's Rectangle, as the toolbar shows one outline and one fill for all shapes. */
 const { $options } = get_tool_by_id(TOOL_RECTANGLE);

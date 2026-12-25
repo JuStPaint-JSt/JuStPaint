@@ -2586,6 +2586,9 @@ gets an "Amendment" under it; numbers are never reused.
   so choosing another color for that place changes it, whichever is selected by then.
 - Ours, to check in the VM (Q114): the arrow keys move it by a pixel, Enter puts it down,
   Delete takes it away; a click without a drag draws no shape (it only puts the last one down).
+  **Checked there 2026-12-25:** the arrows and Delete do the same; Enter does nothing (ours stays: it
+  harms nothing). A line has a handle at each end and no frame, and Curve and Polygon get the frame
+  once they are finished: both still to do, with the rotation handle.
 - The Win98 interface keeps its way (D-031).
 - Date: 2026-12-24.
 
@@ -2619,5 +2622,11 @@ gets an "Amendment" under it; numbers are never reused.
 - Seen, not changed: Paint's Rounded rectangle has corners of 1/6 of its side; ours has the 8 px of
   Windows 98.
 - Date: 2026-12-24.
-- Amendment 1 (owner, 2026-12-25): **Just's Rounded rectangle gets Paint's corners**, the Win98 one keeps
-  its 8 px.
+- Amendment 1 (2026-12-25, after the first recordings in the VM):
+  - **Just's Rounded rectangle gets Paint's corners** (owner): 1/6 of the width and of the height, so a flat
+    box has flat corners. It is 1 % smaller than its box, as there. The Win98 one keeps its 8 px.
+  - **The middle of an outline lies on the dragged box, for every shape of Just.** The assumption above
+    (inside the box) was wrong: 100 px dragged with 8 px give 108 px in Paint. One place in
+    `tools.js` widens the box; the shapes themselves draw as before. In the Win98 UI it stays inside.
+  - Confirmed: a flat box stretches the callouts' corners and the cloud; a shape is upright whichever
+    corner the drag starts from; without an outline the fill has the whole box.

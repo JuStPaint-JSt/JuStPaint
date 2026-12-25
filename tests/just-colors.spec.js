@@ -128,9 +128,9 @@ const drag_polygon = async (page, button) => {
 };
 /** [how to draw, a point in the outline] */
 const SHAPES = {
-	"Rectangle": [(page, button) => drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }), [0.5, 0.21]],
-	"Rounded rectangle": [(page, button) => drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }), [0.5, 0.21]],
-	"Oval": [(page, button) => drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }), [0.5, 0.21]],
+	"Rectangle": [(page, button) => drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }), [0.5, 0.2]],
+	"Rounded rectangle": [(page, button) => drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }), [0.5, 0.2]],
+	"Oval": [(page, button) => drag(page, button, { from: [0.2, 0.2], to: [0.8, 0.8] }), [0.5, 0.2]],
 	"Polygon": [drag_polygon, [0.5, 0.2]],
 };
 for (const [name, [draw, outline]] of Object.entries(SHAPES)) {

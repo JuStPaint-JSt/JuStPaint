@@ -82,11 +82,15 @@ const BLACK = [0, 0, 0];
 const RED = [255, 0, 0];
 const BLUE = [0, 0, 255];
 
-/** A flat box, and where a point in percent of it lies at 1 px. */
+/** A flat box, and where a point in percent of it lies. */
 const FROM = [100, 60];
 const TO = [300, 210];
-const BOX = [100, 60, 299, 209];
-const place = ([x, y]) => [100 + x / 100 * 199, 60 + y / 100 * 149];
+const place = ([x, y]) => [100 + x / 100 * 200, 60 + y / 100 * 150];
+/** The pixels of a shape: the middle of its outline (`size` px, 0: none) lies on the box, as in Windows 11 Paint. */
+const pixels_of = (size, [x, y] = FROM, [x2, y2] = TO) => {
+	const half = Math.floor(size / 2);
+	return [Math.max(0, x - half), Math.max(0, y - half), x2 - half + size - 1, y2 - half + size - 1];
+};
 
 for (const name of [...Object.keys(CORNERS), ...Object.keys(POINTS)]) {
 	test(`${name}: as Windows 11 Paint draws it`, async ({ page }) => {
@@ -103,10 +107,10 @@ for (const name of [...Object.keys(CORNERS), ...Object.keys(POINTS)]) {
 		await remember(page);
 		await pick_shape(page, name);
 
-		// The outline alone, 1 px: full pixels, in the whole box, where Paint has them.
+		// The outline alone, 1 px: full pixels, around the whole box, where Paint has them.
 		await set_size(page, 1);
 		await drag(page, FROM, TO);
-		expect(await look(page, [RED])).toEqual({ box: BOX, others: 0 });
+		expect(await look(page, [RED])).toEqual({ box: pixels_of(1), others: 0 });
 		const corners = CORNERS[name] ?? [];
 		const middles = corners.map(([x, y], i) => {
 			const [x2, y2] = corners[(i + 1) % corners.length];
@@ -117,16 +121,15 @@ for (const name of [...Object.keys(CORNERS), ...Object.keys(POINTS)]) {
 		await page.keyboard.press("Escape");
 		expect(await look(page)).toEqual({ box: null, others: 0 });
 
-		// The right button swaps the colors; 8 px and a fill stay in the box.
+		// The right button swaps the colors, with 8 px and a fill.
 		await set_size(page, 8);
 		await shape_option(page, "Fill", "Solid fill");
 		const inside = [place(INSIDE[name] ?? [50, 50])];
 		for (const [button, outline, fill] of /** @type {const} */ ([["left", RED, BLUE], ["right", BLUE, RED]])) {
 			await drag(page, FROM, TO, { button });
-			expect(await look(page, [RED, BLUE]), button).toEqual({ box: BOX, others: 0 });
+			expect(await look(page, [RED, BLUE]), button).toEqual({ box: pixels_of(8), others: 0 });
 			expect(await not_of_color(page, inside, fill), button).toEqual([]);
-			const [x, y] = points[0];
-			expect(await not_of_color(page, [[x, y + (y < 200 ? 4 : -4)]], outline), button).toEqual([]);
+			expect(await not_of_color(page, points, outline), button).toEqual([]);
 			await page.keyboard.press("Control+z");
 			expect(await look(page), button).toEqual({ box: null, others: 0 });
 		}
@@ -138,13 +141,42 @@ for (const name of [...Object.keys(CORNERS), ...Object.keys(POINTS)]) {
 		const { box, others } = await look(page, [RED]);
 		expect(others).toBe(0);
 		box.forEach((side, i) => {
-			const short_by = i < 2 ? side - BOX[i] : BOX[i] - side;
+			const short_by = i < 2 ? side - pixels_of(0)[i] : pixels_of(0)[i] - side;
 			expect(short_by, `side ${i}`).toBeGreaterThanOrEqual(0);
 			expect(short_by, `side ${i}`).toBeLessThanOrEqual(3);
 		});
 		expect(await page.evaluate(() => undos.length)).toBe(2);
 	});
 }
+
+test("the Rounded rectangle: corners of 1/6 of the box, flat ones in a flat box; the Win98 one keeps its 8 px", async ({ page }) => {
+	await openJust(page);
+	await page.evaluate(async () => { (await import("/src/functions.js")).set_magnification(1); });
+	await remember(page);
+	await pick_shape(page, "Rounded rectangle");
+	await set_size(page, 1);
+	// From where to where the first rows go, from the left end of the box: read in Windows 11 Paint.
+	const first_rows = (width) => page.evaluate((width) => [0, 1, 2, 4, 6, 9].map((row) => {
+		const { data } = main_ctx.getImageData(100, 60 + row, width + 1, 1);
+		const dark = Array.from({ length: width + 1 }, (_, x) => x).filter((x) => data[x * 4] < 128);
+		return [dark[0], dark[dark.length - 1]];
+	}), width);
+	for (const [to, expected] of [
+		[[200, 160], [[13, 86], [10, 89], [8, 91], [5, 93], [4, 95], [2, 97]]],
+		[[400, 140], [[36, 260], [26, 270], [20, 276], [12, 284], [7, 290], [2, 295]]],
+	]) {
+		await drag(page, FROM, to);
+		const rows = await first_rows(to[0] - 100);
+		rows.forEach((ends, i) => { ends.forEach((x, end) => { expect(Math.abs(x - expected[i][end]), `${to}, row ${i}: ${rows}`).toBeLessThanOrEqual(i ? 1 : 3); }); });
+		await page.keyboard.press("Escape");
+	}
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+	await selectTool(page, "Rounded Rectangle");
+	await page.evaluate(async () => { (await import("/src/functions.js")).set_magnification(1); });
+	await set_size(page, 1);
+	await drag(page, [20, 20], [120, 120]);
+	expect(await page.evaluate(() => [20, 27, 31].map((x) => main_ctx.getImageData(x, 20, 1, 1).data[0] < 128))).toEqual([false, true, true]);
+});
 
 test("a shape is upright whichever corner the drag starts from; Shift makes its box a square", async ({ page }) => {
 	await openJust(page);
@@ -154,14 +186,14 @@ test("a shape is upright whichever corner the drag starts from; Shift makes its 
 	const tip = [[200, 60]];
 	for (const [from, to] of [[[100, 60], [300, 210]], [[300, 210], [100, 60]], [[300, 60], [100, 210]]]) {
 		await drag(page, from, to);
-		expect((await look(page)).box).toEqual(BOX);
+		expect((await look(page)).box).toEqual(pixels_of(5));
 		expect(await not_of_color(page, tip, BLACK)).toEqual([]);
 		await page.keyboard.press("Escape");
 	}
 	await page.keyboard.down("Shift");
 	await drag(page, FROM, TO);
 	await page.keyboard.up("Shift");
-	expect((await look(page)).box).toEqual([100, 60, 249, 209]);
+	expect((await look(page)).box).toEqual(pixels_of(5, FROM, [250, 210]));
 });
 
 test("a new shape stays open: it moves, takes another size and outline, and its history step stays one", async ({ page }) => {
@@ -172,17 +204,17 @@ test("a new shape stays open: it moves, takes another size and outline, and its 
 	await drag(page, FROM, TO);
 	await expect(page.locator(".open-shape")).toHaveCount(1);
 	await drag(page, [200, 150], [220, 160]);
-	expect((await look(page)).box).toEqual([120, 70, 319, 219]);
+	expect((await look(page)).box).toEqual(pixels_of(5, [120, 70], [320, 220]));
 	await drag(page, [320, 220], [270, 170]);
-	expect((await look(page)).box).toEqual([120, 70, 269, 169]);
+	expect((await look(page)).box).toEqual(pixels_of(5, [120, 70], [270, 170]));
 	await page.keyboard.press("Control+=");
 	expect(await page.evaluate(() => stroke_size)).toBe(8);
-	expect((await look(page, [BLACK]))).toEqual({ box: [120, 70, 269, 169], others: 0 });
+	expect((await look(page, [BLACK]))).toEqual({ box: pixels_of(8, [120, 70], [270, 170]), others: 0 });
 	expect(await page.evaluate(() => undos.length)).toBe(1);
-	// Thicker than the shape is high: all outline, still in its box.
+	// Thicker than the shape is high: all outline.
 	await set_size(page, 248);
 	await page.keyboard.press("ArrowRight");
-	expect((await look(page, [BLACK]))).toEqual({ box: [121, 70, 270, 169], others: 0 });
+	expect((await look(page, [BLACK]))).toEqual({ box: pixels_of(248, [121, 70], [271, 170]), others: 0 });
 	await page.keyboard.press("Delete");
 	expect((await look(page)).box).toBe(null);
 	await expect(page.locator(".open-shape")).toHaveCount(0);

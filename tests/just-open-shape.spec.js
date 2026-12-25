@@ -72,26 +72,26 @@ for (const zoom of [1, 0.5, 1.5]) {
 		await pick_shape(page, "Rectangle");
 		await drag(page, [[100, 100], [200, 160]]);
 		await expect(frame(page)).toHaveCount(1);
-		expect(await picture(page)).toEqual({ box: [100, 100, 199, 159], steps: 1 });
+		expect(await picture(page)).toEqual({ box: [98, 98, 202, 162], steps: 1 });
 
 		await drag(page, [[150, 130], [180, 150]]);
-		expect(await picture(page)).toEqual({ box: [130, 120, 229, 179], steps: 1 });
+		expect(await picture(page)).toEqual({ box: [128, 118, 232, 182], steps: 1 });
 		expect(await history_is_right(page)).toBe(true);
 
 		// Its handles: the lower right corner, then the left side, past the right one.
 		await drag(page, [[230, 180], [260, 220]]);
-		expect(await picture(page)).toEqual({ box: [130, 120, 259, 219], steps: 1 });
+		expect(await picture(page)).toEqual({ box: [128, 118, 262, 222], steps: 1 });
 		await drag(page, [[130, 170], [300, 170], [110, 170]]);
-		expect(await picture(page)).toEqual({ box: [110, 120, 259, 219], steps: 1 });
+		expect(await picture(page)).toEqual({ box: [108, 118, 262, 222], steps: 1 });
 		expect(await history_is_right(page)).toBe(true);
 
 		// The next one starts outside; the click alone draws nothing.
 		await drag(page, [[50, 50]]);
 		await expect(frame(page)).toHaveCount(0);
-		expect(await picture(page)).toEqual({ box: [110, 120, 259, 219], steps: 1 });
+		expect(await picture(page)).toEqual({ box: [108, 118, 262, 222], steps: 1 });
 		await drag(page, [[150, 150], [170, 170]]);
 		await expect(frame(page)).toHaveCount(1);
-		expect(await picture(page)).toEqual({ box: [110, 120, 259, 219], steps: 2 });
+		expect(await picture(page)).toEqual({ box: [108, 118, 262, 222], steps: 2 });
 	});
 }
 
@@ -140,7 +140,7 @@ test("it takes other colors, another outline, fill and size", async ({ page }) =
 	await page.getByText("Solid fill").click();
 	expect(await color_at(page, 150, 130)).toBe(BLUE);
 	expect(await color_at(page, 102, 102)).toBe(RED);
-	expect(await color_at(page, 107, 107)).toBe(BLUE);
+	expect(await color_at(page, 104, 104)).toBe(BLUE);
 
 	const slider = page.locator(".just-side input").first();
 	await slider.focus();
@@ -149,15 +149,15 @@ test("it takes other colors, another outline, fill and size", async ({ page }) =
 		await page.keyboard.press("ArrowUp");
 	}
 	expect(await page.evaluate(() => stroke_size)).toBe(before + 5);
-	expect(await color_at(page, 107, 107)).toBe(RED);
+	expect(await color_at(page, 104, 104)).toBe(RED);
 
 	// The other color selected: the outline keeps its place.
 	await page.locator('.just-toolbar [data-tooltip="Color 2"]').click();
 	await set_colors(page, { background: "#00ff00" });
 	expect(await color_at(page, 150, 130)).toBe("0,255,0");
-	expect(await color_at(page, 107, 107)).toBe(RED);
+	expect(await color_at(page, 104, 104)).toBe(RED);
 
-	expect(await picture(page)).toEqual({ box: [100, 100, 199, 159], steps: 1 });
+	expect(await picture(page)).toEqual({ box: [95, 95, 204, 164], steps: 1 });
 	expect(await history_is_right(page)).toBe(true);
 	await expect(frame(page)).toHaveCount(1);
 });
@@ -172,14 +172,14 @@ test("Escape, Delete and Ctrl+Z take it away; Ctrl+Y brings it back without its 
 		expect(await picture(page), key).toEqual({ box: null, steps: 0 });
 	}
 	await page.keyboard.press("Control+y");
-	expect(await picture(page)).toEqual({ box: [130, 120, 228, 178], steps: 1 });
+	expect(await picture(page)).toEqual({ box: [128, 118, 231, 181], steps: 1 });
 	await expect(frame(page)).toHaveCount(0);
 	// And in the middle of a drag:
 	await drag(page, [[300, 100], [400, 160]]);
 	await drag(page, [[350, 130], [380, 150]], { release: false });
 	await page.keyboard.press("Control+z");
 	await page.mouse.up();
-	expect(await picture(page)).toEqual({ box: [130, 120, 228, 178], steps: 1 });
+	expect(await picture(page)).toEqual({ box: [128, 118, 231, 181], steps: 1 });
 	expect(await history_is_right(page)).toBe(true);
 	expect(await page.evaluate(() => redos.length)).toBe(1);
 });
@@ -229,7 +229,7 @@ test("every other command finds it on the picture, and closes its frame", async 
 		if (name === "Select all") {
 			await page.keyboard.press("Enter");
 		}
-		expect((await picture(page)).box, name).toEqual([130, 120, 229, 179]);
+		expect((await picture(page)).box, name).toEqual([128, 118, 232, 182]);
 		expect(await canvas_handle(), name).toBe(true);
 	}
 });
@@ -241,7 +241,7 @@ test("the autosave has it, also after a move", async ({ page }) => {
 	await waitForAutosave(page);
 	await page.reload();
 	await page.waitForFunction(() => document.querySelector(".just-toolbar"));
-	await expect.poll(async () => (await picture(page)).box).toEqual([130, 120, 229, 179]);
+	await expect.poll(async () => (await picture(page)).box).toEqual([128, 118, 232, 182]);
 	await expect(frame(page)).toHaveCount(0);
 });
 
@@ -253,7 +253,7 @@ test("No outline with No fill hides it, the outline brings it back", async ({ pa
 	expect((await picture(page)).box).toBe(null);
 	await page.locator('.just-toolbar [data-tooltip="Outline"]').last().click();
 	await page.getByText("Solid outline").click();
-	expect((await picture(page)).box).toEqual([100, 100, 199, 159]);
+	expect((await picture(page)).box).toEqual([98, 98, 202, 162]);
 });
 
 test("the Windows 98 interface draws shapes as before", async ({ page }) => {
