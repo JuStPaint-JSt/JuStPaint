@@ -1,6 +1,6 @@
 // @ts-check
 /* global $canvas_area, magnification */
-import { $G, E, get_canvas_padding, make_css_cursor, to_canvas_coords } from "./helpers.js";
+import { $G, E, get_canvas_padding, make_css_cursor, to_canvas_coords, turn } from "./helpers.js";
 
 /**
  * Handles for resizable, draggable, on-canvas objects.
@@ -15,6 +15,7 @@ import { $G, E, get_canvas_padding, make_css_cursor, to_canvas_coords } from "./
  * @param {boolean} [options.thick]
  * @param {(rect: { x: number, y: number, width: number, height: number } | null) => void} [options.on_drag]
  * the rect while a handle is dragged; null when it is released
+ * @param {() => number} [options.get_angle] of an object that is turned around its middle (radians, clockwise)
  * @constructor
  * @property {HTMLElement[]} handles
  * @property {() => void} hide
@@ -97,9 +98,18 @@ function Handles(options) {
 			if (x_axis === HANDLE_RIGHT) { fallback_cursor += "e"; }
 
 			fallback_cursor += "-resize";
-			const cursor = make_css_cursor(cursor_fname, [16, 16], fallback_cursor);
+			let cursor = make_css_cursor(cursor_fname, [16, 16], fallback_cursor);
 			$grab_region.css({ cursor });
 			$h.data("cursor", cursor);
+			if (options.get_angle) {
+				// (Every eighth of a turn another arrow; they repeat after a half.)
+				const names = ["ns-resize", "nesw-resize", "ew-resize", "nwse-resize"];
+				$handles_container.on("update", () => {
+					const name = names[(names.indexOf(cursor_fname) + Math.round(options.get_angle() / (Math.PI / 4)) + 8) % 4];
+					cursor = make_css_cursor(name, [16, 16], name);
+					$grab_region.css({ cursor });
+				});
+			}
 
 			const drag = (event) => {
 				if (!$h[0].isConnected) { return; } // (its object went away: Delete, Escape, Undo)
@@ -107,7 +117,13 @@ function Handles(options) {
 				dragged = true;
 
 				rect = options.get_rect();
-				const m = to_canvas_coords(event);
+				let m = to_canvas_coords(event);
+				const angle = options.get_angle?.() ?? 0;
+				const middle = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+				if (angle) {
+					// Where the pointer would be if nothing was turned.
+					m = turn(m, middle, -angle);
+				}
 				let delta_x = 0;
 				let delta_y = 0;
 				let width, height;
@@ -145,6 +161,12 @@ function Handles(options) {
 				} else {
 					new_rect.x = Math.min(new_rect.x, rect.x + rect.width);
 					new_rect.y = Math.min(new_rect.y, rect.y + rect.height);
+				}
+				if (angle) {
+					// It turns around its new middle from now on; the side across from the handle stays.
+					const new_middle = turn({ x: new_rect.x + new_rect.width / 2, y: new_rect.y + new_rect.height / 2 }, middle, angle);
+					new_rect.x = new_middle.x - new_rect.width / 2;
+					new_rect.y = new_middle.y - new_rect.height / 2;
 				}
 
 				options.on_drag?.(new_rect);

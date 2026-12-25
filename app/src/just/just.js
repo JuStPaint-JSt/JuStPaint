@@ -1,7 +1,7 @@
 // @ts-check
 /* global available_languages, get_language, get_language_endonym, localize, MenuBar, set_language */
 /* global airbrush_size:writable, brush_shape, brush_size:writable, eraser_size:writable, pencil_size:writable, stroke_size:writable */
-/* global $canvas_area, default_stroke_size, magnification, main_canvas, pointer, pointer_active, redos, selected_colors, selected_tool, selected_tools, selection, textbox, tool_go, undos */
+/* global $canvas_area, default_airbrush_size, default_brush_size, default_stroke_size, magnification, main_canvas, pointer, pointer_active, redos, selected_colors, selected_tool, selected_tools, selection, textbox, tool_go, undos */
 // The "Just" UI: Windows 11 Paint chrome for the Just Light / Just Dark themes
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
@@ -84,8 +84,10 @@ const TOOL_CURSORS = {
 };
 /** Where a tool letter is typed into something else (D-037). */
 const NOT_FOR_TOOL_KEYS = ".menus, .menu-popup, .window, .just-flyout";
-/** Line and outline thickness at every start, as Windows 11 Paint (D-059). */
+/** At every start, as Windows 11 Paint (D-059, D-078 Am. 1): lines and outlines, the Brush, the Airbrush. */
 const SHAPE_SIZE = 5;
+const BRUSH_SIZE = 3;
+const AIRBRUSH_SIZE = 8;
 /** The smallest margin around the centered canvas (px). */
 const CANVAS_MARGIN = 16;
 
@@ -1103,6 +1105,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					reset_zoom();
 					if (stroke_size === default_stroke_size) {
 						stroke_size = SHAPE_SIZE;
+					}
+					if (brush_size === default_brush_size) {
+						brush_size = BRUSH_SIZE;
+					}
+					if (airbrush_size === default_airbrush_size) {
+						airbrush_size = AIRBRUSH_SIZE;
 					}
 				}
 				activated_before = true;

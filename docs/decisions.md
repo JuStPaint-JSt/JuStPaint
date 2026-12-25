@@ -2591,6 +2591,16 @@ gets an "Amendment" under it; numbers are never reused.
   once they are finished: both still to do, with the rotation handle.
 - The Win98 interface keeps its way (D-031).
 - Date: 2026-12-24.
+- Amendment 1 (2026-12-25, recorded in the VM, `captures/vm/rec/open/`):
+  - **Line:** a handle at each end, no frame. An end moves alone; the line itself moves all of it.
+  - **Curve and Polygon** stay open too, once they are finished by hand (not by another tool). A curve's
+    frame goes around the points that bend it, not only around the curve. Bent once, it goes three
+    quarters of the way to the pointer (ours went half of it; the Win98 UI still does).
+  - **The round handle turns a shape** around its middle, and the frame with it: 25 px, 22 px over the
+    frame, gone while it is dragged. The shape is drawn anew from its outline, so nothing gets blurred,
+    and the corners of a Rectangle stay sharp. Not for a line. Its handles work in the turned frame
+    (`Handles.js`, `get_angle`): the side across stays where it is.
+  - Assumed, open to the owner's QA: Shift turns by 15 degrees.
 
 ## D-077 Windows 11 Paint's other 17 shapes
 - Context: the shape grid had 6 working shapes and 17 dummies. The owner drew all 23 in the VM
@@ -2655,6 +2665,8 @@ gets an "Amendment" under it; numbers are never reused.
 - Also seen: Paint's Calligraphy brushes draw nothing at a click; ours leave their line (it stays), and
   Paint's 1 px Brush has holes in quick flat lines; ours has none.
 - Date: 2026-12-25.
+- Amendment 1 (2026-12-25): the sizes at every start are Paint's too: the Brush 3 px (4 before), the Airbrush
+  8 px (9 before), as lines and outlines have 5 px since D-059 Am. 1. The Win98 UI keeps its own.
 
 ## D-079 File > Recent, joined with History
 - Context (owner, 2026-12-25): File > Recent is gray. The app should remember what was open lately, as

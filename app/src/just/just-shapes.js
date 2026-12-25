@@ -3,8 +3,9 @@
 // The shapes of Windows 11 Paint that Windows 98 did not have (D-077). They are tools like the
 // engine's (tools.js), but not in its list: the Win98 Tool Box shows that one.
 import { get_tool_by_id } from "../functions.js";
+import { turn } from "../helpers.js";
 import { get_ui_family } from "../theme.js";
-import { TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, set_up_tool } from "../tools.js";
+import { TOOL_ELLIPSE, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, set_up_tool } from "../tools.js";
 import { row_inside } from "./just-brush.js";
 import { close_open_shape } from "./just-open-shape.js";
 
@@ -215,7 +216,7 @@ function paint_rows(ctx, rows) {
 }
 
 /**
- * Draws a shape into a box of the picture, never outside of it.
+ * Draws a shape into a box of the picture, never outside of it, or turned around its middle.
  * @param {CanvasRenderingContext2D} ctx
  * @param {string} path
  * @param {number} x
@@ -223,12 +224,17 @@ function paint_rows(ctx, rows) {
  * @param {number} width
  * @param {number} height
  * @param {{ fill?: boolean, stroke?: boolean }} style
+ * @param {number} [angle] radians, clockwise
  */
-function draw_path(ctx, path, x, y, width, height, { fill, stroke }) {
+function draw_path(ctx, path, x, y, width, height, { fill, stroke }, angle = 0) {
 	// (Smaller than its outline is thick: all of it has the outline's color, as the Oval.)
 	const all_outline = stroke && Math.min(width, height) < stroke_size;
 	const inset = stroke && !all_outline ? stroke_size / 2 : 0;
-	const lines = get_lines(path, x + inset, y + inset, width - 2 * inset, height - 2 * inset);
+	const get_turned_lines = (/** @type {string} */ path, /** @type {number} */ inset) => {
+		const lines = get_lines(path, x + inset, y + inset, width - 2 * inset, height - 2 * inset);
+		return angle ? turn_lines(lines, { x: x + width / 2, y: y + height / 2 }, angle) : lines;
+	};
+	const lines = get_turned_lines(path, inset);
 	ctx.save();
 	if (fill && !all_outline) {
 		paint_rows(ctx, fill_rows(lines));
@@ -236,12 +242,36 @@ function draw_path(ctx, path, x, y, width, height, { fill, stroke }) {
 	ctx.fillStyle = ctx.strokeStyle;
 	if (all_outline) {
 		paint_rows(ctx, fill_rows(lines));
+	} else if (stroke && path === RECTANGLE && stroke_size > 1) {
+		// (Its corners stay sharp: what is between two rectangles, the inner one the other way around.)
+		paint_rows(ctx, fill_rows([...get_turned_lines(path, 0), ...get_turned_lines(RECTANGLE_BACKWARD, stroke_size)]));
 	} else if (stroke) {
 		paint_rows(ctx, outline_rows(lines, stroke_size));
 	}
 	ctx.restore();
 }
 
+/**
+ * @param {Point[][]} lines
+ * @param {{ x: number, y: number }} middle
+ * @param {number} angle
+ * @returns {Point[][]}
+ */
+const turn_lines = (lines, middle, angle) => lines.map((line) => {
+	const turned = line.map(([x, y]) => {
+		const point = turn({ x, y }, middle, angle);
+		return /** @type {Point} */ ([point.x, point.y]);
+	});
+	if (line[0] === line[line.length - 1]) {
+		turned[turned.length - 1] = turned[0]; // (still closed, see fill_rows)
+	}
+	return turned;
+});
+
+/** Only for what is turned: upright they are the engine's. */
+const RECTANGLE = "M0,0 100,0 100,100 0,100Z";
+const RECTANGLE_BACKWARD = "M0,0 0,100 100,100 100,0Z";
+const OVAL = "M50,0C77.6,0 100,22.4 100,50C100,77.6 77.6,100 50,100C22.4,100 0,77.6 0,50C0,22.4 22.4,0 50,0Z";
 /** Paint's corners: 1/6 of the sides. They grow with the box and are stretched with it (D-077 Am. 1). */
 const ROUNDED_RECTANGLE = "M16.5,0L82.5,0C91.6,0 99,7.4 99,16.5L99,82.5C99,91.6 91.6,99 82.5,99L16.5,99C7.4,99 0,91.6 0,82.5L0,16.5C0,7.4 7.4,0 16.5,0Z";
 const rounded_rectangle = get_tool_by_id(TOOL_ROUNDED_RECTANGLE);
@@ -253,6 +283,17 @@ rounded_rectangle.shape = (ctx, x, y, w, h) => {
 		win98_rounded_rectangle.call(rounded_rectangle, ctx, x, y, w, h);
 	}
 };
+
+/**
+ * @param {Tool} tool
+ * @param {string} path
+ */
+const make_turnable = (tool, path) => {
+	tool.turned_shape = (ctx, x, y, w, h, angle) => { draw_path(ctx, path, x, y, w, h, tool.$options, angle); };
+};
+make_turnable(rounded_rectangle, ROUNDED_RECTANGLE);
+make_turnable(get_tool_by_id(TOOL_RECTANGLE), RECTANGLE);
+make_turnable(get_tool_by_id(TOOL_ELLIPSE), OVAL);
 
 /** Shared with the engine's Rectangle, as the toolbar shows one outline and one fill for all shapes. */
 const { $options } = get_tool_by_id(TOOL_RECTANGLE);
@@ -274,6 +315,7 @@ const path_shapes = Object.entries(SHAPE_PATHS).map(([name, path]) => {
 		$options,
 	};
 	set_up_tool(tool);
+	make_turnable(tool, path);
 	return { name, path, tool };
 });
 

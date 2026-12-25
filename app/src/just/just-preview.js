@@ -39,7 +39,7 @@ const MARGIN = 64;
  * leaves them out), and how to tell what changed between two frames: the mask
  * tools paint around the pointer's path, and the brush and eraser show their
  * footprint at the pointer (`mask_reach()`: how far, in picture px); shapes
- * lie within `tool.points`, with `stroke_size` around.
+ * lie within `tool.shape_points` (being drawn: `points`), with `stroke_size` around.
  */
 
 /** @typedef {import("../picture-snapshots.js").PictureBox} Box */
@@ -117,7 +117,7 @@ function preview_extent() {
 		if (tool.mask_reach && pointer && (pointer_active || pointer_over_canvas)) {
 			extent = union(extent, box_around([pointer], tool.mask_reach()));
 		}
-		const points = SHAPE_TOOLS.includes(tool.id) && tool.points;
+		const points = SHAPE_TOOLS.includes(tool.id) && (tool.shape_points.length ? tool.shape_points : tool.points);
 		if (points?.length) {
 			extent = union(extent, box_around(points, stroke_size));
 		}

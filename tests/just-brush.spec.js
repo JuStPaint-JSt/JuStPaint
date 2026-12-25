@@ -204,13 +204,13 @@ test("Just: the pencil, the eraser, lines, curves and shapes have full pixels", 
 
 test("the Airbrush sprays evenly in Just, as upstream in the Win98 UI", async ({ page }) => {
 	await openJust(page);
-	/** Where 20000 passes of a 20 px airbrush put their dots: how many in each column. */
+	/** Where 400000 passes of a 20 px airbrush put their dots: how many in each column. */
 	const spray = () => page.evaluate(async () => {
 		const { get_tool_by_id } = await import("/src/functions.js");
 		airbrush_size = 20;
 		const columns = {};
 		const ctx = { fillRect: (x) => { columns[x] = (columns[x] ?? 0) + 1; } };
-		for (let i = 0; i < 20000; i++) {
+		for (let i = 0; i < 400000; i++) { // (about 35000 dots in a column: chance alone makes no 5 %)
 			get_tool_by_id("TOOL_AIRBRUSH").paint_mask(ctx, 0, 0);
 		}
 		return columns;
@@ -280,7 +280,8 @@ test("a slow stroke looks as a fast one: its pieces do not add up", async ({ pag
 test("a stroke looks the same while it is drawn and after, and Undo takes all of it back", async ({ page }) => {
 	await openJust(page);
 	const box = await page.locator(".main-canvas").boundingBox();
-	const shot = () => page.screenshot({ clip: { x: box.x, y: box.y, width: 340, height: 260 } });
+	// (Without the dot beside the Size slider, which goes away after a moment.)
+	const shot = () => page.screenshot({ clip: { x: box.x, y: box.y, width: 320, height: 260 } });
 	const before = await canvasSample(page, 1);
 	for (const [color, opacity] of [["#ff0000", 100], ["rgba(0, 80, 255, 0.5)", 100], ["#ff0000", 30], ["rgba(0, 80, 255, 0.5)", 30]]) {
 		await pick_brush(page, "circle", 24, color);

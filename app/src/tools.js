@@ -192,9 +192,9 @@ function stamp_brush(ctx, tool) {
 const draws_nothing = ({ $options }) => $options?.stroke === false && $options.fill === false;
 
 /**
- * Called with a shape that was just drawn, where, and with which color as the outline: the Just
+ * Called with a shape that was just drawn, its points, and which color its outline has: the Just
  * UI keeps it open to changes (D-072).
- * @type {((tool: Tool, from: { x: number, y: number }, to: { x: number, y: number }, outline: import("./color-slots.js").MainColorSlot) => void) | null}
+ * @type {((tool: Tool, points: { x: number, y: number }[], outline: import("./color-slots.js").MainColorSlot) => void) | null}
  */
 let keep_shape_open = null;
 /** @param {typeof keep_shape_open} keep */
@@ -786,9 +786,12 @@ const tools = [{
 	stroke_only: true,
 	points: [],
 	preview_canvas: null,
+	/** The color it is drawn with. @type {import("./color-slots.js").MainColorSlot} */
+	color_slot: "foreground",
 	pointerup(ctx, _x, _y) {
 		if (this.points.length >= 4) {
-			const changed = box_around(this.points, stroke_size * 2);
+			const { points } = this;
+			const changed = box_around(points, stroke_size * 2);
 			undoable({
 				name: localize("Curve"),
 				icon: get_icon_for_tool(this),
@@ -796,9 +799,11 @@ const tools = [{
 				ctx.drawImage(this.preview_canvas, 0, 0);
 			}, () => changed);
 			this.cancel();
+			keep_shape_open?.(this, points, this.color_slot);
 		}
 	},
 	pointerdown(_ctx, x, y) {
+		this.color_slot = get_color_slots(reverse).main;
 		if (this.points.length < 1) {
 			this.preview_canvas = make_canvas(main_canvas.width, main_canvas.height);
 			this.points.push({ x, y });
@@ -811,41 +816,12 @@ const tools = [{
 	paint(_ctx, x, y) {
 		if (this.points.length < 1) { return; }
 
-		update_brush_for_drawing_lines(stroke_size);
-
 		const i = this.points.length - 1;
 		this.points[i].x = x;
 		this.points[i].y = y;
 
 		this.preview_canvas.ctx.clearRect(0, 0, this.preview_canvas.width, this.preview_canvas.height);
-		this.preview_canvas.ctx.strokeStyle = stroke_color;
-
-		// Draw curves on preview canvas
-		if (this.points.length === 4) {
-			draw_bezier_curve(
-				this.preview_canvas.ctx,
-				this.points[0].x, this.points[0].y,
-				this.points[2].x, this.points[2].y,
-				this.points[3].x, this.points[3].y,
-				this.points[1].x, this.points[1].y,
-				stroke_size
-			);
-		} else if (this.points.length === 3) {
-			draw_quadratic_curve(
-				this.preview_canvas.ctx,
-				this.points[0].x, this.points[0].y,
-				this.points[2].x, this.points[2].y,
-				this.points[1].x, this.points[1].y,
-				stroke_size
-			);
-		} else {
-			draw_line(
-				this.preview_canvas.ctx,
-				this.points[0].x, this.points[0].y,
-				this.points[1].x, this.points[1].y,
-				stroke_size
-			);
-		}
+		this.draw_points(this.preview_canvas.ctx, this.points);
 
 		// MS Paint shows the mouse position relative to the first point
 		// (and is afraid of the number zero)
@@ -854,6 +830,20 @@ const tools = [{
 		$status_size.text(`${signed_width}x${signed_height}`);
 		// I don't know how helpful this is, might be more useful to show the number of points:
 		// $status_size.text(`${this.points.length} / 4 points`);
+	},
+	// The first two are the ends, then where it bends.
+	draw_points(ctx, [start, end, bend, second_bend]) {
+		update_brush_for_drawing_lines(stroke_size);
+		ctx.strokeStyle = stroke_color;
+		if (second_bend || (bend && get_ui_family() === "just")) {
+			// (Bent once, Windows 11 Paint's curve goes as near to the pointer as with two bends in one place.)
+			second_bend ??= bend;
+			draw_bezier_curve(ctx, start.x, start.y, bend.x, bend.y, second_bend.x, second_bend.y, end.x, end.y, stroke_size);
+		} else if (bend) {
+			draw_quadratic_curve(ctx, start.x, start.y, bend.x, bend.y, end.x, end.y, stroke_size);
+		} else {
+			draw_line(ctx, start.x, start.y, end.x, end.y, stroke_size);
+		}
 	},
 	drawPreviewUnderGrid(ctx) {
 		// if (!pointer_active && !pointer_over_canvas) { return; }
@@ -928,7 +918,7 @@ const tools = [{
 		const dy = this.points[i].y - this.points[0].y;
 		const d = Math.sqrt(dx * dx + dy * dy);
 		if (d < stroke_size * 5.1010101) { // arbitrary number (@TODO: find correct value (or formula))
-			this.complete(ctx); // (clears the status text)
+			this.complete(ctx, true); // (clears the status text)
 		} else {
 			this.updateStatus();
 		}
@@ -951,7 +941,7 @@ const tools = [{
 			const dt = +(new Date()) - lt;
 			const d = Math.sqrt(dx * dx + dy * dy);
 			if (d < 4.1010101 && dt < 250) { // arbitrary 101 (@TODO: find correct value (or formula))
-				this.complete(ctx);
+				this.complete(ctx, true);
 			} else {
 				// Add the point
 				this.points.push({ x, y });
@@ -995,33 +985,45 @@ const tools = [{
 
 		ctx.drawImage(this.preview_canvas, 0, 0);
 	},
-	complete(ctx) {
-		if (this.points.length >= 3 && !draws_nothing(this)) {
+	/**
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {boolean} [by_hand] not because of another tool: then it can stay open to changes
+	 */
+	complete(ctx, by_hand) {
+		const { points } = this;
+		const is_drawn = points.length >= 3 && !draws_nothing(this);
+		if (is_drawn) {
 			undoable({
 				name: localize("Polygon"),
 				icon: get_icon_for_tool(this),
 			}, () => {
-				ctx.fillStyle = fill_color;
-				ctx.strokeStyle = stroke_color;
-
-				var orig_stroke_size = stroke_size;
-				if (this.$options.fill && !this.$options.stroke) {
-					stroke_size = 2;
-					ctx.strokeStyle = fill_color;
-				}
-
-				draw_polygon(
-					ctx,
-					this.points,
-					true, // (without an outline: one of 2 px in the fill color)
-					this.$options.fill
-				);
-
-				stroke_size = orig_stroke_size;
-			}, () => box_around(this.points, Math.max(2, stroke_size) * 2));
+				this.draw_points(ctx, points);
+			}, () => box_around(points, Math.max(2, stroke_size) * 2));
 		}
 
 		this.reset();
+		if (is_drawn && by_hand) {
+			keep_shape_open?.(this, points, get_color_slots(this.right_button).main);
+		}
+	},
+	draw_points(ctx, points) {
+		ctx.fillStyle = fill_color;
+		ctx.strokeStyle = stroke_color;
+
+		var orig_stroke_size = stroke_size;
+		if (this.$options.fill && !this.$options.stroke) {
+			stroke_size = 2;
+			ctx.strokeStyle = fill_color;
+		}
+
+		draw_polygon(
+			ctx,
+			points,
+			true, // (without an outline: one of 2 px in the fill color)
+			this.$options.fill
+		);
+
+		stroke_size = orig_stroke_size;
 	},
 	cancel() {
 		this.reset();
@@ -1532,21 +1534,26 @@ function set_up_tool(tool) {
 			}
 		};
 	}
-	if (tool.shape) {
+	if (tool.shape || tool.draw_points) {
 		// A canvas for rendering a preview of the shape
 		tool.shape_canvas = null;
-		// Where it was drawn from and to
-		tool.points = [];
-		/** @type {import("./color-slots.js").MainColorSlot} */
-		let outline;
+		// Around these points it is drawn: the preview and the history take that part.
+		tool.shape_points = [];
 
 		tool.begin_shape = () => {
 			tool.shape_canvas = make_canvas(main_canvas.width, main_canvas.height);
 		};
-		tool.draw_shape = (from, to) => {
-			tool.points = [from, to];
+		tool.draw_shape = (points, shape = tool.shape) => {
+			tool.shape_points = points;
 			const { ctx } = tool.shape_canvas;
 			ctx.clearRect(0, 0, tool.shape_canvas.width, tool.shape_canvas.height);
+			if (tool.draw_points) {
+				if (!draws_nothing(tool)) {
+					tool.draw_points(ctx, points);
+				}
+				return;
+			}
+			const [from, to] = points;
 			ctx.fillStyle = main_ctx.fillStyle;
 			ctx.strokeStyle = main_ctx.strokeStyle;
 			ctx.lineWidth = main_ctx.lineWidth;
@@ -1563,27 +1570,52 @@ function set_up_tool(tool) {
 				width = Math.abs(width) + stroke_size;
 				height = Math.abs(height) + stroke_size;
 			}
-			tool.shape(ctx, x, y, width, height);
+			shape.call(tool, ctx, x, y, width, height);
 		};
 		/** Puts it on the picture. @returns {import("./picture-snapshots.js").PictureBox} where */
 		tool.end_shape = () => {
-			const box = box_around(tool.points, stroke_size * 2);
+			const box = box_around(tool.shape_points, Math.max(2, stroke_size) * 2);
 			main_ctx.drawImage(tool.shape_canvas, 0, 0);
-			tool.cancel();
+			tool.free_shape();
 			return box;
 		};
-		tool.cancel = () => {
+		tool.free_shape = () => {
 			free_canvas(tool.shape_canvas);
 			tool.shape_canvas = null;
-			tool.points = [];
+			tool.shape_points = [];
 		};
+	}
+	if (tool.draw_points) {
+		// Curve and Polygon have a preview of their own while they are drawn, and this one while
+		// they are open to changes (D-072).
+		const { cancel, drawPreviewUnderGrid } = tool;
+		tool.cancel = () => {
+			tool.free_shape();
+			cancel.call(tool);
+		};
+		tool.drawPreviewUnderGrid = (ctx, x, y) => {
+			if (tool.shape_canvas) {
+				ctx.drawImage(tool.shape_canvas, 0, 0);
+			} else {
+				drawPreviewUnderGrid.call(tool, ctx, x, y);
+			}
+		};
+	}
+	if (tool.shape) {
+		/** @type {import("./color-slots.js").MainColorSlot} */
+		let outline;
+		/** Where it was drawn from and to. @type {{ x: number, y: number }[]} */
+		let corners = [];
+
+		tool.cancel = tool.free_shape;
 		tool.pointerdown = () => {
 			outline = get_color_slots(reverse).main;
 			tool.begin_shape();
 		};
 		tool.paint = () => {
 			if (!tool.shape_canvas) { return; } // (the tool was picked during another tool's stroke)
-			tool.draw_shape(pointer_start, pointer);
+			corners = [pointer_start, pointer];
+			tool.draw_shape(corners);
 			const signed_width = pointer.x - pointer_start.x || 1;
 			const signed_height = pointer.y - pointer_start.y || 1;
 			$status_size.text(`${signed_width}x${signed_height}`);
@@ -1591,7 +1623,7 @@ function set_up_tool(tool) {
 		tool.pointerup = () => {
 			$status_size.text(""); // also handles canceling with two mouse buttons or escape key
 			if (!tool.shape_canvas) { return; }
-			const [from, to] = tool.points;
+			const [from, to] = corners;
 			// (A click that puts down the shape before it draws none.)
 			if (draws_nothing(tool) || (keep_shape_open && from.x === to.x && from.y === to.y)) {
 				tool.cancel();
@@ -1604,7 +1636,7 @@ function set_up_tool(tool) {
 			}, () => {
 				box = tool.end_shape();
 			}, () => box);
-			keep_shape_open?.(tool, from, to, outline);
+			keep_shape_open?.(tool, corners, outline);
 		};
 		tool.drawPreviewUnderGrid = (ctx) => {
 			if (!tool.shape_canvas) { return; }

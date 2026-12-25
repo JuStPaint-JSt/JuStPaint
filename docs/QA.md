@@ -32,6 +32,10 @@ keeps the version the Service Worker holds until every tab of it is closed
    follows at once. Pick another palette color, Fill > Solid fill, another Size -> it changes.
 2. Click beside it -> the frame goes, the shape stays, nothing new is drawn. Drag beside it -> the
    next shape. Escape, Delete or Ctrl+Z while the frame is there -> the shape is gone.
+3. A line -> a handle at each end, no frame; drag an end, then the line itself. A curve (two bends) and a
+   polygon (click its start, or double-click) -> the frame comes when they are finished.
+4. The round handle over the frame -> the shape turns with its frame, Shift: by 15 degrees; then resize it
+   by a side -> the side across stays. An oval, a star, a polygon; at 50 % and 300 % too.
 
 **Q118 The brushes as in Windows 11 Paint (D-070 Am. 1, D-071 Am. 1).** Just, next to Paint in the VM:
 1. Calligraphy brush and pen, 30 px, a click and a wave -> a thin slanted line, sharp edges, as in

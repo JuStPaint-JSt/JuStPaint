@@ -562,7 +562,7 @@ interface Tool {
 	/** Used by Polygon tool */
 	reset?(): void,
 	/** Used by Polygon tool */
-	complete?(ctx: CanvasRenderingContext2D): void,
+	complete?(ctx: CanvasRenderingContext2D, by_hand?: boolean): void,
 	/** Used by Polygon tool */
 	updateStatus?(): void,
 	/** Used by Magnifier tool */
@@ -582,13 +582,26 @@ interface Tool {
 	y_min?: number,
 	/** Used by Free-Form Select tool */
 	y_max?: number,
-	/** Used by Free-Form Select, Curve, and Polygon tools; with `shape`: where it is drawn from and to */
+	/** Used by Free-Form Select, Curve, and Polygon tools */
 	points?: { x: number, y: number }[],
-	/** With `shape`: these three draw it on `shape_canvas`, then on the picture (just-open-shape.js does too). */
+	/** As `shape`, turned around its middle (radians, clockwise): the Just UI (D-072 Am. 1) */
+	turned_shape?(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, angle: number): void,
+	/** Used by Curve and Polygon tools: draws one that is complete, in the current colors */
+	draw_points?(ctx: CanvasRenderingContext2D, points: { x: number, y: number }[]): void,
+	/**
+	 * With `shape` or `draw_points`: these draw it on `shape_canvas`, then on the picture (just-open-shape.js does too).
+	 * `points`: with `shape` where it goes from and to.
+	 */
 	begin_shape?(): void,
-	draw_shape?(from: { x: number, y: number }, to: { x: number, y: number }): void,
+	draw_shape?(points: { x: number, y: number }[], shape?: Tool["shape"]): void,
 	/** Returns the part of the picture it is on. */
 	end_shape?(): import("../app/src/picture-snapshots.js").PictureBox,
+	/** Around these it is drawn on `shape_canvas`. */
+	shape_points?: { x: number, y: number }[],
+	/** Takes it away without that. */
+	free_shape?(): void,
+	/** Used by Curve tool: which color it is drawn with */
+	color_slot?: import("../app/src/color-slots.js").MainColorSlot,
 	/** Used by Polygon tool */
 	last_click_pointerdown?: { x: number, y: number, time: number },
 	/** (Polygon) whether the right button draws it */

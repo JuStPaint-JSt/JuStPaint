@@ -1,9 +1,9 @@
 // The brushes with a texture in the Just UI (D-078): Oil brush, Crayon, Marker, Natural pencil, Watercolor brush.
 // App globals, read inside page.evaluate():
-/* global brush_shape, brush_size:writable, main_canvas, main_ctx, monochrome:writable, undos */
+/* global airbrush_size, brush_shape, brush_size:writable, main_canvas, main_ctx, monochrome:writable, undos */
 /* exported monochrome */
 import { test, expect } from "./fixtures.js";
-import { openJust } from "./helpers.js";
+import { openApp, openJust } from "./helpers.js";
 
 const NAMES = ["Oil brush", "Crayon", "Marker", "Natural pencil", "Watercolor brush"];
 
@@ -158,6 +158,13 @@ test("Oil and Watercolor fade out past the end; a click draws nothing and leaves
 	await stroke(page, [[100, 100], [300, 100], [100, 100]]);
 	expect((await look(page)).box).toEqual([100, 85, 299, 114]);
 });
+
+for (const [ui, start, sizes] of [["Just, as Windows 11 Paint", openJust, [3, 8]], ["the Win98 UI, as before", openApp, [4, 9]]]) {
+	test(`the sizes of the Brush and the Airbrush at the start: ${ui}`, async ({ page }) => {
+		await start(page);
+		expect(await page.evaluate(() => [brush_size, airbrush_size])).toEqual(sizes);
+	});
+}
 
 test("every brush keeps a size and an Opacity of its own; the smallest is 4 px, of the Natural pencil 1", async ({ page }) => {
 	await open(page);

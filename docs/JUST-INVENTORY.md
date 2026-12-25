@@ -37,7 +37,7 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 | Rulers | top + left, pixels, 0 at the canvas edge, negative to the left; labels every 100 px at 82.5 %, every 10 px at 800 % (`8-rulers-gridlines`, `8-zoom800`) | new | |
 | Gridlines | visible at **any** zoom, spacing adapts: cells of 100 px at 21.5 %, 20 at 50 %, 10 at 100 %, 5 at 200 %, 1 from 400 %; dashed 2 px gray / 2 px half as strong (`grid*.png`, D-037 D7) | new | upstream draws the grid only at >= 400 % |
 | Status bar | pointer position; selection size "116 x 28px"; canvas size "768 x 480px"; file size "Size: 2.9KB" (after save); Fit to window button; zoom dropdown "82.5%"; zoom out; slider; zoom in | map + new | |
-| Selection | dashed frame, 8 handles, **rotate handle** above; floating mini-bar under it (Generative erase, Remove background) | map; rotate handle: v2.1 (no button, so no dummy); mini-bar: omit (AI only) | `selection-rotate`, `12-hoover-pencil`, `11-context-menu-with-selection` |
+| Selection | dashed frame, 8 handles, **rotate handle** above; floating mini-bar under it (Generative erase, Remove background) | map; rotate handle: shapes done (D-072 Am. 1), selections v2.1; mini-bar: omit (AI only) | `selection-rotate`, `12-hoover-pencil`, `11-context-menu-with-selection` |
 | Tooltips | dark rounded box, "Pencil (P)", "Fill (B)" (`12-hoover-*`) | new | letters for the other tools: section 9 |
 
 ## 2. Menus

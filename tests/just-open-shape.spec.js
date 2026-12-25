@@ -1,6 +1,6 @@
 // A new shape in the Just UI stays open to changes until a click elsewhere (D-072).
 // (App globals, read inside page.evaluate().)
-/* global current_history_node, main_canvas, main_ctx, redos, selected_colors, stroke_size, undos */
+/* global current_history_node, main_canvas, main_ctx, redos, selected_colors, selected_tool, stroke_size, undos */
 import { test, expect } from "./fixtures.js";
 import { openJust, selectTool, waitForAutosave } from "./helpers.js";
 
@@ -94,6 +94,167 @@ for (const zoom of [1, 0.5, 1.5]) {
 		expect(await picture(page)).toEqual({ box: [108, 118, 262, 222], steps: 2 });
 	});
 }
+
+/** Its size on the screen, in picture pixels (at 100 %). */
+const frame_box = (page) => page.evaluate(() => {
+	const box = document.querySelector(".open-shape").getBoundingClientRect();
+	const picture = main_canvas.getBoundingClientRect();
+	return [box.x - picture.x, box.y - picture.y, box.width, box.height].map(Math.round);
+});
+
+test("a curve has a frame around it once it is finished, and can be moved and resized", async ({ page }) => {
+	await pick_shape(page, "Curve");
+	await drag(page, [[100, 200], [300, 200]]);
+	await drag(page, [[150, 150], [150, 100]]);
+	await expect(frame(page)).toHaveCount(0); // (it can bend once more)
+	await drag(page, [[250, 150], [250, 100]]);
+	await expect(frame(page)).toHaveCount(1);
+	// (Around the points that bend it too, as in Windows 11 Paint.)
+	expect(await frame_box(page)).toEqual([100, 100, 200, 100]);
+	const drawn = await picture(page);
+	expect(drawn.steps).toBe(1);
+	await drag(page, [[200, 160], [220, 200]]);
+	const moved = await picture(page);
+	expect(moved).toEqual({ box: drawn.box.map((value, i) => value + (i % 2 ? 40 : 20)), steps: 1 });
+	expect(await history_is_right(page)).toBe(true);
+	await drag(page, [[320, 240], [420, 340]]); // (the lower right corner)
+	expect(await frame_box(page)).toEqual([120, 140, 300, 200]);
+	const { box } = await picture(page);
+	expect(box[2] - box[0]).toBeGreaterThan(moved.box[2] - moved.box[0] + 90);
+	expect(await history_is_right(page)).toBe(true);
+	await page.keyboard.press("Escape");
+	await expect(frame(page)).toHaveCount(0);
+	expect(await picture(page)).toEqual({ box: null, steps: 0 });
+	// The next one starts anew.
+	await drag(page, [[50, 50], [80, 50]]);
+	await expect(frame(page)).toHaveCount(0);
+	await page.keyboard.press("Escape");
+});
+
+test("a curve bent once goes three quarters of the way to the pointer, as in Windows 11 Paint", async ({ page }) => {
+	await pick_shape(page, "Curve");
+	await drag(page, [[100, 200], [300, 200]]);
+	await drag(page, [[200, 150], [200, 100]], { release: false });
+	const top = await page.evaluate(() => new Promise((resolve) => {
+		requestAnimationFrame(() => requestAnimationFrame(() => {
+			const { preview_canvas } = selected_tool;
+			const { data } = preview_canvas.ctx.getImageData(200, 0, 1, 300);
+			resolve(data.findIndex((value, i) => i % 4 === 3 && value > 128) >> 2);
+		}));
+	}));
+	expect(Math.abs(top + 2 - 125)).toBeLessThanOrEqual(1); // (5 px thick)
+	await page.mouse.up();
+});
+
+/** The round handle over the frame, at 100 %. */
+const turning_handle = async (page) => {
+	const box = await page.locator(".open-shape-turn").boundingBox();
+	return [box.x + box.width / 2, box.y + box.height / 2];
+};
+/** Turns the open shape: drags the round handle to a place on the picture (at 100 %). */
+const turn_to = async (page, [x, y]) => {
+	const picture = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.move(...await turning_handle(page));
+	await page.mouse.down();
+	await page.mouse.move(picture.x + x, picture.y + y, { steps: 5 });
+	await page.mouse.up();
+};
+
+test("the round handle turns a shape; it is drawn anew, and its handles turn with it", async ({ page }) => {
+	await pick_shape(page, "Rectangle");
+	await drag(page, [[100, 120], [200, 180]]);
+	await turn_to(page, [250, 150]); // a quarter to the right
+	expect(await picture(page)).toEqual({ box: [118, 98, 182, 202], steps: 1 });
+	expect(await history_is_right(page)).toBe(true);
+	// Its right side is at the bottom now: the picture gets longer there, and the top stays.
+	await drag(page, [[150, 200], [150, 240]]);
+	const { box } = await picture(page);
+	expect(box[1]).toBe(98);
+	expect(Math.abs(box[3] - 242)).toBeLessThanOrEqual(1);
+	expect([box[0], box[2]]).toEqual([118, 182]);
+	// Moved, by the pointer and the keys.
+	await drag(page, [[150, 170], [180, 170]]);
+	await page.keyboard.press("ArrowLeft");
+	expect((await picture(page)).box).toEqual([box[0] + 29, box[1], box[2] + 29, box[3]]);
+	expect(await history_is_right(page)).toBe(true);
+	await page.keyboard.press("Escape");
+	expect(await picture(page)).toEqual({ box: null, steps: 0 });
+});
+
+for (const name of ["Rectangle", "Oval", "Rounded rectangle", "Triangle", "Heart", "Cloud callout", "Polygon", "Curve"]) {
+	test(`turned by 45 degrees: ${name}, no half covered pixels, nothing left behind`, async ({ page }) => {
+		await pick_shape(page, name);
+		if (name === "Polygon" || name === "Curve") {
+			await drag(page, [[100, 120], [200, 120]]);
+			await drag(page, [[200, 180]]);
+			await drag(page, name === "Curve" ? [[100, 180]] : [[101, 121]]);
+		} else {
+			await drag(page, [[100, 120], [200, 180]]);
+		}
+		await expect(frame(page)).toHaveCount(1);
+		await page.keyboard.down("Shift"); // (by 15 degrees)
+		await turn_to(page, [250, 53]);
+		await page.keyboard.up("Shift");
+		expect(await page.evaluate(() => document.querySelector(".open-shape").style.rotate)).toMatch(/^0\.785/);
+		const { box, steps } = await picture(page);
+		expect(steps).toBe(1);
+		// (The box of 100 x 60, turned: 113 px on each side, less for what does not reach its corners.)
+		for (const size of [box[2] - box[0], box[3] - box[1]]) {
+			expect(size).toBeGreaterThan(60);
+			expect(size).toBeLessThanOrEqual(121);
+		}
+		expect(await history_is_right(page)).toBe(true);
+		const grays = await page.evaluate(() => {
+			const { data } = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+			return data.filter((value) => value > 30 && value < 225).length;
+		});
+		expect(grays).toBe(0);
+		// Undo leaves nothing of it.
+		await page.keyboard.press("Control+z");
+		expect(await picture(page)).toEqual({ box: null, steps: 0 });
+	});
+}
+
+for (const finish of ["at its start", "a double click"]) {
+	test(`a polygon stays open to changes once it is finished: ${finish}`, async ({ page }) => {
+		await set_colors(page, { foreground: "#0000ff", background: "#ff0000" });
+		await pick_shape(page, "Polygon");
+		await page.locator('.just-toolbar [data-tooltip="Fill"]').last().click();
+		await page.getByText("Solid fill").click();
+		await drag(page, [[100, 100], [200, 100]]);
+		if (finish === "at its start") {
+			await drag(page, [[200, 180]]);
+			await drag(page, [[102, 102]]);
+		} else {
+			await drag(page, [[200, 180]]);
+			await drag(page, [[200, 180]]);
+		}
+		await expect(frame(page)).toHaveCount(1);
+		expect(await color_at(page, 180, 130)).toBe(RED);
+		expect(await color_at(page, 150, 100)).toBe(BLUE);
+		await drag(page, [[180, 130], [280, 180]]);
+		expect(await color_at(page, 180, 130)).toBe(WHITE);
+		expect(await color_at(page, 280, 180)).toBe(RED);
+		// Other colors, and the same step of the history.
+		await set_colors(page, { background: "#ffffff" });
+		expect(await color_at(page, 280, 180)).toBe(WHITE);
+		expect((await picture(page)).steps).toBe(1);
+		expect(await history_is_right(page)).toBe(true);
+		await drag(page, [[50, 300]]);
+		await expect(frame(page)).toHaveCount(0);
+		await page.keyboard.press("Escape");
+		expect((await picture(page)).steps).toBe(1);
+	});
+}
+
+test("a polygon that another tool finishes is on the picture for good", async ({ page }) => {
+	await pick_shape(page, "Polygon");
+	await drag(page, [[100, 100], [200, 100]]);
+	await drag(page, [[200, 180]]);
+	await page.keyboard.press("p");
+	await expect(frame(page)).toHaveCount(0);
+	expect((await picture(page)).steps).toBe(1);
+});
 
 test("while it is dragged, only the shape moves: nothing stays behind and nothing under it is lost", async ({ page }) => {
 	await page.evaluate(async () => {
@@ -197,21 +358,39 @@ test("the arrow keys move it, Enter puts it down", async ({ page }) => {
 	expect(await picture(page)).toEqual({ box: [box[0] + 1, box[1] + 1, box[2] + 1, box[3] + 1], steps: 1 });
 });
 
-test("a line drawn from right to left keeps its direction, a horizontal one its height", async ({ page }) => {
-	await pick_shape(page, "Line");
-	await drag(page, [[200, 100], [100, 160]]);
-	await drag(page, [[200, 160], [240, 200]]); // (the corner)
-	expect(await color_at(page, 240, 100)).toBe("0,0,0");
-	expect(await color_at(page, 100, 200)).toBe("0,0,0");
-	expect(await color_at(page, 100, 100)).toBe(WHITE);
-	await page.keyboard.press("Enter");
-	await page.keyboard.press("Control+z");
+for (const zoom of [1, 0.5, 1.5]) {
+	test(`a line has a handle at each end and no frame; it moves by the line itself (${zoom * 100} %)`, async ({ page }) => {
+		await zoom_to(page, zoom);
+		await pick_shape(page, "Line");
+		await drag(page, [[200, 100], [100, 160]]);
+		await expect(page.locator(".open-line .open-line-end")).toHaveCount(2);
+		await expect(page.locator(".open-shape .grab-region")).toHaveCount(0);
+		expect(await color_at(page, 200, 100)).toBe("0,0,0");
+		// Its start, to the other side of its end.
+		await drag(page, [[200, 100], [60, 200]]);
+		expect(await color_at(page, 200, 100)).toBe(WHITE);
+		expect(await color_at(page, 60, 200)).toBe("0,0,0");
+		expect(await color_at(page, 100, 160)).toBe("0,0,0");
+		expect(await color_at(page, 80, 180)).toBe("0,0,0");
+		// Then its end.
+		await drag(page, [[100, 160], [260, 200]]);
+		expect((await picture(page)).box).toEqual([58, 198, 262, 202]); // (5 px, flat)
+		await drag(page, [[160, 200], [170, 230]]);
+		expect(await picture(page)).toEqual({ box: [68, 228, 272, 232], steps: 1 });
+		expect(await history_is_right(page)).toBe(true);
+		await page.keyboard.press("ArrowDown");
+		expect((await picture(page)).box).toEqual([68, 229, 272, 233]);
+		await page.keyboard.press("Control+z");
+		expect(await picture(page)).toEqual({ box: null, steps: 0 });
 
-	await drag(page, [[100, 100], [200, 100]]);
-	const flat = (await picture(page)).box;
-	await page.keyboard.press("ArrowDown");
-	expect((await picture(page)).box).toEqual([flat[0], flat[1] + 1, flat[2], flat[3] + 1]);
-});
+		// Beside it, but in its box: the next line begins.
+		await drag(page, [[100, 100], [300, 250]]);
+		await drag(page, [[270, 120], [290, 120]]);
+		expect(await picture(page)).toEqual({ box: expect.any(Array), steps: 2 });
+		expect(await color_at(page, 280, 120)).toBe("0,0,0");
+		expect(await color_at(page, 200, 175)).toBe("0,0,0");
+	});
+}
 
 test("every other command finds it on the picture, and closes its frame", async ({ page }) => {
 	const canvas_handle = () => page.evaluate(() => [...document.querySelectorAll(".canvas-area > .handle")].every((handle) => handle.style.opacity === ""));

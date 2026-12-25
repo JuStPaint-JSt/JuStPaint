@@ -459,6 +459,15 @@ function to_canvas_coords({ clientX, clientY }) {
 	};
 }
 /**
+ * @param {{ x: number, y: number }} point
+ * @param {{ x: number, y: number }} middle
+ * @param {number} angle radians, clockwise
+ */
+function turn({ x, y }, middle, angle) {
+	const [dx, dy, cos, sin] = [x - middle.x, y - middle.y, Math.cos(angle), Math.sin(angle)];
+	return { x: middle.x + dx * cos - dy * sin, y: middle.y + dx * sin + dy * cos };
+}
+/**
  * @param {{ x: number, y: number }} canvas_point
  * @returns {{ clientX: number, clientY: number }} client coordinates
  */
@@ -507,7 +516,8 @@ export {
 	memoize_synchronous_function,
 	render_access_key,
 	rgb_to_hsl,
-	to_canvas_coords
+	to_canvas_coords,
+	turn
 };
 // Temporary globals until all dependent code is converted to ES Modules
 window.$G = $G; // used by app-localization.js

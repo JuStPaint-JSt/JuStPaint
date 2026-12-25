@@ -1,8 +1,8 @@
 // @ts-check
-/* global $canvas_area, $status_position, $status_size, current_history_node, main_canvas, main_ctx, selected_colors, selected_tools, stroke_size, update_fill_and_stroke_colors_and_lineWidth */
+/* global $canvas_area, $status_position, $status_size, current_history_node, magnification, main_canvas, main_ctx, selected_colors, selected_tools, stroke_size, update_fill_and_stroke_colors_and_lineWidth */
 // A new shape stays open to changes until a click elsewhere, as in Windows 11 Paint (D-072):
 // a frame with handles moves and resizes it, and it takes other colors, another outline, fill
-// and size.
+// and size. The round handle over it turns it. A line has only a handle at each end.
 // WHY the picture always has it: saving, autosave, Undo and the Image menu need not know. The
 // frame takes the shape off the picture and shows it as while it was drawn the first time
 // (draw), then puts it back, into the same step of the history (drop).
@@ -10,9 +10,10 @@ import { Handles } from "../Handles.js";
 import { OnCanvasObject } from "../OnCanvasObject.js";
 import { get_color_slots, select_color_slot } from "../color-slots.js";
 import { undo, update_helper_layer } from "../functions.js";
-import { $G, to_canvas_coords } from "../helpers.js";
+import { $G, to_canvas_coords, turn } from "../helpers.js";
 import { box_around, draw_part_of_snapshot, take_snapshot } from "../picture-snapshots.js";
-import { tools } from "../tools.js";
+import { TOOL_LINE, tools } from "../tools.js";
+import { el, svg_el } from "./just-ui.js";
 
 /** @typedef {{ x: number, y: number }} Point */
 /** @typedef {{ x: number, y: number, width: number, height: number }} Rect */
@@ -21,43 +22,47 @@ import { tools } from "../tools.js";
 let open_shape = null;
 
 /**
- * @param {Point} from
- * @param {Point} to
+ * @param {Point[]} points
  * @returns {Rect}
  */
-const rect_around = (from, to) => ({
-	x: Math.min(from.x, to.x),
-	y: Math.min(from.y, to.y),
-	// (A horizontal line has no height, but its frame does.)
-	width: Math.max(1, Math.abs(to.x - from.x)),
-	height: Math.max(1, Math.abs(to.y - from.y)),
-});
+const rect_around = (points) => {
+	const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
+	const [x, y] = [Math.min(...xs), Math.min(...ys)];
+	// (A flat shape has no height, but its frame does.)
+	return { x, y, width: Math.max(1, Math.max(...xs) - x), height: Math.max(1, Math.max(...ys) - y) };
+};
 
 class OpenShape extends OnCanvasObject {
 	/**
 	 * @param {Tool} tool
-	 * @param {Point} from
-	 * @param {Point} to
+	 * @param {Point[]} points
 	 * @param {import("../color-slots.js").MainColorSlot} outline the color it was drawn with
 	 */
-	constructor(tool, from, to, outline) {
-		const { x, y, width, height } = rect_around(from, to);
-		super(x, y, width, height, true);
+	constructor(tool, points, outline) {
+		// (A curve's frame goes around the points that bend it too, as Paint's.)
+		const rect = rect_around(points);
+		super(rect.x, rect.y, rect.width, rect.height, true);
 		this.tool = tool;
-		this.from = from;
-		this.to = to;
+		this.points = points;
+		/** As it was drawn. */
+		this.drawn = { rect, points };
 		this.outline = outline;
 		this.node = current_history_node;
+		/** How far it is turned around its middle, clockwise (radians). */
+		this.angle = 0;
 		/** Where it is on the picture. */
-		this.box = box_around([from, to], stroke_size * 2);
+		this.box = this.get_box();
 		this.style = this.get_style();
 		this.$el.addClass("open-shape");
+		/** Of a line: what can be pressed to move it, and the handles. @type {{ body: SVGLineElement, ends: HTMLElement[] } | null} */
+		this.line = tool.id === TOOL_LINE ? this.make_line_handles() : null;
 		this.position(true);
 
-		this.handles = new Handles({
+		this.handles = this.line ? null : new Handles({
 			$handles_container: this.$el,
 			outset: 2,
 			get_rect: () => this,
+			get_angle: () => this.angle,
 			constrain_rect: (rect, x_axis, y_axis) => ({
 				...rect,
 				// (The side across from the handle stays, however far the pointer goes.)
@@ -74,22 +79,20 @@ class OpenShape extends OnCanvasObject {
 				}
 			},
 		});
+		if (!this.line) {
+			this.add_turning_handle();
+		}
 		this.$el.on("pointerdown", (event) => {
-			if (event.button !== 0 || event.target !== this.$el[0]) { return; }
+			if (event.button !== 0 || event.target !== (this.line?.body ?? this.$el[0])) { return; }
 			const start = to_canvas_coords(event);
 			const { x, y, width, height } = this;
-			$G.on("pointermove.open-shape", (event) => {
-				const { x: pointer_x, y: pointer_y } = to_canvas_coords(event);
+			this.follow_pointer((pointer) => {
 				this.fit({
-					x: Math.max(-width, Math.min(x + pointer_x - start.x, main_canvas.width)),
-					y: Math.max(-height, Math.min(y + pointer_y - start.y, main_canvas.height)),
+					x: Math.max(-width, Math.min(x + pointer.x - start.x, main_canvas.width)),
+					y: Math.max(-height, Math.min(y + pointer.y - start.y, main_canvas.height)),
 					width,
 					height,
 				});
-			});
-			$G.one("pointerup.open-shape", () => {
-				$G.off("pointermove.open-shape");
-				this.drop();
 			});
 		});
 		$G.on("option-changed.open-shape", () => {
@@ -107,6 +110,87 @@ class OpenShape extends OnCanvasObject {
 		$canvas_area[0].addEventListener("pointerdown", close_from_outside, true);
 		this.$el.triggerHandler("update");
 	}
+	add_turning_handle() {
+		const handle = el("div", "open-shape-turn", [svg_el("svg", { viewBox: "0 0 26 26" }, [
+			svg_el("circle", { cx: "13", cy: "13", r: "12.5" }),
+			svg_el("path", { d: "M5.5 14v-1a7.5 7.5 0 1 1 12 6M16 15.5V20h4.5" }),
+			svg_el("circle", { cx: "13", cy: "13", r: "1.5" }),
+		])]);
+		handle.addEventListener("pointerdown", (event) => {
+			if (event.button !== 0) { return; }
+			// (In screen pixels: in the picture's own a small shape would turn in jumps.)
+			const { left, top, width, height } = this.$el[0].getBoundingClientRect();
+			this.$el.addClass("turning");
+			this.follow_pointer((_pointer, { clientX, clientY, shiftKey }) => {
+				const angle = Math.atan2(clientX - left - width / 2, top + height / 2 - clientY);
+				this.angle = shiftKey ? Math.round(angle / ANGLE_STEP) * ANGLE_STEP : angle;
+				this.draw();
+				this.position(true);
+				this.$el.triggerHandler("update");
+			}, () => { this.$el.removeClass("turning"); });
+		});
+		this.$el.append(handle);
+	}
+	/** The points it is drawn with, turned; of a `shape` the corners of its box. */
+	get_turned_points() {
+		const { x, y, width, height } = this;
+		const points = this.tool.draw_points ? this.points : [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
+		return this.angle ? points.map((point) => turn(point, { x: x + width / 2, y: y + height / 2 }, this.angle)) : points;
+	}
+	get_box() {
+		return box_around(this.get_turned_points(), Math.max(2, stroke_size) * 2);
+	}
+	make_line_handles() {
+		const body = svg_el("line", {});
+		const ends = this.points.map((_point, i) => {
+			const end = el("div", "open-line-end", [el("div", "handle")]);
+			end.addEventListener("pointerdown", (event) => {
+				if (event.button !== 0) { return; }
+				this.follow_pointer(({ x, y }) => {
+					this.points = this.points.map((point, k) => (k === i ? { x, y } : point));
+					Object.assign(this, rect_around(this.points));
+					this.draw();
+					this.position(true);
+				});
+			});
+			return end;
+		});
+		this.$el.addClass("open-line").append(svg_el("svg", {}, [body]), ...ends);
+		return { body, ends };
+	}
+	/**
+	 * From a press until the button is released.
+	 * @param {(pointer: Point, event: JQuery.TriggeredEvent) => void} go
+	 * @param {() => void} [end]
+	 */
+	follow_pointer(go, end) {
+		$G.on("pointermove.open-shape", (event) => { go(to_canvas_coords(event), event); });
+		$G.one("pointerup.open-shape", () => {
+			$G.off("pointermove.open-shape");
+			end?.();
+			this.drop();
+		});
+	}
+	/** @param {boolean} [update_status] */
+	position(update_status) {
+		super.position(update_status);
+		this.$el[0].style.rotate = this.angle ? `${this.angle}rad` : "";
+		if (update_status && this.angle) {
+			$status_position.text(`${Math.round(this.x)},${Math.round(this.y)}`);
+		}
+		if (this.line) {
+			const { body, ends } = this.line;
+			// (In the middle of the pixels where it starts and ends.)
+			const places = this.points.map(({ x, y }) => [(x + 0.5 - this.x) * magnification, (y + 0.5 - this.y) * magnification]);
+			places.forEach(([x, y], i) => {
+				ends[i].style.left = `${x}px`;
+				ends[i].style.top = `${y}px`;
+				body.setAttribute(`x${i + 1}`, String(x));
+				body.setAttribute(`y${i + 1}`, String(y));
+			});
+			body.style.strokeWidth = `${Math.max(12, stroke_size * magnification)}px`;
+		}
+	}
 	get_style() {
 		const { stroke, fill } = this.tool.$options;
 		return [...Object.values(selected_colors), stroke_size, stroke, fill];
@@ -123,7 +207,14 @@ class OpenShape extends OnCanvasObject {
 		select_color_slot(this.outline);
 		update_fill_and_stroke_colors_and_lineWidth(this.tool, false);
 		select_color_slot(main);
-		this.tool.draw_shape(this.from, this.to);
+		if (!this.angle) {
+			this.tool.draw_shape(this.points);
+		} else if (this.tool.draw_points) {
+			this.tool.draw_shape(this.get_turned_points().map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })));
+		} else {
+			this.tool.draw_shape(this.points, (ctx, x, y, w, h) => { this.tool.turned_shape(ctx, x, y, w, h, this.angle); });
+		}
+		this.tool.shape_points = this.get_turned_points();
 		update_helper_layer();
 	}
 	/** Puts it back on the picture. */
@@ -139,15 +230,24 @@ class OpenShape extends OnCanvasObject {
 	 * @param {Rect} rect
 	 */
 	fit(rect) {
-		const from = { ...this.from };
-		const to = { ...this.to };
-		for (const [axis, length] of /** @type {const} */ ([["x", "width"], ["y", "height"]])) {
-			const size = rect[length] === this[length] ? Math.abs(to[axis] - from[axis]) : rect[length];
-			const [first, last] = to[axis] < from[axis] ? [to, from] : [from, to];
-			first[axis] = rect[axis];
-			last[axis] = rect[axis] + size;
+		if (this.tool.draw_points) {
+			// (Always from the points as they were drawn: a shape made very small would lose them.)
+			const { rect: drawn, points } = this.drawn;
+			this.points = points.map(({ x, y }) => ({
+				x: Math.round(rect.x + (x - drawn.x) / drawn.width * rect.width),
+				y: Math.round(rect.y + (y - drawn.y) / drawn.height * rect.height),
+			}));
+		} else {
+			const [from, to] = this.points.map((point) => ({ ...point }));
+			for (const [axis, length] of /** @type {const} */ ([["x", "width"], ["y", "height"]])) {
+				const size = rect[length] === this[length] ? Math.abs(to[axis] - from[axis]) : rect[length];
+				const [first, last] = to[axis] < from[axis] ? [to, from] : [from, to];
+				first[axis] = rect[axis];
+				last[axis] = rect[axis] + size;
+			}
+			this.points = [from, to];
 		}
-		Object.assign(this, rect, { from, to });
+		Object.assign(this, rect);
 		this.draw();
 		this.position(true);
 		this.$el.triggerHandler("update");
@@ -157,7 +257,7 @@ class OpenShape extends OnCanvasObject {
 		this.drop();
 		$G.off(".open-shape");
 		$canvas_area[0].removeEventListener("pointerdown", close_from_outside, true);
-		this.handles.destroy();
+		this.handles?.destroy();
 		this.destroy();
 		$status_position.add($status_size).text("");
 		open_shape = null;
@@ -173,6 +273,9 @@ function close_from_outside(event) {
 		open_shape.close();
 	}
 }
+
+/** With Shift: 15 degrees. */
+const ANGLE_STEP = Math.PI / 12;
 
 /** @type {Record<string, [number, number]>} */
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -201,9 +304,9 @@ function handle_open_shape_key(event) {
 }
 
 /** @type {Parameters<typeof import("../tools.js").set_shape_keeper>[0]} */
-function keep_shape_open(tool, from, to, outline) {
+function keep_shape_open(tool, points, outline) {
 	if (selected_tools.length === 1) {
-		open_shape = new OpenShape(tool, from, to, outline);
+		open_shape = new OpenShape(tool, points, outline);
 	}
 }
 
@@ -212,6 +315,12 @@ const close_open_shape = () => { open_shape?.close(); };
 for (const tool of tools) {
 	if (tool.shape) {
 		tool.end = close_open_shape;
+	} else if (tool.draw_points) {
+		const { end } = tool;
+		tool.end = (ctx) => {
+			close_open_shape();
+			end.call(tool, ctx);
+		};
 	}
 }
 
