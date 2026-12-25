@@ -1,5 +1,5 @@
 // The round handle turns a selection in the Just UI (D-081).
-/* global main_canvas, main_ctx, selected_colors, selection, undos */
+/* global main_canvas, main_ctx, selection, undos */
 import { test, expect } from "./fixtures.js";
 import { openJust, selectTool, waitForAutosave } from "./helpers.js";
 
