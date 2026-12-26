@@ -52,7 +52,7 @@ drawings stay in File > Manage Storage either way.
 - Save As > 16 Color Bitmap wiped a picture with an odd width; many other BMP files opened with wrong colors or without a row.
 - A transparent picture saved as JPEG or BMP is white where it was transparent, not black.
 - Transparent selection: putting it down erased the color it leaves out; Undo and Redo lost it; it did nothing to a
-  pasted picture; Ctrl and a drag damaged the original.
+  pasted picture.
 - Invert selection could make parts of an opaque picture see-through.
 - Redo brings a selection back where the arrow keys had moved it. Dragged upwards it takes as many rows as downwards.
 - After Undo past "Make Opaque" the picture is a transparent one again: saved as JPEG it was black there.

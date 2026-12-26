@@ -2813,7 +2813,7 @@ gets an "Amendment" under it; numbers are never reused.
      "downloaded" (D-010).
   4. **Transparent selection (Just), as recorded in Paint:** what it leaves out stays on the picture until the selection is moved,
      changed or deleted; then its whole place is empty. Before, just selecting and pressing Escape erased that color.
-     Copied with Ctrl and a drag, the original stays whole (assumed, not recorded).
+     Copied with Ctrl and a drag, too: the original stays without what was left out, white around it (recorded 2026-12-26).
   5. Text in an open box is in the autosave, as part of the picture, and counts as unsaved.
   6. BMP files are read by the browser, as PNG is (D-034): `BmpDecoder` read six kinds of them wrong and is gone.
   7. Manage Storage offers no "Open" for a drawing that is open already: two windows would overwrite each other.

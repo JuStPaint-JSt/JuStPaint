@@ -191,7 +191,6 @@ class OnCanvasSelection extends OnCanvasObject {
 					soft: true,
 				}, () => {
 					this.draw();
-					this.place = this.left_out = null; // (The original is whole again, and it stays: this is a copy.)
 				}, () => box_of(this));
 			}
 		};

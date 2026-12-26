@@ -227,7 +227,7 @@ test("Just: a selection that comes back with Redo knows that nothing has happene
 	expect(await red(), "the option on, put down").toBe(2400);
 });
 
-test("Just: Ctrl and a drag copy a transparent selection; the original stays whole", async ({ page }) => {
+test("Just: Ctrl and a drag copy a transparent selection; the original loses what is left out, as in Paint", async ({ page }) => {
 	await openJust(page);
 	await prepare(page);
 	await page.evaluate(() => { main_ctx.fillStyle = "#0000ff"; main_ctx.fillRect(100, 80, 10, 10); });
@@ -237,8 +237,8 @@ test("Just: Ctrl and a drag copy a transparent selection; the original stays who
 	await drag(page, [[105, 85], [305, 185]]);
 	await page.keyboard.up("Control");
 	await page.keyboard.press("Escape");
-	expect((await count(page)).red).toBe(2300);
-	expect(await page.evaluate(() => [[105, 85], [305, 185], [285, 185]].map(([x, y]) => [...main_ctx.getImageData(x, y, 1, 1).data].map((n) => Math.round(n / 255)).join("")))).toEqual(["0011", "0011", "1111"]);
+	expect((await count(page)).red).toBe(0);
+	expect(await page.evaluate(() => [[105, 85], [305, 185], [285, 185]].map(([x, y]) => [...main_ctx.getImageData(x, y, 1, 1).data].map((n) => Math.round(n / 255)).join("")))).toEqual(["0011", "0011", "1111"]); // (blue, blue, white)
 });
 
 for (const [name, open] of both) {
