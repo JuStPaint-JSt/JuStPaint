@@ -320,3 +320,16 @@ test("saving right after typing: the file has the last letters too", async ({ pa
 	expect(shown_ink).toBeGreaterThan(400);
 	expect(Math.abs(saved_ink - shown_ink)).toBeLessThan(20);
 });
+
+test("the round handle pressed beside its middle: nothing jumps, also when it is turned already (as in Paint)", async ({ page }) => {
+	await open_text(page);
+	for (const start of [0, 2.5]) {
+		await page.evaluate((angle) => { textbox.turn_to(angle); }, start);
+		const { x, y, width, height } = await page.locator(".textbox .turning-handle").boundingBox();
+		await page.mouse.move(x + width / 2 + 6, y + height / 2 + 6);
+		await page.mouse.down();
+		await page.mouse.move(x + width / 2 + 7, y + height / 2 + 6);
+		await page.mouse.up();
+		expect(Math.abs((await box(page)).degrees - start * 180 / Math.PI)).toBeLessThan(1.5);
+	}
+});

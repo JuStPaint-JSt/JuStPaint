@@ -2872,6 +2872,8 @@ gets an "Amendment" under it; numbers are never reused.
      so the middle moves with it.
   4. Shift: steps of 15 degrees, as for shapes. A handle of the frame resizes it in its own direction; the side across stays.
   5. The Win98 interface has no such handle (D-031). A turned box that comes back there with Undo stays turned.
+  6. **Pressed beside its middle the round handle does not jump** to the pointer: it counts how far the pointer goes around. Recorded:
+     8 px beside the middle, then 1 px further, turn a small shape by 1.4 degrees (ours: 13). Also for shapes and selections.
 - Date: 2026-12-26.
 
 ## D-088 Project News gets a header, and "Check for updates" comes back there

@@ -13,7 +13,7 @@ import { $G, E, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coo
  * instead of the Win98 Fonts window while a text box exists; it may bring an
  * editor of its own too (null: not loaded yet).
  * @typedef {object} TextBarHook
- * @property {(textbox: Pick<OnCanvasTextBox, "$el" | "$editor" | "turn_to">) => void} show
+ * @property {(textbox: Pick<OnCanvasTextBox, "$el" | "$editor" | "angle" | "turn_to">) => void} show
  * @property {() => void} hide
  * @property {() => { text: string | CanvasPattern, background: string | CanvasPattern | null }} colors
  * @property {(text: string, runs?: TextRun[]) => TextEditor | null} make_editor

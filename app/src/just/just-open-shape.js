@@ -32,21 +32,29 @@ const make_turning_handle = () => el("div", "turning-handle", [svg_el("svg", { v
 	svg_el("circle", { cx: "13", cy: "13", r: "1.5" }),
 ])]);
 /**
- * From a press of the round handle until the button is released.
+ * From a press of the round handle until the button is released. Pressed beside its middle nothing
+ * jumps, as in Paint: what counts is how far the pointer goes around (D-087).
+ * @param {PointerEvent} press
  * @param {HTMLElement} element what is turned, around its middle
- * @param {(angle: number) => void} go in radians, clockwise
+ * @param {number} start_angle how far it is turned already (radians, clockwise)
+ * @param {(angle: number) => void} go
  * @param {() => void} end
  */
-function follow_turning(element, go, end) {
+function follow_turning(press, element, start_angle, go, end) {
 	// (In screen pixels: in the picture's own a small shape would turn in jumps.)
 	const { left, top, width, height } = element.getBoundingClientRect();
 	const { left: canvas_left, top: canvas_top } = window.canvas_bounding_client_rect;
 	const [x, y] = [(left + width / 2 - canvas_left) / magnification, (top + height / 2 - canvas_top) / magnification];
-	$G.on("pointermove.turning", ({ clientX, clientY, shiftKey }) => {
-		// (The wheel can scroll or zoom meanwhile.)
+	/** Where the pointer is around the middle. (The wheel can scroll or zoom meanwhile.) @param {{ clientX: number, clientY: number }} pointer */
+	const angle_of = ({ clientX, clientY }) => {
 		const canvas = window.canvas_bounding_client_rect;
-		const angle = Math.atan2(clientX - canvas.left - x * magnification, canvas.top + y * magnification - clientY);
-		go(shiftKey ? Math.round(angle / ANGLE_STEP) * ANGLE_STEP : angle);
+		return Math.atan2(clientX - canvas.left - x * magnification, canvas.top + y * magnification - clientY);
+	};
+	const offset = start_angle - angle_of(press);
+	$G.on("pointermove.turning", (event) => {
+		const angle = angle_of(/** @type {{ clientX: number, clientY: number }} */ (event)) + offset;
+		const whole = 2 * Math.PI * Math.round(angle / (2 * Math.PI)); // (-180 to 180 degrees)
+		go((event.shiftKey ? Math.round(angle / ANGLE_STEP) * ANGLE_STEP : angle) - whole);
 	});
 	$G.one("pointerup.turning", () => {
 		$G.off("pointermove.turning");
@@ -64,7 +72,7 @@ function make_text_turnable(textbox) {
 	handle.addEventListener("pointerdown", (event) => {
 		if (event.button !== 0) { return; }
 		$el.addClass("turning");
-		follow_turning($el[0], (angle) => {
+		follow_turning(event, $el[0], textbox.angle, (angle) => {
 			if ($el[0].isConnected) { // (not after Escape or Ctrl+Z meanwhile)
 				textbox.turn_to(angle);
 			}
@@ -164,7 +172,7 @@ class OpenShape extends OnCanvasObject {
 		handle.addEventListener("pointerdown", (event) => {
 			if (event.button !== 0) { return; }
 			this.$el.addClass("turning");
-			follow_turning(this.$el[0], (angle) => {
+			follow_turning(event, this.$el[0], this.angle, (angle) => {
 				if (open_shape !== this) { return; } // (it was put down meanwhile)
 				this.angle = angle;
 				this.draw();

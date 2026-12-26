@@ -16,6 +16,7 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 ### Fixed
 - **Just:** with a picture higher than the window, after "Automatically hide toolbar" a dragged selection
   jumped by the height of the toolbar. The same in the Windows 98 interface after View > Tool Box or Color Box.
+- **Just:** a shape or a selection does not jump when its round handle is pressed beside the middle.
 - Saving in the moment after typing (giant letters, a slow computer) left the last letters out of the file.
 - **Just:** the welcome window fell apart for a moment as it closed: its parts stood side by side
   while it faded out.

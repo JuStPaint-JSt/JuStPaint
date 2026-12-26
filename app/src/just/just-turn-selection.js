@@ -179,7 +179,7 @@ function make_handle(selection) {
 		let { source_canvas } = selection;
 		/** Not deleted, put down, or changed by something else meanwhile (Ctrl+"+", Ctrl+I). */
 		const is_the_same = () => selection.$el[0].isConnected && selection.source_canvas === source_canvas;
-		follow_turning(selection.$el[0], (angle) => {
+		follow_turning(event, selection.$el[0], original.angle, (angle) => {
 			if (!is_the_same()) { return; }
 			original.frame ??= make_frame(selection, original);
 			original.angle = angle;
