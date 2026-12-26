@@ -18,7 +18,7 @@
 // picture on an Intel UHD 620; redrawing only what changed (the new part of
 // the stroke, the cursor) takes about 0.3 ms.
 import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../functions.js";
-import { box_around, union } from "../picture-snapshots.js";
+import { box_around, box_of, union } from "../picture-snapshots.js";
 import { $G } from "../helpers.js";
 import { SHAPE_TOOLS } from "./just-toolbar.js";
 
@@ -104,8 +104,7 @@ const shows_preview = (tool) => shown && Boolean(tool.mask_reach || SHAPE_TOOLS.
 /** The selection and the text box, if any. */
 const objects = () => [selection, textbox].filter((object) => object?.canvas);
 /** @returns {Box | null} */
-const objects_box = () => objects().reduce((box, { x, y, width, height }) =>
-	union(box, { x1: x, y1: y, x2: x + width, y2: y + height }), /** @type {Box | null} */ (null));
+const objects_box = () => objects().reduce((box, object) => union(box, box_of(object.get_area())), /** @type {Box | null} */ (null));
 
 /**
  * Where the cursor and shape previews of the selected tools are now.

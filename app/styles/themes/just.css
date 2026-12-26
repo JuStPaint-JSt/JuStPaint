@@ -1020,7 +1020,7 @@ body {
 	background: #fff;
 	cursor: grab;
 }
-.turning .turning-handle {
+.turning:not(.textbox) .turning-handle {
 	opacity: 0;
 }
 /* A selection that was turned: its frame, with handles of its own (just-turn-selection.js). It is

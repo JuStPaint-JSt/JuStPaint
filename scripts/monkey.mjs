@@ -230,7 +230,7 @@ function page_side() {
 		for (const [name, elements] of Object.entries({
 			"a dashed frame of a resize is left": all(".resize-ghost"),
 			"a turned frame without a turned selection": all(".turned-frame").filter((element) => !element.matches(".selection.turned > *")),
-			"a round handle without an object": all(".turning-handle").filter((element) => !element.closest(".selection, .open-shape")),
+			"a round handle without an object": all(".turning-handle").filter((element) => !element.closest(".selection, .open-shape, .textbox")),
 			"something still turns": all(".turning"),
 			"more than one round handle": all(".turning-handle").filter(is_seen).slice(1),
 		})) {
@@ -246,10 +246,12 @@ function page_side() {
 		if (Math.abs(box.width - main_canvas.width * magnification) > 1 || Math.abs(box.height - main_canvas.height * magnification) > 1) {
 			wrong("the canvas is not shown at the zoom", `${box.width} x ${box.height}, ${main_canvas.width} x ${main_canvas.height} at ${magnification}`);
 		}
-		for (const { x, y, width, height, $el } of [selection, textbox].filter(Boolean)) {
-			const place = $el[0].getBoundingClientRect();
+		for (const object of [selection, textbox].filter(Boolean)) {
+			const { x, y, width, height } = object.get_area?.() ?? object; // (an older version has none)
+			const place = object.$el[0].getBoundingClientRect();
 			const off = [place.left - box.left - x * magnification, place.top - box.top - y * magnification, place.width - width * magnification, place.height - height * magnification];
-			if (off.some((value) => Math.abs(value) > 1.5)) {
+			// (Of what is turned get_area() has whole pixels.)
+			if (off.some((value) => Math.abs(value) > (object.angle ? 2 * magnification : 0) + 1.5)) {
 				wrong("an object is not shown where it is", off.map((value) => value.toFixed(1)));
 			}
 		}
@@ -326,7 +328,7 @@ function page_side() {
 		document.adoptedStyleSheets = on ? [hiding] : [];
 		const { left, top, right, bottom } = view().picture;
 		const clip = { x: Math.ceil(left), y: Math.ceil(top), width: Math.floor(right) - Math.ceil(left), height: Math.floor(bottom) - Math.ceil(top) };
-		return clip.width < 8 || clip.height < 8 || document.querySelector("dialog[open], .just-settings:not([hidden])") ? null : clip;
+		return clip.width < 8 || clip.height < 8 || document.fullscreenElement || document.querySelector("dialog[open], .just-settings:not([hidden])") ? null : clip; // (View > Full screen: a page of its own)
 	};
 	/** The side of the squares (device px) whose mean colors are compared. */
 	const SQUARE = 8;
@@ -814,7 +816,7 @@ function likely({ is_just, tool, object, is_unfinished, over, has_history }) {
 	const other_tool = object || is_unfinished ? 0.3 : 1; // (what is open is more interesting)
 	return {
 		drag: object ? 8 : 22, click: 6, finish: is_unfinished ? 20 : 1, wheel: 4, context_menu: /SELECT/.test(tool) ? 5 : 0,
-		handle: object ? 18 : 1, turn: object === "selection" || object === "shape" ? 16 : 0, move: object ? 16 : 0,
+		handle: object ? 18 : 1, turn: object ? 16 : 0, move: object ? 16 : 0,
 		key: 18, type: object === "textbox" ? 30 : 0.5, text_bar: object === "textbox" ? 6 : 0,
 		tool: 9 * other_tool, brush: 5 * other_tool, shape: 12 * other_tool, selection: 9 * other_tool,
 		outline: is_shape ? 4 : 0, fill: is_shape ? 5 : 0, thickness: is_shape ? 2 : 0, slider: 4,

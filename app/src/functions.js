@@ -12,9 +12,9 @@ import { default_palette } from "./color-data.js";
 import { get_color_slots, get_empty_color, select_color_slot } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
 import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
-import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, is_opaque, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
+import { apply_image_transformation, draw_grid, draw_plain_outline, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, is_opaque, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
-import { box_of, draw_snapshot, extend_snapshot, take_snapshot, whole_picture } from "./picture-snapshots.js";
+import { box_of, draw_snapshot, extend_snapshot, take_snapshot, union, whole_picture } from "./picture-snapshots.js";
 import { localStore } from "./storage.js";
 import { get_ui_family } from "./theme.js";
 import { TOOL_CURVE, TOOL_FREE_FORM_SELECT, TOOL_POLYGON, TOOL_SELECT, TOOL_TEXT, tools } from "./tools.js";
@@ -375,7 +375,11 @@ function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_la
 		if (!is_helper_layer && !object.dragging) {
 			// Draw the outline (for the thumbnail)
 			// (The main canvas view has the OnCanvasObject, which has its own outline)
-			draw_selection_box(hctx, object.x, object.y, object.width, object.height, scale, -viewport_x, -viewport_y);
+			if (object.angle) {
+				draw_plain_outline(hctx, object.get_corners(), true, scale, -viewport_x, -viewport_y);
+			} else {
+				draw_selection_box(hctx, object.x, object.y, object.width, object.height, scale, -viewport_x, -viewport_y);
+			}
 		}
 	}
 
@@ -1670,6 +1674,7 @@ function go_to_history_node(target_history_node, canceling) {
 			target_history_node.textbox_text,
 			target_history_node.textbox_runs,
 		);
+		textbox.turn_to(target_history_node.textbox_angle);
 	}
 
 	undos = get_history_ancestors(target_history_node).reverse();
@@ -1729,6 +1734,7 @@ function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 		textbox_y: textbox && textbox.y,
 		textbox_width: textbox && textbox.width,
 		textbox_height: textbox && textbox.height,
+		textbox_angle: textbox && textbox.angle,
 		text_tool_font: JSON.parse(JSON.stringify(text_tool_font)),
 		tool_transparent_mode,
 		foreground_color: selected_colors.foreground,
@@ -2024,9 +2030,10 @@ function meld_selection_into_canvas(going_to_history_node) {
  */
 function meld_textbox_into_canvas(going_to_history_node) {
 	if (textbox.editor.text && !going_to_history_node) {
-		const { x, y, image, late_image } = textbox;
-		const width = Math.max(textbox.width, image?.width ?? 0); // (the last one that is there may be bigger)
-		const height = Math.max(textbox.height, image?.height ?? 0);
+		const box = textbox;
+		const { image, late_image } = box;
+		/** @param {HTMLImageElement | null} image (the last one that is there may be bigger than the box) */
+		const get_changed = (image) => box_of(box.get_area(Math.max(box.width, image?.width ?? 0), Math.max(box.height, image?.height ?? 0)));
 		undoable({
 			name: localize("Text"),
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
@@ -2036,10 +2043,10 @@ function meld_textbox_into_canvas(going_to_history_node) {
 			name: "Finish Text",
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
 		}, () => {
-			textbox.draw_on(main_ctx);
-			textbox.destroy();
+			box.draw_on(main_ctx);
+			box.destroy();
 			textbox = null;
-		}, () => box_of({ x, y, width, height }));
+		}, () => get_changed(image));
 		// WHY: on a slow computer the last letters may still be on their way (an image that loads) when
 		// the box is put down: they come into the same step.
 		const finished = current_history_node;
@@ -2047,8 +2054,8 @@ function meld_textbox_into_canvas(going_to_history_node) {
 			if (current_history_node === finished) {
 				make_or_update_undoable({ match: () => true, name: finished.name, icon: finished.icon }, () => {
 					draw_snapshot(main_ctx, finished.parent.picture);
-					main_ctx.drawImage(late_image, x, y);
-				}, () => box_of({ x, y, width: Math.max(width, late_image.width), height: Math.max(height, late_image.height) }));
+					box.draw_text(main_ctx, late_image);
+				}, () => union(get_changed(image), get_changed(late_image)));
 				update_helper_layer();
 				$G.triggerHandler("session-update");
 			}

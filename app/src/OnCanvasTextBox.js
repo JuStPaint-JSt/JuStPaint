@@ -6,20 +6,27 @@ import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
 import { get_color_slots } from "./color-slots.js";
 import { meld_textbox_into_canvas, update_helper_layer } from "./functions.js";
-import { $G, E, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
+import { $G, E, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords, turn } from "./helpers.js";
 
 /**
  * A UI family's own text options bar (D-044: the Just UI's text bar), shown
  * instead of the Win98 Fonts window while a text box exists; it may bring an
  * editor of its own too (null: not loaded yet).
  * @typedef {object} TextBarHook
- * @property {(textbox: { $editor: JQuery<HTMLElement> }) => void} show
+ * @property {(textbox: Pick<OnCanvasTextBox, "$el" | "$editor" | "turn_to">) => void} show
  * @property {() => void} hide
  * @property {() => { text: string | CanvasPattern, background: string | CanvasPattern | null }} colors
  * @property {(text: string, runs?: TextRun[]) => TextEditor | null} make_editor
  */
 /** @type {TextBarHook | null} */
 let text_bar_hook = null;
+
+/**
+ * Where a turned box stands. WHY not between any two pixels: fractions that add up exactly tell
+ * draw_on() that a box moved by whole pixels looks the same.
+ * @param {number} px
+ */
+const snap = (px) => Math.round(px * 64) / 64;
 
 const serializer = new XMLSerializer();
 /** For the SVG that is drawn: as XML, in the form a data: URL takes. @param {Node} node */
@@ -168,7 +175,7 @@ class OnCanvasTextBox extends OnCanvasObject {
 		// WHY not all of the box: 8 giant letters took 810 MB, and nothing beside the picture shows (D-085).
 		/** The part of the box over the picture, as draw_on() last drew it. */
 		this.canvas = make_canvas(1, 1);
-		/** Which part of the box that is; null: it has to be drawn anew. @type {Rect | null} */
+		/** Which part of the box that is, and how it was turned; null: it has to be drawn anew. @type {Rect & { angle: number } | null} */
 		this.drawn_part = null;
 		/** The text as it was last loaded, for the canvas. @type {HTMLImageElement | null} */
 		this.image = null;
@@ -211,6 +218,7 @@ class OnCanvasTextBox extends OnCanvasObject {
 				// TODO: for Mongolian, use vertical-lr and disable this x adjustment
 				this.x += old_width - this.width;
 			} else {
+				const [corner] = this.get_corners();
 				element.style.height = "";
 				element.style.minHeight = "0px";
 				element.style.bottom = ""; // needed for when magnified
@@ -219,6 +227,12 @@ class OnCanvasTextBox extends OnCanvasObject {
 				element.removeAttribute("rows");
 				this.width = element.scrollWidth;
 				element.style.bottom = "0"; // doesn't seem to be needed?
+				if (this.angle) {
+					// It turns around its middle, and that has moved: the first line stays (D-087).
+					const middle = turn({ x: corner.x + this.width / 2, y: corner.y + this.height / 2 }, corner, this.angle);
+					this.x = snap(middle.x - this.width / 2);
+					this.y = snap(middle.y - this.height / 2);
+				}
 			}
 			// always needs to update at least this.$editor, since style.height is reset above
 			update_size();
@@ -298,9 +312,10 @@ class OnCanvasTextBox extends OnCanvasObject {
 			outset: 2,
 			thick: true,
 			get_rect: () => ({ x: this.x, y: this.y, width: this.width, height: this.height }),
+			get_angle: () => this.angle,
 			set_rect: ({ x, y, width, height }) => {
-				this.x = x;
-				this.y = y;
+				this.x = snap(x);
+				this.y = snap(y);
 				this.width = width;
 				this.height = height;
 				this.position();
@@ -316,8 +331,10 @@ class OnCanvasTextBox extends OnCanvasObject {
 				const old_y = this.y;
 				const old_width = this.width;
 				const old_height = this.height;
+				const { angle } = this;
 
-				// apply prospective new dimensions
+				// apply prospective new dimensions (as if it was not turned: Handles turns the result)
+				this.angle = 0;
 				this.x = x;
 				this.y = y;
 				this.width = width;
@@ -344,6 +361,7 @@ class OnCanvasTextBox extends OnCanvasObject {
 				this.y = old_y;
 				this.width = old_width;
 				this.height = old_height;
+				this.angle = angle;
 				update_size();
 
 				return { x, y, width, height };
@@ -368,18 +386,13 @@ class OnCanvasTextBox extends OnCanvasObject {
 			this.position();
 		};
 		this.$el.on("pointerdown", (e) => {
-			if (e.target instanceof HTMLInputElement ||
-				this.$editor[0].contains(e.target) ||
-				e.target.classList.contains("handle") ||
-				e.target.classList.contains("grab-region")) {
+			if (e.target !== this.$el[0]) { // (the text, or a handle)
 				return;
 			}
 			e.preventDefault();
-			const rect = this.$el[0].getBoundingClientRect();
-			const cx = e.clientX - rect.left;
-			const cy = e.clientY - rect.top;
-			mox = ~~(cx / rect.width * this.width);
-			moy = ~~(cy / rect.height * this.height);
+			const m = to_canvas_coords(e);
+			mox = m.x - this.x;
+			moy = m.y - this.y;
 			this.dragging = true;
 			update_helper_layer(); // for thumbnail, which draws textbox outline if it's not being dragged
 			$G.on("pointermove", pointermove);
@@ -452,32 +465,63 @@ class OnCanvasTextBox extends OnCanvasObject {
 		this.place();
 		update_helper_layer(); // @TODO: under-grid specific helper layer?
 	}
+	/** @param {number} angle radians, clockwise */
+	turn_to(angle) {
+		this.angle = angle;
+		if (!angle) { // (upright between two pixels it would be blurred)
+			this.x = Math.round(this.x);
+			this.y = Math.round(this.y);
+		}
+		this.position();
+		this.$el.triggerHandler("update"); // (the handles' cursors)
+	}
 	/** While it loads: the last letters are not on the canvas yet, see meld_textbox_into_canvas(). */
 	get late_image() {
 		return this.next_image ?? this.loading_image;
 	}
+	/**
+	 * Draws all of the text, turned as the box is.
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {HTMLImageElement} image
+	 */
+	draw_text(ctx, image) {
+		const { x, y, width, height } = this;
+		ctx.save();
+		ctx.translate(x + width / 2, y + height / 2);
+		ctx.rotate(this.angle);
+		ctx.drawImage(image, -width / 2, -height / 2);
+		ctx.restore();
+	}
 	/** @param {CanvasRenderingContext2D} ctx */
 	draw_on(ctx) {
-		const { image, x, y, canvas } = this;
-		const left = Math.max(0, -x);
-		const top = Math.max(0, -y);
-		const width = Math.min(image?.width ?? 0, main_canvas.width - x) - left;
-		const height = Math.min(image?.height ?? 0, main_canvas.height - y) - top;
+		const { image, angle, canvas } = this;
+		if (!image) {
+			return;
+		}
+		const area = this.get_area(image.width, image.height);
+		const x = Math.max(0, area.x);
+		const y = Math.max(0, area.y);
+		const width = Math.min(area.x + area.width, main_canvas.width) - x;
+		const height = Math.min(area.y + area.height, main_canvas.height) - y;
 		if (width <= 0 || height <= 0) {
 			return;
 		}
 		const part = this.drawn_part;
-		if (part?.x !== left || part.y !== top || part.width !== width || part.height !== height) {
+		const [left, top] = [x - this.x, y - this.y];
+		if (part?.x !== left || part.y !== top || part.width !== width || part.height !== height || part.angle !== angle) {
 			if (canvas.width !== width || canvas.height !== height) {
 				canvas.width = width;
 				canvas.height = height;
 			} else {
 				canvas.ctx.clearRect(0, 0, width, height);
 			}
-			canvas.ctx.drawImage(image, -left, -top);
-			this.drawn_part = { x: left, y: top, width, height };
+			canvas.ctx.save();
+			canvas.ctx.translate(-x, -y);
+			this.draw_text(canvas.ctx, image);
+			canvas.ctx.restore();
+			this.drawn_part = { x: left, y: top, width, height, angle };
 		}
-		ctx.drawImage(canvas, x + left, y + top);
+		ctx.drawImage(canvas, x, y);
 	}
 	destroy() {
 		super.destroy();

@@ -182,6 +182,7 @@ function Handles(options) {
 					top: magnification * new_rect.y + corner.top,
 					width: magnification * new_rect.width - 2,
 					height: magnification * new_rect.height - 2,
+					rotate: `${angle}rad`,
 				});
 				rect = new_rect;
 			};

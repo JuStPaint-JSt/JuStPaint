@@ -6,6 +6,11 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### Added
+- **Just:** a text box has the round handle, as in Windows 11 Paint (D-087): turn it, and go on typing at
+  that angle. With Shift it turns by 15 degrees.
+
+
 ### Fixed
 - **Just:** with a picture higher than the window, after "Automatically hide toolbar" one drew as far
   beside the pointer as the toolbar is high.

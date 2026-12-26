@@ -30,6 +30,12 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 **Q136 The tour's end.** Settings > Take the tour > Just Paint! -> the window fades out as it stands; nothing in it jumps to the side. Also with Escape and from a later page.
 
+**Q137 Turned text (D-087).** In Just, the Text tool:
+1. Draw a box, type a word, drag the round handle over it -> the text turns with its frame; the letters stay sharp.
+2. Type on, with Enter too -> new lines go on at the same angle, the first line stays where it is.
+3. Move the box by its frame, resize it with a handle, change the font size -> all of it at that angle.
+4. Shift while turning -> steps of 15 degrees. Click beside the box -> the picture has the text exactly as it was shown.
+
 **Q139 Toolbar.** A picture higher than the window (e.g. 500 x 900), View > Automatically hide toolbar, draw -> the line is under the pointer.
 
 ## Release run

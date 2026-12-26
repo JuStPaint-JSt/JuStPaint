@@ -22,7 +22,7 @@ import { el, svg_el } from "./just-ui.js";
 /** @type {OpenShape | null} */
 let open_shape = null;
 
-// #region Turning, also of a selection (just-turn-selection.js)
+// #region Turning, also of a selection (just-turn-selection.js) and a text box
 /** With Shift: 15 degrees. */
 const ANGLE_STEP = Math.PI / 12;
 /** The round handle over a frame. */
@@ -48,6 +48,25 @@ function follow_turning(element, go, end) {
 		$G.off("pointermove.turning");
 		end();
 	});
+}
+/**
+ * A text box gets the round handle (D-087); the rest is the engine's.
+ * @param {Parameters<import("../OnCanvasTextBox.js").TextBarHook["show"]>[0]} textbox
+ */
+function make_text_turnable(textbox) {
+	const { $el } = textbox;
+	if ($el.children(".turning-handle").length) { return; }
+	const handle = make_turning_handle();
+	handle.addEventListener("pointerdown", (event) => {
+		if (event.button !== 0) { return; }
+		$el.addClass("turning");
+		follow_turning($el[0], (angle) => {
+			if ($el[0].isConnected) { // (not after Escape or Ctrl+Z meanwhile)
+				textbox.turn_to(angle);
+			}
+		}, () => { $el.removeClass("turning"); });
+	});
+	$el.append(handle);
 }
 // #endregion
 
@@ -78,8 +97,6 @@ class OpenShape extends OnCanvasObject {
 		this.drawn = { rect, points };
 		this.outline = outline;
 		this.node = current_history_node;
-		/** How far it is turned around its middle, clockwise (radians). */
-		this.angle = 0;
 		/** Where it is on the picture. */
 		this.box = this.get_box();
 		this.style = this.get_style();
@@ -158,8 +175,10 @@ class OpenShape extends OnCanvasObject {
 	}
 	/** The points it is drawn with, turned; of a `shape` the corners of its box. */
 	get_turned_points() {
-		const { x, y, width, height } = this;
-		const points = this.tool.draw_points ? this.points : [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
+		if (!this.tool.draw_points) {
+			return this.get_corners();
+		}
+		const { x, y, width, height, points } = this;
 		return this.angle ? points.map((point) => turn(point, { x: x + width / 2, y: y + height / 2 }, this.angle)) : points;
 	}
 	get_box() {
@@ -197,10 +216,6 @@ class OpenShape extends OnCanvasObject {
 	/** @param {boolean} [update_status] */
 	position(update_status) {
 		super.position(update_status);
-		this.$el[0].style.rotate = this.angle ? `${this.angle}rad` : "";
-		if (update_status && this.angle) {
-			$status_position.text(`${Math.round(this.x)},${Math.round(this.y)}`);
-		}
 		if (this.line) {
 			const { body, ends } = this.line;
 			// (In the middle of the pixels where it starts and ends.)
@@ -353,4 +368,4 @@ for (const tool of tools) {
 	}
 }
 
-export { close_open_shape, follow_turning, handle_open_shape_key, keep_shape_open, make_turning_handle };
+export { close_open_shape, follow_turning, handle_open_shape_key, keep_shape_open, make_text_turnable, make_turning_handle };

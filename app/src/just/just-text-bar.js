@@ -12,6 +12,7 @@ import { set_text_bar_hook } from "../OnCanvasTextBox.js";
 import { get_color_slots } from "../color-slots.js";
 import { $G, get_rgba_from_color, make_canvas } from "../helpers.js";
 import { TOOL_TEXT } from "../tools.js";
+import { make_text_turnable } from "./just-open-shape.js";
 import { button, close_flyout, el, flyout_item, make_flyout, toggle_flyout } from "./just-ui.js";
 
 /** Windows 11 Paint's size list (`fonts1-3.png`). */
@@ -363,6 +364,7 @@ function build_text_bar(on_steps) {
 	const hook = {
 		show(textbox) {
 			editor?.removeEventListener("keydown", on_key);
+			make_text_turnable(textbox);
 			editor = textbox.$editor[0];
 			editor.addEventListener("keydown", on_key);
 			refresh();

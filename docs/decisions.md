@@ -2856,3 +2856,19 @@ gets an "Amendment" under it; numbers are never reused.
 - Measured: standing still 466 -> 7 ms, on a slow processor 1407 -> 26 ms. The file is there as soon as before.
 - BMP and TIFF stay as they are: 0.1 to 0.2 s, and half of that is reading the picture.
 - Date: 2026-12-26.
+
+## D-087 A text box turns, as in Windows 11 Paint
+- Context (owner, 2026-12-26): the round handle that shapes and selections have (D-081) is missing over a text box. Recorded in the
+  VM the same day (`captures/vm/rec/text-turn/`).
+- What Paint does: the handle is there as soon as the box is. While the box turns, its frame and handles stay visible and
+  only the caret is hidden. Afterwards everything works at an angle: typing, the caret, wrapping, the text bar, moving. The status
+  bar tells the box's own size. Ctrl+Z takes back letters, not the turning. On the picture the letters have smooth edges.
+- Decision:
+  1. The engine's text box gets an angle, and the browser does the rest: the box is turned with CSS, so the caret and selecting text
+     work by themselves. The drawn text is the same SVG, drawn turned, always from its outlines: turning again and again loses nothing.
+  2. Turned text keeps smooth edges (selections have hard ones, D-081, because Paint does it like that).
+  3. **The first line stays where it is when the box grows** (another line, a bigger font): it turns around its middle,
+     so the middle moves with it.
+  4. Shift: steps of 15 degrees, as for shapes. A handle of the frame resizes it in its own direction; the side across stays.
+  5. The Win98 interface has no such handle (D-031). A turned box that comes back there with Undo stays turned.
+- Date: 2026-12-26.

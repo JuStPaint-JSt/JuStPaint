@@ -357,9 +357,13 @@ declare class OnCanvasObject {
 	width: number;
 	height: number;
 	hideMainCanvasHandles: boolean;
+	/** how far it is turned around its middle (radians, clockwise) */
+	angle: number;
 	$el: JQuery<HTMLDivElement>;
 	// _global_resize_handler: () => void;
 	position(updateStatus?: boolean): void;
+	get_corners(width?: number, height?: number): { x: number, y: number }[];
+	get_area(width?: number, height?: number): { x: number, y: number, width: number, height: number };
 	/** (those that have a canvas) */
 	draw_on(ctx: CanvasRenderingContext2D): void;
 	destroy(): void;
@@ -392,6 +396,8 @@ declare class OnCanvasTextBox extends OnCanvasObject {
 	position(): void;
 	place(): void;
 	renew_editor(): void;
+	turn_to(angle: number): void;
+	draw_text(ctx: CanvasRenderingContext2D, image: HTMLImageElement): void;
 	static $fontbox: OSGUI$Window | null;
 	canvas: PixelCanvas;
 	editor: TextEditor;
@@ -669,6 +675,8 @@ interface HistoryNode {
 	textbox_width: number;
 	/** the height of the textbox, if any */
 	textbox_height: number;
+	/** how far it is turned (radians, clockwise) */
+	textbox_angle: number;
 	/** the font of the Text tool (important to restore a textbox-containing state, but persists without a textbox) */
 	text_tool_font: TextToolFontOptions | null;
 	/** whether transparent mode is on for Select/Free-Form Select/Text tools; otherwise box is opaque */

@@ -175,7 +175,7 @@ function picture_as_shown(copy) {
  * selection make a new image for every change of the pixels.)
  */
 const get_shown = () => [current_history_node.picture, selection?.get_image(), selection?.x, selection?.y,
-	...(textbox?.editor.text ? [textbox.editor.runs ?? textbox.editor.text, textbox.x, textbox.y, textbox.width, JSON.stringify(text_tool_font), textbox.late_image] : [null, 0, 0, 0, "", null])];
+	...(textbox?.editor.text ? [textbox.editor.runs ?? textbox.editor.text, textbox.x, textbox.y, textbox.width, textbox.angle, JSON.stringify(text_tool_font), textbox.late_image] : [null, 0, 0, 0, 0, "", null])];
 
 let $recovery_window;
 /** Whether there was a picture the autosave left out while that window was there. */
