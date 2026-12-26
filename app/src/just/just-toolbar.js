@@ -11,7 +11,7 @@ import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
 import { shape_textures } from "./just-ribbon.js";
-import { path_shapes } from "./just-shapes.js";
+import { load_shape_textures, path_shapes } from "./just-shapes.js";
 import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, set_icon, svg_el, toggle_flyout } from "./just-ui.js";
 
 /**
@@ -388,7 +388,10 @@ function build_toolbar(set_text_color) {
 	 * @param {boolean} on
 	 * @param {string} [texture]
 	 */
-	const set_shape_style = (part, on, texture = "") => {
+	const set_shape_style = async (part, on, texture = "") => {
+		if (texture) {
+			await load_shape_textures();
+		}
 		shape_textures[part] = texture;
 		give_all_shapes({ [part]: on });
 		$G.trigger("option-changed");

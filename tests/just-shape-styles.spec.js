@@ -9,6 +9,9 @@ const pick_shape = (page, name) => page.locator(`.just-shape[data-tooltip="${nam
 const pick_style = async (page, list, name) => {
 	await page.locator(`.just-toolbar [data-tooltip="${list}"]`).last().click();
 	await page.locator(".just-flyout:visible .just-flyout-item", { hasText: new RegExp(`^${name}$`) }).click();
+	// (The code of the textures is loaded with the first one.)
+	const part = list === "Fill" ? "fill" : "stroke";
+	await expect.poll(() => page.evaluate(async (part) => Boolean((await import("/src/just/just-ribbon.js")).shape_textures[part]), part)).toBe(NAMES.includes(name));
 };
 /** In picture pixels, at 100 %. */
 async function drag(page, points, button = /** @type {"left" | "right"} */ ("left")) {
@@ -65,6 +68,88 @@ test("outlines: as dark as the brush of that name, along every side, nothing ins
 		await page.keyboard.press("Control+z");
 		expect((await look(page, [0, 0, 600, 380])).most, name).toBeLessThan(1);
 	}
+});
+
+test("a wide outline turns around its corners: the texture is not pulled out, its corners are cut off", async ({ page }) => {
+	await pick_shape(page, "Rectangle");
+	await pick_style(page, "Outline", "Natural pencil");
+	await page.evaluate(() => { stroke_size = 60; });
+	await drag(page, [[100, 80], [400, 260]]);
+	await page.keyboard.press("Enter");
+	// (Paint's: the outer corner is empty; at the inner one the two sides lie over each other.)
+	expect((await look(page, [424, 50, 6, 6])).most).toBeLessThan(1);
+	const [side, corner] = [await look(page, [200, 52, 100, 56]), await look(page, [374, 96, 8, 8])];
+	expect(corner.mean).toBeGreaterThan(side.mean * 1.3);
+	expect((await look(page, [135, 115, 230, 110])).most).toBeLessThan(1);
+	// The grain is as big beside the corner as in the middle of a side.
+	const grain = (/** @type {number} */ x) => page.evaluate((x) => {
+		const { data } = main_ctx.getImageData(x, 60, 24, 40);
+		let sum = 0;
+		for (let i = 4; i < data.length; i += 4) {
+			sum += i / 4 % 24 ? Math.abs(data[i] - data[i - 4]) : 0;
+		}
+		return sum / data.length;
+	}, x);
+	expect(await grain(340) / await grain(240)).toBeGreaterThan(0.7);
+	expect(await grain(340) / await grain(240)).toBeLessThan(1.4);
+});
+
+test("Watercolor gets paler along the outline, Oil starts and ends frayed, whatever the size", async ({ page }) => {
+	await pick_shape(page, "Rectangle");
+	await pick_style(page, "Outline", "Watercolor brush");
+	for (const [width, height] of [[200, 120], [400, 260]]) {
+		await drag(page, [[60, 60], [60 + width, 60 + height]]);
+		await page.keyboard.press("Enter");
+		const [first, last] = [await look(page, [60 + width / 2, 52, 40, 16]), await look(page, [52, 60 + height / 2, 16, 30])];
+		expect(first.mean).toBeGreaterThan(last.mean * 1.3);
+		await page.keyboard.press("Control+z");
+	}
+});
+
+test("every polygon can be drawn with a texture and a fill", async ({ page }) => {
+	await pick_shape(page, "Polygon");
+	await pick_style(page, "Outline", "Crayon");
+	await pick_style(page, "Fill", "Solid fill");
+	// (About 1 in 30 threw an error: an edge ended a rounding error away from where the next one began.)
+	const failed = await page.evaluate(async () => {
+		const { get_tool_by_id } = await import("/src/functions.js");
+		const { ctx } = (await import("/src/helpers.js")).make_canvas(500, 400);
+		const polygon = get_tool_by_id("TOOL_POLYGON");
+		let seed = 7;
+		const next = (/** @type {number} */ most) => { seed = seed * 16807 % 2147483647; return seed % most; };
+		stroke_size = 1;
+		let failed = 0;
+		for (let i = 0; i < 400; i++) {
+			try {
+				polygon.draw_points(ctx, Array.from({ length: 4 }, () => ({ x: next(500), y: next(400) })));
+			} catch {
+				failed++;
+			}
+		}
+		return failed;
+	});
+	expect(failed).toBe(0);
+});
+
+test("the Size slider: the open shape follows it, goes on the picture once, and nothing covers it", async ({ page }) => {
+	await pick_shape(page, "Oval");
+	await pick_style(page, "Outline", "Crayon");
+	await drag(page, [[200, 100], [400, 260]]);
+	const slider = await page.locator(".just-side .just-slider").first().boundingBox();
+	await page.evaluate(() => {
+		window.updates = 0;
+		$(window).on("session-update", () => { window.updates++; });
+	});
+	await page.mouse.move(slider.x + slider.width / 2, slider.y + slider.height * 0.7);
+	await page.mouse.down();
+	await page.mouse.move(slider.x + slider.width / 2, slider.y + slider.height * 0.4, { steps: 8 });
+	await expect(page.locator(".just-size-preview")).toBeHidden();
+	expect(await page.evaluate(() => window.updates)).toBeLessThanOrEqual(1);
+	await page.mouse.up();
+	expect(await page.evaluate(() => stroke_size)).toBeGreaterThan(40);
+	expect((await look(page, [195, 170, 10, 20])).mean).toBeGreaterThan(40);
+	expect(await history_is_right(page)).toBe(true);
+	expect(await page.evaluate(() => undos.length)).toBe(1);
 });
 
 test("fills: as dark as Paint's, only inside, the same every time", async ({ page }) => {

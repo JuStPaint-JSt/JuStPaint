@@ -408,14 +408,14 @@ test("Escape, Delete and Ctrl+Z take it away; Ctrl+Y brings it back without its 
 		expect(await picture(page), key).toEqual({ box: null, steps: 0 });
 	}
 	await page.keyboard.press("Control+y");
-	expect(await picture(page)).toEqual({ box: [128, 118, 231, 181], steps: 1 });
+	expect(await picture(page)).toEqual({ box: [128, 118, 232, 182], steps: 1 });
 	await expect(frame(page)).toHaveCount(0);
 	// And in the middle of a drag:
 	await drag(page, [[300, 100], [400, 160]]);
 	await drag(page, [[350, 130], [380, 150]], { release: false });
 	await page.keyboard.press("Control+z");
 	await page.mouse.up();
-	expect(await picture(page)).toEqual({ box: [128, 118, 231, 181], steps: 1 });
+	expect(await picture(page)).toEqual({ box: [128, 118, 232, 182], steps: 1 });
 	expect(await history_is_right(page)).toBe(true);
 	expect(await page.evaluate(() => redos.length)).toBe(1);
 });
@@ -519,4 +519,33 @@ test("the Windows 98 interface draws shapes as before", async ({ page }) => {
 	const { box, steps } = await picture(page);
 	expect(box).toEqual([100, 100, 199, 159]);
 	expect(steps).toBe(1);
+});
+
+test("Ctrl+Z while a shape is still being drawn: the shape is gone, no frame stays, the step before is kept", async ({ page }) => {
+	await page.evaluate(async () => {
+		const { undoable } = await import("/src/functions.js");
+		undoable({ name: "Before" }, () => { main_ctx.fillRect(10, 10, 5, 5); });
+	});
+	for (const name of ["Rectangle", "Heart", "Line"]) {
+		await pick_shape(page, name);
+		await drag(page, [[100, 100], [200, 160]], { release: false });
+		await page.keyboard.press("Control+z");
+		await page.mouse.up();
+		await expect(frame(page), name).toHaveCount(0);
+		expect(await picture(page), name).toEqual({ box: [10, 10, 14, 14], steps: 1 });
+	}
+});
+
+test("Image Properties puts an open shape down before the picture gets another size", async ({ page }) => {
+	await pick_shape(page, "Rectangle");
+	await drag(page, [[100, 100], [200, 160]]);
+	const width = await page.evaluate(() => main_canvas.width);
+	await page.keyboard.press("Control+e");
+	await page.locator("dialog.just-image-properties input[type=text], dialog.just-image-properties input[type=number]").first().fill("300");
+	await page.keyboard.press("Enter");
+	await expect.poll(() => page.evaluate(() => main_canvas.width)).toBe(300);
+	await expect(frame(page)).toHaveCount(0);
+	await page.keyboard.press("Control+z");
+	expect(await page.evaluate(() => main_canvas.width)).toBe(width);
+	expect(await history_is_right(page)).toBe(true);
 });

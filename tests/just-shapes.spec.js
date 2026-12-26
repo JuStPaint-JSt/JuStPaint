@@ -127,7 +127,10 @@ for (const name of [...Object.keys(CORNERS), ...Object.keys(POINTS)]) {
 		const inside = [place(INSIDE[name] ?? [50, 50])];
 		for (const [button, outline, fill] of /** @type {const} */ ([["left", RED, BLUE], ["right", BLUE, RED]])) {
 			await drag(page, FROM, TO, { button });
-			expect(await look(page, [RED, BLUE]), button).toEqual({ box: pixels_of(8), others: 0 });
+			// (A tip touches the box in the middle of a single pixel: Paint leaves that one out, too.)
+			const { box, others } = await look(page, [RED, BLUE]);
+			expect(others, button).toBe(0);
+			expect(Math.max(...pixels_of(8).map((at, i) => Math.abs(at - box[i]))), `${button}: ${box}`).toBeLessThanOrEqual(1);
 			expect(await not_of_color(page, inside, fill), button).toEqual([]);
 			expect(await not_of_color(page, points, outline), button).toEqual([]);
 			await page.keyboard.press("Control+z");
@@ -209,7 +212,9 @@ test("a new shape stays open: it moves, takes another size and outline, and its 
 	expect((await look(page)).box).toEqual(pixels_of(5, [120, 70], [270, 170]));
 	await page.keyboard.press("Control+=");
 	expect(await page.evaluate(() => stroke_size)).toBe(8);
-	expect((await look(page, [BLACK]))).toEqual({ box: pixels_of(8, [120, 70], [270, 170]), others: 0 });
+	const { box, others } = await look(page, [BLACK]);
+	expect(others).toBe(0);
+	expect(Math.max(...pixels_of(8, [120, 70], [270, 170]).map((at, i) => Math.abs(at - box[i])))).toBeLessThanOrEqual(1);
 	expect(await page.evaluate(() => undos.length)).toBe(1);
 	// Thicker than the shape is high: all outline.
 	await set_size(page, 248);

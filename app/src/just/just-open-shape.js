@@ -93,12 +93,6 @@ class OpenShape extends OnCanvasObject {
 			outset: 2,
 			get_rect: () => this,
 			get_angle: () => this.angle,
-			constrain_rect: (rect, x_axis, y_axis) => ({
-				...rect,
-				// (The side across from the handle stays, however far the pointer goes.)
-				x: x_axis < 0 ? this.x + this.width - rect.width : rect.x,
-				y: y_axis < 0 ? this.y + this.height - rect.height : rect.y,
-			}),
 			set_rect: () => {}, // (on_drag has done it)
 			on_drag: (rect) => {
 				if (open_shape !== this) { return; } // (it was put down meanwhile)
@@ -131,7 +125,11 @@ class OpenShape extends OnCanvasObject {
 				this.style = style;
 				const in_a_drag = Boolean(this.tool.shape_canvas);
 				this.draw();
-				if (!in_a_drag) {
+				// WHY not at every step of the Size slider: each time the picture, the history and the
+				// autosave would get it, which takes longer than drawing it.
+				if (document.querySelector("input[type=range]:active")) {
+					$G.one("pointerup.open-shape pointercancel.open-shape", () => { this.drop(); });
+				} else if (!in_a_drag) {
 					this.drop();
 				}
 			}
