@@ -55,6 +55,11 @@ function strip_anypalette(source) {
 	}).join(",");
 }
 
+/** An SVG in a data: URL without its indentation, and only what has to be written as %xx. */
+const tighten_svg = (/** @type {string} */ svg) => decodeURIComponent(svg).trim()
+	.replace(/>\s+</g, "><").replace(/\s+/g, " ").replaceAll('"', "'")
+	.replace(/[%#<>]/g, encodeURIComponent);
+
 /** @returns {Record<string, string>} app/lib/ path -> content */
 export function build() {
 	return Object.fromEntries(Object.entries(FILES).map(([from, to]) => {
@@ -65,6 +70,7 @@ export function build() {
 		const css = from.endsWith(".css");
 		if (css) {
 			source = source.replace(/^\s*-o-border-image:[^;]*;$/gm, ""); // (Opera 12)
+			source = source.replace(/url\("data:image\/svg\+xml,([^"]*)"\)/g, (_all, svg) => `url("data:image/svg+xml,${tighten_svg(svg)}")`);
 		}
 		// (CSS: whitespace only, so that the rules stay the same one by one.)
 		const { code, warnings } = transformSync(source, { ...(css ? { minifyWhitespace: true, loader: "css" } : { minify: true, loader: "js" }), legalComments: "inline" });
