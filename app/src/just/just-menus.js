@@ -119,12 +119,12 @@ const english_menus = (view) => ({
 			],
 		},
 		{
-			label: "Manage &storage",
+			label: "Mana&ge storage",
 			action: () => { manage_storage(); },
 		},
 		MENU_DIVIDER,
 		{
-			label: "Image propert&ies",
+			label: "I&mage properties",
 			...shortcut("Ctrl+E"),
 			action: () => { image_attributes(); },
 		},
@@ -252,7 +252,7 @@ const ROTATE_ITEMS = [
 	{ label: "Rotate right 90°", icon: "rotate", action: () => { rotate(TAU / 4); } },
 	{ label: "Rotate left 90°", icon: "rotate-left", action: () => { rotate(-TAU / 4); } },
 	{ label: "Rotate 180°", icon: "rotate-180", action: () => { rotate(TAU / 2); } },
-	{ label: "Custom rotation", icon: "rotate-custom", action: () => { image_flip_and_rotate(); } },
+	{ label: "Custom rotation", icon: "rotate-custom", action: () => { image_flip_and_rotate(true); } },
 ];
 const FLIP_ITEMS = [
 	{ label: "Flip vertical", icon: "flip", action: () => { flip_vertical(); } },

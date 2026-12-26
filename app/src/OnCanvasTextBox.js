@@ -48,7 +48,8 @@ function make_textarea(text) {
 				minWidth: "3em",
 			};
 		},
-		get_content: () => [document.createTextNode(element.value)],
+		// (Without what an SVG cannot hold: nothing of the text would be drawn.)
+		get_content: () => [document.createTextNode(element.value.replace(/[^\t\n\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, ""))],
 	};
 }
 
@@ -249,7 +250,12 @@ class OnCanvasTextBox extends OnCanvasObject {
 			var data_url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg_source)}`;
 
 			var img = new Image();
+			/** While it loads: the last letters are not on the canvas yet, see meld_textbox_into_canvas(). */
+			this.late_image = img;
 			img.onload = () => {
+				if (this.late_image === img) {
+					this.late_image = null;
+				}
 				this.canvas.width = this.width;
 				this.canvas.height = this.height;
 				this.canvas.ctx.drawImage(img, 0, 0);

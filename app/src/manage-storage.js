@@ -2,7 +2,7 @@
 /* global localize */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { E } from "./helpers.js";
+import { $G, E } from "./helpers.js";
 import { showMessageBox } from "./msgbox.js";
 import { autosave_store } from "./storage.js";
 
@@ -67,8 +67,9 @@ function manage_storage() {
 	/**
 	 * @param {string} k
 	 * @param {Blob} blob
+	 * @param {boolean} is_open in this window or another one
 	 */
-	const addRow = (k, blob) => {
+	const addRow = (k, blob, is_open) => {
 		const $tr = $(E("tr")).appendTo($table);
 
 		const thumbnail_url = URL.createObjectURL(blob);
@@ -80,6 +81,11 @@ function manage_storage() {
 		const $open_link = $(E("a")).attr({ href, target }).text(localize("Open"));
 		const $thumbnail_open_link = $(E("a")).attr({ href, target }).addClass("thumbnail-container");
 		$thumbnail_open_link.append($img);
+		if (is_open) {
+			// WHY no link: one drawing in two windows would overwrite itself.
+			$thumbnail_open_link.removeAttr("href");
+			$open_link.removeAttr("href").text(localize("Already open"));
+		}
 		$(E("td")).append($thumbnail_open_link).appendTo($tr);
 		$(E("td")).append($open_link).appendTo($tr);
 		$(E("td")).append($remove).appendTo($tr);
@@ -91,7 +97,7 @@ function manage_storage() {
 			$tr.prev().find(".remove-button").focus();
 			$tr.next().find(".remove-button").focus();
 
-			autosave_store.remove(k).catch((error) => {
+			autosave_store.remove(k).then(() => { $G.triggerHandler("storage-freed"); }, (error) => {
 				window.console?.log("Could not remove the autosave:", error);
 			});
 			$tr.remove();
@@ -102,15 +108,17 @@ function manage_storage() {
 	};
 
 	// (Autosaves live in IndexedDB since D-034, the newest first (D-035); this dialog only manages images.)
-	autosave_store.entries().then((entries) => {
+	Promise.all([autosave_store.entries(), navigator.locks?.query()]).then(([entries, locks]) => {
 		if (closed) return;
 		for (const [k, { image }] of entries) {
 			if (k.match(/^image#/)) {
-				addRow(k, image);
+				// (Its lock: see lock_name() in sessions.js.)
+				addRow(k, image, Boolean(locks?.held.some(({ name }) => name === k.replace("image#", "drawing "))));
 			}
 		}
 		if ($table.find("tr").length == 0) {
 			$message.html(`<p>${localize("All clear!")}</p>`);
+			$close.focus();
 		}
 		$storage_manager.center();
 		// WHY first(): focusing every button left the last one focused, so the

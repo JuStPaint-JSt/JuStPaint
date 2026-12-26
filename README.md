@@ -198,11 +198,12 @@ Paint > Privacy Policy).
   web server, GitHub receives your IP address, your browser's user agent
   and the usual request headers: at the first start, when a new version is
   out, and with the update check each time you start the app while online.
+  The browser makes that check by itself; no web app can turn it off.
   GitHub says it logs and stores the IP address of GitHub Pages visitors for
   security purposes
   ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)).
   The app says so once, on the first launch. To avoid it, host
-  [your own copy](#your-own-copy).
+  [your own copy](#your-own-copy); `PRIVACY.txt` has another way, too.
 - **Enforced, not promised:** the Content Security Policy in `index.html`
   allows scripts, styles, fonts, images and connections only from the app's
   own origin (plus `data:` and `blob:` for your images), no inline scripts,
@@ -265,6 +266,10 @@ autosave, newest first.
 file: **File > Save**. For an older autosave: **File > Manage Storage**,
 **Open** it, then save.
 
+**What is in File > Recent?** The last ten drawings that were open here, as
+you left them: the app's own copies, so they open even if the file is gone.
+**Settings > Remember recent drawings** turns the list off and empties it.
+
 **What deletes my autosaves?** **Remove** in Manage Storage, or clearing
 the browser's site data for the app's address. Uninstalling may delete
 them too, if the browser offers to clear the app's data and you accept.
@@ -283,8 +288,6 @@ opened for a while.
 In this order, no dates: each version comes when it is done and tested
 ([`docs/SPEC.md`](docs/SPEC.md)).
 
-- **v2.1 - Windows 11 Paint drawing features:** new brush types, more
-  shapes, outline and fill styles, opacity, smooth edges.
 - **v2.5 - mobile:** a touch interface for phones.
 - **v3 - layers.**
 

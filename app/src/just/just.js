@@ -24,7 +24,7 @@ import { close_open_shape, handle_open_shape_key, keep_shape_open } from "./just
 import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
-import { forget_turned, make_not_turnable, make_turnable } from "./just-turn-selection.js";
+import { forget_original, make_not_turnable, make_turnable, resize_selection } from "./just-turn-selection.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, write_option } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
@@ -246,6 +246,13 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		}
 	});
 	follow_window_shortcuts(menu_bar, just_menus);
+	// (Escape closed the menu; the next one leaves the menu bar, or the tools' letters would open menus.)
+	menu_bar.element.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && !event.defaultPrevented) {
+			event.stopPropagation();
+			/** @type {HTMLElement} */ (event.target).blur();
+		}
+	});
 	// Dummy menu items (D-036) describe themselves as "Coming soon!".
 	/** @param {HTMLElement} menu_element */
 	const show_descriptions = (menu_element) => {
@@ -401,7 +408,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	]);
 	const update_history_buttons = () => {
 		undo_button.disabled = undos.length < 1 && !text_bar.steps()?.can_undo();
-		redo_button.disabled = redos.length < 1 && !text_bar.steps()?.can_redo();
+		// (While there is text, the picture's own Redo would throw it away.)
+		redo_button.disabled = textbox?.editor.text ? !text_bar.steps()?.can_redo() : redos.length < 1 && !text_bar.steps()?.can_redo();
 	};
 	const text_bar = build_text_bar(update_history_buttons);
 	// #endregion
@@ -461,6 +469,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		size_slider.dataset.tooltip = `${size}px`;
 		show_tooltip(size_slider);
 		show_size_preview();
+		end_size_preview_soon();
 	};
 	size_slider.addEventListener("input", () => {
 		set_size(size_at(Number(size_slider.value)));
@@ -491,7 +500,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	const show_size_preview = () => {
 		const size = size_of_tool()?.get();
-		if (!size) {
+		// (Not for shapes: an open one shows its thickness itself, and this would cover it.)
+		if (!size || SHAPE_TOOLS.includes(selected_tool.id)) {
 			return;
 		}
 		const eraser = selected_tool.id === TOOL_ERASER;
@@ -514,7 +524,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			}
 		}
 		ctx.globalCompositeOperation = "source-in";
-		ctx.globalAlpha = SHAPE_TOOLS.includes(selected_tool.id) ? 1 : Number(opacity.slider.value) / 100;
+		ctx.globalAlpha = Number(opacity.slider.value) / 100;
 		ctx.fillStyle = eraser ? get_empty_color() : selected_colors[get_color_slots().main];
 		ctx.fillRect(0, 0, size_preview.width, size_preview.height);
 		size_preview.classList.toggle("just-size-preview-sharp", magnification * window.devicePixelRatio >= 1);
@@ -528,10 +538,15 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		// Within the view: a big brush at a high zoom would cover the toolbar.
 		size_preview.style.clipPath = `inset(${Math.max(0, (height - view.height) / 2)}px ${Math.max(0, (width - view.width) / 2)}px)`;
 		size_preview.hidden = false;
+	};
+	/** After a key it is shown for a moment, with the tooltip. */
+	const end_size_preview_soon = () => {
 		clearTimeout(size_preview_timer);
 		if (!dragging_size) {
-			// After a key: shown for a moment.
-			size_preview_timer = window.setTimeout(hide_size_preview, 800);
+			size_preview_timer = window.setTimeout(() => {
+				hide_size_preview();
+				hide_tooltip();
+			}, 800);
 		}
 	};
 	const end_size_drag = () => {
@@ -588,6 +603,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	opacity.slider.addEventListener("input", () => {
 		opacities[opacity_of()] = opacity.slider.value;
 		show_size_preview();
+		end_size_preview_soon();
 	});
 	opacity.slider.addEventListener("pointerdown", start_size_drag);
 	const side = el("div", "jspaint-just just-side", [
@@ -627,10 +643,19 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// update_status() kept the typed text; show the real zoom once it leaves.
 	zoom_input.addEventListener("blur", () => { update_status(); });
 	zoom_input.addEventListener("keydown", (event) => {
-		if (event.key === "Enter") {
+		if (event.key === "Escape") {
+			zoom_input.value = percent(magnification);
+		}
+		if (event.key === "Enter" || event.key === "Escape") {
 			zoom_input.blur();
 		}
 	});
+	document.addEventListener("pointerdown", (event) => {
+		// (A button of the toolbar does not take the focus, and in the field the app's keys do nothing.)
+		if (document.activeElement === zoom_input && event.target !== zoom_input) {
+			zoom_input.blur();
+		}
+	}, true);
 	const zoom_flyout = make_flyout("just-zoom-flyout");
 	for (const step of [...ZOOM_STEPS].reverse()) {
 		zoom_flyout.append(flyout_item({ label: percent(step), action: () => { zoom_to(step); } }));
@@ -658,6 +683,19 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		zoom_slider,
 		button({ icon: "zoom-in", tooltip: "Zoom in", action: () => { zoom_step(1); } }),
 	);
+	for (const slider of [size_slider, opacity.slider, tolerance.slider, zoom_slider]) {
+		// WHY: a slider that has the focus takes all keys, so after a drag Ctrl+Z, Delete and the tools'
+		// letters did nothing, and an open text box got no more text. (Reached with Tab it keeps it.)
+		slider.addEventListener("pointerdown", () => {
+			const before = document.activeElement;
+			window.addEventListener("pointerup", () => {
+				if (before !== slider) {
+					slider.blur();
+					/** @type {HTMLElement | null} */ (before)?.focus({ preventScroll: true });
+				}
+			}, { once: true });
+		});
+	}
 	const position_field = el("span", "just-status-field", [icon("pointer")]);
 	const size_field = el("span", "just-status-field just-status-selection", [icon("select")]);
 	status_fields.append(position_field, size_field);
@@ -802,6 +840,35 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	// D-038: "Send feedback" opens the repository's issues, without a referrer.
 	const FEEDBACK_URL = "https://github.com/JuStPaint-JSt/JuStPaint/issues";
+	// D-083: no switch for the update check, as the browser does it by itself.
+	const update_result = el("p", "just-card-text");
+	update_result.setAttribute("role", "status");
+	update_result.hidden = true;
+	const update_button = button({
+		label: "Check for updates",
+		class_name: "just-standard",
+		action: async () => {
+			update_button.disabled = true;
+			update_result.hidden = false;
+			update_result.textContent = localize("Checking...");
+			const { check_for_updates } = await import("../pwa.js");
+			update_result.textContent = localize({
+				current: "You have the latest version.",
+				ready: "A new version is ready. It starts when you close all JuStPaint windows and open the app again.",
+				failed: "Could not check. Are you online?",
+				unavailable: "This copy does not update itself: the browser has not stored it.",
+			}[await check_for_updates()]);
+			update_button.disabled = false;
+		},
+	});
+	const updates_card = el("div", "just-card just-updates", [
+		el("p", "just-card-text", [localize("New versions install by themselves and start the next time you open the app. The browser asks for them at every start; no app can turn that off.")]),
+		el("div", "just-settings-buttons", [
+			update_button,
+			button({ label: "What's new", class_name: "just-standard", action: () => { show_news(); } }),
+		]),
+		update_result,
+	]);
 	settings.append(
 		el("div", "just-settings-header", [
 			button({ icon: "back", tooltip: "Back", action: (event) => { show_settings(false, event.detail === 0); } }),
@@ -850,6 +917,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					button({ label: "Send feedback", class_name: "just-standard", action: () => { window.open(FEEDBACK_URL, "_blank", "noopener,noreferrer"); } }),
 					button({ label: "Take the tour", class_name: "just-standard", action: async () => { (await import("./just-welcome.js")).show_welcome(); } }),
 				]),
+				el("h2", "", [localize("Updates")]),
+				updates_card,
 			]),
 		]),
 	);
@@ -867,6 +936,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			document.activeElement.blur();
 		}
 		settings.hidden = !show;
+		if (is_active) {
+			menu_bar.setKeyboardScope(...(show ? [] : [window])); // (Alt+F would open the menu over the page)
+		}
 		app.classList.toggle("just-settings-open", show);
 		if (show) {
 			show_choices();
@@ -1104,7 +1176,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_magnifier_zoom((out) => { magnifier_step(out, last_press); });
 				set_soft_brush(soft_brush);
 				set_shape_keeper(keep_shape_open);
-				set_selection_hooks({ created: make_turnable, replaced: forget_turned });
+				set_selection_hooks({ created: make_turnable, replaced: forget_original, resized: resize_selection });
 				if (selection) {
 					make_turnable(/** @type {import("../OnCanvasSelection.js").OnCanvasSelection} */(selection));
 				}

@@ -164,8 +164,8 @@ test("Settings switches the theme and the UI family", async ({ page }) => {
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
 	await expect(page.locator(".just-settings")).toBeVisible();
 	await expect(page.locator(".just-settings input[value='just-light.css']")).toBeChecked();
-	// What's new moved to the menu row (D9).
-	await expect(page.locator(".just-settings button", { hasText: "What's new" })).toHaveCount(0);
+	// What's new is in the menu row (D9), and in Settings > Updates (D-083).
+	await expect(page.locator(".just-settings .just-updates button", { hasText: "What's new" })).toHaveCount(1);
 	await page.locator(".just-settings label", { hasText: "Dark" }).first().click();
 	await expect.poll(() => page.evaluate(() => localStorage["jspaint theme"])).toBe("just-dark.css");
 	await expect.poll(title_bar).toBe("#202020");
@@ -229,7 +229,7 @@ test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) =
 	await news.click();
 	await expect(page.locator(".window:visible .window-title", { hasText: "Project News" })).toBeVisible();
 	await expect(news).not.toHaveClass(/just-news-unseen/);
-	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("2.0.0");
+	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("2.1.0");
 	await page.reload();
 	await page.waitForFunction(() => document.querySelector(".just-toolbar"));
 	await expect(news).not.toHaveClass(/just-news-unseen/);

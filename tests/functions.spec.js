@@ -92,7 +92,7 @@ for (const [name, open] of /** @type {const} */ ([["Win98", openApp], ["Just", o
 			await page.keyboard.press("Control+z");
 			await page.mouse.up();
 			await expect(on_canvas, tool).toHaveCount(0);
-			expect(await page.evaluate(() => [current_history_node.name, Boolean(selection || textbox)]), tool).toEqual(["New", false]);
+			expect(await page.evaluate(() => [current_history_node.name, Boolean(selection || textbox)]), tool).toEqual(["Test", false]);
 		}
 	});
 }
@@ -104,7 +104,6 @@ test("a nudged selection is stored at once when the app is hidden, also with the
 	await dragOnCanvas(page, [0.05, 0.1], [0.25, 0.35]);
 	await expect.poll(() => autosave_difference(page)).toBeLessThanOrEqual(2);
 	await page.keyboard.down("ArrowRight");
-	await page.waitForTimeout(1500);
 	expect(await autosave_difference(page)).toBeGreaterThan(200);
 	await hide_app(page);
 	await expect.poll(() => autosave_difference(page)).toBeLessThanOrEqual(2);

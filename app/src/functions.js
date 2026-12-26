@@ -1,11 +1,11 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global $thumbnail_window:writable, canvas_bounding_client_rect:writable, current_history_node:writable, file_format:writable, file_name:writable, helper_layer:writable, history_node_to_cancel_to:writable, magnification:writable, monochrome:writable, palette:writable, pointer:writable, return_to_magnification:writable, return_to_tools:writable, root_history_node:writable, saved:writable, selected_colors:writable, selected_tool:writable, selected_tools:writable, selection:writable, show_grid:writable, show_thumbnail:writable, system_file_handle:writable, textbox:writable, thumbnail_canvas:writable, tool_transparent_mode:writable, transparency:writable, undos:writable */
-/* global $canvas_area, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth */
+/* global $canvas_area, $Window, AccessKeys, applyCSSProperties, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth */
 
 import { $DialogWindow } from "./$ToolWindow.js";
 import { OnCanvasHelperLayer } from "./OnCanvasHelperLayer.js";
-import { OnCanvasSelection } from "./OnCanvasSelection.js";
+import { OnCanvasSelection, shape_of } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
@@ -1002,6 +1002,17 @@ async function confirm_overwrite_capability() {
 }
 
 
+/**
+ * Whether the picture still is the one it was at this call. WHY: writing and reading a file takes seconds for a
+ * big picture, and drawing goes on meanwhile, or another drawing is opened.
+ * @returns {() => boolean}
+ */
+function watch_picture() {
+	const node = current_history_node;
+	const { picture } = node;
+	return () => current_history_node === node && node.picture === picture && !pointer_active;
+}
+
 function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	deselect();
 	// store and use file handle at this point in time, to avoid race conditions
@@ -1009,6 +1020,7 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	if (!save_file_handle || file_name.match(/\.svg$/i)) {
 		return file_save_as(maybe_saved_callback, update_from_saved);
 	}
+	const is_unchanged = watch_picture();
 	write_image_file(main_canvas, file_format, async (blob) => {
 		// An error may be shown by `systemHooks.writeBlobToHandle`,
 		// or it may be unknown whether the save will succeed,
@@ -1017,15 +1029,15 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 		// When using a file download, where it's unknown whether the save will succeed,
 		// we don't want to mark the file as saved, as it would prevent the user from retrying the save.
 		// So only mark the file as saved if it's definite.
-		if (success === true) {
+		if (success !== false && is_unchanged()) {
 			saved = true;
 		}
 		// However, we can still apply format-specific color reduction to the canvas,
 		// and call the "maybe saved" callback, which, as the name implies, is intended to handle the uncertainty.
 		if (success !== false) {
 			set_file_info(blob);
-			if (update_from_saved) {
-				update_from_saved_file(blob);
+			if (update_from_saved && !keeps_all_pixels(file_format)) {
+				update_from_saved_file(blob, is_unchanged);
 			}
 			maybe_saved_callback();
 		}
@@ -1039,22 +1051,31 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
  */
 function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true, format_id = file_format) {
 	deselect();
+	let is_unchanged = () => true;
+	let root;
 	systemHooks.showSaveFileDialog({
 		dialogTitle: localize("Save As"),
 		formats: image_formats,
 		defaultFileName: file_name,
 		defaultFileFormatID: format_id,
-		getBlob: (new_file_type) => get_image_blob(main_canvas, new_file_type),
+		getBlob: (new_file_type) => {
+			is_unchanged = watch_picture();
+			root = root_history_node;
+			return get_image_blob(main_canvas, new_file_type);
+		},
 		savedCallbackUnreliable: ({ newFileName, newFileFormatID, newFileHandle, newBlob }) => {
-			saved = true;
+			if (root_history_node !== root) {
+				return; // (another drawing is open by now)
+			}
+			saved = is_unchanged();
 			system_file_handle = newFileHandle;
 			file_name = newFileName;
 			file_format = newFileFormatID;
 			set_file_info(newBlob);
 			update_title();
 			maybe_saved_callback();
-			if (update_from_saved) {
-				update_from_saved_file(newBlob);
+			if (update_from_saved && !keeps_all_pixels(newFileFormatID)) {
+				update_from_saved_file(newBlob, is_unchanged);
 			}
 		},
 	});
@@ -1071,7 +1092,7 @@ function file_print() {
  * @param {boolean} [from_session_load]
  */
 function are_you_sure(action, canceled, from_session_load) {
-	if (saved) {
+	if (saved && !textbox?.editor.text) {
 		action();
 	} else if (from_session_load) {
 		// @FIXME: this dialog is confusingly worded in the best case.
@@ -1079,6 +1100,7 @@ function are_you_sure(action, canceled, from_session_load) {
 		// which is hard to do, at least for local sessions on my fast new computer.
 		// However it's also shown inappropriately if you edit the document and then
 		// click an Open link in the Manage Storage dialog in the Electron app
+		const root = root_history_node;
 		showMessageBox({
 			message: localize("You've modified the document while an existing document was loading.\nSave the new document?", file_name),
 			buttons: [
@@ -1096,6 +1118,9 @@ function are_you_sure(action, canceled, from_session_load) {
 			],
 			// @TODO: not closable with Escape or close button
 		}).then((result) => {
+			if (root_history_node !== root) {
+				return; // (another drawing was opened meanwhile)
+			}
 			if (result === "save") {
 				file_save(action, false);
 			} else if (result === "discard") {
@@ -1558,7 +1583,7 @@ function paste(img_or_canvas) {
  * @param {boolean=} canceling
  */
 function go_to_history_node(target_history_node, canceling) {
-	const from_history_node = current_history_node;
+	let from_history_node = current_history_node;
 
 	if (!target_history_node.picture) {
 		if (!canceling) {
@@ -1572,11 +1597,16 @@ function go_to_history_node(target_history_node, canceling) {
 	// polygon or a stroke, which is a new state after the one being left.
 	// And whole copies for it (D-047): a selection drawn back here is not in
 	// any state, so what a tool says it changed is not all that changed.
+	if (textbox?.editor.text && !canceling) {
+		meld_textbox_into_canvas(); // (its text is in no state yet)
+		from_history_node = current_history_node;
+	}
 	leaving_state = true;
 	try {
 		deselect(true);
 		if (!canceling) {
 			cancel(true);
+			deselect(true); // (a shape that was still being drawn is open now, D-072)
 		}
 	} finally {
 		leaving_state = false;
@@ -1589,6 +1619,7 @@ function go_to_history_node(target_history_node, canceling) {
 
 	current_history_node = target_history_node;
 	saved = false;
+	transparency = target_history_node.transparency ?? transparency; // (see make_opaque)
 
 	draw_snapshot(main_ctx, target_history_node.picture);
 	if (target_history_node.selection_image) {
@@ -1734,7 +1765,10 @@ function step_through_history(states) {
 	go_to_history_node(states.filter((node) => !node.soft).at(-1) ?? states[0]);
 }
 function undo() {
-	if (undos.length > 0) {
+	if (pointer_active && history_node_to_cancel_to) {
+		// With the button still down it takes back what is being drawn, not the step before too.
+		go_to_history_node(history_node_to_cancel_to);
+	} else if (undos.length > 0) {
 		step_through_history(undos);
 	}
 }
@@ -1976,7 +2010,7 @@ function meld_selection_into_canvas(going_to_history_node) {
  */
 function meld_textbox_into_canvas(going_to_history_node) {
 	if (textbox.editor.text && !going_to_history_node) {
-		const { x, y, canvas: { width, height } } = textbox;
+		const { x, y, canvas: { width, height }, late_image } = textbox;
 		undoable({
 			name: localize("Text"),
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
@@ -1990,6 +2024,19 @@ function meld_textbox_into_canvas(going_to_history_node) {
 			textbox.destroy();
 			textbox = null;
 		}, () => box_of({ x, y, width, height }));
+		// WHY: on a slow computer the last letters may still be on their way (an image that loads) when
+		// the box is put down: they come into the same step.
+		const finished = current_history_node;
+		late_image?.addEventListener("load", () => {
+			if (current_history_node === finished) {
+				make_or_update_undoable({ match: () => true, name: finished.name, icon: finished.icon }, () => {
+					draw_snapshot(main_ctx, finished.parent.picture);
+					main_ctx.drawImage(late_image, x, y);
+				}, () => box_of({ x, y, width: Math.max(width, late_image.width), height: Math.max(height, late_image.height) }));
+				update_helper_layer();
+				$G.triggerHandler("session-update");
+			}
+		});
 	} else {
 		textbox.destroy();
 		textbox = null;
@@ -2015,14 +2062,16 @@ function deselect(going_to_history_node) {
  */
 function delete_selection(meta = {}) {
 	if (selection) {
+		let lifted = null;
 		undoable({
 			name: meta.name || localize("Clear Selection"), //"Delete", (I feel like "Clear Selection" is unclear, could mean "Deselect")
 			icon: meta.icon || get_help_folder_icon("p_delete.png"),
 			// soft: @TODO: conditionally soft?,
 		}, () => {
+			lifted = selection.lift();
 			selection.destroy();
 			selection = null;
-		}, () => null); // (the hole is there since the selection was made)
+		}, () => lifted); // (else the hole is there since the selection was made)
 	}
 }
 function select_all() {
@@ -2088,7 +2137,7 @@ function invert_selection() {
 	// opaque; a free-form one's is its outline). On a transparent picture,
 	// transparent pixels inside it count as outside, which shows no difference.
 	const { x, y, width, height } = selection;
-	const shape = make_canvas(selection.source_canvas);
+	const shape = shape_of(selection.source_canvas);
 	deselect();
 	undoable({
 		name: "Invert Selection",
@@ -2417,6 +2466,9 @@ function select_tools(tools) {
  * @param {boolean} [toggle]
  */
 function select_tool(tool, toggle) {
+	if (pointer_active) {
+		$G.triggerHandler("pointerup"); // a stroke in progress (a key, e.g. Ctrl+A) ends here, and stays
+	}
 	deselect();
 
 	if (!(selected_tools.length === 1 && selected_tool.deselect)) {
@@ -2583,6 +2635,8 @@ function make_monochrome_palette(rgba1 = [0, 0, 0, 255], rgba2 = [255, 255, 255,
 }
 
 function make_opaque() {
+	// (So that Undo brings back that the picture is transparent, too, not only its pixels.)
+	current_history_node.transparency = true;
 	undoable({
 		name: "Make Opaque",
 		icon: get_help_folder_icon("p_make_opaque.png"),
@@ -2599,6 +2653,7 @@ function make_opaque() {
 
 		main_ctx.restore();
 	});
+	current_history_node.transparency = false;
 }
 
 /**
@@ -2959,7 +3014,7 @@ function show_convert_to_black_and_white() {
 	$w.center();
 }
 
-function image_flip_and_rotate() {
+function image_flip_and_rotate(by_angle = false) {
 	const $w = $DialogWindow(localize("Flip and Rotate"));
 	$w.addClass("flip-and-rotate");
 
@@ -3100,6 +3155,9 @@ function image_flip_and_rotate() {
 	});
 
 	$fieldset.find("input[type='radio']").first().focus();
+	if (by_angle) {
+		$rotate_by_angle.find(".radio-wrapper").last().trigger("click");
+	}
 
 	$w.center();
 
@@ -3398,6 +3456,14 @@ function save_as_prompt({
  * @param {(Blob)=> void} blob_callback - This function is called with the blob, or may never be called if there is an error.
  */
 function write_image_file(canvas, mime_type, blob_callback) {
+	if (transparency && /bmp|jpeg/.test(mime_type)) {
+		// These files have no transparency, and would be black there.
+		const opaque = make_canvas(canvas.width, canvas.height);
+		opaque.ctx.fillStyle = "white";
+		opaque.ctx.fillRect(0, 0, canvas.width, canvas.height);
+		opaque.ctx.drawImage(canvas, 0, 0);
+		canvas = opaque;
+	}
 	const ctx = canvas.getContext("2d");
 	const bmp_match = mime_type.match(/^image\/(?:x-)?bmp\s*(?:-(\d+)bpp)?/);
 	/** @param {Blob} blob */
@@ -3602,25 +3668,16 @@ function read_image_file(blob, callback) {
 			}
 			if (detected_type_id === "bmp") {
 				const header = new DataView(arrayBuffer);
-				check_picture_size(Math.abs(header.getInt32(18, true)), Math.abs(header.getInt32(22, true)));
-				await load_script("lib/bmp.js");
-				const { colorTable, imageData } = decodeBMP(arrayBuffer);
-				// (24-bit, also if this one has fewer colors: what is drawn on it must keep its own.)
-				file_format = "image/bmp";
-				if (colorTable.length >= 2) {
-					if (colorTable.length === 2) {
-						palette = make_monochrome_palette(...colorTable.map((color) => [color.r, color.g, color.b, 255]));
-						monochrome = true;
-					} else {
-						palette = colorTable.map((color) => `rgb(${color.r}, ${color.g}, ${color.b})`);
-					}
+				if (header.getUint32(14, true) === 12) { // (OS/2 1.x)
+					check_picture_size(header.getUint16(18, true), header.getUint16(20, true));
+				} else {
+					check_picture_size(Math.abs(header.getInt32(18, true)), Math.abs(header.getInt32(22, true)));
 				}
-				// if (bitsPerPixel !== 32 && bitsPerPixel !== 16) {
-				// 	for (let i = 3; i < imageData.data.length; i += 4) {
-				// 		imageData.data[i] = 255;
-				// 	}
-				// }
-				reply(null, { file_format, monochrome, palette, image_data: imageData, source_blob: blob });
+				file_format = "image/bmp";
+				// (By the browser, which reads every kind of them. Its table of colors is not asked for:
+				// what is drawn on the picture must keep its own, D-034.)
+				const image = await createImageBitmap(blob, { colorSpaceConversion: "none" });
+				reply(null, { file_format, monochrome, palette, image, source_blob: blob });
 			} else if (detected_type_id === "png") {
 				const { ctype, PLTE, tRNS } = read_png_chunks(file_bytes);
 				// If it's a palettized PNG, load the palette for the Colors box.
@@ -3724,14 +3781,26 @@ function read_image_file(blob, callback) {
 }
 
 /**
+ * Whether a file of this kind has just what the picture has. WHY: then it is not put back on the
+ * picture. That took a second on a big one, left a step in the history that changes nothing, and in Brave
+ * brought the noise of its fingerprinting protection into the picture with every save (D-035).
+ * @param {string} format
+ */
+const keeps_all_pixels = (format) => ["image/png", "image/tiff"].includes(format) || (format === "image/bmp" && !transparency);
+
+/**
  * Updates the canvas to reflect reductions in color when saving to certain file formats.
  * @param {Blob} blob - The saved file blob.
+ * @param {() => boolean} is_unchanged see watch_picture()
  */
-function update_from_saved_file(blob) {
+function update_from_saved_file(blob, is_unchanged) {
 	read_image_file(blob, (error, info) => {
 		if (error) {
 			show_error_message(`${localize("The file has been saved, but it cannot be opened again.")}\n${localize("Paint cannot read this file.")}`, error);
 			return;
+		}
+		if (!is_unchanged()) {
+			return; // (the file does not have what was drawn since)
 		}
 		apply_palette_info(info);
 		const format = image_formats.find(({ formatID }) => formatID === file_format);
@@ -3747,12 +3816,13 @@ function update_from_saved_file(blob) {
 
 function save_selection_to_file() {
 	if (selection && selection.canvas) {
+		const { canvas } = selection; // (it can be put down while the window is open)
 		systemHooks.showSaveFileDialog({
 			dialogTitle: localize("Save As"),
 			defaultFileName: "selection.png",
 			defaultFileFormatID: "image/png",
 			formats: image_formats,
-			getBlob: (new_file_type) => get_image_blob(selection.canvas, new_file_type),
+			getBlob: (new_file_type) => get_image_blob(canvas, new_file_type),
 		});
 	}
 }

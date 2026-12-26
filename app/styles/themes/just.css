@@ -321,16 +321,21 @@ body {
 	top: 100%;
 	left: 0;
 	right: 0;
-	z-index: 7; /* over the sliders (6) */
+	z-index: 8; /* over the sliders (6) and the text bar (7) */
 	box-shadow: var(--just-shadow);
 }
 .just-toolbar-over > .just-menu-row {
 	position: relative;
-	z-index: 8; /* the toolbar (7) slides out from under it */
+	z-index: 9; /* the toolbar (8) slides out from under it */
 	background: var(--just-window);
 }
 .just-show-toolbar {
 	margin-left: 8px;
+}
+.just-show-toolbar .just-button-label {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 .just-group {
 	position: relative;
@@ -407,7 +412,7 @@ body {
 .just-shapes-gallery {
 	height: 66px;
 	padding: 2px 4px;
-	overflow-y: auto;
+	overflow-y: scroll; /* (always needed; with `auto` a folded group is too narrow for the bar) */
 	scrollbar-width: thin;
 	border: 1px solid var(--just-stroke);
 	border-radius: var(--just-radius);
@@ -513,22 +518,22 @@ body {
    When there is no room for all (measured: 1115 px with 7 columns of shapes),
    as in Windows 11 Paint: the shapes lose a column at a time, then fold; then
    Image, Tools, Colors. About 15 px to spare, for other fonts. */
-@media (max-width: 1130px) {
+@media (max-width: 1138px) {
 	.just-shapes-grid {
 		grid-template-columns: repeat(6, 22px);
 	}
 }
-@media (max-width: 1108px) {
+@media (max-width: 1116px) {
 	.just-shapes-grid {
 		grid-template-columns: repeat(5, 22px);
 	}
 }
-@media (max-width: 1086px) {
+@media (max-width: 1094px) {
 	.just-shapes-grid {
 		grid-template-columns: repeat(4, 22px);
 	}
 }
-@media (max-width: 1064px) {
+@media (max-width: 1072px) {
 	.just-shapes-grid {
 		grid-template-columns: repeat(3, 22px);
 	}
@@ -545,7 +550,7 @@ body {
 	opacity: 0;
 	--just-folds-after: 83ms;
 }
-@media (max-width: 1042px) {
+@media (max-width: 1048px) {
 	.just-group-shapes > .just-group-body {
 		display: none;
 		position: absolute;
@@ -593,7 +598,7 @@ body {
 		--just-folds-after: 0s;
 	}
 }
-@media (max-width: 758px) {
+@media (max-width: 768px) {
 	.just-group-colors > .just-group-body {
 		display: none;
 		position: absolute;
@@ -759,6 +764,7 @@ body {
 	display: flex;
 	align-items: center;
 	gap: 4px;
+	flex-wrap: wrap;
 	max-width: calc(100% - 24px);
 	padding: 4px 12px;
 	box-sizing: border-box;
@@ -1018,20 +1024,21 @@ body {
 	opacity: 0;
 }
 /* A selection that was turned: its frame, with handles of its own (just-turn-selection.js). It is
-   shown over the selection's own box, which stays upright, and is gone while it turns. */
+   shown over the selection's own box, which stays upright. While a selection is turned or resized no
+   frame is shown, as in Windows 11 Paint. */
 .turned-frame {
 	position: absolute;
 	left: 50%;
 	top: 50%;
 	translate: -50% -50%;
-	pointer-events: none;
-}
-.turned-frame > :is(.grab-region, .turning-handle) {
 	pointer-events: auto;
 }
-.selection.turning :is(.turned-frame, .selection-outline),
-.selection:is(.turned, .turning)::after,
-.selection.turned > :is(.handle, .grab-region, .turning-handle) {
+.selection.turned {
+	pointer-events: none;
+}
+.selection:is(.turning, .resizing) :is(.turned-frame, .selection-outline),
+.selection:is(.turned, .turning, .resizing)::after,
+.selection:is(.turned, .resizing) > :is(.handle, .grab-region, .turning-handle) {
 	visibility: hidden;
 }
 .turning-handle svg {
@@ -1070,7 +1077,7 @@ body {
 .open-line-end > .handle {
 	position: static;
 }
-.canvas-area:has(.open-shape) .resize-ghost {
+.canvas-area:has(.open-shape, .selection) .resize-ghost {
 	display: none;
 }
 .canvas-area {
@@ -1129,6 +1136,10 @@ body {
 .jspaint .canvas-area {
 	background: var(--just-window);
 	border: 1px solid var(--just-window);
+}
+/* (The left and top ones reach over the picture, which would lie on them.) */
+.canvas-area > .handle {
+	z-index: 3;
 }
 .canvas-area .handle {
 	width: 5px;
@@ -1386,6 +1397,12 @@ html[data-just-cursor="text"] .main-canvas {
 .just-settings-about p {
 	margin: 0 0 20px;
 	line-height: 20px;
+}
+.just-settings-about .just-updates p {
+	margin: 0 0 12px;
+}
+.just-settings-about .just-updates > p:last-child {
+	margin: 12px 0 0;
 }
 .just-settings-links {
 	display: flex;

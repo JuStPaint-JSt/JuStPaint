@@ -196,11 +196,17 @@ function show_welcome(notice = []) {
 		// (One blue button on a page: on the first one that is "Just Paint!".)
 		next.classList.toggle("just-accent-button", page > 0);
 		next.classList.toggle("just-standard", page === 0);
+		if (back.hidden && document.activeElement === back) {
+			next.focus();
+		}
 		next.querySelector("span").textContent = localize(page === PAGES.length - 1 ? "Just Paint!" : page === 0 ? "Take the tour" : "Next");
 	};
 	dialog.addEventListener("keydown", (event) => { event.stopPropagation(); });
+	/** (Not one that began inside, e.g. selecting the text.) */
+	let pressed_beside = false;
+	dialog.addEventListener("pointerdown", (event) => { pressed_beside = event.target === dialog; });
 	dialog.addEventListener("click", (event) => {
-		if (event.target === dialog) { // (beside the window)
+		if (event.target === dialog && pressed_beside) {
 			dialog.close();
 		}
 	});

@@ -92,15 +92,17 @@ Method and results: `MEASURE.md`.
 
 In this order (D-029, D-037, D-041):
 
-- **v2.0 - Just** (built, waits for the owner's QA): the current Windows 11 Paint in
+- **v2.0 - Just** (done): the current Windows 11 Paint in
   the owner's VM, 1:1 in layout, look, behavior and shortcuts, without AI, cloud and
   account features; features the engine lacks are "Coming soon!" dummies
   (`JUST-INVENTORY.md`). Fluent UI System Icons (MIT), system fonts, no
   Microsoft assets.
-- **v2.1 - drawing features behind the dummies:** soft brush edges (D-070), opacity (D-071)
-  and a new shape that stays open to changes until a click elsewhere (D-072), the remaining
-  shapes (D-077), the brushes with a texture (D-078): built; outline and fill styles; a rotate
-  handle on shapes, selections and text boxes.
+- **v2.1 - drawing features behind the dummies** (built): soft brush edges (D-070), opacity (D-071),
+  a new shape that stays open to changes until a click elsewhere (D-072), the remaining shapes (D-077),
+  the brushes with a texture (D-078), outline and fill styles (D-080), a rotate handle on shapes and
+  selections (D-081), Recent and History (D-075, D-079).
+- **v2.2 - small things after it:** a rotate handle on text boxes (owner, 2026-12-26), Undo that survives a
+  restart, if it measures well (D-079).
 - **v2.5 - mobile:** a touch UI for phones.
 - **v3 - layers** (upstream has a single canvas).
 - **v3.1 - Remove background:** a small local algorithm, no AI (D-062).

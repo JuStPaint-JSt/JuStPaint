@@ -4,7 +4,7 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
-## Unreleased (v2.1)
+## 2.1.0 - unreleased
 
 ### Added
 **A welcome window** at the first start in Just, with a short tour of what it can do (D-076). Again:
@@ -20,6 +20,8 @@ gone. Settings > Remember recent drawings turns it off and empties the list; the
 **Settings > Ask about unsaved drawings** turns off the question at the start (D-074 Am. 2). The
 drawings stay in File > Manage Storage either way.
 
+**Settings > Updates** (D-083): "Check for updates" says whether a new version is ready, "What's new" shows the news.
+
 **Just**, as in Windows 11 Paint:
 - The Brush has soft edges. Everything else and the Windows 98 interface keep their sharp ones.
 - **Oil brush, Crayon, Marker, Natural pencil and Watercolor brush**, with textures of our own. Every brush
@@ -32,18 +34,50 @@ drawings stay in File > Manage Storage either way.
   Escape, Delete or Ctrl+Z take it away. A line has a handle at each end. Curves and polygons do the same
   once they are finished.
 - A curve bent once follows the pointer more closely, as there. The Brush starts with 3 px, the Airbrush with 8.
-- A round handle over a selection turns it, from the original pixels each time.
+- A round handle over a selection turns it. Its handles show the new size at once, also when it is turned.
+  Always from the original pixels: made small and big again, nothing is lost.
 - Outlines and fills with a texture: Crayon, Marker, Oil brush, Natural pencil and Watercolor brush.
 - The other 17 shapes: triangles, diamond, pentagon, hexagon, arrows, stars, callouts, heart
   and lightning, with the outlines of Windows 11 Paint.
 - A shape without an outline is filled with the other color: Color 2 with the left button.
+- Line, Curve, Oval and Polygon are drawn as there, nearly to the pixel, and much faster when they are thick.
 - The Rounded rectangle has its corners: 1/6 of the sides. The middle of every outline lies on the box you
   drag.
 - A new picture is called "Untitled".
 
 ### Fixed
-- A drawing in the autosave could be overwritten by the one that was open before, when another one was opened
-  before it had loaded.
+- **Privacy:** the server was asked for updates after every pause while drawing (once for each autosave), so it could see
+  roughly when you draw. Now only the browser's own check at a start is left; `PRIVACY.txt` says how to have none at all.
+- A stroke made while a file was being written disappeared, and the drawing counted as saved.
+- Save As > 16 Color Bitmap wiped a picture with an odd width; many other BMP files opened with wrong colors or without a row.
+- A transparent picture saved as JPEG or BMP is white where it was transparent, not black.
+- Transparent selection: putting it down erased the color it leaves out; Undo and Redo lost it; it did nothing to a
+  pasted picture.
+- Invert selection could make parts of an opaque picture see-through.
+- Redo brings a selection back where the arrow keys had moved it. Dragged upwards it takes as many rows as downwards.
+- CMYK TIFF files are not transparent any more; two kinds of TIFF that opened as garbage are refused.
+- Just: after a slider was moved with the mouse, Ctrl+Z, Delete and the tools' letters did nothing.
+- Ctrl+Z while the mouse button is still down takes back only what is being drawn; Ctrl+A no longer loses it.
+- Just: the size shown beside the slider after Ctrl+"+" goes away again.
+- **Text in an open box** was in no autosave, and the app closed without a question about it. Redo, or a step in
+  History, threw it away.
+- Just: letters typed after a click on a scroll bar or a visit to Settings go on with the text; they picked tools.
+- Pasted tables keep their rows where cells are empty. One control character no longer makes a whole text vanish (classic interface).
+- Just: Enter on a button of the toolbar works on the selection; it hit the whole picture. Custom rotation opens at
+  the angle; Enter mirrored the picture.
+- Just: the size of a brush with a texture can be changed during a stroke without losing a part of it. A stroke stays visible
+  when you zoom while drawing it. A finger or a palm no longer draws a line to itself beside a pen or the mouse.
+- Just: Image Properties with an open shape damaged the step before.
+- Just in low or narrow windows: the zoom list, the welcome window's buttons and the text bar stay in reach.
+- Just: with "Automatically hide toolbar" the text bar no longer covers the toolbar; Alt+F opens no menu over Settings;
+  Escape in the zoom field takes the typed number back; no dashed line at the edge of a picture at 75 % and the like; the
+  status bar shows the size of a selection; dates in the app's language.
+- A drawing in the autosave could be overwritten: by the one that was open before, when another one was opened
+  before it had loaded; by an old question that was answered late; or from a second window.
+- The autosave goes on after the window "Recover Document" was closed, and after room was made in a full storage.
+- The last stroke before the window is closed is kept also on big pictures.
+- Ctrl+S on a file that was opened with the app counts as saved.
+- Just: the History window gives the pictures of its steps back when it is closed.
 - Just: a long title of a message box was cut off at the window's edge.
 - A reload keeps the drawing's name and format; it became "Untitled", a PNG.
 - A submenu too low for the window moves up.

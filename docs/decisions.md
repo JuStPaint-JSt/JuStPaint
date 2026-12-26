@@ -2720,6 +2720,24 @@ gets an "Amendment" under it; numbers are never reused.
 - **Without an outline the fill has the other color, as in Paint** (left button: Color 2, right: Color 1; owner,
   2026-12-25). It had the button's own one, as in MS Paint 98; the Win98 UI keeps that (D-031).
 - Date: 2026-12-25.
+- Amendment 1 (2026-12-26; owner: the Crayon outline and the Oil fill look different, thick outlines look broken).
+  Recorded again in the VM, `captures/vm/rec/big/`: every texture at 14, 40 and 50 px, all shapes, five big fills.
+  - **Paint's outline is not the brush drawn along the shape.** Oil brush and Watercolor brush are one picture,
+    stretched over the whole length: the same at every tenth of it, whether that is 280 or 1200 px; the Watercolor
+    gets paler to the end. Crayon and Natural pencil repeat, with a grain half as big as the brush's. Marker is
+    the solid outline at 75 %. So outlines get textures of their own (still our noise, no bytes to download).
+  - **Corners:** the ribbon turns in three steps (0.15 of the thickness before the corner, 0.16 and 0.3 after it),
+    and what lies over itself adds up. Ours met in a miter, which pulled the texture apart: the wider, the worse.
+  - Each shape starts and turns as there (the arrows, the Pentagon... go to the left).
+  - The fills are made anew: long strokes that thin out toward their right end (Oil, Watercolor), bands of grain
+    with pale gaps (Crayon, Natural pencil). They repeat after 512 px, as there.
+  - Paint ends at 50 px (also with Ctrl+"+"). Our Size slider goes on to 248, so wider outlines are ours to define:
+    the same, only bigger.
+  - Rejected: letting the graphics card draw it (canvas transforms or WebGL): soft or doubled edges between the
+    pieces, other results on other machines. Rows of whole pixels with a table look-up are quick enough.
+- Amendment 2 (2026-12-26): **in Just every shape is drawn by our rows of pixels** (D-077 c), also Line, Curve,
+  Rectangle, Oval and Polygon, which were still the engine's: one way for solid and textured, no WebGL context for
+  an Oval. The Win98 UI keeps the engine's (D-031).
 
 ## D-081 The round handle turns a selection
 - Context: Windows 11 Paint has the same round handle over a selection as over a shape (D-072 Am. 1). Recorded in
@@ -2736,6 +2754,14 @@ gets an "Amendment" under it; numbers are never reused.
 - Open: **the text box.** Paint's inventory shows a round handle there too, but none was seen in the recording
   (a wide box, 96 px letters). Our editor would have to work turned: a decision of its own, not in v2.1.
 - Date: 2026-12-25.
+- Amendment 1 (2026-12-26; owner: a handle of a turned selection seemed to belong to an unturned one, and nothing
+  showed the new size before the button was up). Recorded in the VM:
+  - **A handle resizes a selection at once**, turned or not: Paint shows the pixels at their new size, and no
+    frame meanwhile. It scales without half colors, and always from the pixels as they were first: made tiny and
+    big again, nothing is lost. Dragged past the other side it stays 1 px wide.
+  - So what is kept of a selection before it was turned (D-081 b) is kept from the first resize on, too.
+  - The dashed box while a handle is dragged stays the Win98 UI's way (D-031), and that of the canvas itself.
+  - The text box is not turned in 2.1 (owner, 2026-12-26: later).
 
 ## D-082 What is turned off costs nothing
 - Context (owner, 2026-12-25): who turns off the animations or the recent drawings wants the most speed; then
@@ -2750,3 +2776,46 @@ gets an "Amendment" under it; numbers are never reused.
   - "Ask about unsaved drawings" off: the start does not look into the autosaves.
 - The same for every later switch.
 - Date: 2026-12-25.
+
+## D-083 The update check: as rare as it can be, and Settings > Updates
+- Context (owner, 2026-12-26): could the installed app stop asking GitHub (Microsoft) for updates, with a switch in
+  Settings and a button "Check for updates"?
+- Researched and measured (Brave Origin 159, a server that logs every request; `captures/audit-2026-12-26/updates.md`):
+  - **No web app can turn it off, in any browser.** The browser itself asks for `sw.js` after every start of an
+    installed app ("Soft Update" in the specification has no way out). Tricks that get around it risk an app that does not start
+    offline. So no switch: it would promise something false.
+  - **But the app caused most of the checks itself:** 6 in a session with 5 strokes. Every new Worker made from a file
+    counts as a start, and the autosave's Worker ends after 5 s without work: so the server could see roughly when somebody draws.
+  - Chrome and Edge (not Brave) may also ask for the page itself at every start, beside the offline copy.
+- Decision:
+  1. The autosave's Worker starts from a `blob:` address: **one check per start or reload, none while drawing** (6 -> 1
+     measured). The CSP gets `worker-src 'self' blob:`; scripts still come only from our own files. Rejected: a Worker that
+     never ends (8 MB).
+  2. One rule in `sw.js` (`addRoutes`) stops the second question of Chrome and Edge.
+  3. **Settings > Updates:** "Check for updates" says whether a new version is ready, "What's new" opens the news, and one
+     sentence says who asks whom.
+  4. `PRIVACY.txt` says what the server learns (also which version is installed) and how to have no check at all: an own copy on
+     localhost, or a line in the hosts file (measured: the app starts and works).
+- Later: the header `Connection-Allowlist` (Chromium 161) could turn it off, but only on a host where we set headers
+  (Malinka), not on GitHub Pages.
+- Date: 2026-12-26.
+
+## D-084 The audit before 2.1.0: what it changed
+- Context: the owner wants 2.1.0 as free of bugs as it can be. Six audits by hand and script (drawing, text, selections and files,
+  autosave and history, the interface, updates) and a tester that clicks at random found about 60 bugs, most of them older than 2.1.
+  Reports: `captures/audit-2026-12-26/`. Each fix that could lose a drawing has a test (`tests/lost-pixels.spec.js`...).
+- What changes how the app behaves, in both interfaces unless said otherwise:
+  1. **Ctrl+Z with the button still down takes back only what is being drawn.** It took the step before, too. (A fix of
+     lost work, so also in the Win98 UI, D-031.) Ctrl+A or a tool's letter ends the stroke, which stays.
+  2. **A saved PNG, TIFF or 24-bit BMP is not put back on the picture.** The file has the same pixels; in Brave each save
+     brought noise into the picture, and left a step in the history that changed nothing. Formats that lose something still show it.
+  3. **Ctrl+S on a file that was opened with the app counts as saved,** as Save As does: the browser never says more than
+     "downloaded" (D-010).
+  4. **Transparent selection (Just), as recorded in Paint:** what it leaves out stays on the picture until the selection is moved,
+     changed or deleted; then its whole place is empty. Before, just selecting and pressing Escape erased that color.
+  5. Text in an open box is in the autosave, as part of the picture, and counts as unsaved.
+  6. BMP files are read by the browser, as PNG is (D-034): `BmpDecoder` read six kinds of them wrong and is gone.
+  7. Manage Storage offers no "Open" for a drawing that is open already: two windows would overwrite each other.
+  8. The tool icons of the Win98 themes lost their editor's defaults (62 KB, no pixel different at 1x to 8x), so that the app stays
+     under 2 MB.
+- Date: 2026-12-26.

@@ -13,6 +13,7 @@
 	<meta http-equiv="Content-Security-Policy" content="
 		default-src 'self';
 		script-src 'self';
+		worker-src 'self' blob:;
 		style-src 'self' 'unsafe-inline';
 		img-src 'self' data: blob:;
 		font-src 'self';
@@ -55,7 +56,7 @@
 			<img src="images/icons/128x128.png" width="128" height="128" id="about-paint-icon" alt="" />
 			<div id="about-paint-beside-icon">
 				<h1 id="jspaint-project-name">JuStPaint</h1>
-				<div id="jspaint-version">Version 2.0.0</div>
+				<div id="jspaint-version">Version 2.1.0</div>
 			</div>
 			<!-- @#: What's New? -->
 			<button id="view-project-news">What's&nbsp;New?</button>
@@ -112,6 +113,22 @@
 		  <li> each, opening with an emoji and a <strong> lead phrase.
 	-->
 	<div id="news" hidden>
+		<article class="news-entry" id="news-2026-version-2-1" data-version="2.1.0">
+			<h1>Version 2.1.0</h1>
+			<time datetime="2026-12-26">2026-12-26</time>
+			<ul>
+				<li>🖌️ <strong>New brushes:</strong> Oil brush, Crayon, Marker, Natural pencil and Watercolor brush. The Brush has soft edges, and every brush keeps its own size and opacity.</li>
+				<li>⭐ <strong>All shapes of Windows 11 Paint:</strong> 17 new ones. A new shape stays open: move it, resize it, turn it, or give it another color, outline, fill or size.</li>
+				<li>🖍️ <strong>Textures for outlines and fills:</strong> crayon, marker, oil, pencil and watercolor.</li>
+				<li>🔄 <strong>Turn a selection</strong> with the round handle over it. You see its new size while you drag, and nothing gets blurred.</li>
+				<li>🕘 <strong>File &gt; Recent and a new History:</strong> your last ten drawings, and every step with a small picture of what it changed.</li>
+				<li>💧 <strong>Opacity</strong> for the pencil, the brushes and the eraser.</li>
+				<li>👋 <strong>A short tour</strong> of what the app can do: Settings &gt; Take the tour.</li>
+				<li>🔐 <strong>Fewer update checks:</strong> only the browser's own one at a start is left. Settings &gt; Updates looks for a new version when you want.</li>
+				<li>🛟 <strong>Nothing gets lost:</strong> text in an open box is in the autosave, a stroke made while a file is being saved stays, and many smaller ways to lose a part of a drawing are gone.</li>
+				<li>🐞 <strong>Fixes:</strong> bitmaps of every kind open with the right colors; 16 color bitmaps are saved whole; the keys work after you moved a slider; and dozens more.</li>
+			</ul>
+		</article>
 		<article class="news-entry" id="news-2026-version-2-0" data-version="2.0.0">
 			<h1>Version 2.0.0 - Paint++</h1>
 			<time datetime="2026-12-24">2026-12-24</time>

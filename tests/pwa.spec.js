@@ -1,6 +1,6 @@
 // Offline PWA (D-007, D-027): Service Worker precache, offline start and
 // updates that wait for the next launch.
-/* global main_canvas, showMessageBox */
+/* global main_canvas, main_ctx, showMessageBox */
 import { spawn } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -144,6 +144,9 @@ test.describe("update and stopped server", () => {
 		// Another copy of the app under the same origin keeps its cache.
 		const otherCache = `paint http://127.0.0.1:${PORT}/other/ 0`;
 		await page.evaluate((name) => caches.open(name), otherCache);
+		// Settings > Updates (D-083).
+		const check = () => page.evaluate(async () => (await import("/src/pwa.js")).check_for_updates());
+		expect(await check()).toBe("current");
 
 		// Deploy version B: a marker in index.html, sw.js regenerated.
 		const indexPath = join(dir, "index.html");
@@ -158,6 +161,7 @@ test.describe("update and stopped server", () => {
 		await openApp(page);
 		// (15 s: on a busy machine the install takes a while, as above.)
 		await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting)), { timeout: 15_000 }).toBe(true);
+		expect(await check()).toBe("ready");
 		await expect(page.locator('meta[name="test-build"]')).toHaveCount(0);
 		expect(await page.evaluate(() => fetch("index.html").then((r) => r.text()))).not.toContain("test-build");
 
@@ -183,7 +187,22 @@ test.describe("update and stopped server", () => {
 		const page3 = await context.newPage();
 		await openApp(page3);
 		await expect(page3.locator('meta[name="test-build"]')).toHaveCount(1);
+		expect(await page3.evaluate(async () => (await import("/src/pwa.js")).check_for_updates())).toBe("failed");
 	});
+});
+
+// A Worker made from a file counts as a start of the app: the browser asks the server for a new
+// version each time, so it could see when somebody draws (D-083).
+test("the autosave's Worker asks the server for nothing", async ({ page }) => {
+	const workers = [];
+	page.on("worker", (worker) => { workers.push(worker.url()); });
+	await openApp(page);
+	await page.evaluate(async () => {
+		(await import("/src/functions.js")).undoable({ name: "Test" }, () => { main_ctx.fillRect(10, 10, 50, 50); });
+	});
+	await waitForAutosave(page);
+	expect(workers.length).toBeGreaterThan(0);
+	expect(workers.filter((url) => !url.startsWith("blob:"))).toEqual([]);
 });
 
 // "Open with" (file_handlers): the OS launch itself needs the installed app

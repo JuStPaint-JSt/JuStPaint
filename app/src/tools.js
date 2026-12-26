@@ -1405,11 +1405,15 @@ function backdrop_pattern(ctx) {
 		};
 		if (url) {
 			const image = new Image();
-			image.onload = () => {
-				make(image);
-				update_helper_layer();
-			};
 			image.src = url;
+			if (image.complete) {
+				make(image);
+			} else {
+				image.onload = () => {
+					make(image);
+					update_helper_layer();
+				};
+			}
 		} else {
 			make(null);
 		}
@@ -1507,7 +1511,7 @@ function set_up_tool(tool) {
 			rect_x = ~~Math.max(0, Math.min(drag_start_x, pointer.x));
 			rect_y = ~~Math.max(0, Math.min(drag_start_y, pointer.y));
 			rect_width = (~~Math.min(main_canvas.width, Math.max(drag_start_x, pointer.x) + 1)) - rect_x;
-			rect_height = (~~Math.min(main_canvas.height, Math.max(drag_start_y, pointer.y + 1))) - rect_y;
+			rect_height = (~~Math.min(main_canvas.height, Math.max(drag_start_y, pointer.y) + 1)) - rect_y;
 			$status_size.text(`${rect_width}x${rect_height}`); // note that OnCanvasObject/OnCanvasTextBox/OnCanvasSelection also manages this status text
 		};
 		tool.pointerup = () => {

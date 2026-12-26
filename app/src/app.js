@@ -550,6 +550,13 @@ $G.on("keydown", (e) => {
 		e.target instanceof HTMLTextAreaElement ||
 		e.target instanceof HTMLSelectElement ||
 		target.isContentEditable;
+	// A text box is open and the focus went elsewhere (a scroll bar, the gray area, Settings and back):
+	// the next letter goes on with the text. WHY: in the Just UI it would pick a tool, which ends the text.
+	if (textbox && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !in_text_field &&
+		!keys_belong_to_a_window(target) && !target.closest?.(".menus, .menu-popup, .just-flyout, .window")) {
+		textbox.$editor[0].focus({ preventScroll: true });
+		return;
+	}
 	if (in_text_field || keys_belong_to_a_window(target)) {
 		const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
 		const letter = e.key.toUpperCase();
@@ -577,6 +584,9 @@ $G.on("keydown", (e) => {
 		}
 		return;
 	}
+	if (e.key === "Enter" && target.closest?.("button")) {
+		return; // (it presses the button, which may need the selection or the open shape)
+	}
 	if (
 		// Ctrl+Shift+Y for history window,
 		// chosen because it's related to the undo/redo shortcuts
@@ -599,11 +609,7 @@ $G.on("keydown", (e) => {
 	// probably best to use a library at this point!
 
 	if (selection) {
-		const nudge_selection = (delta_x, delta_y) => {
-			selection.x += delta_x;
-			selection.y += delta_y;
-			selection.position();
-		};
+		const nudge_selection = (delta_x, delta_y) => { selection.nudge(delta_x, delta_y); };
 		switch (e.key) {
 			case "ArrowLeft":
 				nudge_selection(-1, 0);
@@ -858,7 +864,9 @@ addEventListener("wheel", (e) => {
 		alt_zooming = e.altKey;
 		const chrome = active_chrome();
 		if (chrome?.zoom_by_wheel) {
-			chrome.zoom_by_wheel(e);
+			if (!keys_belong_to_a_window(/** @type {HTMLElement} */ (e.target))) { // (nor the picture behind one)
+				chrome.zoom_by_wheel(e);
+			}
 			return;
 		}
 		let new_magnification = magnification;
@@ -1029,6 +1037,12 @@ function tool_go(selected_tool, event_name) {
 	}
 }
 function canvas_pointer_move(e) {
+	// WHY: a palm beside a pen, or a finger on the toolbar, would draw a line to itself. (Not by the id
+	// alone: Firefox gives some pens a new one all the time, see "pointerup pointercancel".)
+	const [drawing] = pointers;
+	if (pointers.length === 1 && e.pointerType && (e.pointerType !== drawing.pointerType || (e.pointerType === "touch" && e.pointerId !== drawing.pointerId))) {
+		return;
+	}
 	ctrl = e.ctrlKey;
 	shift = e.shiftKey;
 	pointer = to_canvas_coords(e);

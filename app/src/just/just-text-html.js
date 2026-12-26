@@ -97,6 +97,8 @@ function runs_from_html(html, style, allowed) {
 	let empty = true;
 	/** A line has ended: a line break comes, if anything follows. */
 	let line_ended = false;
+	/** How many runs there were when the row of a table began. */
+	let row_start = 0;
 	/**
 	 * @param {string} text
 	 * @param {TextStyle} style
@@ -126,16 +128,21 @@ function runs_from_html(html, style, allowed) {
 					add(text, style);
 				}
 			} else if (node instanceof HTMLBRElement) {
-				if (node.className !== "Apple-interchange-newline") { // (browsers mark the end with it)
+				// (Browsers mark the end with one; LibreOffice Calc puts one into every empty cell.)
+				const is_filler = node.className === "Apple-interchange-newline" || (/^T[DH]$/.test(parent.nodeName) && !node.nextSibling);
+				if (!is_filler) {
 					add("\n", style);
 				}
 			} else if (node instanceof HTMLElement && !SKIPPED.has(node.localName) && !node.hidden && node.style.display !== "none") {
 				const { whiteSpace } = node.style;
 				const is_block = BLOCKS.has(node.localName);
+				if (node.localName === "tr") {
+					row_start = runs.length;
+				}
 				if (is_block) {
 					line_ended ||= !empty;
 				} else if (/^t[dh]$/.test(node.localName) && node.previousElementSibling) {
-					line_ended = false; // (by a paragraph in the cell before)
+					line_ended &&= runs.length === row_start; // (not by a paragraph in the cell before)
 					add("\t", style);
 					empty = true;
 				}

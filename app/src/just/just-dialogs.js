@@ -8,7 +8,7 @@
 // Just could not make a transparent canvas (owner, D-037 2026-12-17).
 // WHY a native <dialog>: showModal() gives the modal behavior, the focus kept
 // inside, Escape and Enter with no code of ours.
-import { can_be_picture, file_info, has_any_transparency, make_opaque, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
+import { can_be_picture, deselect, file_info, has_any_transparency, make_opaque, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
 import { TAU } from "../helpers.js";
 import { stretch_and_skew } from "../image-manipulation.js";
 import { button, el, icon, leave } from "./just-ui.js";
@@ -234,10 +234,13 @@ function show_image_properties() {
 	], () => {
 		const [new_width, new_height] = get_size();
 		transparency = checked_value(transparency_radios) === "transparent";
+		// (What is open on the picture, a shape or a selection, is put down before: it belongs to an older step.)
 		if (new_width !== main_canvas.width || new_height !== main_canvas.height) {
+			deselect();
 			resize_canvas_and_save_dimensions(new_width, new_height);
 		}
 		if (!transparency && has_any_transparency(main_ctx)) {
+			deselect();
 			make_opaque();
 		}
 	}, () => wrong_sides([width, height], get_size()));

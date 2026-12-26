@@ -8,7 +8,7 @@
 import { go_to_history_node } from "../functions.js";
 import { $G } from "../helpers.js";
 import { remembers_recent } from "../storage.js";
-import { animations_on, el, icon, svg_el } from "./just-ui.js";
+import { LOCALE, animations_on, el, icon, svg_el } from "./just-ui.js";
 
 /** The height of a step, as in just.css (px). */
 const ROW = 48;
@@ -18,7 +18,7 @@ const LANE = 14;
 /** More lines than this lie on each other: the names need the room. */
 const MAX_LANES = 6;
 const THUMBNAIL = { width: 52, height: 36 };
-const TIME = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const TIME = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit" });
 
 /** The engine's names of steps: their icon, and their name in Just where that is another one. */
 const STEPS = {
@@ -228,7 +228,6 @@ function show_history() {
 		]);
 		row.setAttribute("role", "option");
 		row.id = `just-history-${rows.size}`;
-		row.addEventListener("click", () => { go_to_history_node(step); });
 		step_at.set(row, step);
 		in_view.observe(row);
 		return row;
@@ -268,6 +267,12 @@ function show_history() {
 		}
 	};
 
+	list.addEventListener("click", ({ target }) => {
+		const step = step_at.get(/** @type {Element} */(target).closest(".just-history-step"));
+		if (step) {
+			go_to_history_node(step);
+		}
+	});
 	// The arrow keys go through all steps in their order; Undo and Redo only along the first line.
 	list.addEventListener("keydown", (event) => {
 		if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) {
@@ -289,16 +294,28 @@ function show_history() {
 	$w.$content.append(count, list, earlier);
 	const on_update = () => { update(); };
 	$G.on("history-update", on_update);
+	const close = () => { $w.close(); };
+	$G.on("ui-family-change", close);
 	$w.on("close", () => {
 		$G.off("history-update", on_update);
+		$G.off("ui-family-change", close);
 		in_view.disconnect();
 		rows.forEach((_row, step) => { show_thumbnail(rows.get(step), step, false); });
+		// WHY: a closed window can stay in memory (its button was focused last), but not the pictures of its steps.
+		rows.clear();
+		step_at.clear();
+		steps = [];
 		$history = null;
 	});
 	$w.center();
 	update(true);
 	list.focus();
-	refresh_earlier().then(() => { $w.center(); }); // (before the window is first painted, or a moment later)
+	refresh_earlier().then(() => { // (before the window is first painted, or a moment later)
+		$w.center();
+		if ($history === $w) {
+			update(true); // (the list is lower now: the current step must still be in view)
+		}
+	});
 }
 
 export { show_history };

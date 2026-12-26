@@ -4,15 +4,15 @@
 // "Earlier drawings" in the History window. Windows 11 Paint's Recent has only the files' names.
 // Loaded when the File menu or the History window is first opened (D-048).
 import { get_recent_drawings, open_drawing } from "../sessions.js";
-import { el } from "./just-ui.js";
+import { LOCALE, el } from "./just-ui.js";
 
 /** @typedef {import("../sessions.js").RecentDrawing} RecentDrawing */
 
 /** As in just.css (px). */
 const THUMBNAIL = { width: 52, height: 38 };
 const ITEM_HEIGHT = 46;
-const TIME = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+const TIME = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit" });
+const DAY = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" });
 
 /** The list as it was last read. @type {RecentDrawing[]} */
 let drawings = [];

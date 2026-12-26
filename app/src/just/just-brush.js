@@ -220,7 +220,7 @@ const soft_brush = {
 	 * far away as the corner of a square.)
 	 * @param {{ shape: BrushShape, size: number }} brush
 	 */
-	reach: ({ shape, size }) => (shape in RIBBONS ? size * 1.5 : size),
+	reach: ({ shape, size }) => (shape in RIBBONS ? Math.max(size, ribbon?.size ?? 0) * 1.5 : size),
 	/**
 	 * Paints a piece of a stroke on its mask.
 	 * @param {PixelCanvas} mask_canvas

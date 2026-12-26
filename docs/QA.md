@@ -9,7 +9,7 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q123) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q126) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
@@ -17,7 +17,7 @@ Q86-Q89: `git show 9acaf54:docs/QA.md`, Q90-Q93: `git show 51d65d8:docs/QA.md`,
 Q94-Q95: `git show ef6ffea:docs/QA.md`, Q96-Q98: `git show 299a2d9:docs/QA.md`,
 Q99-Q101: `git show 929e72c:docs/QA.md`, Q102-Q104: `git show 12ac893:docs/QA.md`,
 Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.md`,
-Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`.
+Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -27,61 +27,29 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q114 A new shape stays open (D-072).** In Just:
-1. Draw a rectangle -> a dashed frame with 8 handles. Drag the inside: it moves; drag a handle: it
-   follows at once. Pick another palette color, Fill > Solid fill, another Size -> it changes.
-2. Click beside it -> the frame goes, the shape stays, nothing new is drawn. Drag beside it -> the
-   next shape. Escape, Delete or Ctrl+Z while the frame is there -> the shape is gone.
-3. A line -> a handle at each end, no frame; drag an end, then the line itself. A curve (two bends) and a
-   polygon (click its start, or double-click) -> the frame comes when they are finished.
-4. The round handle over the frame -> the shape turns with its frame, Shift: by 15 degrees; then resize it
-   by a side -> the side across stays. An oval, a star, a polygon; at 50 % and 300 % too.
+**Q127 Textures as in Paint (D-080 Am. 1).** Just, next to Paint in the VM:
+1. Rectangle, Oval, Star, Arrow, Line; Outline > each of the five; 8, 20 and 50 px (Paint ends at 50) -> the same
+   character: the corners are cut off and turned, Oil and Watercolor start and end at the same place, the Watercolor gets paler.
+2. The same at 100, 170 and 240 px (only ours goes that far) -> the texture is only bigger, nothing is pulled apart.
+3. Fill > each of the five on a big shape -> Oil: long thin streaks; Crayon: bands of grain with pale lines.
+4. Solid shapes, 1 to 50 px -> as in Paint, nearly to the pixel (they are drawn in a new way).
 
-**Q118 The brushes as in Windows 11 Paint (D-070 Am. 1, D-071 Am. 1).** Just, next to Paint in the VM:
-1. Calligraphy brush and pen, 30 px, a click and a wave -> a thin slanted line, sharp edges, as in
-   Paint. (After a click without a move ours leaves its line, Paint nothing.)
-2. The Brush at 1, 3, 10, 80 px, a click and a wave, at 1000 % -> the same soft edge.
-3. Airbrush: hold still at 10, 30 and 80 px -> an even round spot, filling as fast as in Paint (much slower than
-   before at 80 px: is that all right?); the Size slider at the bottom -> 4 px.
-4. Opacity: 30 % for the Brush, 60 % for the eraser, change tools -> each has its own. 0 % -> nothing is
-   drawn.
+**Q128 A selection follows its handle (D-081 Am. 1).** In Just:
+1. Select a part, drag each of the 8 handles -> you see the new size at once, no frame meanwhile (as in Paint).
+2. Turn it, drag the handles again -> it grows in its own direction, the side across stays.
+3. Make it tiny, let go, make it big again -> as sharp as before.
 
-**Q120 History in Just (D-075).** Draw a few things, undo three of them, draw something else; Edit > History:
-1. Every step with a small picture of what it changed; what you undid and left behind stands on a line
-   of its own, paler. A click or the arrow keys -> the picture as it was then; the mark glides there.
-2. Draw while the window is open -> the new step slides in at the end.
-3. Both themes; a big photo with many strokes -> opens at once, scrolls smoothly.
+**Q129 The Size slider with a shape.** Draw a big shape with the Crayon outline, drag Size to the top and back -> it follows
+without a pause; no dot in the middle. The dot is still there for the pencil, the brushes and the eraser. The old laptop too.
 
-**Q121 The welcome window (D-076).** A private window (Ctrl+Shift+N), so your settings stay:
-1. The first start -> the logo comes in, the bars race. **Just Paint!** closes it. Reload -> not again.
-2. Settings > About > Take the tour -> every page: is the text right, does the picture show it? The words are in
-   `app/src/just/just-welcome.js`, in Polish in `app/localization/pl/localizations.js`.
-3. The old laptop -> the animations are smooth.
+**Q130 Settings > Updates (D-083).** The words, light and dark. "Check for updates" on the dev server -> "You have the
+latest version."
 
-**Q124 Recent drawings (D-079).** In Just:
-1. Open two or three pictures one after another, draw on one, File > New > Don't save. File > Recent -> all
-   of them, the newest first, each with a small picture, its name and the time. A click -> the drawing as it
-   was, with its name in the title.
-2. Edit > History -> "Earlier drawings" under the steps; a click opens one, and the one you left takes its place.
-3. A second window: the drawing that is open in the first one is not in its list.
-4. Settings > General > Remember recent drawings: Off -> File > Recent is gray; On -> it fills again
-   with what you open from now on. File > Manage Storage still has everything.
-5. Two quick clicks on two drawings under "Earlier drawings" -> the second one opens, the first one is still right.
-6. Drawings from before this version are not in the list (only in Manage Storage): is that all right?
-
-**Q125 Textures for outlines and fills (D-080).** Just, next to Paint in the VM:
-1. A shape, Outline > Crayon, Marker, Oil brush, Natural pencil, Watercolor brush, 8 px -> the same character as in
-   Paint; the corners are clean. The same with a line, a curve, a polygon.
-2. Fill > each of the five, with and without an outline -> short strokes from left to right, cut off at the shape.
-   Without an outline the left button fills with Color 2, the right one with Color 1, as in Paint.
-3. Switch the lists while the shape is still open -> it changes at once. Turn it -> the outline goes with it.
-4. A big photo, a shape over all of it, the old laptop -> it still follows the pointer.
-
-**Q126 Turning a selection (D-081).** In Just:
-1. Select a part of a picture, drag the round handle -> it turns with the pointer; let go -> the frame stands as it does.
-   Shift -> by 15 degrees. Turn it a few times and back -> as sharp as before.
-2. Then move it, resize it by a side, Ctrl+C and Ctrl+V, Flip, click beside it -> what you see is what you get.
-3. A free-form selection -> its dashed outline turns too. At 50 % and 300 %.
+**Q131 After the audit**, quickly, in Just:
+1. Drag the Size slider, then Ctrl+Z, Delete, B -> the keys work at once.
+2. Type a text, do not click elsewhere, reload -> the text is on the picture.
+3. Draw a line and press Ctrl+Z with the button still down -> only that line goes.
+4. Save as 16 Color Bitmap, 681 px wide -> the picture stays whole.
 
 ## Release run
 

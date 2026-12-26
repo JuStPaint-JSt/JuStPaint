@@ -282,7 +282,7 @@ test("About: JuStPaint branding, external links without referrer, local document
 	const about = page.locator("#about-paint");
 	await expect(about).toBeVisible();
 	await expect(about.locator("#jspaint-project-name")).toHaveText("JuStPaint");
-	await expect(about.locator("#jspaint-version")).toHaveText("Version 2.0.0");
+	await expect(about.locator("#jspaint-version")).toHaveText("Version 2.1.0");
 	await expect(about).toContainText("JSt - JS Paint without the Pain. Just Paint!");
 	await expect(about).not.toContainText("on every system"); // (D-069 Am. 1)
 	await expect(about).toContainText("Made by WiN");
@@ -322,10 +322,10 @@ test("About: JuStPaint branding, external links without referrer, local document
 test("Project News: every release; NEW shows the latest until News is opened (D-042)", async ({ page }) => {
 	await openApp(page);
 	const indicator = page.locator(".status-area .news-indicator");
-	await expect(indicator).toHaveText("Version 2.0.0");
+	await expect(indicator).toHaveText("Version 2.1.0");
 	// The newest entry matches the About version; one entry per release.
 	expect(await page.locator("#news .news-entry").evaluateAll((entries) => entries.map((e) => e.getAttribute("data-version"))))
-		.toEqual(["2.0.0", "1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.0.0"]);
+		.toEqual(["2.1.0", "2.0.0", "1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.0.0"]);
 	await indicator.click();
 	await expect(page.locator(".window:visible .window-title", { hasText: "Project News" })).toBeVisible();
 	await expect(page.locator(".news-entry").last().locator("h1")).toHaveText("Version 1.0.0 - First version");
@@ -341,7 +341,7 @@ test("Project News: every release; NEW shows the latest until News is opened (D-
 	await expect(indicator).toBeVisible();
 	await menu(page, "Extras", "Project News");
 	await expect(indicator).toHaveCount(0);
-	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("2.0.0");
+	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("2.1.0");
 });
 
 test("manifest and page carry the JuStPaint name (D-017)", async ({ page }) => {
@@ -779,7 +779,7 @@ test("mask tools: lines from off the picture, strokes cut by a tool switch", asy
 	await page.mouse.up();
 	expect([await dark(10, 10), await dark(30, 30), await dark(60, 60)]).toEqual([true, true, true]);
 
-	// Eraser across the first line; the Brush picked before the release.
+	// Eraser across the first line; the Brush picked before the release: that ends the stroke, which stays (D-084).
 	await selectTool(page, "Eraser/Color Eraser");
 	await page.mouse.move(...at(90, 2));
 	await page.mouse.down();
@@ -790,6 +790,9 @@ test("mask tools: lines from off the picture, strokes cut by a tool switch", asy
 	});
 	await page.keyboard.press("+"); // repaints the selected tools during the stroke
 	await page.mouse.up();
+	expect(await dark(100, 2)).toBe(false);
+	await page.keyboard.press("Control+z");
+	expect(await dark(100, 2)).toBe(true);
 	// The Eraser again, elsewhere: the first erase does not come back.
 	await selectTool(page, "Eraser/Color Eraser");
 	await page.mouse.move(...at(140, 80));
@@ -806,13 +809,14 @@ test("Manage Storage lists the autosave and removes it", async ({ page }) => {
 	await selectTool(page, "Rectangle");
 	await dragOnCanvas(page);
 	await waitForAutosave(page);
-	const key = await page.evaluate(() => `image#${location.hash.replace(/^#local:/, "")}`);
 	await menu(page, "File", "Manage Storage");
 	const $manager = page.locator(".storage-manager");
 	const rows = $manager.locator("tr");
 	await expect(rows).toHaveCount(1);
 	await expect(rows.locator("img.thumbnail-img")).toHaveJSProperty("complete", true);
-	await expect(rows.locator("a", { hasText: "Open" })).toHaveAttribute("href", `#${key.replace("image#", "local:")}`);
+	// (It is open here: opened in a second window it would overwrite itself, D-084.)
+	await expect(rows.locator("a", { hasText: "Already open" })).toHaveCount(1);
+	await expect(rows.locator("a[href]")).toHaveCount(0);
 	await rows.locator(".remove-button").click();
 	await expect(rows).toHaveCount(0);
 	await expect($manager).toContainText("All clear!");
@@ -1327,11 +1331,10 @@ test("Manage Storage lists the newest autosave first", async ({ page }) => {
 			await new Promise((resolve) => setTimeout(resolve, 20));
 		}
 	});
-	const current = await page.evaluate(() => location.hash);
 	await menu(page, "File", "Manage Storage");
 	const links = page.locator(".storage-manager tr a", { hasText: "Open" });
 	await expect(links).toHaveCount(3);
-	expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["#local:newer", "#local:older", current]);
+	expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["#local:newer", "#local:older", null]); // (the last one is open here)
 	await expect(page.locator(".storage-manager .remove-button").first()).toBeFocused();
 });
 
@@ -1434,7 +1437,7 @@ test("rarely used libraries load on first use (D-033)", async ({ page }) => {
 		const roundTrip = (type) => new Promise((resolve) => {
 			write_image_file(canvas, type, (blob) => {
 				read_image_file(blob, (error, info) => {
-					resolve(error ? `error ${error.message}` : `${info.file_format} ${info.image_data.width}x${info.image_data.height}`);
+					resolve(error ? `error ${error.message}` : `${info.file_format} ${(info.image ?? info.image_data).width}x${(info.image ?? info.image_data).height}`);
 				});
 			});
 		});
@@ -1473,21 +1476,21 @@ test("rarely used libraries load on first use (D-033)", async ({ page }) => {
 });
 
 test("a library that cannot load is not reported as a broken file (D-033)", async ({ page, context, guard }) => {
-	guard.allowErrors.push(/bmp\.js|Unhandled Rejection|Failed to load resource|Service Worker/);
+	guard.allowErrors.push(/UTIF\.js|Unhandled Rejection|Failed to load resource|Service Worker/);
 	// WHY context.route: it also sees the Service Worker's requests, so the
 	// precache cannot fetch the file either.
-	await context.route("**/lib/bmp.js", (route) => route.abort());
+	await context.route("**/lib/UTIF.js", (route) => route.abort());
 	await openApp(page);
 	await page.evaluate(() => {
-		// "BM" is enough: the file is detected as BMP, decoding never starts.
-		const bmp = new Uint8Array(54);
-		bmp.set([0x42, 0x4D]);
+		// (Its first bytes are enough: the file is detected as TIFF, decoding never starts.)
+		const tiff = new Uint8Array(54);
+		tiff.set([0x49, 0x49, 0x2A, 0]);
 		const dt = new DataTransfer();
-		dt.items.add(new File([bmp], "file.bmp"));
+		dt.items.add(new File([tiff], "file.tif"));
 		document.querySelector(".canvas-area").dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
 	});
 	await expect(page.locator(".window:visible", { hasText: "Internal application error" })).toHaveCount(1);
-	await expect(page.locator(".window:visible", { hasText: "failed to load lib/bmp.js" })).toHaveCount(1);
+	await expect(page.locator(".window:visible", { hasText: "failed to load lib/UTIF.js" })).toHaveCount(1);
 	await expect(page.locator(".window:visible", { hasText: "Paint cannot open this file." })).toHaveCount(0);
 });
 

@@ -1,11 +1,14 @@
 // @ts-check
-/* global localize */
+/* global get_language, localize */
 // Small building blocks of the Just UI (D-036): icons, buttons, tooltips,
 // flyouts. Plain DOM, no framework (D-004). Labels and tooltips are given in
 // English; they show in the user's language (D-068).
 import { asks_about_unsaved, set_asks_about_unsaved } from "../storage.js";
 
 const ICONS = "images/just/icons.svg";
+
+/** For dates and times: the app's language, as it is used where the user lives (15:00 or 3 PM). */
+const LOCALE = navigator.languages.find((code) => code.split("-")[0] === get_language()) ?? get_language();
 
 /** Shown by every dummy button and menu item (D-036). */
 const COMING_SOON = localize("Coming soon!");
@@ -373,6 +376,8 @@ function toggle_flyout(anchor, flyout, on_close, focus_first = false) {
 	const up = top + box.height > innerHeight - 4 && rect.top - box.height - 4 >= 4;
 	if (up) {
 		top = rect.top - box.height - 4;
+	} else {
+		top = Math.max(4, Math.min(top, innerHeight - box.height - 4)); // (a low window: over its button)
 	}
 	const left = Math.min(Math.max(4, rect.left), innerWidth - box.width - 4);
 	flyout.style.left = `${left}px`;
@@ -466,4 +471,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { COMING_SOON, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };
+export { COMING_SOON, LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };

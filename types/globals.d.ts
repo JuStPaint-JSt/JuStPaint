@@ -14,7 +14,6 @@ declare const UTIF: any;
 declare const UPNG: any;
 declare const pako: any;
 declare const encodeBMP: any;
-declare const decodeBMP: any;
 declare const saveAs: any;
 declare const FontDetective: any;
 declare const AnyPalette: any;
@@ -375,6 +374,8 @@ declare class OnCanvasSelection extends OnCanvasObject {
 	update_tool_transparent_mode(): void;
 	replace_source_canvas(new_source_canvas: PixelCanvas): void;
 	resize(): void;
+	lift(): import("../app/src/picture-snapshots.js").PictureBox | null;
+	nudge(delta_x: number, delta_y: number): void;
 	scale(factor: number): void;
 	draw(): void;
 	set_outline(outline: SelectionOutline | null | undefined): void;
@@ -390,6 +391,7 @@ declare class OnCanvasTextBox extends OnCanvasObject {
 	static $fontbox: OSGUI$Window | null;
 	canvas: PixelCanvas;
 	editor: TextEditor;
+	late_image: HTMLImageElement | null;
 	$editor: JQuery<HTMLElement>;
 	dragging: boolean;
 }
@@ -641,6 +643,8 @@ interface HistoryNode {
 	selection_image: HTMLCanvasElement | null;
 	/** the PNG file this state was opened from; the autosave stores it as is (D-035) */
 	source_png: Blob | null;
+	/** Set only around "Make Opaque". */
+	transparency?: boolean;
 	/** a free-form selection's outline, if any (D-037 amendment after Q53) */
 	selection_outline?: SelectionOutline | null;
 	/** the x position of the selection, if any */

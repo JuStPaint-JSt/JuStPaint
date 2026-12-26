@@ -1,7 +1,7 @@
 // The Just UI's text editor (D-045): styles per selection, steps of undo,
 // formatted pasting, and that the picture gets what the editor shows.
 // App globals, read inside page.evaluate():
-/* global main_canvas, selected_colors, text_tool_font, textbox, undos */
+/* global current_history_node, main_canvas, main_ctx, redos, selected_colors, selected_tool, text_tool_font, textbox, undos */
 import { test, expect } from "./fixtures.js";
 import { canvasSample, clickOnCanvas, dragOnCanvas, maxDifference } from "./helpers.js";
 
@@ -796,4 +796,79 @@ test("vertical writing of the Win98 Fonts window is not used in Just, which cann
 	await page.evaluate(() => { text_tool_font.vertical = true; });
 	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
 	expect(await page.evaluate(() => textbox.$editor.css("writing-mode"))).toBe("horizontal-tb");
+});
+
+/** Whether anything is drawn on the picture itself. */
+const has_ink = (page) => page.evaluate(() => main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height).data.some((value, i) => i % 4 < 3 && value < 128));
+
+test("the text in an open box is in the autosave: a reload keeps it, and it does not count as saved", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("Hello");
+	// (Not the blank one from the start.)
+	await expect.poll(() => page.evaluate(async () => {
+		const { autosave_store } = await import("/src/storage.js");
+		const { make_canvas } = await import("/src/helpers.js");
+		const blob = (await autosave_store.get(location.hash.replace("#local:", "image#")))?.image;
+		const { ctx, width, height } = make_canvas(blob ? await createImageBitmap(blob) : main_canvas);
+		return ctx.getImageData(0, 0, width, height).data.some((value, i) => i % 4 < 3 && value < 128);
+	}), { timeout: 15000 }).toBe(true);
+	await page.reload();
+	await expect.poll(() => has_ink(page)).toBe(true);
+	// Typed again, now File > New asks.
+	await page.keyboard.press("t");
+	await dragOnCanvas(page, [0.1, 0.6], [0.7, 0.9]);
+	await page.keyboard.type("again");
+	await page.evaluate(() => { document.activeElement.blur(); });
+	await page.evaluate(async () => { (await import("/src/functions.js")).are_you_sure(() => { }); });
+	await expect(page.locator(".window, dialog[open]")).toHaveCount(1);
+});
+
+test("Redo and History do not throw typed text away", async ({ page }) => {
+	await openText(page, { box: false });
+	await page.evaluate(async () => {
+		const { undo, undoable } = await import("/src/functions.js");
+		undoable({ name: "Line" }, () => { main_ctx.fillRect(400, 300, 30, 5); });
+		undo();
+	});
+	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
+	await page.keyboard.type("abc");
+	await expect(page.locator('.just-menu-row [data-tooltip^="Redo"]')).toBeDisabled();
+	// A step in the History window: the text becomes a step of its own first.
+	await page.evaluate(async () => {
+		const { go_to_history_node } = await import("/src/functions.js");
+		go_to_history_node(redos[0]);
+	});
+	await expect(page.locator(".textbox")).toHaveCount(0);
+	expect(await page.evaluate(() => [current_history_node.name, current_history_node.parent.futures.map(({ name }) => name)])).toEqual(["Line", ["Line", "Text"]]);
+});
+
+test("letters go on with the text when the focus went to the gray area", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("al");
+	await page.evaluate(() => { document.activeElement.blur(); });
+	await page.keyboard.type("phabet");
+	expect(await text(page)).toBe("alphabet");
+	expect(await page.evaluate(() => selected_tool.id)).toBe("TOOL_TEXT");
+});
+
+test("a pasted table keeps its rows where cells are empty", async ({ page }) => {
+	await openText(page);
+	const rows = [["a", "", "1"], ["", "b", "2"], ["", "", "3"], ["c", "d", ""]];
+	for (const empty of ["", "<br>"]) {
+		await page.keyboard.press("Control+a");
+		await page.keyboard.press("Delete");
+		await paste(page, { "text/html": `<table>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell || empty}</td>`).join("")}</tr>`).join("\n")}</table>` });
+		expect(await text(page), empty).toBe(rows.map((row) => row.join("\t")).join("\n"));
+	}
+});
+
+test("Win98: a control character in pasted text does not take the whole text away", async ({ page }) => {
+	await openText(page, { box: false });
+	await setTheme(page, "classic.css");
+	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
+	await expect(page.locator(`textarea${EDITOR}`)).toBeFocused();
+	await page.evaluate(() => { document.execCommand("insertText", false, "Page one\fPage two"); });
+	await page.waitForTimeout(300);
+	await page.keyboard.press("Escape");
+	await expect.poll(() => has_ink(page)).toBe(true);
 });

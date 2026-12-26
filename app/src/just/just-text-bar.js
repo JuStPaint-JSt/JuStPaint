@@ -217,7 +217,7 @@ function build_text_bar(on_steps) {
 	// #region Size
 	const get_size = () => (mixed.includes("size") ? "" : String(text_tool_font.size));
 	const size = combo("Font size", "just-size", get_size, (typed) => {
-		const value = Math.round(parseFloat(typed));
+		const value = Math.round(parseFloat(typed.replace(",", ".")));
 		if (isFinite(value)) {
 			set_style({ size: fit_size(value) });
 		}

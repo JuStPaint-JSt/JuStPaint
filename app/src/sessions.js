@@ -1,6 +1,6 @@
 // @ts-check
 /* global file_format:writable, file_name:writable, saved:writable */
-/* global current_history_node, localize, main_canvas, pointer_active, redos, selection, undos */
+/* global current_history_node, localize, main_canvas, pointer_active, redos, selection, textbox, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { are_you_sure, cancel, deselect, open_from_image_info, read_image_file, redo, show_error_message, undo, update_title } from "./functions.js";
@@ -61,7 +61,12 @@ function encode_unless_blank(canvas, still_wanted = () => true) {
 		worker_unavailable = true;
 		if (typeof OffscreenCanvas === "function" && typeof createImageBitmap === "function") {
 			try {
-				autosave_worker = new Worker("src/autosave-worker.js");
+				// WHY not from its file directly: for the browser that is a new start of the app, and it
+				// asks the server for a new version: after every pause while drawing (D-083).
+				const script = `importScripts(${JSON.stringify(new URL("src/autosave-worker.js", document.baseURI).href)});`;
+				const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
+				autosave_worker = new Worker(url);
+				URL.revokeObjectURL(url);
 				autosave_worker.onmessage = ({ data }) => {
 					if (data.error) {
 						// e.g. no OffscreenCanvas 2D or no memory for it in a Worker:
@@ -155,25 +160,35 @@ function encode_on_main_thread(canvas) {
  * @returns {PixelCanvas}
  */
 function picture_as_shown(copy) {
-	if (!selection?.canvas) {
+	const objects = [selection, textbox?.editor.text ? textbox : null].filter((object) => object?.canvas);
+	if (!objects.length) {
 		return copy ? make_canvas(main_canvas) : main_canvas;
 	}
 	const picture = make_canvas(main_canvas);
-	picture.ctx.drawImage(selection.canvas, selection.x, selection.y);
+	for (const { canvas, x, y } of objects) {
+		picture.ctx.drawImage(canvas, x, y);
+	}
 	return picture;
 }
 /**
  * What picture_as_shown() is made of, to tell whether it changed. (The history and the
  * selection make a new image for every change of the pixels.)
  */
-const get_shown = () => [current_history_node.picture, selection?.get_image(), selection?.x, selection?.y];
+const get_shown = () => [current_history_node.picture, selection?.get_image(), selection?.x, selection?.y,
+	...(textbox?.editor.text ? [textbox.editor.runs ?? textbox.editor.text, textbox.x, textbox.y, textbox.width] : [null, 0, 0, 0])];
 
 let $recovery_window;
+/** Whether there was a picture the autosave left out while that window was there. */
+let autosave_skipped = false;
 function show_recovery_window(no_longer_blank) {
 	$recovery_window?.close();
 	const $w = $recovery_window = $DialogWindow();
 	$w.on("close", () => {
 		$recovery_window = null;
+		if (autosave_skipped) { // (not a blank one: that would open this window again)
+			autosave_skipped = false;
+			current_session?.save_image_to_storage_soon();
+		}
 	});
 	$w.title(localize("Recover Document"));
 	let backup_impossible = false;
@@ -237,6 +252,7 @@ function handle_data_loss(has_image_data) {
 		if (undos.length > last_undos_length) {
 			show_recovery_window(true);
 		}
+		autosave_skipped = true;
 		save_paused = true;
 	}
 	last_undos_length = undos.length;
@@ -303,9 +319,13 @@ function hand_over(key, file) {
 		return;
 	}
 	try {
-		const { ctx, width, height } = picture_as_shown(false);
-		const { buffer } = ctx.getImageData(0, 0, width, height).data;
-		controller.postMessage({ key, width, height, pixels: buffer, threshold: match_threshold, file }, [buffer]);
+		// WHY an ImageBitmap: reading the pixels of a big picture takes longer than the half second the
+		// browser gives a page that closes, and the drawing came back without its last stroke.
+		const picture = picture_as_shown(false);
+		const copy = new OffscreenCanvas(picture.width, picture.height);
+		copy.getContext("2d").drawImage(picture, 0, 0);
+		const bitmap = copy.transferToImageBitmap();
+		controller.postMessage({ key, pixels: bitmap, threshold: match_threshold, file }, [bitmap]);
 	} catch (error) {
 		log("Could not hand the picture over:", error);
 	}
@@ -347,13 +367,15 @@ class LocalSession {
 		 * until then the canvas has the drawing that was open before. Saved now, that one
 		 * would take the place of this one, for good (e.g. two quick clicks in File > Recent).
 		 */
-		let has_canvas = session_id === fresh_id;
+		const is_fresh = session_id === fresh_id;
+		fresh_id = ""; // (left and opened again, it is loaded as any other)
+		let has_canvas = is_fresh;
 		/** Whether anybody drew on it or opened something: else it is no drawing to come back to. */
 		let is_drawing = false;
 		/** What the autosave says about the drawing besides the picture (D-079). */
 		const get_file = () => {
 			const has_name = ![localize("untitled"), localize("Untitled")].includes(file_name); // (see reset_file)
-			is_drawing ||= undos.length > 0 || !saved || has_name;
+			is_drawing ||= undos.length > 0 || !saved || Boolean(textbox?.editor.text) || has_name;
 			if (!is_drawing || !remembers_recent()) {
 				return undefined;
 			}
@@ -365,13 +387,21 @@ class LocalSession {
 		 */
 		const write_snapshot = (blob_promise) => {
 			const file = get_file();
+			const being_stored = stored;
 			// Handled in the chain below, which may attach only after the previous
 			// write; without this, an early failure is an "unhandled rejection".
 			blob_promise.catch(() => { });
 			last_write = last_write
 				.then(() => blob_promise)
-				.then((blob) => blob ? autosave_store.set(ls_key, blob, file) : undefined)
+				.then(async (blob) => {
+					if (blob) {
+						await autosave_store.set(ls_key, blob, file);
+						write_failed = false;
+						written = being_stored;
+					}
+				})
 				.catch((error) => {
+					write_failed = true;
 					if (error?.name === "QuotaExceededError") {
 						storage_quota_exceeded();
 					} else {
@@ -417,12 +447,14 @@ class LocalSession {
 		let stored = get_shown();
 		/** The same, once it really is in the storage. */
 		let written = stored;
+		/** Whether the last attempt failed (e.g. a full disk). */
+		let write_failed = false;
 		const is_stored = (as = stored) => get_shown().every((part, i) => part === as[i]);
 		/** Whether the user was asked and does not want to save it: File > Exit. */
 		let given_up = false;
 		const note = this.note = () => {
 			if (has_canvas) {
-				note_unsaved(session_id, saved || given_up ? null : file_name);
+				note_unsaved(session_id, (saved && !textbox?.editor.text) || given_up ? null : file_name);
 			}
 		};
 		/** The user was asked about saving it: not again at the next start. */
@@ -444,7 +476,7 @@ class LocalSession {
 			// the canvas holds exactly that file: it is stored as is, with no
 			// full-canvas readback for the blank check and no PNG encoding.
 			// (A selection is not in the canvas: see picture_as_shown.)
-			const source_png = selection ? undefined : current_history_node.source_png;
+			const source_png = selection || textbox?.editor.text ? undefined : current_history_node.source_png;
 			if (source_png && handle_data_loss(true)) {
 				return;
 			}
@@ -460,7 +492,6 @@ class LocalSession {
 			log(`Saving image to storage: ${ls_key}`);
 			saving = true;
 			const last = ended;
-			const being_stored = stored;
 			if (!last) {
 				note();
 			}
@@ -479,7 +510,6 @@ class LocalSession {
 				});
 			write_snapshot(blob_promise).then(() => {
 				saving = false;
-				written = being_stored;
 				if (save_again && !ended) {
 					save_again = false;
 					this.save_image_to_storage_immediately();
@@ -541,7 +571,8 @@ class LocalSession {
 		this.mark_ended = () => {
 			ended = true;
 		};
-		last_write.then(handed_over).then(() => autosave_store.get(ls_key)).then((autosave) => {
+		// (A new one has nothing to load: what is stored under its name by now is its own.)
+		(is_fresh ? Promise.resolve(undefined) : last_write.then(handed_over).then(() => autosave_store.get(ls_key))).then((autosave) => {
 			if (ended) {
 				return;
 			}
@@ -594,6 +625,11 @@ class LocalSession {
 			given_up = false;
 			this.save_image_to_storage_soon();
 		});
+		$G.on("storage-freed.session-hook", () => {
+			if (write_failed) {
+				this.save_image_to_storage_soon();
+			}
+		});
 		$G.on("changes-discarded.session-hook", () => {
 			given_up = true;
 		});
@@ -636,6 +672,7 @@ const end_current_session = (empty) => {
 		log("Ending current session");
 		current_session.end(empty);
 		current_session = null;
+		$recovery_window?.close(); // (it was about that picture)
 	}
 };
 /** The last one made here: nothing is stored for it, the canvas is its own from the start. */
@@ -673,8 +710,13 @@ const update_session_from_location_hash = () => {
 			log("Hash changed but the session ID is the same");
 		} else {
 			// @TODO: Ask if you want to save before starting a new session
-			current_session?.note();
-			end_current_session();
+			if (current_session) {
+				current_session.note();
+				deselect();
+				cancel();
+				end_current_session();
+				saved = true; // (its autosave has it, and it is remembered as not saved)
+			}
 			log(`Starting a new LocalSession, ID: ${session_id}`);
 			current_session = new LocalSession(session_id);
 		}
@@ -760,10 +802,14 @@ async function ask_about_unsaved() {
 		$unsaved_question = null;
 		if (answer === "new") {
 			note_unsaved(session_id, null);
+		} else if (answer === "open" && await is_open_elsewhere(session_id)) {
+			showMessageBox({ message: localize("This drawing is open in another window.") });
 		} else if (answer === "open") {
 			// (Asks only if something was drawn while the question was there.)
 			are_you_sure(() => {
-				end_current_session(undos.length === 0 && saved);
+				const empty = undos.length === 0 && saved;
+				current_session?.was_asked();
+				end_current_session(empty);
 				saved = true; // (what was drawn meanwhile was dealt with)
 				show_session_in_url(session_id, "replaceState");
 			});

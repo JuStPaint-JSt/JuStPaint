@@ -296,6 +296,9 @@ function draw_part(box, with_previews, changed = true) {
 	const py1 = Math.max(0, sy1);
 	const px2 = Math.min(main_canvas.width, sx2);
 	const py2 = Math.min(main_canvas.height, sy2);
+	// (In sharp pixels the middle of a screen pixel can lie exactly between two picture pixels: a tiny bit
+	// aside, or a part drawn alone takes the other one than the whole does.)
+	const nudge = smooth ? 0 : 0.01;
 	/**
 	 * @param {HTMLCanvasElement} source
 	 * @param {number} x the picture point at the source's origin
@@ -304,7 +307,7 @@ function draw_part(box, with_previews, changed = true) {
 	 */
 	const draw_scaled = (source, x, y, scale) => {
 		preview_ctx.drawImage(source, (px1 - x) * scale, (py1 - y) * scale, (px2 - px1) * scale, (py2 - py1) * scale,
-			(px1 - crop.x) * dots, (py1 - crop.y) * dots, (px2 - px1) * dots, (py2 - py1) * dots);
+			(px1 - crop.x) * dots + nudge, (py1 - crop.y) * dots + nudge, (px2 - px1) * dots, (py2 - py1) * dots);
 	};
 	/**
 	 * @param {HTMLCanvasElement} full
@@ -384,8 +387,8 @@ function draw_all(extent) {
 	const ratio = window.devicePixelRatio;
 	smooth = drawn_dots < 1 || (drawn_dots < 3 && ratio !== 1 && ratio !== 2 && ratio < 3);
 	Object.assign(crop, visible_part(MARGIN));
-	const width = Math.ceil(crop.width * drawn_dots);
-	const height = Math.ceil(crop.height * drawn_dots);
+	const width = Math.max(1, Math.round(crop.width * drawn_dots));
+	const height = Math.max(1, Math.round(crop.height * drawn_dots));
 	if (preview.width !== width || preview.height !== height) {
 		// (Resizing clears the canvas and resets the context.)
 		preview.width = width;
@@ -400,6 +403,7 @@ function draw_all(extent) {
 	draw_part({ x1: crop.x, y1: crop.y, x2: crop.x + crop.width, y2: crop.y + crop.height }, false, false);
 	last_objects = objects_box();
 	draw_part(union(union(stroke, extent), last_objects), true, false);
+	last_extent = extent;
 	redraw_all = false;
 	objects_dirty = false;
 }
@@ -481,9 +485,9 @@ function refresh_canvas_view(frame) {
 
 /** @param {Tool} tool */
 function on_tool_painted(tool) {
-	if (tool.mask_reach && shown && pointer && pointer_previous) {
+	if (tool.mask_reach && pointer && pointer_previous) {
 		const box = box_around([pointer_previous, pointer], tool.mask_reach());
-		painted = union(painted, box);
+		painted = shown ? union(painted, box) : null;
 		stroke = union(stroke, box);
 	}
 }
