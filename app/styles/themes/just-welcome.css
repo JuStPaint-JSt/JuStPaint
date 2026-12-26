@@ -381,9 +381,19 @@
 		opacity: 0;
 	}
 }
+/* (From dot to dot, as they stand in just-welcome.js: 50, 90, 130, 290, 350.) */
 @keyframes just-welcome-walk {
 	from {
 		transform: none;
+	}
+	25% {
+		transform: translateX(40px);
+	}
+	50% {
+		transform: translateX(80px);
+	}
+	75% {
+		transform: translateX(240px);
 	}
 }
 .just-animations .just-welcome-page,
@@ -423,7 +433,7 @@
 	animation: just-welcome-again 1800ms var(--just-brake) backwards 700ms;
 }
 .just-animations .just-welcome-history .now {
-	animation: just-welcome-walk 1200ms steps(4, end) backwards 400ms;
+	animation: just-welcome-walk 2000ms cubic-bezier(0.6, 0, 0.2, 1) backwards 400ms;
 }
 .just-animations .just-welcome-dots i {
 	transition: transform 250ms var(--just-brake);

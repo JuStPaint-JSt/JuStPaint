@@ -78,6 +78,39 @@ test("the tour: forward, back, and out from any page; again from Settings > Abou
 	}
 });
 
+test("Undo without limit: the circle rests on the dots, nowhere between them", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	await page.evaluate(async () => { (await import("/src/just/just-welcome.js")).show_welcome(); });
+	const next = welcome(page).locator(".just-dialog-footer .just-button").last();
+	for (let i = 0; i < 5; i++) {
+		await next.click();
+	}
+	await expect(welcome(page).locator("h2")).toHaveText("Undo without limit");
+	const { dots, rests } = await page.evaluate(() => {
+		const circle = document.querySelector(".just-welcome-history .now");
+		const [animation] = circle.getAnimations();
+		animation.pause();
+		const at = (/** @type {number} */ time) => {
+			animation.currentTime = time;
+			return Number(circle.getAttribute("cx")) + new DOMMatrix(getComputedStyle(circle).transform).e;
+		};
+		const { delay, endTime } = animation.effect.getComputedTiming();
+		const rests = [];
+		for (let time = delay; time < endTime; time += 20) {
+			if (Math.abs(at(time + 20) - at(time)) < 0.5) {
+				rests.push(at(time));
+			}
+		}
+		const dots = [...document.querySelectorAll(".just-welcome-history circle:not(.left, .now)")].map((dot) => Number(dot.getAttribute("cx")));
+		return { dots, rests };
+	});
+	expect(dots).toHaveLength(5);
+	expect(rests.filter((x) => !dots.some((dot) => Math.abs(dot - x) < 5))).toEqual([]);
+	for (const dot of dots) {
+		expect(rests.some((x) => Math.abs(dot - x) < 5), `it rests at ${dot}`).toBe(true);
+	}
+});
+
 test("the first change from the Windows 98 look to Just shows it too; the Windows 98 look never does", async ({ page }) => {
 	await never_shown(page);
 	await start(page, "classic.css");
