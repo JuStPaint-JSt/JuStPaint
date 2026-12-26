@@ -1257,15 +1257,26 @@ html[data-just-cursor="text"] .main-canvas {
 	border-radius: 2px;
 	background: linear-gradient(to right, var(--just-accent) var(--fill), var(--just-slider-track) var(--fill));
 }
-@media (max-width: 640px) {
-	.just-status-fields .just-status-selection,
+/* WHY it must always fit: "+" went over the edge of the window, and focusing it scrolled the whole app
+   sideways. (A narrow window has the picture's size in Image properties.) */
+@media (max-width: 760px) {
 	.just-status-bar > .just-status-field {
+		display: none;
+	}
+}
+@media (max-width: 640px) {
+	.just-status-fields .just-status-selection {
 		display: none;
 	}
 }
 @media (max-width: 480px) {
 	.just-zoom-slider {
 		width: 60px;
+	}
+}
+@media (max-width: 430px) {
+	.just-zoom-slider {
+		display: none;
 	}
 }
 /* #endregion */

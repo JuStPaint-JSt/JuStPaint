@@ -279,6 +279,28 @@ test("a narrow window collapses toolbar groups into flyouts", async ({ page }) =
 	await expect(tools.locator(".just-group-body")).toHaveCount(1);
 });
 
+test("the status bar fits into the window, whatever its width", async ({ page }) => {
+	await openJust(page);
+	const too_wide = [];
+	for (let width = 1200; width >= 380; width -= 8) {
+		await page.setViewportSize({ width, height: 700 });
+		const over = await page.evaluate(() => new Promise((done) => {
+			requestAnimationFrame(() => {
+				const app = document.querySelector(".jspaint");
+				done(app.scrollWidth - app.clientWidth);
+			});
+		}));
+		if (over > 0) {
+			too_wide.push(`${width}: ${over}`);
+		}
+	}
+	expect(too_wide).toEqual([]);
+	// (It went over the edge at 700, and the focus scrolled the whole app under the pointer.)
+	await page.setViewportSize({ width: 700, height: 700 });
+	await page.locator('.just-status-bar [aria-label="Zoom in"]').focus();
+	expect(await page.evaluate(() => document.querySelector(".jspaint").scrollLeft)).toBe(0);
+});
+
 /** Drops a white PNG of the given size on the page, which opens it. */
 async function dropImage(page, width, height) {
 	await page.evaluate(async ([width, height]) => {

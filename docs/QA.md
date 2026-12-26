@@ -43,6 +43,8 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 **Q139 Toolbar.** A picture higher than the window (e.g. 500 x 900): select a part, View > Automatically hide toolbar, drag the selection -> it follows the pointer and does not jump.
 
+**Q140 Narrow window.** Make the window about 700 px wide -> the status bar still ends with the zoom slider and "+"; the picture's size is gone from it (Image properties has it).
+
 ## Release run
 
 ### Installed app

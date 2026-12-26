@@ -9,13 +9,14 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 ### Added
 - **Just:** a text box has the round handle, as in Windows 11 Paint (D-087): turn it, and go on typing at
   that angle. With Shift it turns by 15 degrees.
-
 - **Just:** Project News starts with a header (D-088): which version you have, and "Check for updates". If a
   new version is waiting already, it says so without asking the server. The versions are cards now.
 
 ### Fixed
 - **Just:** with a picture higher than the window, after "Automatically hide toolbar" a dragged selection
   jumped by the height of the toolbar. The same in the Windows 98 interface after View > Tool Box or Color Box.
+- **Just:** in a window 380 to 725 pixels wide the status bar always fits. Its "+" went over the edge, and reaching
+  it with Tab moved the whole app sideways.
 - **Just:** a shape or a selection does not jump when its round handle is pressed beside the middle.
 - Saving in the moment after typing (giant letters, a slow computer) left the last letters out of the file.
 - **Just:** the welcome window fell apart for a moment as it closed: its parts stood side by side
