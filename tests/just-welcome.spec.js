@@ -78,6 +78,28 @@ test("the tour: forward, back, and out from any page; again from Settings > Abou
 	}
 });
 
+test("on its way out the window keeps its layout", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "on" });
+	for (const pages_on of [0, 1]) {
+		await page.evaluate(async () => { (await import("/src/just/just-welcome.js")).show_welcome(); });
+		await expect(welcome(page)).toBeVisible();
+		if (pages_on) {
+			await welcome(page).getByRole("button", { name: "Take the tour" }).click();
+		}
+		const { before, after } = await page.evaluate(() => {
+			const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.just-welcome"));
+			// (offset*: without the transform that moves it)
+			const layout = () => [dialog, ...dialog.children].map((/** @type {HTMLElement} */ e) => [e.className.split(" ")[0], e.offsetWidth, e.offsetHeight]);
+			const before = layout();
+			dialog.close();
+			return { before, after: layout() };
+		});
+		expect(before[0][1]).toBeGreaterThan(500);
+		expect(after).toEqual(before);
+		await expect(page.locator("dialog.just-welcome")).toHaveCount(0);
+	}
+});
+
 test("Undo without limit: the circle rests on the dots, nowhere between them", async ({ page }) => {
 	await openJust(page, "just-light.css", { animation: "on" });
 	await page.evaluate(async () => { (await import("/src/just/just-welcome.js")).show_welcome(); });

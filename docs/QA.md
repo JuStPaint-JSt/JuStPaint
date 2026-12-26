@@ -9,7 +9,7 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q131) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q135) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
@@ -18,7 +18,7 @@ Q94-Q95: `git show ef6ffea:docs/QA.md`, Q96-Q98: `git show 299a2d9:docs/QA.md`,
 Q99-Q101: `git show 929e72c:docs/QA.md`, Q102-Q104: `git show 12ac893:docs/QA.md`,
 Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.md`,
 Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`,
-Q127-Q131: `git show c27d56b:docs/QA.md`.
+Q127-Q131: `git show c27d56b:docs/QA.md`, Q132-Q135: `git show ec00e4e:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -28,16 +28,7 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q132 The tour (D-076).** Settings > Take the tour > "Undo without limit" -> the blue circle stops on every blue dot, never beside one.
-
-**Q133 Text (D-085).** In Just:
-1. Type a word, select it, type 163 as the size, Enter, Ctrl+Z -> one step, the size is as before.
-2. Type quickly, in a long text with a few styles -> the letters keep up; the picture gets all of them.
-3. A few letters of 1638 pt, drag the box around, also partly off the picture -> it follows without a pause, nothing missing.
-
-**Q134 Settings** -> no "Updates"; the news are behind the megaphone.
-
-**Q135 Saving (D-086).** Open a big photo, File > Save as PNG, draw at once -> no pause; the file holds the picture as it was before that stroke.
+**Q136 The tour's end.** Settings > Take the tour > Just Paint! -> the window fades out as it stands; nothing in it jumps to the side. Also with Escape and from a later page.
 
 ## Release run
 

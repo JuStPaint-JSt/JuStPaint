@@ -7,11 +7,12 @@
 	width: 560px;
 	border-radius: 12px;
 	overflow: hidden;
+	/* (Not under [open]: while the window fades out it is closed already, but still shown.) */
+	flex-direction: column;
 }
 /* (In a low window the picture gets smaller, then the words scroll: the buttons stay.) */
 .just-welcome[open] {
 	display: flex;
-	flex-direction: column;
 }
 .just-welcome > :is(.just-welcome-picture, .just-welcome-words) {
 	flex: 0 1000 auto;

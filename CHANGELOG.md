@@ -4,6 +4,12 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
+## Unreleased
+
+### Fixed
+- **Just:** the welcome window fell apart for a moment as it closed: its parts stood side by side
+  while it faded out.
+
 ## 2.1.0 - 2026-12-26
 
 ### Added
