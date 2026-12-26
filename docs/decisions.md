@@ -2799,6 +2799,9 @@ gets an "Amendment" under it; numbers are never reused.
 - Later: the header `Connection-Allowlist` (Chromium 161) could turn it off, but only on a host where we set headers
   (Malinka), not on GitHub Pages.
 - Date: 2026-12-26.
+- Amendment 1 (2026-12-26, owner): **no Settings > Updates.** It makes sense only in an app that neither checks nor updates
+  by itself; here the browser does both, so nothing in it changed anything. Points 1, 2 and 4 stay (one check per start is the
+  fewest a web app can have). The news are behind the megaphone, as before. `check_for_updates()` goes too.
 
 ## D-084 The audit before 2.1.0: what it changed
 - Context: the owner wants 2.1.0 as free of bugs as it can be. Six audits by hand and script (drawing, text, selections and files,
@@ -2822,4 +2825,34 @@ gets an "Amendment" under it; numbers are never reused.
 - A review of all of it by three readers found 19 more: 18 fixed, each with a test that fails without the fix; one, the
   copy with Ctrl, is what Paint does (point 4). Worth knowing: a state of the history now says whether the picture was transparent, and whether a selection was still in its
   place; what a selection changes on the picture outside a step goes into the next one (`note_change`).
+- Date: 2026-12-26.
+
+## D-085 An open text box: only what is seen, only what changed
+- Context (owner, 2026-12-26): a typed font size gave several steps of Undo, and a box with giant letters took a lot of memory
+  (audit, `text.md` 6 and 9); find a big gain. Measured (`scripts/bench/text.mjs`): 8 letters of 1638 pt took 810 MB of GPU buffers.
+  Each letter made all of the text anew, twice, laid out the page 5 times and loaded a picture of its own.
+- Decision:
+  1. **The box's canvas covers only its part over the picture** (nothing else of it was ever shown). It is filled when
+     somebody draws the box (`draw_on()`), from the last loaded SVG, so moving the box needs no new one. The canvas is no longer in the page.
+  2. **One SVG at a time.** Letters typed while it loads go into the next one together; before, each had its own, also
+     those that were out of date.
+  3. **Only the piece of text that changed is made anew** (`just-text-editor.js`): in the page its letters are replaced, for the
+     SVG the markup of the others is kept. The selection is set after the box has its size: one layout less.
+  4. **A size (or a font) typed in its field is one step of Undo** for as long as the focus stays there.
+- Rejected: drawing the letters with `fillText()`, without the SVG. Quicker still, but it would need a layout of our own (wrapping,
+  tabs, alignment, right-to-left text), and what is drawn must be what the editor shows.
+- Date: 2026-12-26.
+
+## D-086 Saving a PNG does not stop the app
+- Context (owner, 2026-12-26): hunt for big gains, measured first. Of 27 things done to a 3000x2000 picture nearly all take one
+  frame; one stands out: File > Save as PNG stops the app for 0.5 s, 1.4 s on a processor 3x slower (`scripts/bench/save-png.mjs`).
+  UPNG.js packs the file on the page's own thread.
+- Options: (a) the browser's own encoder: off the thread, but files get bigger, which is why upstream has UPNG.js;
+  **(b) UPNG.js in a Worker, as the autosave does (chosen):** the same file, byte for byte.
+- The Worker starts from a `blob:` address, so it is no reason for the browser to look for an update (D-083), gets a copy of the
+  picture (0.1 ms; reading its pixels takes 0.1 s, so the Worker does that too), and ends with the file. Where it cannot start: on the page's thread as before, then the browser's encoder (D-048).
+- For as long as it packs, closing the window asks first (the browser's own question): the Worker ends with the window, and the
+  file would never come. Before, the frozen window waited by itself.
+- Measured: standing still 466 -> 7 ms, on a slow processor 1407 -> 26 ms. The file is there as soon as before.
+- BMP and TIFF stay as they are: 0.1 to 0.2 s, and half of that is reading the picture.
 - Date: 2026-12-26.
