@@ -248,12 +248,16 @@ for (const [name, open] of both) {
 		await page.evaluate(async () => {
 			const { systemHooks } = window;
 			const { undoable, file_save_as } = await import("/src/functions.js");
-			systemHooks.showSaveFileDialog = async ({ getBlob, savedCallbackUnreliable }) => {
-				const blob = await getBlob("image/png");
-				undoable({ name: "Meanwhile" }, () => { main_ctx.fillRect(0, 0, 20, 20); });
-				savedCallbackUnreliable({ newFileName: "a.png", newFileFormatID: "image/png", newBlob: blob });
-			};
-			file_save_as();
+			// (Until it is written: on a busy computer the Worker that packs it takes a while, D-086.)
+			await new Promise((done) => {
+				systemHooks.showSaveFileDialog = async ({ getBlob, savedCallbackUnreliable }) => {
+					const blob = await getBlob("image/png");
+					undoable({ name: "Meanwhile" }, () => { main_ctx.fillRect(0, 0, 20, 20); });
+					savedCallbackUnreliable({ newFileName: "a.png", newFileFormatID: "image/png", newBlob: blob });
+					done();
+				};
+				file_save_as();
+			});
 		});
 		await page.waitForTimeout(500);
 		expect(await page.evaluate(() => [current_history_node.name, saved, main_ctx.getImageData(5, 5, 1, 1).data[1] < 5])).toEqual(["Meanwhile", false, true]);

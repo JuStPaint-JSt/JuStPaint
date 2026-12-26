@@ -282,7 +282,7 @@ for (const family of ["win98", "just"]) {
 	});
 }
 
-/* global main_canvas, pointer, showMessageBox */
+/* global main_canvas, make_canvas, pointer, showMessageBox */
 test("the message box sound plays, and its audio context goes after it (D-048)", async ({ page }) => {
 	await openApp(page);
 	await page.evaluate(() => {
@@ -342,6 +342,68 @@ test("the pointer is where the tools draw right after a Win98 start (D-048)", as
 	const [x, y] = await page.evaluate(() => [pointer.x, pointer.y]);
 	expect(Math.abs(x - 120)).toBeLessThanOrEqual(1);
 	expect(Math.abs(y - 60)).toBeLessThanOrEqual(1);
+});
+
+for (const worker of [true, false]) {
+	test(`a PNG is packed ${worker ? "in a Worker, not on the page's thread" : "on the page's thread where there is no Worker"}: every pixel, as it was when saving began (D-086)`, async ({ page }) => {
+		if (!worker) {
+			await page.addInitScript(() => { delete window.OffscreenCanvas; window.Worker = class { constructor() { throw new Error("none here"); } }; });
+		}
+		await openApp(page);
+		const result = await page.evaluate(async () => {
+			const { get_image_blob } = await import("/src/functions.js");
+			const canvas = make_canvas(300, 200);
+			for (let i = 0; i < 300; i++) {
+				canvas.ctx.fillStyle = `hsl(${i * 7} 80% 50% / ${i < 150 ? 1 : 0.5})`;
+				canvas.ctx.fillRect(i, i % 50, 1, 100);
+			}
+			const before = canvas.ctx.getImageData(0, 0, 300, 200).data;
+			const file = get_image_blob(canvas, "image/png");
+			canvas.ctx.fillRect(0, 0, 300, 200); // (a stroke right after)
+			const image = await createImageBitmap(await file);
+			const read = make_canvas(300, 200);
+			read.ctx.drawImage(image, 0, 0);
+			const after = read.ctx.getImageData(0, 0, 300, 200).data;
+			// (A tolerance: Brave alters what is read, D-035.)
+			return { different: before.filter((value, i) => Math.abs(value - after[i]) > 3).length, on_page: typeof window.UPNG !== "undefined" };
+		});
+		expect(result).toEqual({ different: 0, on_page: !worker });
+	});
+}
+
+test("closing the window while a PNG is packed asks first; after that it does not (D-086)", async ({ page }) => {
+	// The Worker gets the picture when the test says so.
+	await page.addInitScript(() => {
+		window.Worker = class extends Worker {
+			postMessage(message, transfer) {
+				if (message instanceof ImageBitmap) {
+					window.go_on = () => { super.postMessage(message, transfer); };
+				} else {
+					super.postMessage(message, transfer);
+				}
+			}
+		};
+	});
+	await openApp(page);
+	await page.locator(".main-canvas").click(); // (without a click the browser never asks)
+	const questions = [];
+	page.on("dialog", (dialog) => {
+		questions.push(dialog.type());
+		dialog.dismiss();
+	});
+	await page.evaluate(async () => {
+		const { get_image_blob } = await import("/src/functions.js");
+		get_image_blob(main_canvas, "image/png").then((blob) => { window.packed = blob.size; });
+	});
+	await page.waitForFunction(() => window.go_on);
+	await page.close({ runBeforeUnload: true });
+	await expect.poll(() => questions).toEqual(["beforeunload"]);
+	await page.evaluate(() => { window.go_on(); });
+	await expect.poll(() => page.evaluate(() => window.packed), { timeout: 20_000 }).toBeGreaterThan(50);
+	const closed = page.waitForEvent("close");
+	await page.close({ runBeforeUnload: true });
+	await closed;
+	expect(questions).toHaveLength(1);
 });
 
 test("a PNG is saved even if its encoder cannot load (D-048)", async ({ page, context, guard }) => {

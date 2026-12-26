@@ -3496,7 +3496,7 @@ function write_image_file(canvas, mime_type, blob_callback) {
 	const finish = (blob) => {
 		sanity_check_blob(blob, () => { blob_callback(blob); });
 	};
-	// WHY the pixels are read before load_script(): the file must hold the
+	// WHY the pixels are read, or copied, before load_script(): the file must hold the
 	// picture as it was when saving started, not after a later stroke.
 	if (bmp_match) {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -3506,15 +3506,16 @@ function write_image_file(canvas, mime_type, blob_callback) {
 	} else if (mime_type === "image/png") {
 		// UPNG.js gives better compressed PNGs than the built-in browser PNG encoder
 		// In fact you can use it as a minifier! http://upng.photopea.com/
-		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-		import("./png-codec.js").then(({ encode_png }) => encode_png(image_data)).then((array_buffer) => {
+		// (A copy, which takes no time: reading its pixels here stopped the app for 0.1 s, D-086.)
+		const copy = make_canvas(canvas);
+		import("./png-codec.js").then(({ encode_png }) => encode_png(copy)).then((array_buffer) => {
 			finish(new Blob([array_buffer]));
 		}, (error) => {
 			// WHY (D-048): the encoder loads on the first save. Without a Service
 			// Worker yet and with the server gone it cannot, and a picture must
 			// never be lost for that: the browser's own encoder, a bigger file.
 			window.console?.warn("Saving with the browser's PNG encoder:", error);
-			make_canvas(image_data).toBlob(finish, "image/png");
+			copy.toBlob(finish, "image/png");
 		});
 	} else if (mime_type === "image/tiff") {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);

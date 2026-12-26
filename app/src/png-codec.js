@@ -100,10 +100,55 @@ async function load_upng() {
 }
 
 /**
- * @param {ImageData} image_data
+ * WHY a Worker (D-086): packing a photo of 3000x2000 took 0.5 to 1.4 s, and the app stood still. It
+ * reads the pixels, too.
+ * WHY not from a file: that would be a reason to look for a new version (D-083).
+ * @param {PixelCanvas} canvas
  * @returns {Promise<ArrayBuffer>}
  */
-async function encode_png({ data, width, height }) {
+async function encode_in_worker(canvas) {
+	const bitmap = await createImageBitmap(canvas);
+	const libraries = ["lib/pako-2.2.0.min.js", "lib/UPNG.js"].map((path) => new URL(path, document.baseURI).href);
+	const script = `importScripts(...${JSON.stringify(libraries)});
+		onmessage = ({ data: bitmap }) => {
+			const { width, height } = bitmap;
+			const ctx = new OffscreenCanvas(width, height).getContext("2d");
+			ctx.drawImage(bitmap, 0, 0);
+			const file = UPNG.encode([ctx.getImageData(0, 0, width, height).data.buffer], width, height);
+			postMessage(file, [file]);
+		};`;
+	const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
+	const worker = new Worker(url);
+	URL.revokeObjectURL(url);
+	// WHY: the Worker ends with the window, and the file would never come. (Before, the window waited, frozen.)
+	const ask_first = (/** @type {Event} */ event) => { event.preventDefault(); };
+	window.addEventListener("beforeunload", ask_first);
+	try {
+		return await new Promise((resolve, reject) => {
+			worker.onmessage = ({ data: file }) => { resolve(file); };
+			worker.onerror = (event) => {
+				event.preventDefault();
+				reject(new Error(event.message || "the Worker could not start"));
+			};
+			worker.postMessage(bitmap, [bitmap]);
+		});
+	} finally {
+		window.removeEventListener("beforeunload", ask_first);
+		worker.terminate();
+	}
+}
+
+/**
+ * @param {PixelCanvas} canvas nobody draws on it meanwhile
+ * @returns {Promise<ArrayBuffer>}
+ */
+async function encode_png(canvas) {
+	try {
+		return await encode_in_worker(canvas);
+	} catch (error) {
+		window.console?.log("Saving without a Worker:", error);
+	}
+	const { data, width, height } = canvas.ctx.getImageData(0, 0, canvas.width, canvas.height);
 	await load_upng();
 	return UPNG.encode([data.buffer], width, height);
 }
