@@ -1066,7 +1066,7 @@ UTIF.toRGBA8 = function(out, scl)
 		var gotAlpha = smpls>4 ? 1 : 0;
 		for(var i=0; i<area; i++) {
 			var qi=i<<2, si=i*smpls;  var C=255-data[si], M=255-data[si+1], Y=255-data[si+2], K=(255-data[si+3])*(1/255);
-			img[qi]=~~(C*K+0.5);  img[qi+1]=~~(M*K+0.5);  img[qi+2]=~~(Y*K+0.5);  img[qi+3]=255*(1-gotAlpha)+data[si+4]*gotAlpha;
+			img[qi]=~~(C*K+0.5);  img[qi+1]=~~(M*K+0.5);  img[qi+2]=~~(Y*K+0.5);  img[qi+3]=gotAlpha ? data[si+4] : 255; // (JuStPaint: past the end of the data this was NaN, a transparent pixel)
 		}
 	}
 	else if(intp==6 && out["t278"]) {  // only for DSC_1538.TIF
