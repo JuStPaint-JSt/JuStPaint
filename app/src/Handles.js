@@ -159,8 +159,13 @@ function Handles(options) {
 				if (options.constrain_rect) {
 					new_rect = options.constrain_rect(new_rect, x_axis, y_axis);
 				} else {
-					new_rect.x = Math.min(new_rect.x, rect.x + rect.width);
-					new_rect.y = Math.min(new_rect.y, rect.y + rect.height);
+					// The side across from the handle stays, however far the pointer goes.
+					if (x_axis === HANDLE_LEFT) {
+						new_rect.x = rect.x + rect.width - new_rect.width;
+					}
+					if (y_axis === HANDLE_TOP) {
+						new_rect.y = rect.y + rect.height - new_rect.height;
+					}
 				}
 				if (angle) {
 					// It turns around its new middle from now on; the side across from the handle stays.

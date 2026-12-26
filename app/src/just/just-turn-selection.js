@@ -1,9 +1,11 @@
 // @ts-check
-// The round handle over a selection turns it, as in Windows 11 Paint (D-081): its frame turns too,
-// and its handles work in that.
+/* global $status_size */
+// A selection as in Windows 11 Paint (D-081): the round handle over it turns it, its frame turns too, and a
+// dragged handle resizes it at once, in the direction of the frame.
 // WHY the selection itself stays upright: moving, copying, cropping, saving and the history all take
-// `selection.canvas` at x, y. So what is turned is drawn into a new canvas around it, always from
-// the pixels as they were before (turning twice must not blur them twice), and only the frame that is shown is turned.
+// `selection.canvas` at x, y. So what is turned is drawn into a new canvas around it, and only the frame that
+// is shown is turned. Always from the pixels as they were at first: turned twice, or made small and
+// big again, nothing of them is lost.
 import { Handles } from "../Handles.js";
 import { get_tool_by_id, make_or_update_undoable } from "../functions.js";
 import { free_canvas, get_icon_for_tool, make_canvas, turn } from "../helpers.js";
@@ -13,58 +15,76 @@ import { el } from "./just-ui.js";
 
 /** @typedef {import("../OnCanvasSelection.js").OnCanvasSelection} OnCanvasSelection */
 /**
- * @typedef {object} Turned
- * @property {PixelCanvas} upright its pixels before
- * @property {SelectionOutline | null} outline of a free-form selection, before
+ * What a selection was before it was turned or resized, and what became of it.
+ * @typedef {object} Original
+ * @property {PixelCanvas} pixels
+ * @property {SelectionOutline | null} outline of a free-form selection
  * @property {number} width as it is shown, in its own direction
  * @property {number} height
  * @property {number} angle radians, clockwise
  * @property {{ x: number, y: number }} middle exactly, when the selection was drawn at `at`
  * @property {{ x: number, y: number }} at
- * @property {HTMLElement} frame
- * @property {Handles} handles
+ * @property {{ element: HTMLElement, handles: Handles } | null} frame once it was turned
+ * @property {import("../picture-snapshots.js").PictureBox | null} lifted what changed on the picture since the last step
  */
-/** @type {WeakMap<OnCanvasSelection, Turned>} */
-const turned_selections = new WeakMap();
+/** @type {WeakMap<OnCanvasSelection, Original>} */
+const originals = new WeakMap();
 
-/**
- * WHY not always from its box: that one is at whole pixels, and a selection that is turned
- * again and again would wander off.
- * @param {OnCanvasSelection} selection
- */
-function middle_of(selection) {
-	const { x, y, width, height } = selection;
-	const turned = turned_selections.get(selection);
-	return turned ?
-		{ x: turned.middle.x + x - turned.at.x, y: turned.middle.y + y - turned.at.y } :
-		{ x: x + width / 2, y: y + height / 2 };
+/** @param {OnCanvasSelection} selection @returns {Original} */
+function get_original(selection) {
+	const { x, y, width, height, source_canvas, outline } = selection;
+	return originals.get(selection) ?? {
+		pixels: make_canvas(source_canvas),
+		outline,
+		width,
+		height,
+		angle: 0,
+		middle: { x: x + width / 2, y: y + height / 2 },
+		at: { x, y },
+		frame: null,
+		lifted: null,
+	};
 }
 
 /**
- * Draws the selection anew, as `turned` says, around a point.
+ * WHY not from its box: that one is at whole pixels, and a selection that is turned
+ * again and again would wander off.
  * @param {OnCanvasSelection} selection
- * @param {Turned} turned
+ * @param {Original} original
+ */
+const middle_of = ({ x, y }, { middle, at }) => ({ x: middle.x + x - at.x, y: middle.y + y - at.y });
+
+/**
+ * Draws the selection anew, as `original` says, around a point.
+ * @param {OnCanvasSelection} selection
+ * @param {Original} original
  * @param {{ x: number, y: number }} middle
  */
-function draw_turned(selection, turned, middle) {
-	const { upright, outline, width, height, angle } = turned;
+function draw(selection, original, middle) {
+	const { pixels, outline, width, height, angle } = original;
 	const [cos, sin] = [Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))];
 	const canvas = make_canvas(Math.max(1, Math.round(width * cos + height * sin)), Math.max(1, Math.round(width * sin + height * cos)));
+	original.lifted ??= selection.lift();
 	const { ctx } = canvas;
 	ctx.imageSmoothingEnabled = false; // (no half covered pixels, as in Paint)
 	ctx.translate(canvas.width / 2, canvas.height / 2);
 	ctx.rotate(angle);
-	ctx.drawImage(upright, -width / 2, -height / 2, width, height);
-	turned_selections.delete(selection);
-	// (Given back at once: turning a big selection makes two of them for every frame.)
+	ctx.scale(width / pixels.width, height / pixels.height);
+	ctx.translate(-pixels.width / 2, -pixels.height / 2);
+	// WHY a pattern, not drawImage(): that one softens the edges of a turned picture all the same.
+	ctx.fillStyle = ctx.createPattern(pixels, "no-repeat");
+	const [margin_x, margin_y] = [2 * pixels.width / width, 2 * pixels.height / height];
+	ctx.fillRect(-margin_x, -margin_y, pixels.width + 2 * margin_x, pixels.height + 2 * margin_y);
+	originals.delete(selection); // (or it would be forgotten: these are other pixels)
+	// (Given back at once: a big selection makes two of them for every frame.)
 	const replaced = [selection.source_canvas, selection.canvas];
 	selection.replace_source_canvas(canvas);
 	replaced.forEach(free_canvas);
-	turned_selections.set(selection, turned);
+	originals.set(selection, original);
 	selection.x = Math.round(middle.x - canvas.width / 2);
 	selection.y = Math.round(middle.y - canvas.height / 2);
-	turned.middle = middle;
-	turned.at = { x: selection.x, y: selection.y };
+	original.middle = middle;
+	original.at = { x: selection.x, y: selection.y };
 	selection.set_outline(outline && {
 		width: canvas.width,
 		height: canvas.height,
@@ -74,62 +94,83 @@ function draw_turned(selection, turned, middle) {
 		}, { x: canvas.width / 2, y: canvas.height / 2 }, angle)),
 	});
 	selection.position();
-	const { style } = turned.frame;
-	style.width = `${width / canvas.width * 100}%`;
-	style.height = `${height / canvas.height * 100}%`;
-	style.rotate = `${angle}rad`;
-	$(turned.frame).triggerHandler("update");
+	$status_size.text(`${Math.round(width)}x${Math.round(height)}`); // (its own, not the upright box's)
+	if (original.frame) {
+		const { style } = original.frame.element;
+		style.width = `${width / canvas.width * 100}%`;
+		style.height = `${height / canvas.height * 100}%`;
+		style.rotate = `${angle}rad`;
+		$(original.frame.element).triggerHandler("update");
+	}
+	selection.$el.triggerHandler("update");
 }
 
 /**
- * One step of the history for all of it, as moving a selection has.
- * @param {() => void} change
+ * One step of the history for all of it, as moving a selection has. (The history copies the pixels: when
+ * the button is released, not for every move.)
+ * @param {"Turn Selection" | "Resize Selection"} step
+ * @param {Original} original
  */
-function change_selection(change) {
+function add_to_history(step, original) {
 	make_or_update_undoable({
-		match: ({ name }) => name === "Turn Selection",
-		name: "Turn Selection",
+		match: ({ name }) => name === step,
+		name: step,
 		update_name: true,
 		icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
 		soft: true,
-	}, change, () => null);
+	}, () => {}, () => original.lifted);
+	original.lifted = null;
 }
 
-/** @param {OnCanvasSelection} selection */
-function start_turning(selection) {
-	const frame = el("div", "turned-frame");
-	/** @type {Turned} */
-	const turned = {
-		upright: make_canvas(selection.source_canvas),
-		outline: selection.outline,
-		width: selection.width,
-		height: selection.height,
-		angle: 0,
-		middle: middle_of(selection),
-		at: { x: selection.x, y: selection.y },
-		frame,
-		handles: new Handles({
-			$handles_container: $(frame),
-			outset: 2,
-			get_angle: () => turned.angle,
-			get_rect: () => {
-				const { x, y } = middle_of(selection);
-				return { x: x - turned.width / 2, y: y - turned.height / 2, width: turned.width, height: turned.height };
-			},
-			set_rect: ({ x, y, width, height }) => {
-				change_selection(() => {
-					Object.assign(turned, { width, height });
-					draw_turned(selection, turned, { x: x + width / 2, y: y + height / 2 });
-				});
-			},
-		}),
-	};
-	frame.append(make_handle(selection));
-	selection.$el.addClass("turned").append(frame);
-	return turned;
+/**
+ * While a handle is dragged, of the selection's own ones or of the turned frame.
+ * @param {OnCanvasSelection} selection
+ * @param {{ x: number, y: number, width: number, height: number } | null} rect null: it was released
+ */
+function resize_selection(selection, rect) {
+	if (!selection.$el[0].isConnected) { return; } // (Delete, Escape or Ctrl+Z meanwhile)
+	if (rect) {
+		const original = get_original(selection);
+		Object.assign(original, { width: rect.width, height: rect.height });
+		selection.$el.addClass("resizing");
+		draw(selection, original, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+	} else if (selection.$el.hasClass("resizing")) {
+		selection.$el.removeClass("resizing");
+		add_to_history("Resize Selection", originals.get(selection));
+	}
 }
 
-/** @param {OnCanvasSelection} selection */
+/**
+ * The frame of a turned selection, with handles of its own.
+ * @param {OnCanvasSelection} selection
+ * @param {Original} original
+ */
+function make_frame(selection, original) {
+	const element = el("div", "turned-frame");
+	const handles = new Handles({
+		$handles_container: $(element),
+		outset: 2,
+		get_angle: () => original.angle,
+		get_rect: () => {
+			const { x, y } = middle_of(selection, original);
+			const { width, height } = original;
+			return { x: x - width / 2, y: y - height / 2, width, height };
+		},
+		on_drag: (rect) => { resize_selection(selection, rect); },
+		set_rect: () => {}, // (on_drag has done it)
+	});
+	element.append(make_handle(selection));
+	// (Only inside the frame: a press in an empty corner of the upright box is one beside the selection.)
+	element.addEventListener("pointerdown", (event) => {
+		if (event.target === element) {
+			selection.canvas_pointerdown(event);
+		}
+	});
+	selection.$el.addClass("turned").append(element);
+	return { element, handles };
+}
+
+/** The round handle. @param {OnCanvasSelection} selection */
 function make_handle(selection) {
 	const handle = make_turning_handle();
 	handle.addEventListener("pointerdown", (event) => {
@@ -137,19 +178,19 @@ function make_handle(selection) {
 		event.preventDefault();
 		event.stopPropagation(); // (else a new selection begins)
 		selection.$el.addClass("turning");
-		const middle = middle_of(selection);
+		const original = get_original(selection);
+		const middle = middle_of(selection, original);
 		let has_turned = false;
 		follow_turning(selection.$el[0], (angle) => {
 			if (!selection.$el[0].isConnected) { return; } // (Delete, Escape or Ctrl+Z meanwhile)
-			const turned = turned_selections.get(selection) ?? start_turning(selection);
-			turned.angle = angle;
-			draw_turned(selection, turned, middle);
+			original.frame ??= make_frame(selection, original);
+			original.angle = angle;
+			draw(selection, original, middle);
 			has_turned = true;
 		}, () => {
 			selection.$el.removeClass("turning");
-			// (The history copies the pixels: once, not for every move.)
 			if (has_turned && selection.$el[0].isConnected) {
-				change_selection(() => { });
+				add_to_history("Turn Selection", original);
 			}
 		});
 	});
@@ -163,23 +204,23 @@ function make_handle(selection) {
 const make_turnable = (selection) => { selection.$el.append(make_handle(selection)); };
 
 /**
- * Its pixels were changed by something else (Flip, Resize, Invert): from now on these are the upright ones.
+ * Its pixels were changed by something else (Flip, Resize and skew, Invert): from now on these are the first ones.
  * @param {OnCanvasSelection} selection
  */
-function forget_turned(selection) {
-	const turned = turned_selections.get(selection);
-	if (turned) {
-		turned_selections.delete(selection);
-		turned.handles.destroy();
-		turned.frame.remove();
+function forget_original(selection) {
+	const original = originals.get(selection);
+	if (original) {
+		originals.delete(selection);
+		original.frame?.handles.destroy();
+		original.frame?.element.remove();
 		selection.$el.removeClass("turned");
 	}
 }
 
 /** For the Win98 UI, which has no such handle. @param {OnCanvasSelection} selection */
 function make_not_turnable(selection) {
-	forget_turned(selection);
+	forget_original(selection);
 	selection.$el.children(".turning-handle").remove();
 }
 
-export { forget_turned, make_not_turnable, make_turnable };
+export { forget_original, make_not_turnable, make_turnable, resize_selection };

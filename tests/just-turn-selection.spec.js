@@ -143,3 +143,52 @@ test("Flip takes what is seen as the new selection; Undo and a Windows 98 theme 
 	await expect(page.locator(".selection")).toHaveCount(1);
 	await expect(page.locator(".turning-handle")).toHaveCount(0);
 });
+
+test("a dragged handle shows the new size at once, without a frame; made small and big again nothing is lost", async ({ page }) => {
+	const before = await page.evaluate(() => [...selection.canvas.ctx.getImageData(0, 0, 140, 60).data].map((value) => Number(value > 127)).join(""));
+	await drag(page, [[270, 180], [160, 135], [140, 125]], { release: false });
+	expect(await page.evaluate(() => [selection.x, selection.y, selection.width, selection.height, selection.canvas.width])).toEqual([130, 120, 10, 5, 10]);
+	await expect(page.locator(".selection > .handle").first()).toBeHidden();
+	await expect(page.locator(".resize-ghost")).toBeHidden();
+	// Past the other side: it stays there, 1 px wide.
+	const { x, y } = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.move(x + 60, y + 60, { steps: 3 });
+	expect(await page.evaluate(() => [selection.x, selection.y, selection.width, selection.height])).toEqual([130, 120, 1, 1]);
+	await page.mouse.move(x + 140.5, y + 125.5);
+	await page.mouse.up();
+	await expect(page.locator(".selection > .handle").first()).toBeVisible();
+	expect(await page.evaluate(() => undos.length)).toBe(3); // (the picture, the selection, the new size)
+	await drag(page, [[140, 125], [270, 180]]);
+	expect(await page.evaluate(() => [selection.x, selection.y, selection.width, selection.height])).toEqual([130, 120, 140, 60]);
+	expect(await page.evaluate(() => [...selection.canvas.ctx.getImageData(0, 0, 140, 60).data].map((value) => Number(value > 127)).join(""))).toBe(before);
+	await put_down(page);
+	expect(await picture(page)).toEqual({ box: [150, 140, 249, 159], red: 2000, other: 0 });
+});
+
+test("the upper left handle: the other corner stays, also past it", async ({ page }) => {
+	await drag(page, [[130, 120], [200, 150], [320, 220]], { release: false });
+	expect(await page.evaluate(() => [selection.x, selection.y, selection.width, selection.height])).toEqual([269, 179, 1, 1]);
+	const { x, y } = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.move(x + 90.5, y + 100.5);
+	await page.mouse.up();
+	expect(await page.evaluate(() => [selection.x, selection.y, selection.width, selection.height])).toEqual([90, 100, 180, 80]);
+});
+
+test("a turned selection is resized in its own direction while the handle is dragged", async ({ page }) => {
+	await page.keyboard.down("Shift");
+	await turn_to(page, [270, 80]); // 45 degrees around 200, 150
+	await page.keyboard.up("Shift");
+	const [right, corner] = [[200 + 70 * Math.SQRT1_2, 150 + 70 * Math.SQRT1_2], 40 * Math.SQRT1_2];
+	await drag(page, [right, [right[0] + corner, right[1] + corner]], { release: false });
+	await expect(page.locator(".turned-frame")).toBeHidden();
+	// (180 x 60 turned by 45 degrees; its left side has stayed where it was.)
+	const box = await page.evaluate(() => [selection.x, selection.y, selection.width, selection.height]);
+	expect(Math.abs(box[2] - 240 * Math.SQRT1_2)).toBeLessThanOrEqual(2);
+	expect(Math.abs(box[0] - (200 - 100 * Math.SQRT1_2))).toBeLessThanOrEqual(2);
+	await page.mouse.up();
+	await expect(page.locator(".turned-frame")).toHaveCSS("rotate", "45deg");
+	await put_down(page);
+	const { red, other } = await picture(page);
+	expect(other).toBe(0);
+	expect(Math.abs(red - 2000 * 180 / 140)).toBeLessThan(90);
+});
