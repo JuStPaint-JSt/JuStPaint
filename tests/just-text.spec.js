@@ -853,8 +853,8 @@ test("letters go on with the text when the focus went to the gray area", async (
 
 test("a pasted table keeps its rows where cells are empty", async ({ page }) => {
 	await openText(page);
-	const rows = [["a", "", "1"], ["", "b", "2"], ["", "", "3"], ["c", "d", ""]];
-	for (const empty of ["", "<br>"]) {
+	const tables = [[["a", "", "1"], ["", "b", "2"], ["", "", "3"], ["c", "d", ""]], [["a"], [""], ["b"]]];
+	for (const [rows, empty] of tables.flatMap((rows) => [[rows, ""], [rows, "<br>"]])) {
 		await page.keyboard.press("Control+a");
 		await page.keyboard.press("Delete");
 		await paste(page, { "text/html": `<table>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell || empty}</td>`).join("")}</tr>`).join("\n")}</table>` });
@@ -871,4 +871,47 @@ test("Win98: a control character in pasted text does not take the whole text awa
 	await page.waitForTimeout(300);
 	await page.keyboard.press("Escape");
 	await expect.poll(() => has_ink(page)).toBe(true);
+});
+
+test("Space presses the button that Tab reached, also with an open text box", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("ab");
+	await styleButton(page, "bold").focus();
+	await page.keyboard.press("Shift+Tab");
+	await page.keyboard.press("Tab");
+	await expect(styleButton(page, "bold")).toBeFocused();
+	await page.keyboard.press("Space");
+	await expect(styleButton(page, "bold")).toHaveAttribute("aria-pressed", "true");
+	expect(await text(page)).toBe("ab");
+});
+
+test("Win98: another font size alone is in the autosave; Edit > Undo takes the text and leaves the stroke before it", async ({ page }) => {
+	await openText(page, { box: false });
+	await setTheme(page, "classic.css");
+	await page.evaluate(async () => {
+		(await import("/src/functions.js")).undoable({ name: "Line" }, () => {
+			main_ctx.fillStyle = "black";
+			main_ctx.fillRect(400, 300, 30, 5);
+		});
+	});
+	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
+	await page.keyboard.type("Hello");
+	const stored_ink = () => page.evaluate(async () => {
+		const { autosave_store } = await import("/src/storage.js");
+		const { make_canvas } = await import("/src/helpers.js");
+		const blob = (await autosave_store.get(location.hash.replace("#local:", "image#")))?.image;
+		const { ctx, width, height } = make_canvas(blob ? await createImageBitmap(blob) : main_canvas);
+		return ctx.getImageData(0, 0, width, height).data.filter((value, i) => i % 4 === 0 && value < 128).length;
+	});
+	await expect.poll(stored_ink, { timeout: 15000 }).toBeGreaterThan(170);
+	const small = await stored_ink();
+	await page.evaluate(() => {
+		text_tool_font.size = 40;
+		$(window).trigger("option-changed");
+		document.dispatchEvent(new Event("visibilitychange")); // (as when the window is left)
+		$(window).trigger("pointerup");
+	});
+	await expect.poll(stored_ink, { timeout: 15000 }).toBeGreaterThan(small * 1.5);
+	await page.evaluate(async () => { (await import("/src/functions.js")).undo(); });
+	expect(await page.evaluate(() => [textbox, undos.length, main_ctx.getImageData(410, 302, 1, 1).data[0] < 9])).toEqual([null, 1, true]);
 });

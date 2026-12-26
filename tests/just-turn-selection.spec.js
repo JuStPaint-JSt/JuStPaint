@@ -1,5 +1,5 @@
 // The round handle turns a selection in the Just UI (D-081).
-/* global main_canvas, main_ctx, selection, undos */
+/* global $status_size, main_canvas, main_ctx, selection, undos */
 import { test, expect } from "./fixtures.js";
 import { openJust, selectTool, waitForAutosave } from "./helpers.js";
 
@@ -191,4 +191,34 @@ test("a turned selection is resized in its own direction while the handle is dra
 	const { red, other } = await picture(page);
 	expect(other).toBe(0);
 	expect(Math.abs(red - 2000 * 180 / 140)).toBeLessThan(90);
+});
+
+test("the size of a turned selection is its own, also after a move and a zoom; commands while a handle is held are fine", async ({ page }) => {
+	const size = () => page.evaluate(() => $status_size.text());
+	const invert = () => page.evaluate(async () => { (await import("/src/functions.js")).image_invert_colors(); });
+	expect(await size()).toBe("140x60");
+	await turn_to(page, [260, 90]);
+	expect(await size()).toBe("140x60");
+	await page.keyboard.press("ArrowRight");
+	expect(await size()).toBe("140x60");
+	await invert(); // (these pixels are the first ones now)
+	expect(await size()).toBe(await page.evaluate(() => `${selection.width}x${selection.height}`));
+	expect(await size()).not.toBe("140x60");
+	// (An error in the page fails the test.)
+	for (const hold of [
+		() => turn_to(page, [260, 90], { release: false }),
+		async () => {
+			const handle = await page.locator(".selection .grab-region:visible").last().boundingBox();
+			await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+			await page.mouse.down();
+			await page.mouse.move(handle.x + 40, handle.y + 30, { steps: 4 });
+		},
+	]) {
+		await hold();
+		await invert();
+		await page.mouse.move(420, 300, { steps: 4 });
+		await page.mouse.up();
+		await expect(page.locator(".selection")).toHaveCount(1);
+	}
+	await put_down(page);
 });

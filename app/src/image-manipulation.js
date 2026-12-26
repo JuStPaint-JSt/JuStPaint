@@ -726,17 +726,16 @@ function apply_image_transformation(meta, fn, transform_outline) {
 	fn(original_canvas, original_ctx, new_canvas, new_ctx);
 
 	if (selection) {
-		let lifted = null;
 		undoable({
 			name: `${meta.name} (${localize("Selection")})`,
 			icon: meta.icon,
 			soft: true,
 		}, () => {
-			lifted = selection.lift();
+			selection.lift();
 			const { outline } = selection;
 			selection.replace_source_canvas(new_canvas);
 			selection.set_outline(outline && transform_outline?.(outline));
-		}, () => lifted); // (else the picture under it stays)
+		}, () => null); // (the picture under it stays)
 	} else {
 		undoable({
 			name: meta.name,

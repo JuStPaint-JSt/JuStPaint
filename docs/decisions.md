@@ -2813,9 +2813,13 @@ gets an "Amendment" under it; numbers are never reused.
      "downloaded" (D-010).
   4. **Transparent selection (Just), as recorded in Paint:** what it leaves out stays on the picture until the selection is moved,
      changed or deleted; then its whole place is empty. Before, just selecting and pressing Escape erased that color.
+     Copied with Ctrl and a drag, the original stays whole (assumed, not recorded).
   5. Text in an open box is in the autosave, as part of the picture, and counts as unsaved.
   6. BMP files are read by the browser, as PNG is (D-034): `BmpDecoder` read six kinds of them wrong and is gone.
   7. Manage Storage offers no "Open" for a drawing that is open already: two windows would overwrite each other.
   8. The tool icons of the Win98 themes lost their editor's defaults (62 KB, no pixel different at 1x to 8x), so that the app stays
      under 2 MB.
+- A review of all of it by three readers found 19 more, 17 confirmed with a test that fails without the fix. Worth
+  knowing: a state of the history now says whether the picture was transparent, and whether a selection was still in its
+  place; what a selection changes on the picture outside a step goes into the next one (`note_change`).
 - Date: 2026-12-26.

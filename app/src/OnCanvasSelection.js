@@ -6,7 +6,7 @@ import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
 import { $G, get_icon_for_tool, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 import { replace_colors_with_swatch } from "./image-manipulation.js";
-import { box_of, union } from "./picture-snapshots.js";
+import { box_of, note_change } from "./picture-snapshots.js";
 import { get_ui_family } from "./theme.js";
 import { TOOL_SELECT } from "./tools.js";
 
@@ -56,7 +56,7 @@ class OnCanvasSelection extends OnCanvasObject {
 		this.image = null;
 		/** Where it was selected, until it is moved or changed; see lift(). @type {{ x: number, y: number } | null} */
 		this.place = null;
-		/** What a transparent selection leaves out, still on the picture there. @type {PixelCanvas | null} */
+		/** Where the picture still has there what a transparent selection leaves out (opaque pixels). @type {PixelCanvas | null} */
 		this.left_out = null;
 
 		this.$el.addClass("selection");
@@ -71,8 +71,7 @@ class OnCanvasSelection extends OnCanvasObject {
 				(tool_transparent_mode && last_see_through_color !== get_see_through_color())) {
 				last_tool_transparent_mode = tool_transparent_mode;
 				last_see_through_color = get_see_through_color();
-				this.update_tool_transparent_mode();
-				this.leave_out();
+				this.leave_out(this.update_tool_transparent_mode());
 			}
 		};
 		$G.on("option-changed", this._on_option_changed);
@@ -148,7 +147,6 @@ class OnCanvasSelection extends OnCanvasObject {
 			if (!this.$el[0].isConnected) {
 				return; // (Delete, Escape or Ctrl+Z with the button still down)
 			}
-			let lifted = null;
 			make_or_update_undoable({
 				// XXX: Localization hazard: logic based on English action names
 				match: (history_node) =>
@@ -159,7 +157,7 @@ class OnCanvasSelection extends OnCanvasObject {
 				icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
 				soft: true,
 			}, () => {
-				lifted = this.lift();
+				this.lift();
 				const m = to_canvas_coords(e);
 				this.x = Math.max(Math.min(m.x - mox, main_canvas.width), -this.width);
 				this.y = Math.max(Math.min(m.y - moy, main_canvas.height), -this.height);
@@ -168,7 +166,7 @@ class OnCanvasSelection extends OnCanvasObject {
 					// Smear selection
 					this.draw();
 				}
-			}, () => (e.shiftKey ? union(lifted, box_of(this)) : lifted));
+			}, () => (e.shiftKey ? box_of(this) : null));
 		};
 		this.canvas_pointerdown = (e) => {
 			e.preventDefault();
@@ -193,6 +191,7 @@ class OnCanvasSelection extends OnCanvasObject {
 					soft: true,
 				}, () => {
 					this.draw();
+					this.place = this.left_out = null; // (The original is whole again, and it stays: this is a copy.)
 				}, () => box_of(this));
 			}
 		};
@@ -233,41 +232,41 @@ class OnCanvasSelection extends OnCanvasObject {
 			replace_colors_with_swatch(colored.ctx, get_empty_color(), this.x, this.y);
 			main_ctx.drawImage(colored, this.x, this.y);
 		}
-		this.update_tool_transparent_mode();
+		const see_through = this.update_tool_transparent_mode();
 		if (get_ui_family() === "just") {
 			this.place = { x: this.x, y: this.y };
-			this.leave_out();
+			this.leave_out(see_through);
 		}
 		$G.triggerHandler("session-update"); // autosave
 	}
 	/**
 	 * The Just UI, as Windows 11 Paint (D-084): what a transparent selection leaves out stays on the
 	 * picture as long as nothing happens to the selection: put down again, it has changed nothing.
+	 * @param {PixelCanvas | null} see_through from update_tool_transparent_mode()
 	 */
-	leave_out() {
+	leave_out(see_through) {
 		const { place } = this;
 		if (!place) {
 			return;
 		}
 		this.lift();
 		this.place = place;
-		if (tool_transparent_mode) {
-			this.left_out = make_canvas(this.source_canvas);
-			this.left_out.ctx.globalCompositeOperation = "destination-out";
-			this.left_out.ctx.drawImage(this.canvas, 0, 0);
-			main_ctx.drawImage(this.left_out, place.x, place.y);
+		this.left_out = see_through;
+		if (see_through) {
+			const pixels = make_canvas(this.source_canvas);
+			pixels.ctx.globalCompositeOperation = "destination-in";
+			pixels.ctx.drawImage(see_through, 0, 0);
+			main_ctx.drawImage(pixels, place.x, place.y);
+			note_change(box_of({ ...place, width: pixels.width, height: pixels.height }));
 		}
 	}
-	/**
-	 * Before it is moved, changed or deleted: from now on its place is empty, also of what was left out.
-	 * @returns {import("./picture-snapshots.js").PictureBox | null} what changed on the picture
-	 */
+	/** Before it is moved, changed or deleted: from now on its place is empty, also of what was left out. */
 	lift() {
 		const { left_out, place } = this;
 		this.left_out = null;
 		this.place = null;
 		if (!left_out) {
-			return null;
+			return;
 		}
 		main_ctx.globalCompositeOperation = "destination-out";
 		main_ctx.drawImage(left_out, place.x, place.y);
@@ -276,9 +275,11 @@ class OnCanvasSelection extends OnCanvasObject {
 			replace_colors_with_swatch(left_out.ctx, get_empty_color(), place.x, place.y);
 			main_ctx.drawImage(left_out, place.x, place.y);
 		}
-		return box_of({ ...place, width: left_out.width, height: left_out.height });
+		note_change(box_of({ ...place, width: left_out.width, height: left_out.height }));
 	}
+	/** Shows the selection's pixels. @returns {PixelCanvas | null} opaque where a transparent selection leaves them out */
 	update_tool_transparent_mode() {
+		let see_through = null;
 		const { ctx } = this.canvas;
 		ctx.clearRect(0, 0, this.width, this.height);
 		ctx.drawImage(this.source_canvas, 0, 0);
@@ -302,15 +303,16 @@ class OnCanvasSelection extends OnCanvasObject {
 					Math.abs(data[i + 3] - a) <= match_threshold;
 				data[i + 3] = is_background ? 255 : 0;
 			}
-			const background = make_canvas(this.width, this.height);
-			background.ctx.putImageData(image_data, 0, 0);
+			see_through = make_canvas(this.width, this.height);
+			see_through.ctx.putImageData(image_data, 0, 0);
 			ctx.globalCompositeOperation = "destination-out";
-			ctx.drawImage(background, 0, 0);
+			ctx.drawImage(see_through, 0, 0);
 			ctx.globalCompositeOperation = "source-over";
 		}
 		this.image = null;
 
 		update_helper_layer();
+		return see_through;
 	}
 	/**
 	 * A copy of the selection's pixels for the undo history (D-047): the same
@@ -353,7 +355,6 @@ class OnCanvasSelection extends OnCanvasObject {
 	}
 	/** One step of the history for all moves in a row. @param {number} delta_x @param {number} delta_y */
 	nudge(delta_x, delta_y) {
-		let lifted = null;
 		make_or_update_undoable({
 			match: ({ name }) => name === "Move Selection",
 			name: "Move Selection",
@@ -361,11 +362,11 @@ class OnCanvasSelection extends OnCanvasObject {
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
 			soft: true,
 		}, () => {
-			lifted = this.lift();
+			this.lift();
 			this.x += delta_x;
 			this.y += delta_y;
 			this.position();
-		}, () => lifted);
+		}, () => null);
 	}
 	resize() {
 		const new_source_canvas = make_canvas(this.width, this.height);
@@ -377,15 +378,14 @@ class OnCanvasSelection extends OnCanvasObject {
 		const new_height = Math.max(1, this.height * factor);
 		const new_source_canvas = make_canvas(new_width, new_height);
 		new_source_canvas.ctx.drawImage(this.source_canvas, 0, 0, new_source_canvas.width, new_source_canvas.height);
-		let lifted = null;
 		undoable({
 			name: "Resize Selection",
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
 			soft: true,
 		}, () => {
-			lifted = this.lift();
+			this.lift();
 			this.replace_source_canvas(new_source_canvas);
-		}, () => lifted);
+		}, () => null);
 	}
 	/**
 	 * Shows a free-form selection's outline: the path it was drawn along, as

@@ -16,6 +16,8 @@ class OnCanvasObject {
 		this.width = width;
 		this.height = height;
 		this.hideMainCanvasHandles = hideMainCanvasHandles;
+		/** The size to tell the user, if it is not the box's. @type {{ width: number, height: number } | null} */
+		this.shown_size = null;
 		this.$el = $(E("div")).addClass("on-canvas-object").appendTo($canvas_area);
 		if (this.hideMainCanvasHandles) {
 			canvas_handles.hide();
@@ -35,7 +37,8 @@ class OnCanvasObject {
 		});
 		if (updateStatus) {
 			$status_position.text(`${this.x},${this.y}`);
-			$status_size.text(`${this.width}x${this.height}`);
+			const { width, height } = this.shown_size ?? this;
+			$status_size.text(`${width}x${height}`);
 		}
 	}
 	destroy() {

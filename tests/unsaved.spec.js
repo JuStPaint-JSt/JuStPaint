@@ -223,3 +223,42 @@ test("Settings > Ask about unsaved drawings: off, no question; the tour has the 
 	await expect.poll(() => is_drawn_at(window_3, [0.3, 0.2])).toBe(true);
 	expect(new URL(window_3.url()).hash).toBe(session);
 });
+
+test("the last stroke is stored also where a picture cannot be handed over as an ImageBitmap (Firefox)", async ({ page, context }) => {
+	await first_visit(page);
+	const window_1 = await open_window(context, "just-light.css");
+	await window_1.evaluate(() => {
+		const { postMessage } = ServiceWorker.prototype;
+		ServiceWorker.prototype.postMessage = function (message, transfer) {
+			if (message.pixels instanceof ImageBitmap) {
+				throw new DOMException("The object could not be cloned.", "DataCloneError");
+			}
+			return postMessage.call(this, message, transfer);
+		};
+	});
+	await draw(window_1, [0.2, 0.6], [0.4, 0.6]);
+	const hash = new URL(window_1.url()).hash;
+	await close_window(window_1);
+	const window_2 = await open_window(context, "just-light.css", hash);
+	await expect.poll(() => is_drawn_at(window_2, [0.3, 0.6])).toBe(true);
+});
+
+test("text typed while the question is there: asked about once, not twice", async ({ page, context }) => {
+	await first_visit(page);
+	const window_1 = await open_window(context, "just-light.css");
+	await draw(window_1, [0.2, 0.6], [0.4, 0.6]);
+	await window_1.waitForTimeout(2500);
+	await close_window(window_1);
+	const window_2 = await open_window(context, "just-light.css");
+	await expect(question(window_2)).toHaveCount(1);
+	await window_2.evaluate(async () => {
+		const { get_tool_by_id, select_tool } = await import("/src/functions.js");
+		select_tool(get_tool_by_id("TOOL_TEXT"));
+	});
+	await dragOnCanvas(window_2, [0.02, 0.02], [0.3, 0.2]);
+	await window_2.keyboard.type("abc");
+	await question(window_2).locator("button", { hasText: "Open" }).click();
+	await question(window_2).locator("button", { hasText: "Don't save" }).click();
+	await expect.poll(() => is_drawn_at(window_2, [0.3, 0.6])).toBe(true);
+	await no_question(window_2);
+});

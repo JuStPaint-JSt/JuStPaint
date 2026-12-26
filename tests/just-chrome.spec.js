@@ -137,3 +137,17 @@ test("Custom rotation opens at the angle; Escape in the zoom field takes the typ
 	await page.keyboard.press("Escape");
 	await expect(page.locator(".just-status-bar")).not.toContainText(size);
 });
+
+test.describe("with a finger", () => {
+	test.use({ hasTouch: true });
+	test("a tap on a slider does not take the keys either", async ({ page }) => {
+		await openJust(page);
+		await page.keyboard.press("p");
+		await paint(page);
+		const { x, y, width, height } = await page.locator(".just-side .just-slider").first().boundingBox();
+		await page.touchscreen.tap(x + width / 2, y + height * 0.4);
+		await page.waitForTimeout(100);
+		await page.keyboard.press("Control+z");
+		expect(await steps(page)).toBe(0);
+	});
+});

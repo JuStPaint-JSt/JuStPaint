@@ -1,5 +1,5 @@
 // @ts-check
-/* global default_canvas_height, default_canvas_width, localize, main_canvas, main_ctx, selection, transparency:writable */
+/* global default_canvas_height, default_canvas_width, localize, main_canvas, selection, transparency:writable */
 // The Just UI's Image Properties and Resize and Skew windows (D-037 D8), as
 // Windows 11 Paint's (`captures/reference/7-image-properties.png`,
 // `image-properties-unsaved.png`, `7-resize-and-skew.png`), on upstream's
@@ -8,7 +8,7 @@
 // Just could not make a transparent canvas (owner, D-037 2026-12-17).
 // WHY a native <dialog>: showModal() gives the modal behavior, the focus kept
 // inside, Escape and Enter with no code of ours.
-import { can_be_picture, deselect, file_info, has_any_transparency, make_opaque, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
+import { apply_transparency, can_be_picture, deselect, file_info, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
 import { TAU } from "../helpers.js";
 import { stretch_and_skew } from "../image-manipulation.js";
 import { button, el, icon, leave } from "./just-ui.js";
@@ -239,10 +239,7 @@ function show_image_properties() {
 			deselect();
 			resize_canvas_and_save_dimensions(new_width, new_height);
 		}
-		if (!transparency && has_any_transparency(main_ctx)) {
-			deselect();
-			make_opaque();
-		}
+		apply_transparency();
 	}, () => wrong_sides([width, height], get_size()));
 	width.select();
 }

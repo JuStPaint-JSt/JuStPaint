@@ -147,6 +147,9 @@ function runs_from_html(html, style, allowed) {
 					empty = true;
 				}
 				read(node, style_in(node, style, allowed), whiteSpace ? /pre|break-spaces/.test(whiteSpace) : preformatted || node.localName === "pre");
+				if (node.localName === "tr" && line_ended && runs.length === row_start) {
+					runs.push({ ...style, text: "\n" }); // (an empty row with one cell has no tab to carry it)
+				}
 				if (is_block) {
 					line_ended ||= node.localName === "tr" ? last !== "\n" : !empty;
 				}

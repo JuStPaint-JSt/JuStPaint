@@ -61,6 +61,186 @@ test("a 16 color bitmap with an odd width, and other kinds of BMP, are read whol
 	expect(result).toEqual({ size: [61, 43], corners: Array(4).fill([0, 0, 4, 4]), alpha: Array(2).fill([4, 0, 0, 4]) });
 });
 
+/** Transparent selection on or off. */
+const leave_out = (page, on) => page.evaluate((on) => {
+	tool_transparent_mode = on;
+	$(window).trigger("option-changed");
+}, on);
+
+test("a tiled TIFF with a predictor is read where the tile is as wide as the picture, else refused", async ({ page }) => {
+	await openApp(page);
+	const read = (tile_width) => page.evaluate(async (tile_width) => {
+		const { read_image_file } = await import("/src/functions.js");
+		const { make_canvas } = await import("/src/helpers.js");
+		const [width, height, start] = [32, 16, 8];
+		const entries = [[256, width], [257, height], [258, 8], [259, 1], [262, 1], [277, 1], [317, 2], [322, tile_width], [323, height], [324, 200], [325, tile_width * height]];
+		const bytes = new Uint8Array(200 + width * height).fill(2, 200); // (each pixel 2 lighter than the one before)
+		const view = new DataView(bytes.buffer);
+		view.setUint32(0, 0x49492a00);
+		view.setUint32(4, start, true);
+		view.setUint16(start, entries.length, true);
+		entries.forEach(([tag, value], i) => {
+			const at = start + 2 + i * 12;
+			view.setUint16(at, tag, true);
+			view.setUint16(at + 2, 4, true);
+			view.setUint32(at + 4, 1, true);
+			view.setUint32(at + 8, value, true);
+		});
+		return new Promise((resolve) => {
+			read_image_file(new Blob([bytes]), (error, info) => {
+				resolve(error ? "refused" : [0, 1, 31].map((x) => make_canvas(info.image ?? info.image_data).ctx.getImageData(x, 9, 1, 1).data[0]));
+			});
+		});
+	}, tile_width);
+	const values = await read(32);
+	expect(values.length).toBe(3);
+	[2, 4, 64].forEach((value, i) => { expect(Math.abs(values[i] - value)).toBeLessThan(3); }); // (Brave's noise)
+	expect(await read(16)).toBe("refused");
+});
+
+test("where nothing can be stored the first start says so", async ({ page, guard }) => {
+	guard.allowErrors.push(/SecurityError|local storage/);
+	await page.addInitScript(() => {
+		IDBFactory.prototype.open = () => { throw new DOMException("No", "SecurityError"); };
+	});
+	await openApp(page);
+	await expect(page.locator(".window:visible", { hasText: "local storage" })).toHaveCount(1);
+});
+
+test("Undo and History know whether the picture was transparent before Make Opaque", async ({ page }) => {
+	await openApp(page);
+	const seen = await page.evaluate(async () => {
+		const { apply_transparency, go_to_history_node, undo, undoable } = await import("/src/functions.js");
+		transparency = true;
+		apply_transparency();
+		const node = (name, change = () => { }) => { undoable({ name }, change); return current_history_node; };
+		const hole = node("Hole", () => { main_ctx.clearRect(0, 0, 50, 50); });
+		const line = node("Line");
+		const marquee = node("Select");
+		marquee.soft = true;
+		transparency = false;
+		apply_transparency();
+		const opaque = current_history_node;
+		const after = node("After");
+		const at = (state) => { go_to_history_node(state); return transparency; };
+		const jumps = [at(hole), at(after), at(line), at(opaque), at(marquee), at(after)];
+		undo();
+		undo();
+		// Chosen again, without a step: it stays, also after a step and its undo.
+		const undone = transparency;
+		go_to_history_node(after);
+		transparency = true;
+		apply_transparency();
+		node("More");
+		undo();
+		return { jumps, undone, chosen: transparency };
+	});
+	expect(seen).toEqual({ jumps: [true, false, true, false, true, false], undone: true, chosen: true });
+});
+
+test("Just: a transparent selection leaves half see-through pixels as they are, and no ghost of them", async ({ page }) => {
+	await openJust(page);
+	await prepare(page);
+	await page.evaluate(() => {
+		transparency = true;
+		main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
+		main_ctx.fillStyle = "rgba(0, 0, 255, 0.5)";
+		main_ctx.fillRect(80, 70, 30, 40);
+		main_ctx.fillStyle = "#ff0000";
+		main_ctx.fillRect(110, 70, 30, 40);
+	});
+	const alpha_at = (...points) => page.evaluate((points) => points.map(([x, y]) => main_ctx.getImageData(x, y, 1, 1).data[3]), points);
+	const [half] = await alpha_at([90, 90]);
+	await leave_out(page, true);
+	for (let i = 0; i < 3; i++) {
+		await drag(page, [[60, 60], [159, 129]]);
+		await page.keyboard.press("Escape");
+	}
+	expect(await alpha_at([90, 90], [120, 90])).toEqual([half, 255]);
+	await drag(page, [[60, 60], [159, 129]]);
+	await drag(page, [[90, 90], [290, 90]]);
+	expect(await alpha_at([90, 90], [120, 90])).toEqual([0, 0]);
+	await page.keyboard.press("Escape");
+	expect(await alpha_at([290, 90], [320, 90])).toEqual([half, 0]);
+});
+
+test("Just: what a transparent selection leaves out, and the option turned off, is in the history as it was", async ({ page }) => {
+	await openJust(page);
+	await prepare(page);
+	const red = async () => (await count(page)).red;
+	const stroke_and_undo = async () => {
+		await page.keyboard.press("p");
+		await drag(page, [[20, 200], [60, 200]]);
+		await page.keyboard.press("Control+z");
+	};
+	// Turned off while it is selected, then deleted.
+	await leave_out(page, true);
+	await drag(page, [[60, 60], [159, 129]]);
+	await leave_out(page, false);
+	await page.keyboard.press("Delete");
+	expect(await red()).toBe(0);
+	await stroke_and_undo();
+	expect(await red(), "deleted").toBe(0);
+	await page.keyboard.press("Control+z");
+	expect(await red()).toBe(2400);
+	// Deleted while a handle is held.
+	await prepare(page);
+	await leave_out(page, true);
+	await drag(page, [[60, 60], [159, 129]]);
+	const handle = await page.locator(".selection > .grab-region").last().boundingBox();
+	await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(handle.x + 60, handle.y + 60, { steps: 4 });
+	await page.keyboard.press("Delete");
+	await page.mouse.up();
+	expect(await red()).toBe(0);
+	await stroke_and_undo();
+	expect(await red(), "deleted, the button down").toBe(0);
+});
+
+test("Just: a selection that comes back with Redo knows that nothing has happened to it", async ({ page }) => {
+	await openJust(page);
+	const red = async () => (await count(page)).red;
+	const again = async (options) => {
+		await page.keyboard.press("Escape");
+		await page.evaluate(() => {
+			main_ctx.fillStyle = "#ffffff";
+			main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+		});
+		await prepare(page);
+		await leave_out(page, options[0]);
+		await drag(page, [[60, 60], [159, 129]]);
+		await page.keyboard.press("Control+z");
+		await page.keyboard.press("Control+y");
+		await expect(page.locator(".selection")).toHaveCount(1);
+		await leave_out(page, options[1]);
+	};
+	await again([true, true]);
+	await drag(page, [[100, 90], [300, 200]]);
+	expect(await red(), "moved").toBe(0);
+	await again([true, false]);
+	await drag(page, [[100, 90], [300, 200]]);
+	await page.keyboard.press("Escape");
+	expect(await red(), "the option off, moved").toBe(2400);
+	await again([false, true]);
+	await page.keyboard.press("Escape");
+	expect(await red(), "the option on, put down").toBe(2400);
+});
+
+test("Just: Ctrl and a drag copy a transparent selection; the original stays whole", async ({ page }) => {
+	await openJust(page);
+	await prepare(page);
+	await page.evaluate(() => { main_ctx.fillStyle = "#0000ff"; main_ctx.fillRect(100, 80, 10, 10); });
+	await leave_out(page, true);
+	await drag(page, [[60, 60], [159, 129]]);
+	await page.keyboard.down("Control");
+	await drag(page, [[105, 85], [305, 185]]);
+	await page.keyboard.up("Control");
+	await page.keyboard.press("Escape");
+	expect((await count(page)).red).toBe(2300);
+	expect(await page.evaluate(() => [[105, 85], [305, 185], [285, 185]].map(([x, y]) => [...main_ctx.getImageData(x, y, 1, 1).data].map((n) => Math.round(n / 255)).join("")))).toEqual(["0011", "0011", "1111"]);
+});
+
 for (const [name, open] of both) {
 	test(`${name}: a stroke made while the file is being written stays, and is not taken for saved`, async ({ page }) => {
 		await open(page);

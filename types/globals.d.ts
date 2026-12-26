@@ -374,7 +374,8 @@ declare class OnCanvasSelection extends OnCanvasObject {
 	update_tool_transparent_mode(): void;
 	replace_source_canvas(new_source_canvas: PixelCanvas): void;
 	resize(): void;
-	lift(): import("../app/src/picture-snapshots.js").PictureBox | null;
+	lift(): void;
+	place: { x: number, y: number } | null;
 	nudge(delta_x: number, delta_y: number): void;
 	scale(factor: number): void;
 	draw(): void;
@@ -647,6 +648,8 @@ interface HistoryNode {
 	transparency?: boolean;
 	/** a free-form selection's outline, if any (D-037 amendment after Q53) */
 	selection_outline?: SelectionOutline | null;
+	/** Whether it was where it had been selected, not moved or changed yet. */
+	selection_in_place?: boolean;
 	/** the x position of the selection, if any */
 	selection_x: number;
 	/** the y position of the selection, if any */

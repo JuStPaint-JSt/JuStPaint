@@ -36,6 +36,16 @@ const union = (a, b) => (!a ? b : !b ? a : {
 	y2: Math.max(a.y2, b.y2),
 });
 
+/** What changed on the picture outside a step of the history. @type {PictureBox | null} */
+let noted = null;
+/**
+ * For a change that is no step of its own (an option of the selection): the next step has it too.
+ * @param {PictureBox} box
+ */
+function note_change(box) {
+	noted = union(noted, box);
+}
+
 /** After this many parts in a row a whole copy: restoring draws them all. */
 const MAX_DEPTH = 100;
 
@@ -83,6 +93,10 @@ const whole_picture = (image) => ({ image, x: 0, y: 0, base: null, depth: 0, wid
  */
 function take_snapshot(base, changed) {
 	const { width, height } = main_canvas;
+	if (changed !== undefined) {
+		changed = union(changed, noted);
+	}
+	noted = null;
 	if (!base || changed === undefined || base.width !== width || base.height !== height) {
 		return whole_picture(make_canvas(main_canvas));
 	}
@@ -139,6 +153,9 @@ function draw_part(ctx, { image, x, y }) {
  */
 function draw_snapshot(ctx, snapshot) {
 	const [whole, ...parts] = parts_of(snapshot);
+	if (ctx.canvas === main_canvas) {
+		noted = null;
+	}
 	ctx.copy(whole.image);
 	parts.forEach((part) => { draw_part(ctx, part); });
 }
@@ -158,4 +175,4 @@ function draw_part_of_snapshot(ctx, snapshot, { x1, y1, x2, y2 }) {
 	ctx.restore();
 }
 
-export { box_around, box_of, draw_part_of_snapshot, draw_snapshot, extend_snapshot, take_snapshot, union, whole_picture };
+export { box_around, box_of, draw_part_of_snapshot, draw_snapshot, extend_snapshot, note_change, take_snapshot, union, whole_picture };

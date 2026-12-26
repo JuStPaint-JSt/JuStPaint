@@ -260,3 +260,61 @@ test("the lists show what is chosen; the Win98 UI and black and white have no te
 	await drag(page, [[350, 60], [350, 260]]);
 	expect((await look(page, [348, 100, 4, 100])).least).toBeGreaterThan(99);
 });
+
+test("Fill > Marker leaves the outline as strong as it is without a fill", async ({ page }) => {
+	await pick_shape(page, "Rectangle");
+	for (const name of ["Crayon", "Solid outline"]) {
+		await pick_style(page, "Outline", name);
+		const seen = [];
+		for (const fill of ["No fill", "Marker"]) {
+			await pick_style(page, "Fill", fill);
+			await drag(page, [[100, 80], [400, 260]]);
+			await page.keyboard.press("Enter");
+			seen.push((await look(page, [150, 71, 200, 7])).mean); // (outside the fill)
+			await page.keyboard.press("Control+z");
+		}
+		expect(Math.abs(seen[0] - seen[1]), name).toBeLessThan(1);
+	}
+});
+
+test("a polygon has the same size wherever it is", async ({ page }) => {
+	const sizes = await page.evaluate(async () => {
+		const { get_tool_by_id } = await import("/src/functions.js");
+		const { make_canvas } = await import("/src/helpers.js");
+		const polygon = get_tool_by_id("TOOL_POLYGON");
+		Object.assign(polygon.$options, { fill: true, stroke: false });
+		const { ctx } = make_canvas(400, 30);
+		const seen = new Set();
+		for (let x = 0; x < 370; x++) {
+			ctx.clearRect(0, 0, 400, 30);
+			polygon.draw_points(ctx, [{ x, y: 4 }, { x: x + 20, y: 4 }, { x: x + 20, y: 24 }, { x, y: 24 }]);
+			const { data } = ctx.getImageData(0, 14, 400, 1);
+			seen.add(data.filter((value, i) => i % 4 === 3 && value > 0).length);
+		}
+		return [...seen];
+	});
+	expect(sizes).toHaveLength(1);
+});
+
+test("an outline picked while the texture of another one still loads stays", async ({ page }) => {
+	let load = () => { };
+	const asked = new Promise((resolve) => {
+		page.route("**/just-shape-textures.js", async (route) => {
+			await new Promise((done) => { load = () => { done(); }; resolve(); });
+			await route.continue();
+		});
+	});
+	await pick_shape(page, "Rectangle");
+	const pick = async (name) => {
+		await page.locator('.just-toolbar [data-tooltip="Outline"]').last().click();
+		await page.locator(".just-flyout:visible .just-flyout-item", { hasText: new RegExp(`^${name}$`) }).click();
+	};
+	await pick("Crayon");
+	await asked;
+	await pick("Solid outline");
+	const loaded = page.waitForResponse("**/just-shape-textures.js");
+	load();
+	await loaded;
+	await page.waitForTimeout(300);
+	expect(await page.evaluate(async () => (await import("/src/just/just-ribbon.js")).shape_textures.stroke)).toBe("");
+});

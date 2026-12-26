@@ -65,7 +65,7 @@ async function decode_tiff(file, check_size) {
 	check_size(Number(page.t256?.[0]), Number(page.t257?.[0]));
 	// WHY refused: UTIF.js makes garbage of them, without an error.
 	const has_planes = page.t284?.[0] === 2 && (page.t277?.[0] ?? 1) > 1;
-	const has_predicted_tiles = page.t322 !== undefined && page.t317?.[0] === 2;
+	const has_predicted_tiles = page.t322 !== undefined && page.t317?.[0] === 2 && page.t322[0] !== page.t256[0];
 	if (has_planes || has_predicted_tiles) {
 		throw new Error("This kind of TIFF is not supported");
 	}

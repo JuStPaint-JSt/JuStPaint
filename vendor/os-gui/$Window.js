@@ -1348,6 +1348,7 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 	var drag_pointer_y;
 	/** @type {number} */
 	var drag_pointer_id;
+	let is_dragged = false;
 	/** @param {JQuery.TriggeredEvent} e */
 	var update_drag = (e) => {
 		const pointerId = e.pointerId ?? e.originalEvent?.pointerId; // originalEvent doesn't exist for triggerHandler()
@@ -1422,13 +1423,18 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 		$G.on("pointermove", update_drag);
 		$G.on("scroll", update_drag);
 		$("body").addClass("dragging"); // for when mouse goes over an iframe
+		is_dragged = true;
 	});
-	$G.on(`pointerup${listeners} pointercancel${listeners}`, (e) => {
-		const pointerId = e.pointerId ?? e.originalEvent?.pointerId; // originalEvent doesn't exist for triggerHandler()
-		if (pointerId !== drag_pointer_id && pointerId !== undefined) { return; } // (allowing synthetic events to affect the drag without pointerId)
+	const end_drag = () => {
+		is_dragged = false;
 		$G.off("pointermove", update_drag);
 		$G.off("scroll", update_drag);
 		$("body").removeClass("dragging");
+	};
+	$G.on(`pointerup${listeners} pointercancel${listeners}`, (e) => {
+		const pointerId = e.pointerId ?? e.originalEvent?.pointerId; // originalEvent doesn't exist for triggerHandler()
+		if (pointerId !== drag_pointer_id && pointerId !== undefined) { return; } // (allowing synthetic events to affect the drag without pointerId)
+		end_drag();
 		// $w.applyBounds(); // Windows doesn't really try to keep windows on screen
 		// but you also can't really drag off of the desktop, whereas here you can drag to way outside the web page.
 		$w.bringTitleBarInBounds();
@@ -1740,6 +1746,9 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 		clean_up_debug_focus_tracking();
 		gone.abort();
 		$G.off(listeners);
+		if (is_dragged) {
+			end_drag(); // (JuStPaint: closed with Escape while the button was down)
+		}
 	};
 	$w.closed = false;
 

@@ -383,14 +383,18 @@ function build_toolbar(set_text_color) {
 			Object.assign(tool.$options, style); // (also a line and a curve: they have an outline, no fill)
 		}
 	};
+	/** The last choice of each, for one that waits for its texture. */
+	const chosen = { stroke: {}, fill: {} };
 	/**
 	 * @param {"stroke" | "fill"} part
 	 * @param {boolean} on
 	 * @param {string} [texture]
 	 */
 	const set_shape_style = async (part, on, texture = "") => {
+		const choice = chosen[part] = {};
 		if (texture) {
 			await load_shape_textures();
+			if (chosen[part] !== choice) { return; } // (another one was picked meanwhile)
 		}
 		shape_textures[part] = texture;
 		give_all_shapes({ [part]: on });

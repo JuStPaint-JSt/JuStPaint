@@ -1,6 +1,6 @@
 // @ts-check
 /* global file_format:writable, file_name:writable, saved:writable */
-/* global current_history_node, localize, main_canvas, pointer_active, redos, selection, textbox, undos */
+/* global current_history_node, localize, main_canvas, pointer_active, redos, selection, text_tool_font, textbox, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { are_you_sure, cancel, deselect, open_from_image_info, read_image_file, redo, show_error_message, undo, update_title } from "./functions.js";
@@ -175,7 +175,7 @@ function picture_as_shown(copy) {
  * selection make a new image for every change of the pixels.)
  */
 const get_shown = () => [current_history_node.picture, selection?.get_image(), selection?.x, selection?.y,
-	...(textbox?.editor.text ? [textbox.editor.runs ?? textbox.editor.text, textbox.x, textbox.y, textbox.width] : [null, 0, 0, 0])];
+	...(textbox?.editor.text ? [textbox.editor.runs ?? textbox.editor.text, textbox.x, textbox.y, textbox.width, JSON.stringify(text_tool_font)] : [null, 0, 0, 0, ""])];
 
 let $recovery_window;
 /** Whether there was a picture the autosave left out while that window was there. */
@@ -318,16 +318,20 @@ function hand_over(key, file) {
 	if (!controller) {
 		return;
 	}
+	const picture = picture_as_shown(false);
+	const { width, height } = picture;
+	const message = { key, threshold: match_threshold, file };
 	try {
 		// WHY an ImageBitmap: reading the pixels of a big picture takes longer than the half second the
 		// browser gives a page that closes, and the drawing came back without its last stroke.
-		const picture = picture_as_shown(false);
-		const copy = new OffscreenCanvas(picture.width, picture.height);
+		const copy = new OffscreenCanvas(width, height);
 		copy.getContext("2d").drawImage(picture, 0, 0);
 		const bitmap = copy.transferToImageBitmap();
-		controller.postMessage({ key, pixels: bitmap, threshold: match_threshold, file }, [bitmap]);
-	} catch (error) {
-		log("Could not hand the picture over:", error);
+		controller.postMessage({ ...message, pixels: bitmap }, [bitmap]);
+	} catch {
+		// (Firefox gives no ImageBitmap to another process.)
+		const { buffer } = picture.ctx.getImageData(0, 0, width, height).data;
+		controller.postMessage({ ...message, width, height, pixels: buffer }, [buffer]);
 	}
 }
 /**
@@ -571,8 +575,9 @@ class LocalSession {
 		this.mark_ended = () => {
 			ended = true;
 		};
-		// (A new one has nothing to load: what is stored under its name by now is its own.)
-		(is_fresh ? Promise.resolve(undefined) : last_write.then(handed_over).then(() => autosave_store.get(ls_key))).then((autosave) => {
+		// (A new one has nothing to load: what is stored under its name by now is its own. It asks all the same:
+		// where nothing can be stored the user hears about it.)
+		(is_fresh ? autosave_store.get(ls_key).then(() => undefined) : last_write.then(handed_over).then(() => autosave_store.get(ls_key))).then((autosave) => {
 			if (ended) {
 				return;
 			}
@@ -808,6 +813,8 @@ async function ask_about_unsaved() {
 			// (Asks only if something was drawn while the question was there.)
 			are_you_sure(() => {
 				const empty = undos.length === 0 && saved;
+				deselect(); // (text in an open box was asked about, too)
+				cancel();
 				current_session?.was_asked();
 				end_current_session(empty);
 				saved = true; // (what was drawn meanwhile was dealt with)

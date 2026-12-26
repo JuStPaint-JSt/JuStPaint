@@ -1,5 +1,4 @@
 // @ts-check
-/* global $status_size */
 // A selection as in Windows 11 Paint (D-081): the round handle over it turns it, its frame turns too, and a
 // dragged handle resizes it at once, in the direction of the frame.
 // WHY the selection itself stays upright: moving, copying, cropping, saving and the history all take
@@ -25,7 +24,6 @@ import { el } from "./just-ui.js";
  * @property {{ x: number, y: number }} middle exactly, when the selection was drawn at `at`
  * @property {{ x: number, y: number }} at
  * @property {{ element: HTMLElement, handles: Handles } | null} frame once it was turned
- * @property {import("../picture-snapshots.js").PictureBox | null} lifted what changed on the picture since the last step
  */
 /** @type {WeakMap<OnCanvasSelection, Original>} */
 const originals = new WeakMap();
@@ -42,7 +40,6 @@ function get_original(selection) {
 		middle: { x: x + width / 2, y: y + height / 2 },
 		at: { x, y },
 		frame: null,
-		lifted: null,
 	};
 }
 
@@ -64,7 +61,7 @@ function draw(selection, original, middle) {
 	const { pixels, outline, width, height, angle } = original;
 	const [cos, sin] = [Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))];
 	const canvas = make_canvas(Math.max(1, Math.round(width * cos + height * sin)), Math.max(1, Math.round(width * sin + height * cos)));
-	original.lifted ??= selection.lift();
+	selection.lift();
 	const { ctx } = canvas;
 	ctx.imageSmoothingEnabled = false; // (no half covered pixels, as in Paint)
 	ctx.translate(canvas.width / 2, canvas.height / 2);
@@ -93,8 +90,8 @@ function draw(selection, original, middle) {
 			y: (canvas.height - height) / 2 + y / outline.height * height,
 		}, { x: canvas.width / 2, y: canvas.height / 2 }, angle)),
 	});
+	selection.shown_size = { width: Math.round(width), height: Math.round(height) }; // (its own, not the upright box's)
 	selection.position();
-	$status_size.text(`${Math.round(width)}x${Math.round(height)}`); // (its own, not the upright box's)
 	if (original.frame) {
 		const { style } = original.frame.element;
 		style.width = `${width / canvas.width * 100}%`;
@@ -109,17 +106,15 @@ function draw(selection, original, middle) {
  * One step of the history for all of it, as moving a selection has. (The history copies the pixels: when
  * the button is released, not for every move.)
  * @param {"Turn Selection" | "Resize Selection"} step
- * @param {Original} original
  */
-function add_to_history(step, original) {
+function add_to_history(step) {
 	make_or_update_undoable({
 		match: ({ name }) => name === step,
 		name: step,
 		update_name: true,
 		icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
 		soft: true,
-	}, () => {}, () => original.lifted);
-	original.lifted = null;
+	}, () => {}, () => null); // (the picture under it stays)
 }
 
 /**
@@ -136,7 +131,7 @@ function resize_selection(selection, rect) {
 		draw(selection, original, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
 	} else if (selection.$el.hasClass("resizing")) {
 		selection.$el.removeClass("resizing");
-		add_to_history("Resize Selection", originals.get(selection));
+		add_to_history("Resize Selection");
 	}
 }
 
@@ -181,16 +176,20 @@ function make_handle(selection) {
 		const original = get_original(selection);
 		const middle = middle_of(selection, original);
 		let has_turned = false;
+		let { source_canvas } = selection;
+		/** Not deleted, put down, or changed by something else meanwhile (Ctrl+"+", Ctrl+I). */
+		const is_the_same = () => selection.$el[0].isConnected && selection.source_canvas === source_canvas;
 		follow_turning(selection.$el[0], (angle) => {
-			if (!selection.$el[0].isConnected) { return; } // (Delete, Escape or Ctrl+Z meanwhile)
+			if (!is_the_same()) { return; }
 			original.frame ??= make_frame(selection, original);
 			original.angle = angle;
 			draw(selection, original, middle);
+			({ source_canvas } = selection);
 			has_turned = true;
 		}, () => {
 			selection.$el.removeClass("turning");
-			if (has_turned && selection.$el[0].isConnected) {
-				add_to_history("Turn Selection", original);
+			if (has_turned && is_the_same()) {
+				add_to_history("Turn Selection");
 			}
 		});
 	});
@@ -211,6 +210,7 @@ function forget_original(selection) {
 	const original = originals.get(selection);
 	if (original) {
 		originals.delete(selection);
+		selection.shown_size = null;
 		original.frame?.handles.destroy();
 		original.frame?.element.remove();
 		selection.$el.removeClass("turned");

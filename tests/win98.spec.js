@@ -265,3 +265,16 @@ for (const [name, open] of /** @type {const} */ ([["Win98", openApp], ["Just", o
 		expect(await open_and_close()).toEqual([true, 0]);
 	});
 }
+
+test("a window closed with Escape while it is dragged leaves nothing dragging", async ({ page }) => {
+	await openApp(page);
+	await page.evaluate(async () => { (await import("/src/msgbox.js")).showMessageBox({ message: "Hello" }); });
+	const { x, y } = await page.locator(".window:visible .window-title", { hasText: /./ }).last().boundingBox();
+	await page.mouse.move(x + 5, y + 5);
+	await page.mouse.down();
+	await page.mouse.move(x + 60, y + 60, { steps: 3 });
+	await expect(page.locator("body.dragging")).toHaveCount(1);
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	await expect(page.locator("body.dragging")).toHaveCount(0);
+});

@@ -553,7 +553,7 @@ $G.on("keydown", (e) => {
 	// A text box is open and the focus went elsewhere (a scroll bar, the gray area, Settings and back):
 	// the next letter goes on with the text. WHY: in the Just UI it would pick a tool, which ends the text.
 	if (textbox && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !in_text_field &&
-		!keys_belong_to_a_window(target) && !target.closest?.(".menus, .menu-popup, .just-flyout, .window")) {
+		!keys_belong_to_a_window(target) && !target.closest?.(`.menus, .menu-popup, .just-flyout, .window${e.key === " " ? ", button:focus-visible" : ""}`)) {
 		textbox.$editor[0].focus({ preventScroll: true });
 		return;
 	}

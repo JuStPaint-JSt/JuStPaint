@@ -1579,6 +1579,13 @@ function paste(img_or_canvas) {
 }
 
 /**
+ * Whether the picture was a transparent one in a state of the history: as noted there or before it (see
+ * apply_transparency()); nothing noted: as now.
+ * @param {HistoryNode} state
+ */
+const was_transparent = (state) => [state, ...get_history_ancestors(state)].find((node) => node.transparency !== undefined)?.transparency ?? transparency;
+
+/**
  * @param {HistoryNode} target_history_node
  * @param {boolean=} canceling
  */
@@ -1619,7 +1626,7 @@ function go_to_history_node(target_history_node, canceling) {
 
 	current_history_node = target_history_node;
 	saved = false;
-	transparency = target_history_node.transparency ?? transparency; // (see make_opaque)
+	transparency = was_transparent(target_history_node);
 
 	draw_snapshot(main_ctx, target_history_node.picture);
 	if (target_history_node.selection_image) {
@@ -1639,6 +1646,9 @@ function go_to_history_node(target_history_node, canceling) {
 			target_history_node.selection_image,
 		);
 		selection.set_outline(target_history_node.selection_outline);
+		if (target_history_node.selection_in_place && get_ui_family() === "just") {
+			selection.cut_out_background(); // (what it leaves out may be another color now, or nothing)
+		}
 	}
 	if (target_history_node.textbox_text != null) {
 		Object.assign(text_tool_font, target_history_node.text_tool_font);
@@ -1712,6 +1722,7 @@ function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 		selection_outline: selection && selection.outline,
 		selection_x: selection && selection.x,
 		selection_y: selection && selection.y,
+		selection_in_place: Boolean(selection?.place),
 		textbox_text: textbox && textbox.editor.text,
 		textbox_runs: textbox?.editor.runs,
 		textbox_x: textbox && textbox.x,
@@ -1749,6 +1760,7 @@ function make_or_update_undoable(undoable_meta, undoable_action, get_changed) {
 		current_history_node.selection_outline = selection && selection.outline;
 		current_history_node.selection_x = selection && selection.x;
 		current_history_node.selection_y = selection && selection.y;
+		current_history_node.selection_in_place = Boolean(selection?.place);
 		if (undoable_meta.update_name) {
 			current_history_node.name = undoable_meta.name;
 		}
@@ -1768,6 +1780,8 @@ function undo() {
 	if (pointer_active && history_node_to_cancel_to) {
 		// With the button still down it takes back what is being drawn, not the step before too.
 		go_to_history_node(history_node_to_cancel_to);
+	} else if (textbox?.editor.text && current_history_node.textbox_text == null) {
+		go_to_history_node(current_history_node); // (the text is no step yet: it goes, and what was drawn before stays)
 	} else if (undos.length > 0) {
 		step_through_history(undos);
 	}
@@ -2062,16 +2076,15 @@ function deselect(going_to_history_node) {
  */
 function delete_selection(meta = {}) {
 	if (selection) {
-		let lifted = null;
 		undoable({
 			name: meta.name || localize("Clear Selection"), //"Delete", (I feel like "Clear Selection" is unclear, could mean "Deselect")
 			icon: meta.icon || get_help_folder_icon("p_delete.png"),
 			// soft: @TODO: conditionally soft?,
 		}, () => {
-			lifted = selection.lift();
+			selection.lift();
 			selection.destroy();
 			selection = null;
-		}, () => lifted); // (else the hole is there since the selection was made)
+		}, () => null); // (the hole is there since the selection was made)
 	}
 }
 function select_all() {
@@ -2634,8 +2647,21 @@ function make_monochrome_palette(rgba1 = [0, 0, 0, 255], rgba2 = [255, 255, 255,
 	return palette;
 }
 
+/** After the user has set `transparency`: an opaque picture has no see-through pixels. */
+function apply_transparency() {
+	if (transparency || !has_any_transparency(main_ctx)) {
+		current_history_node.transparency = transparency;
+		return;
+	}
+	if (get_ui_family() === "just") {
+		deselect(); // (a shape or a selection that is open belongs to an older step)
+	}
+	make_opaque();
+}
+
 function make_opaque() {
-	// (So that Undo brings back that the picture is transparent, too, not only its pixels.)
+	// (So that Undo brings back that the picture is transparent, too, not only its pixels. All it was so far.)
+	root_history_node.transparency ??= true;
 	current_history_node.transparency = true;
 	undoable({
 		name: "Make Opaque",
@@ -2918,9 +2944,7 @@ function image_attributes() {
 
 		resize_canvas_and_save_dimensions(width, height);
 
-		if (!transparency && has_any_transparency(main_ctx)) {
-			make_opaque();
-		}
+		apply_transparency();
 
 		// 1. Must be after canvas resize to avoid weird undoable interaction and such.
 		// 2. Check that monochrome option changed, same as above.
@@ -3842,7 +3866,7 @@ function sanity_check_blob(blob, okay_callback) {
 export {
 	is_latest_news_unseen,
 	latest_news_version,
-	are_you_sure, can_be_picture, cancel, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
+	apply_transparency, are_you_sure, can_be_picture, cancel, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, redo, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,

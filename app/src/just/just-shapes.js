@@ -61,7 +61,8 @@ function get_lines(path, x, y, width, height) {
 	for (const [, command, list] of path.matchAll(/([MLCZ])([^MLCZ]*)/g)) {
 		const points = (list.match(/[^ ]+/g) ?? []).map((point) => {
 			const [px, py] = point.split(",").map(Number);
-			return /** @type {Point} */ ([x + px / 100 * width, y + py / 100 * height]);
+			// (Multiplied first: 3.5 / 100 * 100 is a little more than 3.5, which is another pixel.)
+			return /** @type {Point} */ ([x + px * width / 100, y + py * height / 100]);
 		});
 		if (command === "M") {
 			lines.push([]);
@@ -368,6 +369,7 @@ function draw_lines(ctx, lines, { fill, stroke }, x, y, ring) {
 			set_textured_fill(ctx, fill_texture, x, y);
 		}
 		paint_rows(ctx, fill_rows(lines));
+		ctx.globalAlpha = alpha;
 	}
 	if (stroke && outline_texture && outline_texture !== "marker") {
 		draw_textured_outline(ctx, lines, outline_texture);
