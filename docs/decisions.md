@@ -2819,7 +2819,7 @@ gets an "Amendment" under it; numbers are never reused.
   7. Manage Storage offers no "Open" for a drawing that is open already: two windows would overwrite each other.
   8. The tool icons of the Win98 themes lost their editor's defaults (62 KB, no pixel different at 1x to 8x), so that the app stays
      under 2 MB.
-- A review of all of it by three readers found 19 more, 17 confirmed with a test that fails without the fix. Worth
-  knowing: a state of the history now says whether the picture was transparent, and whether a selection was still in its
+- A review of all of it by three readers found 19 more: 18 fixed, each with a test that fails without the fix; one, the
+  copy with Ctrl, is what Paint does (point 4). Worth knowing: a state of the history now says whether the picture was transparent, and whether a selection was still in its
   place; what a selection changes on the picture outside a step goes into the next one (`note_change`).
 - Date: 2026-12-26.
