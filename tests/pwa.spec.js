@@ -144,9 +144,6 @@ test.describe("update and stopped server", () => {
 		// Another copy of the app under the same origin keeps its cache.
 		const otherCache = `paint http://127.0.0.1:${PORT}/other/ 0`;
 		await page.evaluate((name) => caches.open(name), otherCache);
-		// Settings > Updates (D-083).
-		const check = () => page.evaluate(async () => (await import("/src/pwa.js")).check_for_updates());
-		expect(await check()).toBe("current");
 
 		// Deploy version B: a marker in index.html, sw.js regenerated.
 		const indexPath = join(dir, "index.html");
@@ -161,7 +158,6 @@ test.describe("update and stopped server", () => {
 		await openApp(page);
 		// (15 s: on a busy machine the install takes a while, as above.)
 		await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting)), { timeout: 15_000 }).toBe(true);
-		expect(await check()).toBe("ready");
 		await expect(page.locator('meta[name="test-build"]')).toHaveCount(0);
 		expect(await page.evaluate(() => fetch("index.html").then((r) => r.text()))).not.toContain("test-build");
 
@@ -187,7 +183,6 @@ test.describe("update and stopped server", () => {
 		const page3 = await context.newPage();
 		await openApp(page3);
 		await expect(page3.locator('meta[name="test-build"]')).toHaveCount(1);
-		expect(await page3.evaluate(async () => (await import("/src/pwa.js")).check_for_updates())).toBe("failed");
 	});
 });
 

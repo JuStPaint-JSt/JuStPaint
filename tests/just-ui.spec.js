@@ -164,8 +164,8 @@ test("Settings switches the theme and the UI family", async ({ page }) => {
 	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
 	await expect(page.locator(".just-settings")).toBeVisible();
 	await expect(page.locator(".just-settings input[value='just-light.css']")).toBeChecked();
-	// What's new is in the menu row (D9), and in Settings > Updates (D-083).
-	await expect(page.locator(".just-settings .just-updates button", { hasText: "What's new" })).toHaveCount(1);
+	// What's new is in the menu row (D9), not here (D-083 Am. 1).
+	await expect(page.locator(".just-settings", { hasText: /What's new|Check for updates/ })).toHaveCount(0);
 	await page.locator(".just-settings label", { hasText: "Dark" }).first().click();
 	await expect.poll(() => page.evaluate(() => localStorage["jspaint theme"])).toBe("just-dark.css");
 	await expect.poll(title_bar).toBe("#202020");

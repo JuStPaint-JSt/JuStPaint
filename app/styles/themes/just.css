@@ -1398,12 +1398,6 @@ html[data-just-cursor="text"] .main-canvas {
 	margin: 0 0 20px;
 	line-height: 20px;
 }
-.just-settings-about .just-updates p {
-	margin: 0 0 12px;
-}
-.just-settings-about .just-updates > p:last-child {
-	margin: 12px 0 0;
-}
 .just-settings-links {
 	display: flex;
 	flex-flow: column;

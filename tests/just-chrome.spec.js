@@ -97,7 +97,7 @@ test("History: the current step is in view with earlier drawings under it; it go
 	await expect(page.locator(".just-history")).toHaveCount(0);
 });
 
-test("Settings: Alt+F opens no menu over it, Ctrl+wheel zooms nothing behind it, Updates answers", async ({ page }) => {
+test("Settings: Alt+F opens no menu over it, Ctrl+wheel zooms nothing behind it", async ({ page }) => {
 	await openJust(page);
 	await page.locator('.just-menu-row [data-tooltip^="Settings"]').click();
 	await page.keyboard.press("Alt+f");
@@ -109,8 +109,6 @@ test("Settings: Alt+F opens no menu over it, Ctrl+wheel zooms nothing behind it,
 	await page.keyboard.up("Control");
 	await page.waitForTimeout(100);
 	expect(await page.evaluate(() => magnification)).toBe(before);
-	await page.locator(".just-updates button", { hasText: "Check for updates" }).click();
-	await expect(page.locator(".just-updates [role=status]")).toHaveText(/latest version|not update itself|Could not check/, { timeout: 15000 });
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Alt+f");
 	await expect(page.locator(".menu-popup:visible")).toHaveCount(1);

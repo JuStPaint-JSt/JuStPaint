@@ -840,35 +840,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	// D-038: "Send feedback" opens the repository's issues, without a referrer.
 	const FEEDBACK_URL = "https://github.com/JuStPaint-JSt/JuStPaint/issues";
-	// D-083: no switch for the update check, as the browser does it by itself.
-	const update_result = el("p", "just-card-text");
-	update_result.setAttribute("role", "status");
-	update_result.hidden = true;
-	const update_button = button({
-		label: "Check for updates",
-		class_name: "just-standard",
-		action: async () => {
-			update_button.disabled = true;
-			update_result.hidden = false;
-			update_result.textContent = localize("Checking...");
-			const { check_for_updates } = await import("../pwa.js");
-			update_result.textContent = localize({
-				current: "You have the latest version.",
-				ready: "A new version is ready. It starts when you close all JuStPaint windows and open the app again.",
-				failed: "Could not check. Are you online?",
-				unavailable: "This copy does not update itself: the browser has not stored it.",
-			}[await check_for_updates()]);
-			update_button.disabled = false;
-		},
-	});
-	const updates_card = el("div", "just-card just-updates", [
-		el("p", "just-card-text", [localize("New versions install by themselves and start the next time you open the app. The browser asks for them at every start; no app can turn that off.")]),
-		el("div", "just-settings-buttons", [
-			update_button,
-			button({ label: "What's new", class_name: "just-standard", action: () => { show_news(); } }),
-		]),
-		update_result,
-	]);
 	settings.append(
 		el("div", "just-settings-header", [
 			button({ icon: "back", tooltip: "Back", action: (event) => { show_settings(false, event.detail === 0); } }),
@@ -917,8 +888,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					button({ label: "Send feedback", class_name: "just-standard", action: () => { window.open(FEEDBACK_URL, "_blank", "noopener,noreferrer"); } }),
 					button({ label: "Take the tour", class_name: "just-standard", action: async () => { (await import("./just-welcome.js")).show_welcome(); } }),
 				]),
-				el("h2", "", [localize("Updates")]),
-				updates_card,
 			]),
 		]),
 	);
