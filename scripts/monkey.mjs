@@ -527,7 +527,8 @@ async function there_and_back() {
 	await click({ of: ".just-tools-grid button, .tool:nth-child(7)" }); // (the pencil: whatever was open is put down)
 	await page.evaluate(() => { monkey.mark_step(); });
 	const wrong = (name, details = "") => ({ name, details });
-	let passed_mark = await page.evaluate(() => monkey.steps_left().redo === 0);
+	// (Escape undid an open shape: the mark may be the start already, and not the last step.)
+	let passed_mark = await page.evaluate(() => monkey.steps_left().redo === 0 || monkey.is_at_start());
 	for (const [key, way] of [["Control+z", "undo"], ["Control+y", "redo"]]) {
 		for (let left = await page.evaluate((way) => monkey.steps_left()[way], way); left > 0;) {
 			await page.keyboard.press(key);

@@ -125,6 +125,10 @@ function $Window(options = {}) {
 	$w[0].$window = $w;
 	$w.element = $w[0];
 	$w[0].id = `os-window-${Math.random().toString(36).substr(2, 9)}`;
+	// (JuStPaint: what this window listens to on the browser's one, until it is closed. They stayed,
+	// with the whole closed window, for as long as the page.)
+	const listeners = `.${$w[0].id}`;
+	const gone = new AbortController();
 	$w.$titlebar = $(E("div")).addClass("window-titlebar").appendTo($w);
 	$w.$title_area = $(E("div")).addClass("window-title-area").appendTo($w.$titlebar);
 	$w.$title = $(E("span")).addClass("window-title").appendTo($w.$title_area);
@@ -382,8 +386,8 @@ function $Window(options = {}) {
 		} else {
 			// the browser window is the parent window
 			// show focus whenever the browser window is focused
-			$(window).on("focus", showAsFocused);
-			$(window).on("blur", stopShowingAsFocused);
+			$(window).on(`focus${listeners}`, showAsFocused);
+			$(window).on(`blur${listeners}`, stopShowingAsFocused);
 			// initial state
 			if (document.hasFocus()) {
 				showAsFocused();
@@ -408,10 +412,10 @@ function $Window(options = {}) {
 
 		// console.log("adding global focusin/focusout/blur/focus for window", $w[0].id);
 		const global_focus_update_handler = make_focus_in_out_handler($w[0], true); // must be $w and not $content so semantic parent chain works, with [data-semantic-parent] pointing to the window not the content
-		window.addEventListener("focusin", global_focus_update_handler);
-		window.addEventListener("focusout", global_focus_update_handler);
-		window.addEventListener("blur", global_focus_update_handler);
-		window.addEventListener("focus", global_focus_update_handler);
+		window.addEventListener("focusin", global_focus_update_handler, { signal: gone.signal });
+		window.addEventListener("focusout", global_focus_update_handler, { signal: gone.signal });
+		window.addEventListener("blur", global_focus_update_handler, { signal: gone.signal });
+		window.addEventListener("focus", global_focus_update_handler, { signal: gone.signal });
 
 		/** @param {HTMLIFrameElement} iframe */
 		function setupIframe(iframe) {
@@ -1126,7 +1130,7 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 
 	// Assumption: focusin comes after pointerdown/mousedown
 	// This is probably guaranteed, because you can prevent the default of focusing from pointerdown/mousedown
-	$G.on("focusin", (e) => {
+	$G.on(`focusin${listeners}`, (e) => {
 		last_focus_by_container.set(window, e.target);
 		// debug_focus_tracking(document, window, e.target);
 	});
@@ -1332,7 +1336,7 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 	};
 
 
-	$G.on("resize", $w.bringTitleBarInBounds);
+	$G.on(`resize${listeners}`, $w.bringTitleBarInBounds);
 
 	/** @type {number} */
 	var drag_offset_x;
@@ -1419,7 +1423,7 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 		$G.on("scroll", update_drag);
 		$("body").addClass("dragging"); // for when mouse goes over an iframe
 	});
-	$G.on("pointerup pointercancel", (e) => {
+	$G.on(`pointerup${listeners} pointercancel${listeners}`, (e) => {
 		const pointerId = e.pointerId ?? e.originalEvent?.pointerId; // originalEvent doesn't exist for triggerHandler()
 		if (pointerId !== drag_pointer_id && pointerId !== undefined) { return; } // (allowing synthetic events to affect the drag without pointerId)
 		$G.off("pointermove", update_drag);
@@ -1734,6 +1738,8 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 
 		// Cleanup
 		clean_up_debug_focus_tracking();
+		gone.abort();
+		$G.off(listeners);
 	};
 	$w.closed = false;
 

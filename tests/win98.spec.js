@@ -239,3 +239,29 @@ test("a Windows .theme file gives the window and the menus its colors", async ({
 	await page.locator(".menu-button").first().click();
 	expect(await colors()).toEqual([["rgb(10, 120, 130)", "rgb(20, 90, 80)", "rgb(250, 240, 5)"], ["rgb(10, 120, 130)", "rgb(20, 90, 80)", "rgb(250, 240, 5)"]]);
 });
+
+for (const [name, open] of /** @type {const} */ ([["Win98", openApp], ["Just", openJust]])) {
+	test(`${name}: a closed window leaves no listeners behind`, async ({ page }) => {
+		await page.addInitScript(() => {
+			window.listening = 0;
+			const { addEventListener } = window;
+			window.addEventListener = function (type, listener, options) {
+				window.listening++;
+				options?.signal?.addEventListener("abort", () => { window.listening--; });
+				return addEventListener.call(this, type, listener, options);
+			};
+		});
+		await open(page);
+		const open_and_close = () => page.evaluate(async () => {
+			const { showMessageBox } = await import("/src/msgbox.js");
+			const before = window.listening;
+			const { $window } = showMessageBox({ message: "Hello" });
+			const while_open = window.listening;
+			$window.close();
+			await new Promise((resolve) => { setTimeout(resolve, 300); });
+			return [while_open > before, window.listening - before];
+		});
+		await open_and_close(); // (jQuery's own ones, one for all of a kind)
+		expect(await open_and_close()).toEqual([true, 0]);
+	});
+}

@@ -81,6 +81,8 @@ drawings stay in File > Manage Storage either way.
 - Just: a long title of a message box was cut off at the window's edge.
 - A reload keeps the drawing's name and format; it became "Untitled", a PNG.
 - A submenu too low for the window moves up.
+- A closed window (Settings, About, a message box) stayed in memory, and listened, for as long as the app was open.
+- Manage Storage: the drawing that is open in this window says "Already open"; its link opened it a second time.
 
 ## 2.0.0 - 2026-12-24
 
