@@ -7,6 +7,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 ## Unreleased
 
 ### Fixed
+- **Just:** with a picture higher than the window, after "Automatically hide toolbar" one drew as far
+  beside the pointer as the toolbar is high.
 - **Just:** the welcome window fell apart for a moment as it closed: its parts stood side by side
   while it faded out.
 

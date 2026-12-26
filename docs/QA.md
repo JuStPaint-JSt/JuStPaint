@@ -30,6 +30,8 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 **Q136 The tour's end.** Settings > Take the tour > Just Paint! -> the window fades out as it stands; nothing in it jumps to the side. Also with Escape and from a later page.
 
+**Q139 Toolbar.** A picture higher than the window (e.g. 500 x 900), View > Automatically hide toolbar, draw -> the line is under the pointer.
+
 ## Release run
 
 ### Installed app

@@ -149,3 +149,25 @@ test.describe("with a finger", () => {
 		expect(await steps(page)).toBe(0);
 	});
 });
+
+test("a picture higher than the window: after the toolbar hides, one still draws where the pointer is", async ({ page }) => {
+	await openJust(page);
+	await page.evaluate(async () => {
+		const { resize_canvas_and_save_dimensions, set_magnification } = await import("/src/functions.js");
+		resize_canvas_and_save_dimensions(500, 900); // (as wide as there is room, so its margins stay the same)
+		set_magnification(1);
+	});
+	const off = () => page.evaluate(() => {
+		const [real, cached] = [document.querySelector(".main-canvas").getBoundingClientRect(), window.canvas_bounding_client_rect];
+		return Math.abs(real.top - cached.top) + Math.abs(real.left - cached.left);
+	});
+	await expect.poll(off).toBeLessThan(1);
+	const { y } = await page.locator(".main-canvas").boundingBox();
+	await page.getByRole("menuitem", { name: "View" }).first().click();
+	await page.locator(".menu-popup:visible .menu-item[aria-label='Automatically hide toolbar']").click();
+	await expect.poll(async () => (await page.locator(".main-canvas").boundingBox()).y).toBeLessThan(y - 50);
+	await expect.poll(off).toBeLessThan(1);
+	// (And back.)
+	await page.locator(".just-show-toolbar").click();
+	await expect.poll(off).toBeLessThan(1);
+});
