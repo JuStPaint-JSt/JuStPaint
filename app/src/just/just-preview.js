@@ -356,9 +356,11 @@ function draw_part(box, with_previews, changed = true) {
 		}
 		if (together) {
 			scratch_ctx.drawImage(main_canvas, -sx1, -sy1);
-			for (const { canvas, x, y } of composed) {
-				scratch_ctx.drawImage(canvas, x - sx1, y - sy1);
+			scratch_ctx.translate(-sx1, -sy1);
+			for (const object of composed) {
+				object.draw_on(scratch_ctx);
 			}
+			scratch_ctx.translate(sx1, sy1);
 		}
 		draw_tool_previews(scratch_ctx, sx1, sy1);
 		if (high) {

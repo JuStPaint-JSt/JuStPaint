@@ -10,6 +10,7 @@
 // but our own spans gets into the editor, and every step can be undone.
 // Exception: text being composed (dead keys, phone keyboards, Chinese...). There
 // the browser writes, and we read back what has changed.
+import { to_markup } from "../OnCanvasTextBox.js";
 import { runs_from_html } from "./just-text-html.js";
 
 /** @typedef {Omit<TextRun, "text">} TextStyle */
@@ -42,7 +43,7 @@ function slice_runs(runs, start, end = Infinity) {
 	for (const run of runs) {
 		const text = run.text.slice(Math.max(0, start - at), Math.max(0, end - at));
 		if (text) {
-			part.push({ ...run, text });
+			part.push(text === run.text ? run : { ...run, text }); // (the same one: nothing of it is made anew)
 		}
 		at += run.text.length;
 	}
@@ -170,14 +171,47 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 	// #endregion
 
 	// #region Showing
-	const make_spans = () => {
-		const spans = state.runs.length ? state.runs.map(make_span) : [make_span({ ...typing, text: "" })];
+	/** The runs whose spans are in the page; null: the browser has written there. @type {TextRun[] | null} */
+	let shown = null;
+	/** WHY not all of it (D-085): in a long text with many styles that took most of the time of a letter. */
+	const show_text = () => {
+		const runs = state.runs.length ? state.runs : [{ ...typing, text: "" }];
+		if (!shown) {
+			element.replaceChildren(...runs.map(make_span));
+		} else {
+			element.querySelector("br")?.remove();
+			let head = 0;
+			while (head < Math.min(runs.length, shown.length) && runs[head] === shown[head]) {
+				head += 1;
+			}
+			let tail = 0;
+			while (tail < Math.min(runs.length, shown.length) - head && runs.at(-1 - tail) === shown.at(-1 - tail)) {
+				tail += 1;
+			}
+			const changed = runs.slice(head, runs.length - tail);
+			const old = [...element.children].slice(head, shown.length - tail);
+			const text = old[0]?.firstChild;
+			if (changed.length === 1 && old.length === 1 && text instanceof Text && same_style(changed[0], shown[head])) {
+				text.data = changed[0].text; // (the browser keeps the lines that stay)
+			} else {
+				const next = element.children[shown.length - tail] ?? null;
+				old.forEach((span) => { span.remove(); });
+				changed.forEach((run) => { element.insertBefore(make_span(run), next); });
+			}
+		}
 		// WHY: a line break at the very end begins no line that shows, and with no
 		// text there is no line at all; the caret needs one.
-		if (!state.runs.length || state.runs.at(-1).text.endsWith("\n")) {
-			spans.at(-1).append(document.createElement("br"));
+		if (runs.at(-1).text === "" || runs.at(-1).text.endsWith("\n")) {
+			element.lastElementChild.append(document.createElement("br"));
 		}
-		return spans;
+		shown = runs;
+	};
+	/** Of the runs as they were last drawn: only a changed one is made anew. @type {Map<TextRun, string>} */
+	let markups = new Map();
+	const get_content = () => {
+		const parts = state.runs.map((run) => markups.get(run) ?? to_markup(make_span(run)));
+		markups = new Map(state.runs.map((run, i) => [run, parts[i]]));
+		return parts.join("");
 	};
 	const show_selection = () => {
 		CSS.highlights?.delete(HIGHLIGHT);
@@ -192,7 +226,7 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 		}
 	};
 	const draw = () => {
-		element.replaceChildren(...make_spans());
+		show_text();
 		show_selection();
 	};
 	/** Scrolls the picture when the caret has left the view, as the browser does for typing of its own. */
@@ -220,9 +254,12 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 	// #endregion
 
 	// #region Changes
+	/** Whose changes the last step holds, if more of them belong to it. @type {object | null} */
+	let step_owner = null;
 	const remember = (step = { state, typing }) => {
 		undos.push(step);
 		redos.length = 0;
+		step_owner = null;
 	};
 	/**
 	 * As the letter before it in the line, else as the one after it.
@@ -236,9 +273,10 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 	};
 	/** After a change of the text by the user: the text box and the bar follow. */
 	const changed = () => {
-		draw();
+		show_text();
 		tell();
 		element.dispatchEvent(new Event("input", { bubbles: true }));
+		show_selection(); // (after the box has its size: the browser lays out the page for it)
 		reveal_caret(); // (the box has grown)
 	};
 	/**
@@ -260,6 +298,7 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 	 */
 	const go = (from, to) => {
 		const step = from.pop();
+		step_owner = null;
 		if (step) {
 			to.push({ state, typing });
 			({ state, typing } = step);
@@ -286,8 +325,10 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 	 * Changes the selected text, or what is typed next. The caller triggers
 	 * "option-changed", which draws the text box.
 	 * @param {Partial<TextStyle> & { align?: State["align"] }} changes
+	 * @param {object | null} [owner] all its changes in a row are one step: a size that is typed goes over
+	 * 16 and 163 to 1638
 	 */
-	const apply = ({ align = state.align, ...changes }) => {
+	const apply = ({ align = state.align, ...changes }, owner = null) => {
 		if (align !== state.align || state.anchor !== state.focus) {
 			end_composition(); // (a style for what is typed next leaves it alone)
 		}
@@ -298,7 +339,10 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 		const to = end();
 		const keys = /** @type {(keyof TextStyle)[]} */ (Object.keys(changes));
 		if (align !== state.align || selected().some((run) => keys.some((key) => run[key] !== changes[key]))) {
-			remember();
+			if (!owner || owner !== step_owner) {
+				remember();
+				step_owner = owner;
+			}
 			state = {
 				...state,
 				align,
@@ -440,6 +484,7 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 			if (!composing) {
 				remember();
 			}
+			shown = null;
 			read_back();
 			if (!composing) {
 				draw();
@@ -548,7 +593,7 @@ function make_text_editor({ runs, style: typing, on_caret, allowed }) {
 			lineHeight: "0",
 			minWidth: `${3 * Math.min(...state.runs.map((run) => run.size), state.runs.length ? Infinity : typing.size)}pt`,
 		}),
-		get_content: make_spans,
+		get_content,
 		destroy() {
 			document.removeEventListener("selectionchange", on_selection_change);
 			CSS.highlights?.delete(HIGHLIGHT);

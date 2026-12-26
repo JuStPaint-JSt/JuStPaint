@@ -18,6 +18,8 @@ class OnCanvasObject {
 		this.hideMainCanvasHandles = hideMainCanvasHandles;
 		/** The size to tell the user, if it is not the box's. @type {{ width: number, height: number } | null} */
 		this.shown_size = null;
+		/** What draw_on() draws. @type {PixelCanvas | null} */
+		this.canvas = null;
 		this.$el = $(E("div")).addClass("on-canvas-object").appendTo($canvas_area);
 		if (this.hideMainCanvasHandles) {
 			canvas_handles.hide();
@@ -40,6 +42,13 @@ class OnCanvasObject {
 			const { width, height } = this.shown_size ?? this;
 			$status_size.text(`${width}x${height}`);
 		}
+	}
+	/**
+	 * Draws it where it is on the picture.
+	 * @param {CanvasRenderingContext2D} ctx its origin is the picture's
+	 */
+	draw_on(ctx) {
+		ctx.drawImage(this.canvas, this.x, this.y);
 	}
 	destroy() {
 		this.$el.remove();

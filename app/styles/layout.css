@@ -120,8 +120,6 @@ html:not([data-ui-ready]) .jspaint {
 	box-sizing: border-box;
 }
 
-.textbox > img,
-.textbox > canvas,
 .selection > img,
 .selection > canvas {
 	/* @TODO: maybe don't include the canvas in the DOM (is it helpful to inspect it tho? it's not critical...) */

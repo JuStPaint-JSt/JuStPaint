@@ -915,3 +915,138 @@ test("Win98: another font size alone is in the autosave; Edit > Undo takes the t
 	await page.evaluate(async () => { (await import("/src/functions.js")).undo(); });
 	expect(await page.evaluate(() => [textbox, undos.length, main_ctx.getImageData(410, 302, 1, 1).data[0] < 9])).toEqual([null, 1, true]);
 });
+
+// #region Quick and small (D-085)
+/** Letters faster than any keyboard: all in one go, as the browser tells about them. */
+const type_at_once = (page, text) => page.evaluate((text) => {
+	for (const data of text) {
+		textbox.$editor[0].dispatchEvent(new InputEvent("beforeinput", { inputType: "insertText", data, bubbles: true, cancelable: true }));
+	}
+}, text);
+
+test("a size that is typed is one step of undo, also over the sizes on the way", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("Hello");
+	await page.keyboard.press("Control+a");
+	await sizeField(page).click();
+	await page.keyboard.type("163"); // (16, then 163)
+	await page.keyboard.press("Enter");
+	expect(await runs(page)).toEqual([["Hello", "163"]]);
+	// Another visit to the field, and a button between: steps of their own.
+	await sizeField(page).click();
+	await page.keyboard.type("20");
+	await styleButton(page, "bold").click();
+	await sizeField(page).click();
+	await page.keyboard.type("36");
+	await page.keyboard.press("Enter");
+	const sizes = [];
+	for (let i = 0; i < 4; i++) {
+		sizes.push((await runs(page))[0][1]);
+		await page.keyboard.press("Control+z");
+	}
+	expect(sizes).toEqual(["bold 36", "bold 20", "20", "163"]);
+	expect(await runs(page)).toEqual([["Hello", ""]]);
+	await page.keyboard.press("Control+y");
+	expect(await runs(page)).toEqual([["Hello", "163"]]);
+});
+
+test("giant letters: the canvas is no bigger than the picture, which gets what is over it", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("Big");
+	await page.keyboard.press("Control+a");
+	await sizeField(page).fill("1638");
+	await page.keyboard.press("Enter");
+	const box = () => page.evaluate(() => ({ late: Boolean(textbox.late_image), height: textbox.height, pixels: textbox.canvas.width * textbox.canvas.height }));
+	await expect.poll(async () => (await box()).late).toBe(false);
+	await page.waitForTimeout(100);
+	const { height, pixels } = await box();
+	expect(height).toBeGreaterThan(2000);
+	expect(pixels).toBeLessThanOrEqual(await page.evaluate(() => main_canvas.width * main_canvas.height));
+	// Moved over the left and the top edge: the part that is there now, against the whole text drawn at once.
+	const wrong = await page.evaluate(async () => {
+		const { deselect } = await import("/src/functions.js");
+		Object.assign(textbox, { x: -150, y: -900 });
+		textbox.position();
+		const expected = new OffscreenCanvas(main_canvas.width, main_canvas.height).getContext("2d");
+		expected.drawImage(main_canvas, 0, 0);
+		expected.drawImage(textbox.image, -150, -900);
+		deselect();
+		const { width, height } = main_canvas;
+		const a = main_canvas.getContext("2d").getImageData(0, 0, width, height).data;
+		const b = expected.getImageData(0, 0, width, height).data;
+		let dark = 0;
+		let different = 0;
+		for (let i = 0; i < a.length; i += 4) {
+			dark += a[i] < 128 ? 1 : 0;
+			different += Math.abs(a[i] - b[i]) > 8 ? 1 : 0;
+		}
+		return { dark: dark > 1000, different };
+	});
+	expect(wrong).toEqual({ dark: true, different: 0 });
+});
+
+test("a text higher than a canvas can be (65535 px) gets on the picture", async ({ page }) => {
+	await openText(page);
+	await page.evaluate(() => { text_tool_font.size = 72; });
+	await page.evaluate(() => { document.execCommand("insertText", false, "Wide words ".repeat(700)); });
+	await page.evaluate(() => { textbox.editor.apply({ size: 72 }); });
+	await page.keyboard.press("Control+a");
+	await sizeField(page).fill("172");
+	await page.keyboard.press("Enter");
+	await expect.poll(() => page.evaluate(() => textbox.height > 65535 && !textbox.late_image), { timeout: 15_000 }).toBe(true);
+	await page.keyboard.press("Escape");
+	expect(await page.evaluate(() => main_canvas.getContext("2d").getImageData(0, 0, main_canvas.width, main_canvas.height).data.filter((value, i) => i % 4 === 0 && value < 128).length)).toBeGreaterThan(1000);
+});
+
+test("letters that come at once are drawn together, all of them; pieces that stay are not made anew", async ({ page }) => {
+	await openText(page);
+	await page.keyboard.type("one two");
+	await select(page, 0, 3);
+	await styleButton(page, "bold").click();
+	await page.keyboard.press("Control+End");
+	await expect.poll(() => page.evaluate(() => !textbox.late_image)).toBe(true);
+	await page.evaluate(() => {
+		[window.first] = textbox.$editor[0].children;
+		window.images = 0;
+		const { set } = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+		Object.defineProperty(HTMLImageElement.prototype, "src", {
+			set(value) {
+				window.images += value.startsWith("data:image/svg") ? 1 : 0;
+				set.call(this, value);
+			},
+		});
+	});
+	await type_at_once(page, "three four five six");
+	await expect.poll(() => page.evaluate(() => !textbox.late_image)).toBe(true);
+	const { images, same } = await page.evaluate(() => ({ images: window.images, same: textbox.$editor[0].children[0] === window.first }));
+	expect(await text(page)).toBe("one twothree four five six");
+	expect(images).toBeLessThanOrEqual(3);
+	expect(same).toBe(true);
+	// What is drawn is the whole text.
+	const drawn = await page.evaluate(() => decodeURIComponent(textbox.image.src).replace(/<[^>]*>/g, "").replace(/^data:[^,]*,/, ""));
+	expect(drawn).toBe("one twothree four five six");
+});
+
+test("put down at once after the last letter: all letters are on the picture", async ({ page }) => {
+	await openText(page);
+	const missing = await page.evaluate(async () => {
+		const { deselect } = await import("/src/functions.js");
+		for (const data of "MMMMMMMMMM") {
+			textbox.$editor[0].dispatchEvent(new InputEvent("beforeinput", { inputType: "insertText", data, bubbles: true, cancelable: true }));
+		}
+		const { x, y, width, height } = textbox;
+		const [last] = [...textbox.$editor[0].children].at(-1).getClientRects();
+		const right = Math.round(last.right - textbox.$editor[0].getBoundingClientRect().left);
+		deselect();
+		await new Promise((done) => { setTimeout(done, 500); });
+		const { data } = main_ctx.getImageData(x, y, width, Math.min(height, 40));
+		let ink = 0;
+		for (let i = 0; i < data.length; i += 4) {
+			ink = data[i] < 128 ? Math.max(ink, (i / 4) % width) : ink;
+		}
+		return right - ink;
+	});
+	expect(missing).toBeLessThan(6);
+	expect(await page.evaluate(() => undos.length)).toBe(2);
+});
+// #endregion

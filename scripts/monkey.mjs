@@ -389,7 +389,7 @@ function page_side() {
 			picture.getContext("2d").drawImage(selection.canvas, selection.x, selection.y);
 		}
 		if (textbox?.editor.text) {
-			picture.getContext("2d").drawImage(textbox.canvas, textbox.x, textbox.y);
+			textbox.draw_on(picture.getContext("2d"));
 		}
 		return picture;
 	};

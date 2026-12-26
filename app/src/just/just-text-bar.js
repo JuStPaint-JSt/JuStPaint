@@ -82,10 +82,11 @@ function build_text_bar(on_steps) {
 	/**
 	 * Of the selected text, of what is typed next, or of the next text box.
 	 * @param {Partial<TextToolFontOptions>} style
+	 * @param {object} [visit] to a field it is typed in: one step of Undo
 	 */
-	const set_style = (style) => {
+	const set_style = (style, visit) => {
 		Object.assign(text_tool_font, style);
-		rich?.apply(style);
+		rich?.apply(style, visit);
 		changed();
 	};
 	// WHY: after a click on the bar the typing goes on in the text box
@@ -107,7 +108,7 @@ function build_text_bar(on_steps) {
 	 * @param {string} label
 	 * @param {string} class_name
 	 * @param {() => string} get_value of the list's current item; "": none
-	 * @param {(typed: string) => void} on_typed
+	 * @param {(typed: string, visit: object) => void} on_typed `visit`: the same one as long as the focus stays
 	 * @param {(typed: string) => boolean} is_whole whether it can be used while it is still
 	 * typed. WHY: a click on the picture or on a tool ends the text before "change" fires.
 	 */
@@ -115,14 +116,18 @@ function build_text_bar(on_steps) {
 		const input = el("input", "just-combo-input");
 		input.setAttribute("aria-label", localize(label));
 		input.spellcheck = false;
-		input.addEventListener("focus", () => { input.select(); });
+		let visit = {};
+		input.addEventListener("focus", () => {
+			visit = {};
+			input.select();
+		});
 		input.addEventListener("input", () => {
 			if (is_whole(input.value.trim())) {
-				on_typed(input.value.trim());
+				on_typed(input.value.trim(), visit);
 			}
 		});
 		input.addEventListener("change", () => {
-			on_typed(input.value.trim());
+			on_typed(input.value.trim(), visit);
 			show();
 		});
 		input.addEventListener("keydown", (event) => {
@@ -164,8 +169,8 @@ function build_text_bar(on_steps) {
 	const fonts = [];
 	let fonts_asked = false;
 	let fonts_listed = false;
-	/** @param {string} value */
-	const set_family = (value) => { set_style({ family: value }); };
+	/** @param {string} value @param {object} [visit] */
+	const set_family = (value, visit) => { set_style({ family: value }, visit); };
 	/** @param {string} name of an installed font */
 	const find_font = (name) => {
 		const found = fonts.find((font) => font.name.toLowerCase() === name.toLowerCase())?.value;
@@ -174,10 +179,10 @@ function build_text_bar(on_steps) {
 	/** @param {string} value e.g. '"Arial"' (the CSS value the engine keeps) */
 	const name_of = (value) => fonts.find((font) => font.value === value)?.name ?? value.replace(/^"(.*)"$/, "$1");
 	const get_family = () => (mixed.includes("family") ? "" : text_tool_font.family);
-	const font = combo("Font", "just-font", get_family, (typed) => {
+	const font = combo("Font", "just-font", get_family, (typed, visit) => {
 		const match = find_font(typed) ?? fonts.find((f) => f.name.toLowerCase().startsWith(typed.toLowerCase()))?.value;
 		if (typed && match) {
-			set_family(match);
+			set_family(match, visit);
 		}
 	}, (typed) => Boolean(find_font(typed)));
 	// WHY on the first text box, not at start: listing the fonts costs time
@@ -216,10 +221,10 @@ function build_text_bar(on_steps) {
 
 	// #region Size
 	const get_size = () => (mixed.includes("size") ? "" : String(text_tool_font.size));
-	const size = combo("Font size", "just-size", get_size, (typed) => {
+	const size = combo("Font size", "just-size", get_size, (typed, visit) => {
 		const value = Math.round(parseFloat(typed.replace(",", ".")));
 		if (isFinite(value)) {
-			set_style({ size: fit_size(value) });
+			set_style({ size: fit_size(value) }, visit);
 		}
 	}, (typed) => /^\d+$/.test(typed) && fit_size(Number(typed)) === Number(typed));
 	for (const value of SIZES) {

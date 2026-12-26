@@ -21,6 +21,10 @@ import { $G, E, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coo
 /** @type {TextBarHook | null} */
 let text_bar_hook = null;
 
+const serializer = new XMLSerializer();
+/** For the SVG that is drawn: as XML, in the form a data: URL takes. @param {Node} node */
+const to_markup = (node) => encodeURIComponent(serializer.serializeToString(node));
+
 /**
  * Upstream's editor, the only one in the Win98 UI: one style for the whole box.
  * @param {string} text
@@ -49,7 +53,7 @@ function make_textarea(text) {
 			};
 		},
 		// (Without what an SVG cannot hold: nothing of the text would be drawn.)
-		get_content: () => [document.createTextNode(element.value.replace(/[^\t\n\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, ""))],
+		get_content: () => to_markup(document.createTextNode(element.value.replace(/[^\t\n\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, ""))),
 	};
 }
 
@@ -113,15 +117,8 @@ class OnCanvasTextBox extends OnCanvasObject {
 		this.editor = null;
 		/** What is typed in. */
 		this.$editor = $();
-		/** The same in the SVG that is drawn on the canvas. @type {HTMLElement} */
+		/** The same in the SVG that is drawn on the canvas, without the text. @type {HTMLElement} */
 		let copy;
-
-		var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-		svg.setAttribute("version", "1.1");
-		var foreignObject = document.createElementNS("http://www.w3.org/2000/svg", "foreignObject");
-		foreignObject.setAttribute("x", "0");
-		foreignObject.setAttribute("y", "0");
-		svg.append(foreignObject);
 
 		/** @param {TextEditor} editor in place of the one before, if any */
 		const use_editor = (editor) => {
@@ -144,7 +141,6 @@ class OnCanvasTextBox extends OnCanvasObject {
 			});
 			copy = /** @type {HTMLElement} */ (editor.element.cloneNode(false));
 			copy.removeAttribute("contenteditable");
-			foreignObject.replaceChildren(copy);
 			this.$editor.on("input", () => { update(); });
 			this.$editor.on("scroll", keep_unscrolled);
 			$old[0]?.replaceWith(editor.element);
@@ -169,12 +165,26 @@ class OnCanvasTextBox extends OnCanvasObject {
 
 		use_editor(text_bar_hook?.make_editor(starting_text, starting_runs) ?? make_textarea(starting_text));
 
-		this.canvas = make_canvas(width, height);
-		this.canvas.style.pointerEvents = "none";
-		this.$el.append(this.canvas);
+		// WHY not all of the box: 8 giant letters took 810 MB, and nothing beside the picture shows (D-085).
+		/** The part of the box over the picture, as draw_on() last drew it. */
+		this.canvas = make_canvas(1, 1);
+		/** Which part of the box that is; null: it has to be drawn anew. @type {Rect | null} */
+		this.drawn_part = null;
+		/** The text as it was last loaded, for the canvas. @type {HTMLImageElement | null} */
+		this.image = null;
+		/** Not loaded yet. @type {HTMLImageElement | null} */
+		this.loading_image = null;
+		/** Changed again since. @type {HTMLImageElement | null} */
+		this.next_image = null;
 
+		let placed = "";
 		const update_size = () => {
-			this.position();
+			this.place();
+			const place = `${this.x},${this.y},${this.width},${this.height}`;
+			if (place !== placed) { // (else the picture is drawn once, when the text has loaded)
+				placed = place;
+				update_helper_layer();
+			}
 			this.$el.triggerHandler("update"); // update handles
 			this.$editor.add(copy).css({
 				width: this.width,
@@ -239,32 +249,38 @@ class OnCanvasTextBox extends OnCanvasObject {
 			// Must be after font is updated, since the minimum size depends on the font size.
 			auto_size();
 
-			copy.replaceChildren(...this.editor.get_content());
-
-			svg.setAttribute("width", this.width.toString());
-			svg.setAttribute("height", this.height.toString());
-			foreignObject.setAttribute("width", this.width.toString());
-			foreignObject.setAttribute("height", this.height.toString());
-
-			var svg_source = new XMLSerializer().serializeToString(svg);
-			var data_url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg_source)}`;
-
-			var img = new Image();
-			/** While it loads: the last letters are not on the canvas yet, see meld_textbox_into_canvas(). */
-			this.late_image = img;
-			img.onload = () => {
-				if (this.late_image === img) {
-					this.late_image = null;
+			// WHY one at a time (D-085): somebody types faster than a slow computer draws. What comes while an
+			// image loads goes into the next one, all together.
+			this.next_image ??= new Image();
+			if (!this.loading_image) {
+				this.load_next_image();
+			}
+		};
+		this.load_next_image = () => {
+			const image = this.loading_image = this.next_image;
+			this.next_image = null;
+			if (!image) {
+				return;
+			}
+			const loaded = () => {
+				if (this.loading_image === image) { // (not after destroy())
+					this.load_next_image();
 				}
-				this.canvas.width = this.width;
-				this.canvas.height = this.height;
-				this.canvas.ctx.drawImage(img, 0, 0);
+			};
+			image.addEventListener("load", () => {
+				this.image = image;
+				this.drawn_part = null;
+				loaded();
 				update_helper_layer(); // @TODO: under-grid specific helper layer?
-			};
-			img.onerror = (event) => {
+			});
+			image.addEventListener("error", (event) => {
 				window.console?.log("Failed to load image", event);
-			};
-			img.src = data_url;
+				loaded();
+			});
+			const size = `width="${this.width}" height="${this.height}"`;
+			const [start, end] = to_markup(copy).split(/(?=%3C%2F)/); // ("</")
+			image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" ${size}><foreignObject ${size}>`)}${start
+			}${this.editor.get_content()}${end}${encodeURIComponent("</foreignObject></svg>")}`;
 		};
 
 		$G.on("option-changed", this._on_option_changed = update);
@@ -291,8 +307,8 @@ class OnCanvasTextBox extends OnCanvasObject {
 				update();
 				// clear canvas to avoid an occasional flash of the old canvas (with old size) in the new position
 				// (trade it off for a flash of the background behind the textbox)
-				this.canvas.width = width;
-				this.canvas.height = height;
+				this.image = null;
+				this.drawn_part = null;
 			},
 			constrain_rect: ({ x, y, width, height }, x_axis, y_axis) => {
 				// remember dimensions
@@ -362,8 +378,8 @@ class OnCanvasTextBox extends OnCanvasObject {
 			const rect = this.$el[0].getBoundingClientRect();
 			const cx = e.clientX - rect.left;
 			const cy = e.clientY - rect.top;
-			mox = ~~(cx / rect.width * this.canvas.width);
-			moy = ~~(cy / rect.height * this.canvas.height);
+			mox = ~~(cx / rect.width * this.width);
+			moy = ~~(cy / rect.height * this.height);
 			this.dragging = true;
 			update_helper_layer(); // for thumbnail, which draws textbox outline if it's not being dragged
 			$G.on("pointermove", pointermove);
@@ -423,18 +439,51 @@ class OnCanvasTextBox extends OnCanvasObject {
 			displace_font_box();
 		});
 	}
-	position() {
+	place() {
 		super.position(true);
 		// The text is laid out in picture pixels: a zoom only scales it (D-053;
 		// it was rendered anew in every frame of an animated zoom).
-		this.$editor.add(this.canvas).css({
+		this.$editor.css({
 			transform: `scale(${magnification})`,
 			transformOrigin: "left top",
 		});
+	}
+	position() {
+		this.place();
 		update_helper_layer(); // @TODO: under-grid specific helper layer?
+	}
+	/** While it loads: the last letters are not on the canvas yet, see meld_textbox_into_canvas(). */
+	get late_image() {
+		return this.next_image ?? this.loading_image;
+	}
+	/** @param {CanvasRenderingContext2D} ctx */
+	draw_on(ctx) {
+		const { image, x, y, canvas } = this;
+		const left = Math.max(0, -x);
+		const top = Math.max(0, -y);
+		const width = Math.min(image?.width ?? 0, main_canvas.width - x) - left;
+		const height = Math.min(image?.height ?? 0, main_canvas.height - y) - top;
+		if (width <= 0 || height <= 0) {
+			return;
+		}
+		const part = this.drawn_part;
+		if (part?.x !== left || part.y !== top || part.width !== width || part.height !== height) {
+			if (canvas.width !== width || canvas.height !== height) {
+				canvas.width = width;
+				canvas.height = height;
+			} else {
+				canvas.ctx.clearRect(0, 0, width, height);
+			}
+			canvas.ctx.drawImage(image, -left, -top);
+			this.drawn_part = { x: left, y: top, width, height };
+		}
+		ctx.drawImage(canvas, x + left, y + top);
 	}
 	destroy() {
 		super.destroy();
+		if (this.next_image) {
+			this.load_next_image(); // (somebody may wait for it: meld_textbox_into_canvas())
+		}
 		this.handles.destroy();
 		// Don't want to call close() anymore since the "close" event is handled to toggle `show_font_box` now,
 		// and we don't want to toggle the preference when destroying the textbox.
@@ -455,5 +504,5 @@ class OnCanvasTextBox extends OnCanvasObject {
  */
 OnCanvasTextBox.$fontbox = null;
 
-export { OnCanvasTextBox, set_text_bar_hook };
+export { OnCanvasTextBox, set_text_bar_hook, to_markup };
 

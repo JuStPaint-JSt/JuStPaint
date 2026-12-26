@@ -165,8 +165,8 @@ function picture_as_shown(copy) {
 		return copy ? make_canvas(main_canvas) : main_canvas;
 	}
 	const picture = make_canvas(main_canvas);
-	for (const { canvas, x, y } of objects) {
-		picture.ctx.drawImage(canvas, x, y);
+	for (const object of objects) {
+		object.draw_on(picture.ctx);
 	}
 	return picture;
 }

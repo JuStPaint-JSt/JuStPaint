@@ -368,7 +368,7 @@ function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_la
 		hctx.scale(scale, scale);
 		hctx.translate(-viewport_x, -viewport_y);
 
-		hctx.drawImage(object.canvas, object.x, object.y);
+		object.draw_on(hctx);
 
 		hctx.restore();
 
@@ -2024,7 +2024,9 @@ function meld_selection_into_canvas(going_to_history_node) {
  */
 function meld_textbox_into_canvas(going_to_history_node) {
 	if (textbox.editor.text && !going_to_history_node) {
-		const { x, y, canvas: { width, height }, late_image } = textbox;
+		const { x, y, image, late_image } = textbox;
+		const width = Math.max(textbox.width, image?.width ?? 0); // (the last one that is there may be bigger)
+		const height = Math.max(textbox.height, image?.height ?? 0);
 		undoable({
 			name: localize("Text"),
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
@@ -2034,7 +2036,7 @@ function meld_textbox_into_canvas(going_to_history_node) {
 			name: "Finish Text",
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
 		}, () => {
-			main_ctx.drawImage(textbox.canvas, textbox.x, textbox.y);
+			textbox.draw_on(main_ctx);
 			textbox.destroy();
 			textbox = null;
 		}, () => box_of({ x, y, width, height }));

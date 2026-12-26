@@ -1486,8 +1486,7 @@ under black dashes, so it shows on any picture, as the box's outline. */
 /* #endregion */
 
 /* #region Picture below 100 % (D-037, src/just/just-preview.js) */
-.canvas-area.just-view-preview .selection canvas,
-.canvas-area.just-view-preview .textbox canvas {
+.canvas-area.just-view-preview .selection canvas {
 	image-rendering: auto;
 }
 .just-canvas-preview {

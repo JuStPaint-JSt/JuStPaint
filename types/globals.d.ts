@@ -108,8 +108,8 @@ interface TextEditor {
 	readonly runs?: TextRun[],
 	/** of the whole box */
 	get_css(font: TextToolFontOptions): Record<string, string>,
-	/** for the copy that is drawn */
-	get_content(): Node[],
+	/** the text as XML for the SVG that is drawn, in the form a data: URL takes */
+	get_content(): string,
 	/** in place of the selected text, with its styles; none: text only, by the browser */
 	paste?(data: DataTransfer): void,
 	destroy?(): void,
@@ -360,6 +360,8 @@ declare class OnCanvasObject {
 	$el: JQuery<HTMLDivElement>;
 	// _global_resize_handler: () => void;
 	position(updateStatus?: boolean): void;
+	/** (those that have a canvas) */
+	draw_on(ctx: CanvasRenderingContext2D): void;
 	destroy(): void;
 }
 declare class OnCanvasHelperLayer extends OnCanvasObject {
@@ -388,11 +390,13 @@ declare class OnCanvasSelection extends OnCanvasObject {
 declare class OnCanvasTextBox extends OnCanvasObject {
 	constructor(x: number, y: number, width: number, height: number, starting_text?: string, starting_runs?: TextRun[]);
 	position(): void;
+	place(): void;
 	renew_editor(): void;
 	static $fontbox: OSGUI$Window | null;
 	canvas: PixelCanvas;
 	editor: TextEditor;
-	late_image: HTMLImageElement | null;
+	image: HTMLImageElement | null;
+	readonly late_image: HTMLImageElement | null;
 	$editor: JQuery<HTMLElement>;
 	dragging: boolean;
 }
