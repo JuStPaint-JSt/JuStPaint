@@ -1,5 +1,5 @@
 // The Win98 interface: Tool Box, Color Box, menus and Edit Colors, and what they leave behind; the app's start.
-/* global $colorbox, current_history_node, main_canvas, main_ctx, palette:writable, pointer_active, pointers */
+/* global $colorbox, current_history_node, main_canvas, main_ctx, palette:writable, pointer_active, pointers, selection */
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, menu, openApp, openJust, selectTool, start_in } from "./helpers.js";
 
@@ -277,4 +277,25 @@ test("a window closed with Escape while it is dragged leaves nothing dragging", 
 	await page.keyboard.press("Escape");
 	await page.mouse.up();
 	await expect(page.locator("body.dragging")).toHaveCount(0);
+});
+
+test("a selection does not jump after View > Tool Box or Color Box", async ({ page }) => {
+	await openApp(page);
+	await selectTool(page, "Select");
+	const drag = async (from, to) => {
+		const { x, y } = await page.locator(".main-canvas").boundingBox();
+		await page.mouse.move(x + from, y + from);
+		await page.mouse.down();
+		await page.mouse.move(x + to, y + to, { steps: 4 });
+		await page.mouse.up();
+	};
+	await drag(50, 150);
+	const place = () => page.evaluate(() => [selection.x, selection.y]);
+	let [at] = await place();
+	for (const key of ["Control+t", "Control+l", "Control+t", "Control+l"]) {
+		await page.keyboard.press(key);
+		await drag(at + 40, at + 60);
+		at += 20;
+		expect(await place(), key).toEqual([at, at]);
+	}
 });

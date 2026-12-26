@@ -2881,8 +2881,10 @@ gets an "Amendment" under it; numbers are never reused.
 - Decision (Just only; the Win98 window stays as it is, D-031):
   1. **A header over the list, built as Windows Update in Windows 11:** a big megaphone, "JuStPaint X.Y.Z", what there is to say about
      updates, and "Check for updates". Behind it the colors of the welcome window.
-  2. **Opening the news asks nobody anything.** If a new version is on the disk already, the header says so (the browser knows it without a
-     request). Only the button asks our own server, once per click, for the same `sw.js` as the browser's own check.
+  2. **Opening the news asks nobody anything** (measured at the server). If a new version is on the disk already, the header says so (the
+     browser knows it without a request). Only the button asks our own server, once per click, for the same `sw.js` as the browser's own
+     check. That one also comes when a document of the app is opened, or when the last one is over a day old: `PRIVACY.txt` says so now.
+     A server that stays silent for 15 s counts as "Could not check".
   3. The sentences are those of D-083, which the owner knows. A new version still starts only after all windows are closed (D-007).
   4. **The versions are cards** with the date on the right, as in Settings; the emoji of a point stands in place of its bullet.
   5. The icon is "Megaphone Loud" of the Fluent UI System Icons' Color set (MIT, 2 KB): we have that source already (D-037), and no

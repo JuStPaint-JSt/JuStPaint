@@ -56,10 +56,12 @@
 .just-news-header .just-accent-button[hidden] {
 	display: none;
 }
-.just-news-header .just-accent-button:disabled {
-	border-color: transparent;
+.just-news-header .just-accent-button[aria-disabled="true"] {
 	background: var(--just-accent-disabled);
 	color: var(--just-text-on-accent-disabled);
+}
+.just-news-header .just-accent-button[aria-disabled="true"]::before {
+	opacity: 0;
 }
 
 /* (In a low window the list gets shorter: the header stays in sight.) */
@@ -141,8 +143,9 @@
 	transform-origin: 40% 60%;
 	animation: just-news-megaphone 700ms var(--just-brake) backwards 100ms;
 }
+/* (Both: without the first one it would come in anew afterwards.) */
 .just-animations .checking .just-news-megaphone {
-	animation: just-news-shout 700ms ease-in-out infinite;
+	animation: just-news-megaphone 700ms var(--just-brake) backwards 100ms, just-news-shout 700ms ease-in-out infinite;
 }
 .just-animations .just-news-status img {
 	animation: just-news-pop 333ms var(--just-brake);

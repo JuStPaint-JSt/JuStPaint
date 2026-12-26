@@ -1,5 +1,5 @@
 // The round handle turns a text box in the Just UI (D-087).
-/* global current_history_node, magnification, main_canvas, main_ctx, text_tool_font, textbox, undos */
+/* global current_history_node, magnification, main_canvas, main_ctx, selected_colors, text_tool_font, textbox, undos */
 import { test, expect } from "./fixtures.js";
 import { maxDifference, openJust } from "./helpers.js";
 
@@ -218,7 +218,7 @@ test("partly off the picture: only that part has a canvas; far off, none", async
 	await loaded(page);
 	const size = await page.evaluate(() => {
 		const sizes = [];
-		for (const [x, y] of [[-100, 150], [500, 350], [-190, -50]]) {
+		for (const [x, y] of [[-100, 150], [500, 350]]) {
 			Object.assign(textbox, { x, y });
 			textbox.draw_on(main_ctx);
 			const area = textbox.get_area();
@@ -226,18 +226,97 @@ test("partly off the picture: only that part has a canvas; far off, none", async
 		}
 		return sizes;
 	});
-	expect(size.slice(0, 2)).toEqual([[true, true], [true, true]]);
+	expect(size).toEqual([[true, true], [true, true]]);
+	// (Off the picture nothing is drawn.)
+	expect(await page.evaluate(() => {
+		Object.assign(textbox, { x: -500, y: -300 });
+		textbox.drawn_part = null;
+		textbox.draw_on(main_ctx);
+		return textbox.drawn_part;
+	})).toBe(null);
 });
 
-test("Escape while it turns, and the Windows 98 look: no handle left behind", async ({ page }) => {
+test("put down while it turns, it stays as it was then; the Windows 98 look has no handle", async ({ page }) => {
 	await open_text(page);
 	await turn_to(page, [500, 180], { release: false });
-	await page.keyboard.press("Escape");
+	const shown = await ink(page);
+	await page.evaluate(async () => { (await import("/src/functions.js")).deselect(); });
 	await page.mouse.move(...await at(page, [300, 50]));
 	await page.mouse.up();
+	await expect(page.locator(".textbox")).toHaveCount(0);
+	expect(await ink(page)).toEqual(shown);
 	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
 	await expect(page.locator(".just-toolbar")).toBeHidden();
 	await drag(page, [[100, 100], [250, 160]]);
 	await expect(page.locator(".textbox")).toHaveCount(1);
 	await expect(page.locator(".turning-handle")).toHaveCount(0);
+});
+
+test("made smaller again and again, the side across from the handle stays", async ({ page }) => {
+	await open_text(page, "");
+	await turn_to(page, [380, 100]); // 45 degrees
+	const { corners } = await box(page);
+	for (let i = 0; i < 4; i++) {
+		const now = (await box(page)).corners;
+		const left = [(now[0].x + now[3].x) / 2 - 4, (now[0].y + now[3].y) / 2 - 4].map(Math.round);
+		await drag(page, [left, [left[0] + 11, left[1] + 10]]);
+	}
+	const after = await box(page);
+	expect(after.width).toBeLessThan(170);
+	expect(distance(after.corners[1], corners[1])).toBeLessThan(0.2);
+	expect(distance(after.corners[2], corners[2])).toBeLessThan(0.2);
+});
+
+test("by a right angle: sharp edges, and to and fro it does not wander off", async ({ page }) => {
+	await open_text(page, "I");
+	await page.evaluate(() => { textbox.turn_to(0.3); });
+	await page.keyboard.type(" and a second line of it, or a third"); // (now it stands between pixels)
+	await page.getByLabel("Background fill").check();
+	await page.evaluate(() => { selected_colors.background = "rgb(0, 0, 255)"; $(window).trigger("option-changed"); });
+	await loaded(page);
+	const places = [];
+	for (let i = 0; i < 6; i++) {
+		const { half, x, y } = await page.evaluate((angle) => {
+			textbox.turn_to(angle);
+			textbox.draw_on(main_ctx); // (makes its canvas)
+			const { width, height } = textbox.canvas;
+			const { data } = textbox.canvas.ctx.getImageData(0, 0, width, height);
+			return { half: data.filter((value, i) => i % 4 === 3 && value > 5 && value < 250).length, x: textbox.x, y: textbox.y };
+		}, i % 2 ? 0 : Math.PI / 2);
+		expect(half, `edges, ${i}`).toBe(0);
+		places.push([x, y]);
+	}
+	expect(places.at(-1)).toEqual(places[1]);
+	expect(places.at(-2)).toEqual(places[2]);
+});
+
+test("the view scrolls while it turns: the angle is the one to the pointer", async ({ page }) => {
+	await open_text(page);
+	await page.evaluate(async () => { (await import("/src/functions.js")).resize_canvas_and_save_dimensions(600, 1500); });
+	await turn_to(page, [500, 180], { release: false });
+	await page.evaluate(() => { document.querySelector(".canvas-area").scrollTop = 60; });
+	await page.waitForTimeout(100);
+	const middle = await page.evaluate(() => [textbox.x + textbox.width / 2, textbox.y + textbox.height / 2]);
+	await page.mouse.move(...await at(page, [middle[0], middle[1] + 150]));
+	await page.mouse.up();
+	expect(Math.abs(Math.abs((await box(page)).degrees) - 180)).toBeLessThan(1);
+});
+
+test("saving right after typing: the file has the last letters too", async ({ page }) => {
+	await open_text(page, "Hello");
+	const [saved_ink, shown_ink] = await page.evaluate(async () => {
+		const { file_save } = await import("/src/functions.js");
+		const { make_canvas } = await import("/src/helpers.js");
+		const ink = (canvas) => canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.filter((value, i) => i % 4 === 0 && value < 128).length;
+		const blob = await new Promise((done) => {
+			window.systemHooks.showSaveFileDialog = async ({ getBlob }) => { done(await getBlob("image/png")); };
+			document.querySelector(".textbox-editor").focus();
+			document.execCommand("insertText", false, " you and me");
+			if (!textbox.late_image) { throw new Error("nothing was loading"); }
+			file_save();
+		});
+		return [ink(make_canvas(await createImageBitmap(blob))), ink(main_canvas)];
+	});
+	expect(shown_ink).toBeGreaterThan(400);
+	expect(Math.abs(saved_ink - shown_ink)).toBeLessThan(20);
 });

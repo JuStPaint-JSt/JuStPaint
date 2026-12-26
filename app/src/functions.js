@@ -1019,6 +1019,10 @@ function watch_picture() {
 
 function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	deselect();
+	if (late_text) {
+		late_text.then(() => { file_save(maybe_saved_callback, update_from_saved); });
+		return;
+	}
 	// store and use file handle at this point in time, to avoid race conditions
 	const save_file_handle = system_file_handle;
 	if (!save_file_handle || file_name.match(/\.svg$/i)) {
@@ -1055,6 +1059,10 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
  */
 function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true, format_id = file_format) {
 	deselect();
+	if (late_text) {
+		late_text.then(() => { file_save_as(maybe_saved_callback, update_from_saved, format_id); });
+		return;
+	}
 	let is_unchanged = () => true;
 	let root;
 	systemHooks.showSaveFileDialog({
@@ -1437,8 +1445,9 @@ async function show_news() {
 		window.console?.log("No header for the news:", error);
 		return null;
 	});
-	if ($news_window) {
-		$news_window.close();
+	if ($news_window && !$news_window.closed) { // (a second one would take the text out of the first)
+		$news_window.focus();
+		return;
 	}
 	$news_window = $Window({
 		title: localize("Project News"),
@@ -1449,7 +1458,7 @@ async function show_news() {
 	$news_window.addClass("news-window squish");
 
 
-	$news_window.$content.append(header ?? "", $this_version_news.removeAttr("hidden"));
+	$news_window.$content.append(dialog_hooks && header ? header : "", $this_version_news.removeAttr("hidden"));
 
 	$news_window.center();
 	$news_window.center(); // @XXX - but it helps tho
@@ -1678,8 +1687,8 @@ function go_to_history_node(target_history_node, canceling) {
 			target_history_node.textbox_height,
 			target_history_node.textbox_text,
 			target_history_node.textbox_runs,
+			target_history_node.textbox_angle,
 		);
-		textbox.turn_to(target_history_node.textbox_angle);
 	}
 
 	undos = get_history_ancestors(target_history_node).reverse();
@@ -2030,6 +2039,8 @@ function meld_selection_into_canvas(going_to_history_node) {
 		}, () => { }, () => changed);
 	}
 }
+/** While the last letters of a text that was put down are not on the picture yet: a file waits for them. @type {Promise<void> | null} */
+let late_text = null;
 /**
  * @param {boolean} [going_to_history_node]
  */
@@ -2055,16 +2066,24 @@ function meld_textbox_into_canvas(going_to_history_node) {
 		// WHY: on a slow computer the last letters may still be on their way (an image that loads) when
 		// the box is put down: they come into the same step.
 		const finished = current_history_node;
-		late_image?.addEventListener("load", () => {
-			if (current_history_node === finished) {
-				make_or_update_undoable({ match: () => true, name: finished.name, icon: finished.icon }, () => {
-					draw_snapshot(main_ctx, finished.parent.picture);
-					box.draw_text(main_ctx, late_image);
-				}, () => union(get_changed(image), get_changed(late_image)));
-				update_helper_layer();
-				$G.triggerHandler("session-update");
-			}
-		});
+		if (late_image) {
+			const drawn = late_text = new Promise((done) => {
+				late_image.addEventListener("load", () => { done(true); });
+				late_image.addEventListener("error", () => { done(false); });
+			}).then((has_loaded) => {
+				if (late_text === drawn) {
+					late_text = null;
+				}
+				if (has_loaded && current_history_node === finished) {
+					make_or_update_undoable({ match: () => true, name: finished.name, icon: finished.icon }, () => {
+						draw_snapshot(main_ctx, finished.parent.picture);
+						box.draw_text(main_ctx, late_image);
+					}, () => union(get_changed(image), get_changed(late_image)));
+					update_helper_layer();
+					$G.triggerHandler("session-update");
+				}
+			});
+		}
 	} else {
 		textbox.destroy();
 		textbox = null;

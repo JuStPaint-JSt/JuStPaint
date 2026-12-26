@@ -150,7 +150,7 @@ test.describe("with a finger", () => {
 	});
 });
 
-test("a picture higher than the window: after the toolbar hides, one still draws where the pointer is", async ({ page }) => {
+test("a picture higher than the window: after the toolbar hides, the app knows where it is, and a dragged selection does not jump", async ({ page }) => {
 	await openJust(page);
 	await page.evaluate(async () => {
 		const { resize_canvas_and_save_dimensions, set_magnification } = await import("/src/functions.js");
@@ -167,7 +167,24 @@ test("a picture higher than the window: after the toolbar hides, one still draws
 	await page.locator(".menu-popup:visible .menu-item[aria-label='Automatically hide toolbar']").click();
 	await expect.poll(async () => (await page.locator(".main-canvas").boundingBox()).y).toBeLessThan(y - 50);
 	await expect.poll(off).toBeLessThan(1);
+	await page.evaluate(async () => {
+		const { select_tool, get_tool_by_id } = await import("/src/functions.js");
+		select_tool(get_tool_by_id("TOOL_SELECT"));
+	});
+	const box = await page.locator(".main-canvas").boundingBox();
+	const drag = async (from, to) => {
+		await page.mouse.move(box.x + from, box.y + from);
+		await page.mouse.down();
+		await page.mouse.move(box.x + to, box.y + to, { steps: 4 });
+		await page.mouse.up();
+	};
+	await drag(100, 200);
 	// (And back.)
+	const place = () => page.evaluate(() => [selection.x, selection.y]);
+	expect(await place()).toEqual([100, 100]);
 	await page.locator(".just-show-toolbar").click();
 	await expect.poll(off).toBeLessThan(1);
+	Object.assign(box, await page.locator(".main-canvas").boundingBox());
+	await drag(150, 170);
+	expect(await place()).toEqual([120, 120]);
 });

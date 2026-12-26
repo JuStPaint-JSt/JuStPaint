@@ -756,7 +756,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		}
 		const is_moved = layout_canvas();
 		// WHY always: a picture bigger than the view stays where it was in there, but the view itself
-		// moves (the toolbar hides). One drew as far beside the pointer as the toolbar is high.
+		// moves (the toolbar hides). A selection dragged next jumped as far as the toolbar is high.
 		update_canvas_rect();
 		if (is_moved) {
 			$G.triggerHandler("resize"); // (the handles and the grid)

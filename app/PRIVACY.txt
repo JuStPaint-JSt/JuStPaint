@@ -13,11 +13,13 @@ installed from, and only to download itself and to check for updates.
 - The app's own files, from the address it was installed from: once at
   the first start, and again when a new version is out.
 - An update check: while you are online, each launch (and each reload)
-  asks that same server for one small file (sw.js). The browser does
-  that by itself for every installable web app, and no app can turn it
-  off. "Check for updates" in Project News asks for the same file. The
-  server sees your IP address, your browser's usual request
-  headers, like for any web page, and which version you have.
+  asks that same server for one small file (sw.js). So does opening
+  one of the app's documents, like this one, and using the app when
+  the last check is more than a day old. The browser does that by
+  itself for every installable web app, and no app can turn it off.
+  "Check for updates" in Project News asks for the same file. The
+  server sees your IP address, your browser's usual request headers,
+  like for any web page, and which version you have.
 
 Nothing else. No analytics, no telemetry, no error reports, no ads, no
 cookies, no fonts or scripts from other servers. A strict Content
@@ -36,7 +38,7 @@ usual request headers with every request the app makes to it:
 
 - the app's files, at the first start and when a new version is out;
 - the update check (sw.js), each time you start or reload the app while
-  online, or press "Check for updates".
+  online, and in the other cases above.
 
 GitHub says that it logs and stores the IP address of every visitor of a
 GitHub Pages site for security purposes:

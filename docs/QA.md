@@ -38,10 +38,10 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 **Q138 Project News (D-088).** In Just, the megaphone:
 1. The header: a big megaphone, your version, "Check for updates"; under it the versions as cards. In light and dark, in Polish.
-2. Check for updates -> "Checking...", then "You have the latest version." Without network -> "Could not check."
+2. Check for updates -> "Checking...", then "You have the latest version." Without network -> "Could not check." Escape closes the window at any moment.
 3. (Installed app, after the next release) News before the restart -> "A new version is ready...", without the button.
 
-**Q139 Toolbar.** A picture higher than the window (e.g. 500 x 900), View > Automatically hide toolbar, draw -> the line is under the pointer.
+**Q139 Toolbar.** A picture higher than the window (e.g. 500 x 900): select a part, View > Automatically hide toolbar, drag the selection -> it follows the pointer and does not jump.
 
 ## Release run
 

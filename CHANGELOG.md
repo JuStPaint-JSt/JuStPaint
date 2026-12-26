@@ -14,8 +14,9 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   new version is waiting already, it says so without asking the server. The versions are cards now.
 
 ### Fixed
-- **Just:** with a picture higher than the window, after "Automatically hide toolbar" one drew as far
-  beside the pointer as the toolbar is high.
+- **Just:** with a picture higher than the window, after "Automatically hide toolbar" a dragged selection
+  jumped by the height of the toolbar. The same in the Windows 98 interface after View > Tool Box or Color Box.
+- Saving in the moment after typing (giant letters, a slow computer) left the last letters out of the file.
 - **Just:** the welcome window fell apart for a moment as it closed: its parts stood side by side
   while it faded out.
 

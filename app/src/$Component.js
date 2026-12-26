@@ -363,6 +363,7 @@ function $Component(title, className, orientation, $el) {
 		} else {
 			$c.show();
 		}
+		$G.trigger("resize"); // (the canvas moves: a selection dragged next jumped as far as this is wide)
 		return $c;
 	};
 

@@ -98,7 +98,8 @@ test.describe("update and stopped server", () => {
 	let dir;
 	let server;
 	const startServer = () => {
-		server = spawn("python", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1", "--directory", dir], { stdio: "ignore" });
+		server = spawn("python", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1", "--directory", dir], { stdio: ["ignore", "ignore", "pipe"] });
+		server.stderr.resume(); // (its log)
 	};
 	test.use({ baseURL: `http://127.0.0.1:${PORT}/` });
 	test.beforeEach(async () => {
@@ -140,25 +141,31 @@ test.describe("update and stopped server", () => {
 	test("Project News in Just: opening it asks nobody; Check for updates says how it is (D-088)", async ({ page }) => {
 		await openJust(page);
 		await waitForOffline(page);
-		const asked = [];
-		page.context().on("request", (request) => {
-			if (request.url().endsWith("/sw.js")) { asked.push(request.url()); }
-		});
+		await page.waitForTimeout(3000); // (the browser's own check comes a while after the start)
+		let asked = 0;
+		const count_checks = () => {
+			server.stderr.on("data", (lines) => { asked += String(lines).split("GET /sw.js").length - 1; });
+		};
+		count_checks();
 		const status = page.locator(".just-news-header [role=status]");
 		const check = page.locator(".just-news-header").getByRole("button", { name: "Check for updates" });
 		const open_news = () => page.locator('.just-menu-row [data-tooltip="What\'s new"]').click();
 		await open_news();
 		await expect(page.locator(".just-news-header h1")).toHaveText("JuStPaint 2.1.0");
 		await expect(status).toHaveText("New versions install by themselves and start the next time you open the app.");
-		expect(asked).toEqual([]);
+		await page.waitForTimeout(300);
+		expect(asked).toBe(0);
 		const { height } = await page.locator(".news-window").boundingBox();
 
 		await check.click();
 		await expect(status).toHaveText("Checking...");
-		await expect(check).toBeDisabled();
+		await expect(check).toHaveAttribute("aria-disabled", "true");
+		await check.click({ force: true }); // (nothing: it is looking already)
+		await page.keyboard.press("Delete"); // (the keys stay in the window, D-039)
+		expect(await page.evaluate(() => Boolean(document.activeElement.closest(".news-window")))).toBe(true);
 		await expect(status).toHaveText("You have the latest version.");
-		await expect(check).toBeEnabled();
-		expect(asked.length).toBeLessThanOrEqual(1);
+		await expect(check).toHaveAttribute("aria-disabled", "false");
+		await expect.poll(() => asked).toBe(1);
 
 		server.kill();
 		await expect.poll(() => fetch(`http://127.0.0.1:${PORT}/`).then(() => true, () => false)).toBe(false);
@@ -172,13 +179,16 @@ test.describe("update and stopped server", () => {
 		await check.click();
 		await expect(status).toHaveText(/^A new version is ready\. It starts when you close all/, { timeout: 15_000 });
 		await expect(check).toBeHidden();
+		expect(await page.evaluate(() => Boolean(document.activeElement.closest(".news-window")))).toBe(true);
 		expect((await page.locator(".news-window").boundingBox()).height).toBe(height);
 		// Known without asking, the next time.
 		await page.locator(".news-window .window-close-button").click();
-		asked.length = 0;
+		asked = 0;
+		count_checks();
 		await open_news();
 		await expect(status).toHaveText(/^A new version is ready/);
-		expect(asked).toEqual([]);
+		await page.waitForTimeout(300);
+		expect(asked).toBe(0);
 	});
 
 	test("a new version waits for the next launch, then the app starts with the server stopped", async ({ page, context }) => {
@@ -232,6 +242,27 @@ test.describe("update and stopped server", () => {
 
 // A Worker made from a file counts as a start of the app: the browser asks the server for a new
 // version each time, so it could see when somebody draws (D-083).
+test("Project News: a server that stays silent ends in \"Could not check\"; without a Service Worker it says so at once (D-088)", async ({ page }) => {
+	await openJust(page);
+	await waitForOffline(page);
+	await page.clock.install();
+	const state = await page.evaluate(async () => {
+		ServiceWorkerRegistration.prototype.update = () => new Promise(() => {});
+		window.checked = (await import("/src/pwa.js")).check_for_updates().then((result) => { window.result = result; });
+	}).then(() => page.clock.runFor(16_000)).then(() => page.evaluate(async () => { await window.checked; return window.result; }));
+	expect(state).toBe("failed");
+	const states = await page.evaluate(async () => {
+		const { check_for_updates, get_update_state } = await import("/src/pwa.js");
+		const states = [];
+		for (const get of [() => Promise.resolve(undefined), () => Promise.reject(new Error("The user denied permission to use Service Worker."))]) {
+			navigator.serviceWorker.getRegistration = get;
+			states.push(await get_update_state(), await check_for_updates());
+		}
+		return states;
+	});
+	expect(states).toEqual(["unavailable", "unavailable", "unavailable", "unavailable"]);
+});
+
 test("the autosave's Worker asks the server for nothing", async ({ page }) => {
 	const workers = [];
 	page.on("worker", (worker) => { workers.push(worker.url()); });

@@ -27,6 +27,8 @@ let text_bar_hook = null;
  * @param {number} px
  */
 const snap = (px) => Math.round(px * 64) / 64;
+/** (Halves to the even side: a box turned to and fro would wander off.) @param {number} px */
+const to_whole = (px) => (Math.abs(px % 1) === 0.5 ? 2 * Math.round(px / 2) : Math.round(px));
 
 const serializer = new XMLSerializer();
 /** For the SVG that is drawn: as XML, in the form a data: URL takes. @param {Node} node */
@@ -115,9 +117,11 @@ class OnCanvasTextBox extends OnCanvasObject {
 	 * @param {number} height
 	 * @param {string=} starting_text
 	 * @param {TextRun[]=} starting_runs the same text with its styles
+	 * @param {number=} angle see OnCanvasObject
 	 */
-	constructor(x, y, width, height, starting_text = "", starting_runs) {
+	constructor(x, y, width, height, starting_text = "", starting_runs, angle = 0) {
 		super(x, y, width, height, true);
+		this.angle = angle;
 
 		this.$el.addClass("textbox");
 		/** @type {TextEditor} */
@@ -230,8 +234,7 @@ class OnCanvasTextBox extends OnCanvasObject {
 				if (this.angle) {
 					// It turns around its middle, and that has moved: the first line stays (D-087).
 					const middle = turn({ x: corner.x + this.width / 2, y: corner.y + this.height / 2 }, corner, this.angle);
-					this.x = snap(middle.x - this.width / 2);
-					this.y = snap(middle.y - this.height / 2);
+					this.place_at(middle.x - this.width / 2, middle.y - this.height / 2);
 				}
 			}
 			// always needs to update at least this.$editor, since style.height is reset above
@@ -314,10 +317,9 @@ class OnCanvasTextBox extends OnCanvasObject {
 			get_rect: () => ({ x: this.x, y: this.y, width: this.width, height: this.height }),
 			get_angle: () => this.angle,
 			set_rect: ({ x, y, width, height }) => {
-				this.x = snap(x);
-				this.y = snap(y);
 				this.width = width;
 				this.height = height;
+				this.place_at(x, y);
 				this.position();
 				update();
 				// clear canvas to avoid an occasional flash of the old canvas (with old size) in the new position
@@ -344,12 +346,12 @@ class OnCanvasTextBox extends OnCanvasObject {
 				// apply constraints
 				auto_size();
 
-				// prevent free movement via resize
+				// The side across from the handle stays. (Not from this.x: of a turned box that one has fractions.)
 				if (x_axis === -1) {
-					x = Math.min(this.x, old_x + old_width - this.width);
+					x = old_x + old_width - this.width;
 				}
 				if (y_axis === -1) {
-					y = Math.min(this.y, old_y + old_height - this.height);
+					y = old_y + old_height - this.height;
 				}
 
 				// remember constrained dimensions
@@ -465,13 +467,25 @@ class OnCanvasTextBox extends OnCanvasObject {
 		this.place();
 		update_helper_layer(); // @TODO: under-grid specific helper layer?
 	}
+	/**
+	 * Upright or turned by a right angle its edges are on whole pixels: between two they would be blurred.
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	place_at(x, y) {
+		Object.assign(this, { x, y });
+		if (Math.abs(Math.sin(2 * this.angle)) < 1e-9) {
+			const [corner] = this.get_corners();
+			const [left, top] = [snap(corner.x), snap(corner.y)];
+			x += to_whole(left) - left;
+			y += to_whole(top) - top;
+		}
+		Object.assign(this, { x: snap(x), y: snap(y) });
+	}
 	/** @param {number} angle radians, clockwise */
 	turn_to(angle) {
 		this.angle = angle;
-		if (!angle) { // (upright between two pixels it would be blurred)
-			this.x = Math.round(this.x);
-			this.y = Math.round(this.y);
-		}
+		this.place_at(this.x, this.y);
 		this.position();
 		this.$el.triggerHandler("update"); // (the handles' cursors)
 	}

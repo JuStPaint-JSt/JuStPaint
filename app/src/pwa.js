@@ -79,22 +79,39 @@ window.launchQueue?.setConsumer(async ({ files }) => {
 	}
 });
 
-/** Whether a newer version is on the disk already (it starts at the next launch, D-007). Asks nobody. */
-export const is_update_ready = async () => Boolean((await navigator.serviceWorker?.getRegistration())?.waiting);
-
+// For Project News in the Just UI (D-088).
+/** (None: a private window, http, storage that is blocked - then asking for it fails, too.) */
+const get_registration = async () => {
+	try {
+		return await navigator.serviceWorker?.getRegistration();
+	} catch {
+		return undefined;
+	}
+};
 /**
- * Project News in the Just UI (D-088): asks the server now.
+ * Whether a newer version is on the disk already (it starts at the next launch, D-007). Asks nobody.
+ * @returns {Promise<"resting" | "ready" | "unavailable">}
+ */
+export async function get_update_state() {
+	const registration = await get_registration();
+	return !registration ? "unavailable" : registration.waiting ? "ready" : "resting";
+}
+/** WHY a limit: the browser has none for a server that takes the question and stays silent (ms). */
+const LONGEST_CHECK = 15000;
+/**
+ * Asks the server now.
  * @returns {Promise<"current" | "ready" | "failed" | "unavailable">}
  */
 export async function check_for_updates() {
-	const registration = await navigator.serviceWorker?.getRegistration();
+	const registration = await get_registration();
 	if (!registration) {
 		return "unavailable";
 	}
 	try {
-		await registration.update();
+		// (Until the answer is here: a new version may take as long as it needs to install.)
+		await Promise.race([registration.update(), new Promise((_done, fail) => { setTimeout(fail, LONGEST_CHECK); })]);
 	} catch {
-		return "failed"; // (offline, or the server does not answer)
+		return "failed"; // (offline, or no answer)
 	}
 	const { installing } = registration;
 	if (installing) {

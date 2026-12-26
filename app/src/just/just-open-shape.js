@@ -40,8 +40,12 @@ const make_turning_handle = () => el("div", "turning-handle", [svg_el("svg", { v
 function follow_turning(element, go, end) {
 	// (In screen pixels: in the picture's own a small shape would turn in jumps.)
 	const { left, top, width, height } = element.getBoundingClientRect();
+	const { left: canvas_left, top: canvas_top } = window.canvas_bounding_client_rect;
+	const [x, y] = [(left + width / 2 - canvas_left) / magnification, (top + height / 2 - canvas_top) / magnification];
 	$G.on("pointermove.turning", ({ clientX, clientY, shiftKey }) => {
-		const angle = Math.atan2(clientX - left - width / 2, top + height / 2 - clientY);
+		// (The wheel can scroll or zoom meanwhile.)
+		const canvas = window.canvas_bounding_client_rect;
+		const angle = Math.atan2(clientX - canvas.left - x * magnification, canvas.top + y * magnification - clientY);
 		go(shiftKey ? Math.round(angle / ANGLE_STEP) * ANGLE_STEP : angle);
 	});
 	$G.one("pointerup.turning", () => {

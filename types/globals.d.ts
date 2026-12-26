@@ -392,7 +392,7 @@ declare class OnCanvasSelection extends OnCanvasObject {
 	dragging: boolean;
 }
 declare class OnCanvasTextBox extends OnCanvasObject {
-	constructor(x: number, y: number, width: number, height: number, starting_text?: string, starting_runs?: TextRun[]);
+	constructor(x: number, y: number, width: number, height: number, starting_text?: string, starting_runs?: TextRun[], angle?: number);
 	position(): void;
 	place(): void;
 	renew_editor(): void;
