@@ -891,7 +891,7 @@ test("Win98: another font size alone is in the autosave; Edit > Undo takes the t
 	await page.evaluate(async () => {
 		(await import("/src/functions.js")).undoable({ name: "Line" }, () => {
 			main_ctx.fillStyle = "black";
-			main_ctx.fillRect(400, 300, 30, 5);
+			main_ctx.fillRect(5, 5, 30, 5); // (in the corner: the box covers what is under it, and stands elsewhere while the theme settles)
 		});
 	});
 	await dragOnCanvas(page, [0.1, 0.1], [0.7, 0.5]);
@@ -913,7 +913,7 @@ test("Win98: another font size alone is in the autosave; Edit > Undo takes the t
 	});
 	await expect.poll(stored_ink, { timeout: 15000 }).toBeGreaterThan(small * 1.5);
 	await page.evaluate(async () => { (await import("/src/functions.js")).undo(); });
-	expect(await page.evaluate(() => [textbox, undos.length, main_ctx.getImageData(410, 302, 1, 1).data[0] < 9])).toEqual([null, 1, true]);
+	expect(await page.evaluate(() => [textbox, undos.length, main_ctx.getImageData(15, 7, 1, 1).data[0] < 9])).toEqual([null, 1, true]);
 });
 
 // #region Quick and small (D-085)
