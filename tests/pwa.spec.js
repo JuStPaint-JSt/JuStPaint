@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect } from "./fixtures.js";
-import { openApp, start_in, waitForAutosave } from "./helpers.js";
+import { openApp, openJust, start_in, waitForAutosave } from "./helpers.js";
 import { build } from "../scripts/build-libs.mjs";
 import { generate } from "../scripts/gen-sw.mjs";
 
@@ -135,6 +135,50 @@ test.describe("update and stopped server", () => {
 		writeFileSync(file, `${original}\nNew version.`);
 		// (Asked again: on a busy machine the install takes longer than update() waits.)
 		await expect.poll(async () => (await update()).waiting, { timeout: 15_000 }).toBe(true);
+	});
+
+	test("Project News in Just: opening it asks nobody; Check for updates says how it is (D-088)", async ({ page }) => {
+		await openJust(page);
+		await waitForOffline(page);
+		const asked = [];
+		page.context().on("request", (request) => {
+			if (request.url().endsWith("/sw.js")) { asked.push(request.url()); }
+		});
+		const status = page.locator(".just-news-header [role=status]");
+		const check = page.locator(".just-news-header").getByRole("button", { name: "Check for updates" });
+		const open_news = () => page.locator('.just-menu-row [data-tooltip="What\'s new"]').click();
+		await open_news();
+		await expect(page.locator(".just-news-header h1")).toHaveText("JuStPaint 2.1.0");
+		await expect(status).toHaveText("New versions install by themselves and start the next time you open the app.");
+		expect(asked).toEqual([]);
+		const { height } = await page.locator(".news-window").boundingBox();
+
+		await check.click();
+		await expect(status).toHaveText("Checking...");
+		await expect(check).toBeDisabled();
+		await expect(status).toHaveText("You have the latest version.");
+		await expect(check).toBeEnabled();
+		expect(asked.length).toBeLessThanOrEqual(1);
+
+		server.kill();
+		await expect.poll(() => fetch(`http://127.0.0.1:${PORT}/`).then(() => true, () => false)).toBe(false);
+		await check.click();
+		await expect(status).toHaveText("Could not check. Are you online?");
+
+		writeFileSync(join(dir, "PRIVACY.txt"), "New version.");
+		generate(dir).write();
+		startServer();
+		await expect.poll(() => fetch(`http://127.0.0.1:${PORT}/sw.js`).then((r) => r.status, () => 0)).toBe(200);
+		await check.click();
+		await expect(status).toHaveText(/^A new version is ready\. It starts when you close all/, { timeout: 15_000 });
+		await expect(check).toBeHidden();
+		expect((await page.locator(".news-window").boundingBox()).height).toBe(height);
+		// Known without asking, the next time.
+		await page.locator(".news-window .window-close-button").click();
+		asked.length = 0;
+		await open_news();
+		await expect(status).toHaveText(/^A new version is ready/);
+		expect(asked).toEqual([]);
 	});
 
 	test("a new version waits for the next launch, then the app starts with the server stopped", async ({ page, context }) => {

@@ -79,6 +79,30 @@ window.launchQueue?.setConsumer(async ({ files }) => {
 	}
 });
 
+/** Whether a newer version is on the disk already (it starts at the next launch, D-007). Asks nobody. */
+export const is_update_ready = async () => Boolean((await navigator.serviceWorker?.getRegistration())?.waiting);
+
+/**
+ * Project News in the Just UI (D-088): asks the server now.
+ * @returns {Promise<"current" | "ready" | "failed" | "unavailable">}
+ */
+export async function check_for_updates() {
+	const registration = await navigator.serviceWorker?.getRegistration();
+	if (!registration) {
+		return "unavailable";
+	}
+	try {
+		await registration.update();
+	} catch {
+		return "failed"; // (offline, or the server does not answer)
+	}
+	const { installing } = registration;
+	if (installing) {
+		await new Promise((done) => { installing.addEventListener("statechange", done, { once: true }); });
+	}
+	return registration.waiting ? "ready" : installing ? "failed" : "current";
+}
+
 // D-006: on GitHub Pages every online launch asks GitHub for sw.js (update
 // check), so GitHub sees the IP address. Say so once, on the first launch.
 // Exported for the test, which cannot run the app on a github.io host.

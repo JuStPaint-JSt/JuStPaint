@@ -624,6 +624,13 @@ loaded_localizations("pl", {
 	"Invert color": "Odwróć kolory",
 	"Redo": "Ponów",
 	"What's new": "Co nowego",
+	"New versions install by themselves and start the next time you open the app.": "Nowe wersje instalują się same i działają od następnego uruchomienia.",
+	"Check for updates": "Sprawdź aktualizacje",
+	"Checking...": "Sprawdzam...",
+	"You have the latest version.": "Masz najnowszą wersję.",
+	"A new version is ready. It starts when you close all JuStPaint windows and open the app again.": "Nowa wersja jest gotowa. Uruchomi się, gdy zamkniesz wszystkie okna JuStPaint i otworzysz aplikację ponownie.",
+	"Could not check. Are you online?": "Nie udało się sprawdzić. Czy masz połączenie z internetem?",
+	"This copy does not update itself: the browser has not stored it.": "Ta kopia nie aktualizuje się sama: przeglądarka jej nie zapisała.",
 	"Settings": "Ustawienia",
 	// - Settings
 	"Back": "Wstecz",

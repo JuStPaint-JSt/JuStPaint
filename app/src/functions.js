@@ -47,7 +47,7 @@ function set_canvas_layout_hook(hook) {
  * (menus, keys, toolbar) goes through image_attributes() and
  * image_stretch_and_skew(), so they all open the active family's window. The same
  * for Edit > History (D-075).
- * @typedef {{ image_properties: () => void, resize_and_skew: () => void, history: () => void }} DialogHooks
+ * @typedef {{ image_properties: () => void, resize_and_skew: () => void, history: () => void, news_header: () => Promise<HTMLElement> }} DialogHooks
  * @type {DialogHooks | null}
  */
 let dialog_hooks = null;
@@ -1431,7 +1431,12 @@ function exit_fullscreen_if_ios() {
 
 // show_about_paint(); // for testing
 
-function show_news() {
+async function show_news() {
+	// (First, so that the window opens with it.)
+	const header = await dialog_hooks?.news_header().catch((error) => {
+		window.console?.log("No header for the news:", error);
+		return null;
+	});
 	if ($news_window) {
 		$news_window.close();
 	}
@@ -1444,7 +1449,7 @@ function show_news() {
 	$news_window.addClass("news-window squish");
 
 
-	$news_window.$content.append($this_version_news.removeAttr("hidden"));
+	$news_window.$content.append(header ?? "", $this_version_news.removeAttr("hidden"));
 
 	$news_window.center();
 	$news_window.center(); // @XXX - but it helps tho

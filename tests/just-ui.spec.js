@@ -235,6 +235,31 @@ test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) =
 	await expect(news).not.toHaveClass(/just-news-unseen/);
 });
 
+test("Project News has a header in Just, as wide as the window, and none in the Win98 UI (D-088)", async ({ page }) => {
+	await openJust(page);
+	const show_news = () => page.evaluate(async () => { await (await import("/src/functions.js")).show_news(); });
+	await show_news();
+	await show_news(); // (again: still one)
+	const header = page.locator(".just-news-header");
+	await expect(header).toHaveCount(1);
+	const [head, content] = [await header.boundingBox(), await page.locator(".news-window .window-content").boundingBox()];
+	expect(Math.abs(head.width - content.width)).toBeLessThanOrEqual(1);
+	for (const size of [{ width: 1366, height: 600 }, { width: 420, height: 700 }]) {
+		await page.setViewportSize(size);
+		await show_news();
+		const { y, height } = await page.locator(".news-window").boundingBox();
+		expect(y + height, `fits ${size.width} x ${size.height}`).toBeLessThanOrEqual(size.height);
+		await expect(header.getByRole("button", { name: "Check for updates" })).toBeInViewport({ ratio: 1 });
+		await expect(page.locator(".news-entry h1").first()).toBeInViewport();
+	}
+	// With the news open, over to the Win98 UI: its window is plain, also the next one.
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+	await expect(header).toHaveCount(0);
+	await show_news();
+	await expect(page.locator(".news-window")).toBeVisible();
+	await expect(header).toHaveCount(0);
+});
+
 test("a narrow window collapses toolbar groups into flyouts", async ({ page }) => {
 	await page.setViewportSize({ width: 800, height: 600 });
 	await openJust(page);

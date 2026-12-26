@@ -15,7 +15,8 @@ installed from, and only to download itself and to check for updates.
 - An update check: while you are online, each launch (and each reload)
   asks that same server for one small file (sw.js). The browser does
   that by itself for every installable web app, and no app can turn it
-  off. The server sees your IP address, your browser's usual request
+  off. "Check for updates" in Project News asks for the same file. The
+  server sees your IP address, your browser's usual request
   headers, like for any web page, and which version you have.
 
 Nothing else. No analytics, no telemetry, no error reports, no ads, no
@@ -35,7 +36,7 @@ usual request headers with every request the app makes to it:
 
 - the app's files, at the first start and when a new version is out;
 - the update check (sw.js), each time you start or reload the app while
-  online.
+  online, or press "Check for updates".
 
 GitHub says that it logs and stores the IP address of every visitor of a
 GitHub Pages site for security purposes:

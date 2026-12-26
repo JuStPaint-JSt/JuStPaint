@@ -9,7 +9,7 @@
 // Color (D-057): as in Windows 11 Paint, the toolbar's icons are partly colored,
 // the same icons in menus are not. A colored part is filled with
 // var(--just-ink-..., <without color>); just.css sets those only in the toolbar.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const SRC = fileURLToPath(new URL("../node_modules/@fluentui/svg-icons/icons/", import.meta.url));
@@ -139,4 +139,10 @@ const sprite = [
 
 mkdirSync(new URL(".", `file://${OUT}`), { recursive: true });
 writeFileSync(OUT, sprite);
+
+// Icons of the Color set (D-088), as files: their gradients would not work in the sprite.
+const COLOR_ICONS = { "megaphone-color": "megaphone_loud_32", "checkmark-color": "checkmark_circle_16", "update-color": "arrow_sync_16" };
+for (const [name, icon] of Object.entries(COLOR_ICONS)) {
+	copyFileSync(`${SRC}${icon}_color.svg`, OUT.replace("icons.svg", `${name}.svg`));
+}
 console.log(`app/images/just/icons.svg: ${symbols.length} icons, ${sprite.length} bytes`);

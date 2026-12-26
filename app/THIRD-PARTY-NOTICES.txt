@@ -814,9 +814,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ------------------------------------------------------------------------
 12. Fluent UI System Icons (selected icons, combined into one sprite by
     scripts/gen-just-icons.mjs; some paths are split to color a part, and a
-    few icons of the sprite are JuStPaint's own drawings)
+    few icons of the sprite are JuStPaint's own drawings; three color ones
+    as they are)
 Version: @fluentui/svg-icons 1.1.348
-Files:   images/just/icons.svg
+Files:   images/just/icons.svg, images/just/megaphone-color.svg,
+         images/just/checkmark-color.svg, images/just/update-color.svg
 Source:  https://github.com/microsoft/fluentui-system-icons
 License: MIT (text from the repository's LICENSE; the npm package has none)
 ------------------------------------------------------------------------

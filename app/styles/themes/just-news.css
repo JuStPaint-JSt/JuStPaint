@@ -1,0 +1,153 @@
+/* #region
+	The top of Project News in the Just UI (D-088, src/just/just-news.js, which loads this), and
+	the versions under it as cards. Everything hangs on the header: without it the window is
+	the plain one of just.css. Only `opacity` and `transform` move.
+*/
+.just-news-header {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 20px;
+	/* (As wide as the window is without it.) */
+	box-sizing: border-box;
+	width: 0;
+	min-width: 100%;
+	padding: 20px 24px;
+	border-bottom: 1px solid var(--just-divider);
+	/* (The colors of the welcome window.) */
+	background:
+		radial-gradient(circle at 6% 0%, color-mix(in srgb, #e3008c 26%, transparent), transparent 42%),
+		radial-gradient(circle at 96% 10%, color-mix(in srgb, #ffb900 24%, transparent), transparent 40%),
+		radial-gradient(circle at 55% 150%, color-mix(in srgb, #0078d7 46%, transparent), transparent 66%),
+		var(--just-window);
+}
+.just-news-megaphone {
+	width: 80px;
+	height: 80px;
+	filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.25));
+}
+.just-news-words {
+	flex: 1 1 220px;
+}
+.just-news-words h1 {
+	margin: 0 0 4px;
+	font-size: 24px;
+	font-weight: 600;
+	line-height: 32px;
+}
+/* (Two lines high: what it says changes, the window does not.) */
+.just-news-status {
+	min-height: 40px;
+	margin: 0;
+	line-height: 20px;
+	color: var(--just-text-secondary);
+}
+.just-news-status img {
+	width: 16px;
+	height: 16px;
+	margin-right: 8px;
+	vertical-align: -3px;
+}
+.just-news-header .just-accent-button {
+	min-width: 150px;
+	font-weight: 600;
+}
+.just-news-header .just-accent-button[hidden] {
+	display: none;
+}
+.just-news-header .just-accent-button:disabled {
+	border-color: transparent;
+	background: var(--just-accent-disabled);
+	color: var(--just-text-on-accent-disabled);
+}
+
+/* (In a low window the list gets shorter: the header stays in sight.) */
+.news-window .window-content:has(> .just-news-header) {
+	display: flex;
+	flex-direction: column;
+	max-height: calc(100vh - 48px);
+}
+.just-news-header + #news {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-height: 500px;
+	padding: 12px;
+	background: var(--just-window);
+}
+.just-news-header + #news .news-entry {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 16px 20px;
+	border: 1px solid var(--just-card-stroke);
+	border-radius: var(--just-radius-large);
+	background: var(--just-card);
+}
+.just-news-header + #news h1 {
+	margin: 0;
+}
+.just-news-header + #news ul {
+	flex: 1 0 100%;
+	margin: 4px 0 0;
+	padding: 0;
+	list-style: none;
+}
+/* (The emoji of a point stands where its bullet was.) */
+.just-news-header + #news li {
+	margin-top: 8px;
+	padding-left: 21px;
+	text-indent: -21px;
+}
+
+@keyframes just-news-megaphone {
+	0% {
+		transform: scale(0.5) rotate(-20deg);
+		opacity: 0;
+	}
+	45% {
+		transform: scale(1.06) rotate(6deg);
+		opacity: 1;
+	}
+	70% {
+		transform: rotate(-3deg);
+	}
+}
+@keyframes just-news-shout {
+	25% {
+		transform: rotate(-7deg) scale(1.04);
+	}
+	75% {
+		transform: rotate(5deg);
+	}
+}
+@keyframes just-news-turn {
+	to {
+		transform: rotate(1turn);
+	}
+}
+@keyframes just-news-pop {
+	from {
+		transform: scale(0);
+	}
+	60% {
+		transform: scale(1.25);
+	}
+}
+.just-animations .just-news-megaphone {
+	transform-origin: 40% 60%;
+	animation: just-news-megaphone 700ms var(--just-brake) backwards 100ms;
+}
+.just-animations .checking .just-news-megaphone {
+	animation: just-news-shout 700ms ease-in-out infinite;
+}
+.just-animations .just-news-status img {
+	animation: just-news-pop 333ms var(--just-brake);
+}
+.just-animations .checking .just-news-status img {
+	animation: just-news-turn 800ms linear infinite;
+}
+/* #endregion */

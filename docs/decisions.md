@@ -2802,6 +2802,7 @@ gets an "Amendment" under it; numbers are never reused.
 - Amendment 1 (2026-12-26, owner): **no Settings > Updates.** It makes sense only in an app that neither checks nor updates
   by itself; here the browser does both, so nothing in it changed anything. Points 1, 2 and 4 stay (one check per start is the
   fewest a web app can have). The news are behind the megaphone, as before. `check_for_updates()` goes too.
+- Amendment 2 (2026-12-26, owner): "Check for updates" is in Project News now, and `check_for_updates()` with it (D-088).
 
 ## D-084 The audit before 2.1.0: what it changed
 - Context: the owner wants 2.1.0 as free of bugs as it can be. Six audits by hand and script (drawing, text, selections and files,
@@ -2871,4 +2872,20 @@ gets an "Amendment" under it; numbers are never reused.
      so the middle moves with it.
   4. Shift: steps of 15 degrees, as for shapes. A handle of the frame resizes it in its own direction; the side across stays.
   5. The Win98 interface has no such handle (D-031). A turned box that comes back there with Undo stays turned.
+- Date: 2026-12-26.
+
+## D-088 Project News gets a header, and "Check for updates" comes back there
+- Context (owner, 2026-12-26): the news window looks like a list of texts. It should impress as the welcome tour does: a big colorful
+  icon, the version you have, a button that looks for a newer one. That is a better place for it than Settings had been (D-083
+  Am. 1): here one sees the version anyway.
+- Decision (Just only; the Win98 window stays as it is, D-031):
+  1. **A header over the list, built as Windows Update in Windows 11:** a big megaphone, "JuStPaint X.Y.Z", what there is to say about
+     updates, and "Check for updates". Behind it the colors of the welcome window.
+  2. **Opening the news asks nobody anything.** If a new version is on the disk already, the header says so (the browser knows it without a
+     request). Only the button asks our own server, once per click, for the same `sw.js` as the browser's own check.
+  3. The sentences are those of D-083, which the owner knows. A new version still starts only after all windows are closed (D-007).
+  4. **The versions are cards** with the date on the right, as in Settings; the emoji of a point stands in place of its bullet.
+  5. The icon is "Megaphone Loud" of the Fluent UI System Icons' Color set (MIT, 2 KB): we have that source already (D-037), and no
+     3D picture (30 KB and more) comes close to its size.
+  6. Header and styles load with the first news window, not at the start (D-048).
 - Date: 2026-12-26.

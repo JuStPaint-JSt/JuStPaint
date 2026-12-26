@@ -10,6 +10,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - **Just:** a text box has the round handle, as in Windows 11 Paint (D-087): turn it, and go on typing at
   that angle. With Shift it turns by 15 degrees.
 
+- **Just:** Project News starts with a header (D-088): which version you have, and "Check for updates". If a
+  new version is waiting already, it says so without asking the server. The versions are cards now.
 
 ### Fixed
 - **Just:** with a picture higher than the window, after "Automatically hide toolbar" one drew as far

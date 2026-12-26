@@ -36,6 +36,11 @@ keeps the version the Service Worker holds until every tab of it is closed
 3. Move the box by its frame, resize it with a handle, change the font size -> all of it at that angle.
 4. Shift while turning -> steps of 15 degrees. Click beside the box -> the picture has the text exactly as it was shown.
 
+**Q138 Project News (D-088).** In Just, the megaphone:
+1. The header: a big megaphone, your version, "Check for updates"; under it the versions as cards. In light and dark, in Polish.
+2. Check for updates -> "Checking...", then "You have the latest version." Without network -> "Could not check."
+3. (Installed app, after the next release) News before the restart -> "A new version is ready...", without the button.
+
 **Q139 Toolbar.** A picture higher than the window (e.g. 500 x 900), View > Automatically hide toolbar, draw -> the line is under the pointer.
 
 ## Release run
