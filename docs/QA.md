@@ -9,7 +9,7 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q126) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q131) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
@@ -17,7 +17,8 @@ Q86-Q89: `git show 9acaf54:docs/QA.md`, Q90-Q93: `git show 51d65d8:docs/QA.md`,
 Q94-Q95: `git show ef6ffea:docs/QA.md`, Q96-Q98: `git show 299a2d9:docs/QA.md`,
 Q99-Q101: `git show 929e72c:docs/QA.md`, Q102-Q104: `git show 12ac893:docs/QA.md`,
 Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.md`,
-Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`.
+Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`,
+Q127-Q131: `git show c27d56b:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -27,29 +28,16 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q127 Textures as in Paint (D-080 Am. 1).** Just, next to Paint in the VM:
-1. Rectangle, Oval, Star, Arrow, Line; Outline > each of the five; 8, 20 and 50 px (Paint ends at 50) -> the same
-   character: the corners are cut off and turned, Oil and Watercolor start and end at the same place, the Watercolor gets paler.
-2. The same at 100, 170 and 240 px (only ours goes that far) -> the texture is only bigger, nothing is pulled apart.
-3. Fill > each of the five on a big shape -> Oil: long thin streaks; Crayon: bands of grain with pale lines.
-4. Solid shapes, 1 to 50 px -> as in Paint, nearly to the pixel (they are drawn in a new way).
+**Q132 The tour (D-076).** Settings > Take the tour > "Undo without limit" -> the blue circle stops on every blue dot, never beside one.
 
-**Q128 A selection follows its handle (D-081 Am. 1).** In Just:
-1. Select a part, drag each of the 8 handles -> you see the new size at once, no frame meanwhile (as in Paint).
-2. Turn it, drag the handles again -> it grows in its own direction, the side across stays.
-3. Make it tiny, let go, make it big again -> as sharp as before.
+**Q133 Text (D-085).** In Just:
+1. Type a word, select it, type 163 as the size, Enter, Ctrl+Z -> one step, the size is as before.
+2. Type quickly, in a long text with a few styles -> the letters keep up; the picture gets all of them.
+3. A few letters of 1638 pt, drag the box around, also partly off the picture -> it follows without a pause, nothing missing.
 
-**Q129 The Size slider with a shape.** Draw a big shape with the Crayon outline, drag Size to the top and back -> it follows
-without a pause; no dot in the middle. The dot is still there for the pencil, the brushes and the eraser. The old laptop too.
+**Q134 Settings** -> no "Updates"; the news are behind the megaphone.
 
-**Q130 Settings > Updates (D-083).** The words, light and dark. "Check for updates" on the dev server -> "You have the
-latest version."
-
-**Q131 After the audit**, quickly, in Just:
-1. Drag the Size slider, then Ctrl+Z, Delete, B -> the keys work at once.
-2. Type a text, do not click elsewhere, reload -> the text is on the picture.
-3. Draw a line and press Ctrl+Z with the button still down -> only that line goes.
-4. Save as 16 Color Bitmap, 681 px wide -> the picture stays whole.
+**Q135 Saving (D-086).** Open a big photo, File > Save as PNG, draw at once -> no pause; the file holds the picture as it was before that stroke.
 
 ## Release run
 

@@ -40,6 +40,8 @@ folders as `name=folder` and run them in turn. An older version:
 | `animations.mjs` | the Just UI with its animations on and off: memory, CPU, frames, delays |
 | `switches.mjs` | the animations and the recent drawings, both on and both off: memory |
 | `size-slider.mjs` | frames while the Size slider is dragged with a shape open |
+| `text.mjs` | typing in an open text box: main thread per letter, delay, memory with giant letters |
+| `save-png.mjs` | saving a photo as PNG: until the file is there, and how long the app stands still |
 | `film-start.mjs` | every frame painted during a start (flashes) |
 | `start-coverage.mjs` | what a start downloads and how much of it runs |
 | `compare-libs.mjs` | `app/lib/` against `vendor/` (D-050) |
@@ -411,3 +413,30 @@ of the texture made anew for every size (above 128 px they share one).
 
 Tried and dropped: asking for every module of Just at the start (`modulepreload`), as the Win98 UI does. Cold start 396 ->
 409 ms, installed 219 -> 226, over a network with 50 ms delay 1338 -> 1382: the files are in each other's way.
+
+### 3.12 2026-12-26: text and saving (D-085, D-086)
+
+Development machine (i5-8250U), headless Brave Origin 159, before these two changes and after.
+
+| `text.mjs`, Just | before | after |
+|---|---|---|
+| 8 letters of 1638 pt: GPU buffers of the browser (MB) | 1351 | 228 |
+| 300 letters of 256 pt: the same (MB) | 430 | 231 |
+| 30 letters at once into 8 giant ones, until shown (ms) | 284 | 30 |
+| The same into 1500 letters, processor 4x slower (ms) | 488 | 226 |
+| The same in 150 styles, 4x slower (ms) | 1168 | 320 |
+| One letter in 150 styles, 4x slower, main thread (ms) | 51.5 | 38.8 |
+| One letter in one style, 4x slower, main thread (ms) | 29.0 | 26.2 |
+
+Of that last one about 7 ms are ours, the rest is the browser's: loading the SVG, layout, painting.
+
+| `save-png.mjs`, a photo of 3000x2000 | before | after |
+|---|---|---|
+| The app stands still (ms) | 466 | 7 |
+| The same, processor 3x slower (ms) | 1407 | 26 |
+| Until the file is there (ms) | 594 | 597 |
+
+(The slower processor counts only for the page's own thread, so for the whole time it would say too little.)
+
+Also looked at, on a picture of 3000x2000: 24 other actions (rotate, flip, resize, skew, undo, redo, crop, clear, zoom, theme...) take one or
+two frames; Copy 0.1 s, BMP 0.2 s, TIFF 0.15 s. Start: 287 -> 284 ms, memory the same.

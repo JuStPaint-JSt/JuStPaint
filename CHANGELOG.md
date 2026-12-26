@@ -20,8 +20,6 @@ gone. Settings > Remember recent drawings turns it off and empties the list; the
 **Settings > Ask about unsaved drawings** turns off the question at the start (D-074 Am. 2). The
 drawings stay in File > Manage Storage either way.
 
-**Settings > Updates** (D-083): "Check for updates" says whether a new version is ready, "What's new" shows the news.
-
 **Just**, as in Windows 11 Paint:
 - The Brush has soft edges. Everything else and the Windows 98 interface keep their sharp ones.
 - **Oil brush, Crayon, Marker, Natural pencil and Watercolor brush**, with textures of our own. Every brush
@@ -48,6 +46,12 @@ drawings stay in File > Manage Storage either way.
 ### Fixed
 - **Privacy:** the server was asked for updates after every pause while drawing (once for each autosave), so it could see
   roughly when you draw. Now only the browser's own check at a start is left; `PRIVACY.txt` says how to have none at all.
+- **An open text box takes much less memory** (D-085): with 8 letters of 1638 pt the browser's graphics memory goes from
+  1.35 GB to 0.23 GB. Text higher than 65535 px did not get on the picture at all.
+- **Saving a PNG no longer stops the app** (D-086): a photo of 3000x2000 froze it for 0.5 s, 1.4 s on a slow computer. The file is the same.
+- Fast typing keeps up: what is typed while the text is being drawn is drawn together (30 letters at once in a long text: 2 to 4 times
+  sooner on a slow computer), and in a text with many styles a letter costs a quarter less.
+- Just: a font size that is typed (16, 163, 1638) is one step of Undo, not three.
 - A stroke made while a file was being written disappeared, and the drawing counted as saved.
 - Save As > 16 Color Bitmap wiped a picture with an odd width; many other BMP files opened with wrong colors or without a row.
 - A transparent picture saved as JPEG or BMP is white where it was transparent, not black.
