@@ -39,6 +39,7 @@ folders as `name=folder` and run them in turn. An older version:
 | `big-picture.mjs` | frame times by picture size, up to 24 million pixels |
 | `animations.mjs` | the Just UI with its animations on and off: memory, CPU, frames, delays |
 | `switches.mjs` | the animations and the recent drawings, both on and both off: memory |
+| `size-slider.mjs` | frames while the Size slider is dragged with a shape open |
 | `film-start.mjs` | every frame painted during a start (flashes) |
 | `start-coverage.mjs` | what a start downloads and how much of it runs |
 | `compare-libs.mjs` | `app/lib/` against `vendor/` (D-050) |
@@ -382,3 +383,31 @@ heap 3.0 -> 3.1 MB.
 | Memory, all browser processes | 529 MB | 547 MB |
 | GPU buffers | 137 MB | 163 MB |
 | JS heap | 3.97 MB | 4.04 MB |
+
+### 3.11 2026-12-26: 2.1.0
+
+Development machine, Just UI, the VM and a desktop running, so only side by side. On disk about 1.97 MB in 197 files
+(2.0.0: 1.86 MB in 187).
+
+| | 2.0.0 | 2.1.0 |
+|---|---|---|
+| Cold start, `measure-runtime.mjs`, 3 rounds (ms) | 391 (378-433) | 396 (368-452) |
+| Warm start, installed (ms) | 216 (198-246) | 219 (200-276) |
+| JS heap after load (KiB) | 3,255 | 3,360 |
+| All processes, `start.mjs`, 12 rounds (MB) | 343 | 345 |
+| 3072x2048 after 50 strokes, page + GPU buffers (MB) | 105 + 680 | 112 + 660 |
+
+**The Size slider with an open shape** (`size-slider.mjs`, 160 to 248 px; frames per second, before this and now):
+
+| | Solid oval | Oval, Crayon | Oval, Oil brush |
+|---|---|---|---|
+| 683x384 | 31 -> 60 | 49 -> 60 | 50 -> 60 |
+| 683x384, processor 4x slower | 22 -> 60 | 19 -> 41 | 17 -> 46 |
+| 3000x2000 | 8 -> 59 | 15 -> 38 | 14 -> 41 |
+
+Three things took the time: the picture stored for the history at every size (now once, when the slider is released), the
+Win98 engine's way to draw an Oval, a stamp at every pixel of its line (now rows of pixels, D-080 Am. 2), and a strip
+of the texture made anew for every size (above 128 px they share one).
+
+Tried and dropped: asking for every module of Just at the start (`modulepreload`), as the Win98 UI does. Cold start 396 ->
+409 ms, installed 219 -> 226, over a network with 50 ms delay 1338 -> 1382: the files are in each other's way.

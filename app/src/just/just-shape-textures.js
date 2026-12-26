@@ -167,11 +167,14 @@ function get_levels(name) {
 let strip = { key: "", level: /** @type {Level | null} */ (null) };
 /**
  * A texture as wide as an outline, a row for each of its pixels. WHY: then a pixel needs only one look into it.
+ * Wider outlines than the finest level share one strip: while the Size slider is dragged, a new one for each
+ * size took as long as the drawing.
  * @param {string} name
- * @param {number} size
+ * @param {number} outline_size
  * @returns {Level}
  */
-function get_strip(name, size) {
+function get_strip(name, outline_size) {
+	const size = outline_size > ROWS ? 2 * ROWS : outline_size;
 	const key = `${name} ${size}`;
 	if (strip.key !== key) {
 		const levels = get_levels(name);
@@ -259,17 +262,8 @@ function get_sections(points, size, is_ring) {
 	return sections;
 }
 
-/**
- * Where an edge meets the middle of a row. WHY always from its upper end: the piece on the
- * other side of it must get the same number, to the last digit.
- * @param {Point} a
- * @param {Point} b
- * @param {number} y
- */
-function crossing(a, b, y) {
-	const [upper, lower] = a.y < b.y || (a.y === b.y && a.x < b.x) ? [a, b] : [b, a];
-	return upper.x + (y - upper.y) * (lower.x - upper.x) / (lower.y - upper.y);
-}
+/** The edges of the piece that is painted, up to four: x and y of the upper end, how far to the lower one, and its y. */
+const edges = new Float64Array(4 * 5);
 
 /**
  * Paints a piece of the ribbon over what is there. Its corners lie around it in a row; the first three say how the texture lies.
@@ -290,20 +284,29 @@ function fill_piece({ coverage, width, height, tiles }, { data, rows, columns },
 	];
 	const [u_x, u_y] = slopes("u");
 	const [v_x, v_y] = slopes("v");
-	const ys = corners.map(({ y }) => y);
-	const last = Math.min(height, Math.ceil(Math.max(...ys) - 0.5));
+	let [highest, lowest] = [Infinity, -Infinity];
+	corners.forEach((p, i) => {
+		// WHY always from the upper end: the piece on the other side of the edge must get the same
+		// crossings, to the last digit.
+		const q = corners[(i + 1) % corners.length];
+		const [upper, lower] = p.y < q.y || (p.y === q.y && p.x < q.x) ? [p, q] : [q, p];
+		edges.set([upper.x, upper.y, lower.x - upper.x, lower.y - upper.y, lower.y], i * 5);
+		highest = Math.min(highest, p.y);
+		lowest = Math.max(lowest, p.y);
+	});
+	const end = corners.length * 5;
+	const last = Math.min(height, Math.ceil(lowest - 0.5));
 	const tile_columns = Math.ceil(width / TILE);
-	for (let y = Math.max(0, Math.ceil(Math.min(...ys) - 0.5)); y < last; y++) {
+	for (let y = Math.max(0, Math.ceil(highest - 0.5)); y < last; y++) {
 		const middle = y + 0.5;
 		let from = Infinity;
 		let to = -Infinity;
-		for (let i = 0; i < corners.length; i++) {
-			const p = corners[i];
-			const q = corners[(i + 1) % corners.length];
-			if ((p.y <= middle) !== (q.y <= middle)) {
-				const x = crossing(p, q, middle);
-				from = Math.min(from, x);
-				to = Math.max(to, x);
+		// (A piece can be a few pixels wide and hundreds high: this runs as often as the loop below.)
+		for (let edge = 0; edge < end; edge += 5) {
+			if (middle >= edges[edge + 1] && middle < edges[edge + 4]) {
+				const x = edges[edge] + (middle - edges[edge + 1]) * edges[edge + 2] / edges[edge + 3];
+				if (x < from) { from = x; }
+				if (x > to) { to = x; }
 			}
 		}
 		const x1 = Math.max(0, Math.ceil(from - 0.5));
@@ -394,7 +397,7 @@ function paint_outline(width, height, lines, name, size) {
 	});
 	const lengths = all.map((sections) => sections[sections.length - 1]?.along ?? 0);
 	const total = lengths.reduce((sum, length) => sum + length, 0);
-	const scale = stretched ? (level.columns - 0.01) / total : 1;
+	const scale = stretched ? (level.columns - 0.01) / total : level.rows / size;
 	let start = 0;
 	all.forEach((sections, line) => {
 		fill_ribbon(map, level, sections, start, scale);

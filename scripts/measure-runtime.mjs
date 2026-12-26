@@ -93,6 +93,8 @@ let THEME = DEFAULT_THEME;
 
 async function newGuardedPage(browser, origin) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+	// (The welcome window of a first start would lie over the toolbar.)
+	await context.addInitScript(() => { localStorage["jspaint just welcome shown"] = "1"; });
 	if (THEME) {
 		await context.addInitScript((theme) => {
 			localStorage["jspaint dev just"] = "true"; // (versions before 2.0)

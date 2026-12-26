@@ -370,7 +370,8 @@ function page_side() {
 				const off = [0, 1, 2].map((k) => (sums[k] - sums[k + 3]) / SQUARE ** 2);
 				const [left, top] = [clip.x + x / devicePixelRatio, clip.y + y / devicePixelRatio];
 				const reach = SQUARE / devicePixelRatio + 12; // (their shadows too)
-				if (off.some((value) => Math.abs(value) > 45) && sums[6] > 254 * SQUARE ** 2 && // (not the checkerboard)
+				// (64 of 255: a slanting edge that lies one pixel of the screen further, at a scale of 125 %.)
+				if (off.some((value) => Math.abs(value) > 64) && sums[6] > 254 * SQUARE ** 2 && // (not the checkerboard)
 					!covered.some((rect) => left + reach > rect.left && left - 12 < rect.right && top + reach > rect.top && top - 12 < rect.bottom)) {
 					count++;
 					first ||= `the first one at ${Math.round((left - box.left) / magnification)},${Math.round((top - box.top) / magnification)} on the picture: ${off.map(Math.round)}`;
@@ -386,6 +387,9 @@ function page_side() {
 		const picture = copy_of(main_canvas);
 		if (selection) {
 			picture.getContext("2d").drawImage(selection.canvas, selection.x, selection.y);
+		}
+		if (textbox?.editor.text) {
+			picture.getContext("2d").drawImage(textbox.canvas, textbox.x, textbox.y);
 		}
 		return picture;
 	};
