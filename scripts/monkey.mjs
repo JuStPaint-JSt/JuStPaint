@@ -570,7 +570,8 @@ async function look() {
 	const { width, height } = page.viewportSize();
 	await page.mouse.move(width / 2, height - 6); // (off the picture: a brush shows itself there)
 	await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
-	const clip = await page.evaluate(() => monkey.show_only_picture(true));
+	// (Not of a polygon or a curve that is not finished: that is only on the screen yet.)
+	const clip = await page.evaluate(() => !monkey.state().is_unfinished && monkey.show_only_picture(true));
 	const png = clip && await page.screenshot({ clip });
 	const problem = clip && await page.evaluate(([png, clip]) => monkey.compare_screen(png, clip), [png.toString("base64"), clip]);
 	await page.evaluate(() => { monkey.show_only_picture(false); });
