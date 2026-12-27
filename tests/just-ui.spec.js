@@ -229,7 +229,7 @@ test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) =
 	await news.click();
 	await expect(page.locator(".window:visible .window-title", { hasText: "Project News" })).toBeVisible();
 	await expect(news).not.toHaveClass(/just-news-unseen/);
-	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("2.1.0");
+	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("2.2.0");
 	await page.reload();
 	await page.waitForFunction(() => document.querySelector(".just-toolbar"));
 	await expect(news).not.toHaveClass(/just-news-unseen/);

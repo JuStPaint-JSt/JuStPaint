@@ -4,7 +4,7 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
-## Unreleased
+## 2.2.0 - 2026-12-27
 
 ### Added
 - **Just:** a text box has the round handle, as in Windows 11 Paint (D-087): turn it, and go on typing at

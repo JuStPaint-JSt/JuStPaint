@@ -9,7 +9,7 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q135) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q140) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
@@ -18,7 +18,8 @@ Q94-Q95: `git show ef6ffea:docs/QA.md`, Q96-Q98: `git show 299a2d9:docs/QA.md`,
 Q99-Q101: `git show 929e72c:docs/QA.md`, Q102-Q104: `git show 12ac893:docs/QA.md`,
 Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.md`,
 Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`,
-Q127-Q131: `git show c27d56b:docs/QA.md`, Q132-Q135: `git show ec00e4e:docs/QA.md`.
+Q127-Q131: `git show c27d56b:docs/QA.md`, Q132-Q135: `git show ec00e4e:docs/QA.md`,
+Q136-Q140: `git show bc4652b:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -28,22 +29,7 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q136 The tour's end.** Settings > Take the tour > Just Paint! -> the window fades out as it stands; nothing in it jumps to the side. Also with Escape and from a later page.
-
-**Q137 Turned text (D-087).** In Just, the Text tool:
-1. Draw a box, type a word, drag the round handle over it -> the text turns with its frame; the letters stay sharp.
-2. Type on, with Enter too -> new lines go on at the same angle, the first line stays where it is.
-3. Move the box by its frame, resize it with a handle, change the font size -> all of it at that angle.
-4. Shift while turning -> steps of 15 degrees. Click beside the box -> the picture has the text exactly as it was shown.
-
-**Q138 Project News (D-088).** In Just, the megaphone:
-1. The header: a big megaphone, your version, "Check for updates"; under it the versions as cards. In light and dark, in Polish.
-2. Check for updates -> "Checking...", then "You have the latest version." Without network -> "Could not check." Escape closes the window at any moment.
-3. (Installed app, after the next release) News before the restart -> "A new version is ready...", without the button.
-
-**Q139 Toolbar.** A picture higher than the window (e.g. 500 x 900): select a part, View > Automatically hide toolbar, drag the selection -> it follows the pointer and does not jump.
-
-**Q140 Narrow window.** Make the window about 700 px wide -> the status bar still ends with the zoom slider and "+"; the picture's size is gone from it (Image properties has it).
+Nothing.
 
 ## Release run
 
@@ -67,7 +53,7 @@ keeps the version the Service Worker holds until every tab of it is closed
    brush and the eraser, at Fit and at 100 % -> shown at once, no lag, no
    pause between strokes; undo exact.
 9. (D) Text: several fonts, sizes and colors in one box (Just), a long text, the
-   box resized, commit -> the picture shows what the box showed.
+   box resized and turned, commit -> the picture shows what the box showed.
 10. (D) Draw, close the window at once, reopen -> the last stroke is there.
     File > Manage Storage: newest first; Open and Remove work.
 11. (D) File > Print -> only the picture, on one page.
