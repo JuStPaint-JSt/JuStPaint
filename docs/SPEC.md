@@ -101,9 +101,9 @@ In this order (D-029, D-037, D-041):
   a new shape that stays open to changes until a click elsewhere (D-072), the remaining shapes (D-077),
   the brushes with a texture (D-078), outline and fill styles (D-080), a rotate handle on shapes and
   selections (D-081), Recent and History (D-075, D-079).
-- **v2.2 - small things after it:** a rotate handle on text boxes (built, D-087), a header with "Check for
-  updates" in Project News (built, D-088), Undo that survives a
-  restart, if it measures well (D-079).
+- **v2.2 - small things after it** (built): a rotate handle on text boxes (D-087), a header with "Check for
+  updates" in Project News (D-088).
+- **To be thought about again:** Undo that survives a restart (D-079 Am. 1; a prototype exists).
 - **v2.5 - mobile:** a touch UI for phones.
 - **v3 - layers** (upstream has a single canvas).
 - **v3.1 - Remove background:** a small local algorithm, no AI (D-062).

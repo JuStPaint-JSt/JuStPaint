@@ -2700,6 +2700,9 @@ gets an "Amendment" under it; numbers are never reused.
 - The small pictures are decoded one after another when they are first shown, not stored.
 - In Just; the Win98 UI has its own gray "Recent File", which could get the names later (D-031).
 - Date: 2026-12-25.
+- Amendment 1 (owner, 2026-12-27): **the steps do not survive a restart, for now** (point 4). A prototype works and costs next to
+  nothing at run time, but it is 44 KB more, a rewrite of the autosave, and what was painted over or cropped away
+  would stay on the disk. The prototype is kept; to be thought about again in a later stage.
 
 ## D-080 Textures for outlines and fills
 - Context: the lists Outline and Fill of the shapes had five dummies: Crayon, Marker, Oil brush, Natural pencil,
