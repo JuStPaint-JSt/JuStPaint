@@ -47,8 +47,8 @@ export const launch = ({ gpu = true, args = [] } = {}) => chromium.launch({ exec
  * and Just since; name one to compare across that line. Works for JS Paint 1.1.0
  * too (requests to other hosts are cut off).
  */
-export async function open_app(browser, url, { theme = "", viewport = { width: 1600, height: 900 }, init, animations = "off", go = true, scale = 1 } = {}) {
-	const context = await browser.newContext({ viewport, serviceWorkers: "block", colorScheme: "light", deviceScaleFactor: scale });
+export async function open_app(browser, url, { theme = "", viewport = { width: 1600, height: 900 }, init, animations = "off", go = true, scale = 1, phone = false } = {}) {
+	const context = await browser.newContext({ viewport, serviceWorkers: "block", colorScheme: "light", deviceScaleFactor: scale, isMobile: phone, hasTouch: phone });
 	const page = await context.newPage();
 	const host = new URL(url).host;
 	await context.route((address) => address.protocol.startsWith("http") && address.host !== host, (route) => route.abort());

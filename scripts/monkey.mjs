@@ -5,6 +5,7 @@
 //   node scripts/monkey.mjs --seed=1234          the same actions again, with the same theme, language, zoom...
 //   node scripts/monkey.mjs --zoom=1.3 --scale=1.25 --theme=just-dark.css --language=pl --transparent=yes
 //   node scripts/monkey.mjs --runs=10            ten seeds, one after another
+//   node scripts/monkey.mjs --phone=yes          with fingers, one or two, on the screen of a phone (D-090)
 //   node scripts/monkey.mjs --replay=captures/monkey/1234.json              the actions of a run that failed
 //   node scripts/monkey.mjs ... --verbose        prints every action, and what is open after it
 //   node scripts/monkey.mjs old=/tmp/v200/app --replay=captures/monkey/1234.json     has an older version it too?
@@ -20,7 +21,7 @@ import { launch, open_app, read_args, serve } from "./bench/common.mjs";
 
 const { variants, options } = read_args({
 	seed: 0, runs: 1, seconds: 45, actions: 400, shrink: 60, port: 8870,
-	theme: "", language: "", zoom: 0, scale: 0, transparent: "", // (chosen by the seed, unless given here)
+	theme: "", language: "", zoom: 0, scale: 0, transparent: "", phone: "", // (chosen by the seed, unless given here)
 	replay: "", ignore: "", out: "captures/monkey", verbose: "",
 });
 
@@ -115,6 +116,11 @@ function page_side() {
 		return { left, top, right, bottom, picture: {
 			left: Math.max(left, picture.left), top: Math.max(top, picture.top), right: Math.min(right, picture.right), bottom: Math.min(bottom, picture.bottom),
 		} };
+	};
+	/** The button of the folded group (a phone, a narrow window) that something is in. */
+	monkey.group_of = ({ of, i = 0 }) => {
+		const all = [...document.querySelectorAll(of)];
+		return all[i % all.length]?.closest(".just-group")?.className.match(/just-group-\w+/)?.[0];
 	};
 	monkey.find = (place) => {
 		if (Array.isArray(place)) {
@@ -473,8 +479,83 @@ let page;
 /** @param {Place} place @param {{ x: number, y: number }} [from] */
 const find = (place, from) => ("by" in place ? { x: from.x + place.by[0], y: from.y + place.by[1] } : page.evaluate((place) => monkey.find(place), place));
 
+// #region Fingers
+/** On a phone: what sends them. @type {import("@playwright/test").CDPSession | null} */
+let touch = null;
+const PHONES = [[360, 640], [360, 640], [412, 840], [780, 340], [360, 340]]; // (the last one: the keyboard is open)
+/** Where all fingers are now; none: the last one is lifted. @param {{ x: number, y: number }[]} points @param {string} [type] */
+const put_fingers = (points, type = points.length ? "touchMove" : "touchEnd") => touch.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
+/** @param {Place} place */
+async function tap(place) {
+	let point = await find(place);
+	if (!point && "of" in place) { // (in a sheet that is not open)
+		const group = await page.evaluate((place) => monkey.group_of(place), place);
+		const button = group && await find({ of: `.${group} > .just-group-collapsed` });
+		if (button) {
+			await page.touchscreen.tap(button.x, button.y);
+			await page.waitForTimeout(30);
+			point = await find(place);
+		}
+	}
+	if (point) {
+		await page.touchscreen.tap(point.x, point.y);
+	}
+	return Boolean(point);
+}
+/** One finger; `meanwhile` a second one lands, or the system takes the touch. */
+async function drag_finger({ from, to = [], meanwhile }) {
+	const start = await find(from);
+	if (!start) {
+		return;
+	}
+	const inside = ({ x, y }) => ({ x: Math.max(1, x), y: Math.max(1, y) }); // (the browser refuses others)
+	let last = inside(start);
+	await put_fingers([last], "touchStart");
+	for (const [i, place] of to.entries()) {
+		const goal = inside(await find(place, start) ?? start);
+		for (let part = 1; part <= 4; part++) {
+			await put_fingers([{ x: last.x + (goal.x - last.x) * part / 4, y: last.y + (goal.y - last.y) * part / 4 }]);
+		}
+		last = goal;
+		if (i === 0 && meanwhile?.finger) {
+			const second = inside(await find(meanwhile.finger));
+			await put_fingers([last, second], "touchStart");
+			for (let part = 1; part <= 4; part++) {
+				await put_fingers([{ x: last.x + part * 6, y: last.y }, { x: second.x - part * 9, y: second.y + part * 5 }]);
+			}
+			if (meanwhile.stays) { // (the first one goes on alone)
+				await put_fingers([last]);
+				await put_fingers([{ x: last.x + 30, y: last.y + 20 }]);
+			}
+			break;
+		}
+		if (i === 0 && meanwhile?.cancel) {
+			await touch.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+			return;
+		}
+	}
+	await put_fingers([]);
+}
+/** Two fingers from the start. */
+async function pinch({ at, apart, by }) {
+	const { x, y } = await find(at);
+	const pair = (distance, shift) => [{ x: Math.max(1, x - distance + shift), y }, { x: x + distance + shift, y: y + shift }];
+	const [first, second] = pair(apart[0], 0);
+	await put_fingers([first], "touchStart");
+	await put_fingers([first, second], "touchStart");
+	for (let part = 1; part <= 5; part++) {
+		await put_fingers(pair(apart[0] + (apart[1] - apart[0]) * part / 5, by * part / 5));
+	}
+	await put_fingers([]);
+	await page.waitForTimeout(40);
+}
+// #endregion
+
 /** @param {Place} place @param {object} [options] @returns {Promise<boolean>} whether it was there */
 async function click(place, options) {
+	if (touch) {
+		return await tap(place) && (options?.clickCount !== 2 || await tap(place));
+	}
 	const point = await find(place);
 	if (point) {
 		await page.mouse.move(point.x, point.y);
@@ -485,6 +566,10 @@ async function click(place, options) {
 
 /** @param {{ from: Place, to?: Place[], button?: "left" | "right" | "middle", held?: string, meanwhile?: { key?: string, press?: "left" | "right", blur?: boolean, wheel?: number } }} args */
 async function drag({ from, to = [], button = "left", held, meanwhile }) {
+	if (touch) {
+		await drag_finger({ from, to, meanwhile });
+		return;
+	}
 	const start = await find(from);
 	if (!start) {
 		return;
@@ -570,7 +655,9 @@ function growing_listeners() {
 /** What is on the screen is what the canvas has. */
 async function look() {
 	const { width, height } = page.viewportSize();
-	await page.mouse.move(width / 2, height - 6); // (off the picture: a brush shows itself there)
+	if (!touch) {
+		await page.mouse.move(width / 2, height - 6); // (off the picture: a brush shows itself there)
+	}
 	await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
 	// (Not of a polygon or a curve that is not finished: that is only on the screen yet.)
 	const clip = await page.evaluate(() => !monkey.state().is_unfinished && monkey.show_only_picture(true));
@@ -613,6 +700,8 @@ const OBJECT = ".selection > canvas, .open-shape:not(.open-line), .open-line lin
 /** What of the menus is safe to click: [menu, item]. (Not Open, Print and Exit, which leave the page.) */
 const MENU_ITEMS = [[0, 0], [0, 7], [0, 8], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3], [2, 4], [2, 5], [2, 7]];
 
+const PHONE_MENU_ITEMS = [[0, 0], [0, 7], [0, 8], [1, 0], [1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3]];
+
 /** @typedef {ReturnType<typeof make_chance>} Chance */
 /** @typedef {{ is_just: boolean, tool: string, object: string, is_unfinished: boolean, size: number[], selection_size: number[], over: string, has_history: boolean }} State */
 /**
@@ -626,6 +715,17 @@ const ACTIONS = {
 		make: ({ spot, maybe, pick }) => ({ at: spot(), ...(maybe(0.35) ? { button: pick(["right", "right", "middle"]) } : {}), ...(maybe(0.15) ? { clickCount: 2 } : {}) }),
 		play: ({ at, ...options }) => click(at, options),
 	},
+	// (With fingers, on a phone.)
+	pinch: {
+		make: ({ spot, whole }) => ({ at: spot(), apart: [whole(20, 90), whole(20, 140)], by: whole(-60, 60) }),
+		play: pinch,
+	},
+	drag_disturbed: {
+		make: ({ spot, list, maybe }) => ({ from: spot(), to: list(1, 3, spot), meanwhile: maybe(0.7) ? { finger: spot(), stays: maybe(0.4) } : { cancel: true } }),
+		play: drag,
+	},
+	phone_button: { make: ({ whole }) => ({ i: whole(0, 7) }), play: ({ i }) => click({ of: ".just-phone-options .just-button", i }) },
+	phone_size: { make: ({ pick }) => ({ size: pick(PHONES) }), play: async ({ size: [width, height] }) => { await page.setViewportSize({ width, height }); await page.waitForTimeout(80); } },
 	// (Three presses make a curve; a polygon ends with a double click.)
 	finish: {
 		make: ({ list, spot }) => ({ at: list(2, 4, spot) }),
@@ -696,7 +796,9 @@ const ACTIONS = {
 		play: async ({ i, to }) => {
 			const slider = { of: ".just-side .just-slider", i };
 			const [start, end] = [await find(slider), await find({ ...slider, part: [0.5, to] })];
-			if (start && end) {
+			if (start && end && touch) {
+				await page.touchscreen.tap(end.x, end.y);
+			} else if (start && end) {
 				await page.mouse.move(start.x, start.y);
 				await page.mouse.down();
 				await page.mouse.move(end.x, end.y, { steps: 3 });
@@ -764,7 +866,7 @@ const ACTIONS = {
 	},
 	zoom_button: { make: ({ whole }) => ({ i: whole(0, 2) }), play: ({ i }) => click({ of: ".just-status-bar > .just-button", i }) },
 	menu: {
-		make: ({ pick }) => ({ item: pick(MENU_ITEMS) }),
+		make: ({ pick }) => ({ item: pick(touch ? PHONE_MENU_ITEMS : MENU_ITEMS) }),
 		play: async ({ item: [menu, i] }) => {
 			await click({ of: ".just-menu-row .menu-button", i: menu });
 			await page.waitForTimeout(50);
@@ -814,6 +916,7 @@ function likely({ is_just, tool, object, is_unfinished, over, has_history }) {
 	}
 	const is_shape = /LINE|CURVE|RECTANGLE|POLYGON|ELLIPSE|JUST/.test(tool);
 	const other_tool = object || is_unfinished ? 0.3 : 1; // (what is open is more interesting)
+	const with_fingers = touch ? { pinch: 9, drag_disturbed: 9, phone_button: 9, phone_size: 1.5, wheel: 0, context_menu: 0, window_size: 0, key: 2, thickness: 0, brush: 0, selection: 0, zoom_button: 0, undo_button: 8 } : {};
 	return {
 		drag: object ? 8 : 22, click: 6, finish: is_unfinished ? 20 : 1, wheel: 4, context_menu: /SELECT/.test(tool) ? 5 : 0,
 		handle: object ? 18 : 1, turn: object ? 16 : 0, move: object ? 16 : 0,
@@ -823,6 +926,7 @@ function likely({ is_just, tool, object, is_unfinished, over, has_history }) {
 		color: 7, color_slot: 1, crop: object === "selection" ? 1.5 : 0, rotate: 2, flip: 2, resize_window: 1.2, image_properties: 0.8, edit_colors: 0.4, undo_button: 3,
 		zoom_to: 2, zoom_button: 1, menu: 2, settings: 0.4, history: has_history ? 0 : 0.7, history_step: has_history ? 12 : 0, history_close: has_history ? 3 : 0,
 		theme: 0.7, window_size: 0.7, look: 5, there_and_back: 1.5, reload: 0.4, wait: 0.7,
+		...with_fingers,
 	};
 }
 // #endregion
@@ -834,9 +938,11 @@ const FINE = /Error getting the Clipboard|can't be inserted into Paint|Schowka|j
 let reported = [];
 
 /** @param {import("@playwright/test").Browser} browser @param {Record<string, any>} settings */
-async function open_page(browser, { url, theme, language, scale }) {
-	const opened = await open_app(browser, url, { theme, scale, viewport: { width: 1400, height: 850 }, init: page_side, go: false });
+async function open_page(browser, { url, theme, language, scale, phone }) {
+	const on_phone = phone === "yes";
+	const opened = await open_app(browser, url, { theme, scale, viewport: on_phone ? { width: 360, height: 640 } : { width: 1400, height: 850 }, phone: on_phone, init: page_side, go: false });
 	({ page } = opened);
+	touch = on_phone ? await opened.context.newCDPSession(page) : null;
 	await opened.context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await page.addInitScript((language) => { localStorage["jspaint language"] = language; }, language);
 	reported = [];
@@ -977,6 +1083,7 @@ try {
 				scale: chance.pick([1, 1, 1.25]),
 				zoom: chance.pick([1, 1, 0.5, 1.3, 2]),
 				transparent: chance.pick(["no", "no", "no", "yes"]),
+				phone: "no",
 			};
 			for (const key of Object.keys(settings)) {
 				settings[key] = options[key] || settings[key];
