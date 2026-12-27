@@ -19,7 +19,7 @@ const default_tool = window.get_tool_by_id(window.TOOL_PENCIL);
 // WHY: on a phone the first picture stands as the screen does, and fits it at 50 % (D-090).
 // (Without the bars around it and the margin of just-zoom.js; on its side the toolbar is at the edge.)
 const is_on_phone = window.phone_query.matches && document.documentElement.dataset.uiFamily === "just";
-const [bars_beside, bars_over] = innerWidth >= 560 && innerHeight <= 500 ? [64, 96] : [0, 152];
+const [bars_beside, bars_over] = innerWidth >= 560 && innerHeight <= 500 ? [68, 96] : [0, 152];
 const default_canvas_width = is_on_phone ? 2 * Math.max(100, innerWidth - bars_beside - 40) : 683;
 const default_canvas_height = is_on_phone ? 2 * Math.max(100, innerHeight - bars_over - 40) : 384;
 let my_canvas_width = default_canvas_width;

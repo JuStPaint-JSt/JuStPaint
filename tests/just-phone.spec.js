@@ -92,10 +92,13 @@ test("the layout: everything on the screen, 44 px high, and the picture never mo
 test("the row of options belongs to the tool", async ({ page }) => {
 	await open(page);
 	const row = page.locator(".just-phone-options");
+	/** (All of the row is used.) */
+	const right_of = async (locator) => { const { x, width } = await locator.boundingBox(); return x + width; };
 	await expect(row.getByLabel("Size", { exact: true })).toBeVisible();
-	await expect(row.getByLabel("Opacity", { exact: true })).toBeVisible();
+	expect(await right_of(row.getByLabel("Opacity", { exact: true }))).toBeGreaterThan(335);
 	await page.locator(".just-group-selection .just-split-main").tap();
 	await expect(row.getByLabel("Crop")).toBeDisabled();
+	expect(await right_of(row.getByLabel("Select all"))).toBeGreaterThan(335);
 	await row.getByLabel("Select all").tap();
 	await expect(row.getByLabel("Crop")).toBeEnabled();
 	await row.getByLabel("Delete").tap();
@@ -447,6 +450,18 @@ test("on its side: the toolbar at the edge, the picture keeps its height; a tabl
 	expect(bar.x + bar.width).toBe(780);
 	expect(bar.height).toBe(340);
 	expect(area.height).toBeGreaterThan(230);
+	const opacity = await page.locator(".just-phone-options").getByLabel("Opacity", { exact: true }).boundingBox();
+	expect(opacity.x + opacity.width).toBeGreaterThan(690);
+	// No name is cut off, in Polish either.
+	await page.evaluate(() => { localStorage["jspaint language"] = "pl"; });
+	await page.reload();
+	for (const size of [{ width: 780, height: 340 }, { width: 360, height: 640 }]) {
+		await page.setViewportSize(size);
+		await expect(page.locator(".just-toolbar")).toContainText("Zaznaczenie");
+		expect(await page.locator(".just-toolbar .just-group-label").evaluateAll((all) => all.filter((label) => label.scrollWidth > label.clientWidth).map((label) => label.textContent))).toEqual([]);
+	}
+	await page.evaluate(() => { localStorage["jspaint language"] = "en"; });
+	await page.reload();
 	await page.setViewportSize({ width: 1000, height: 800 });
 	await expect(page.locator("html.just-phone")).toHaveCount(0);
 	await expect(page.locator(".just-top > .just-toolbar .just-group-tools .just-group-body")).toBeVisible();
