@@ -1,13 +1,13 @@
 // @ts-check
 /* global available_languages, get_language, get_language_endonym, localize, MenuBar, set_language */
 /* global airbrush_size:writable, brush_shape, brush_size:writable, eraser_size:writable, pencil_size:writable, stroke_size:writable */
-/* global $canvas_area, default_airbrush_size, default_brush_size, default_stroke_size, magnification, main_canvas, pointer, pointer_active, redos, selected_colors, selected_tool, selected_tools, selection, textbox, tool_go, undos */
+/* global $canvas_area, default_airbrush_size, default_brush_size, default_stroke_size, magnification, main_canvas, pointer, pointer_active, redos, return_to_tools, selected_colors, selected_tool, selected_tools, selection, textbox, tool_go, undos */
 // The "Just" UI: Windows 11 Paint chrome for the Just Light / Just Dark themes
 // (D-031, D-036). Imported by app.js only when a Just theme is in use. Layout
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
 import { get_color_slots, get_empty_color } from "../color-slots.js";
-import { crop_to_selection, file_save, file_save_as, image_invert_colors, get_tool_by_id, is_latest_news_unseen, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
+import { crop_to_selection, deselect, file_save, file_save_as, image_invert_colors, get_tool_by_id, is_latest_news_unseen, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { set_selection_hooks } from "../OnCanvasSelection.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
@@ -21,12 +21,12 @@ import { MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { close_just_dialog, radios, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { soft_brush } from "./just-brush.js";
-import { close_open_shape, handle_open_shape_key, keep_shape_open } from "./just-open-shape.js";
+import { ARROWS, close_open_shape, handle_open_shape_key, keep_shape_open } from "./just-open-shape.js";
 import { build_guides } from "./just-guides.js";
-import { SHAPE_TOOLS, THICKNESSES, build_toolbar } from "./just-toolbar.js";
+import { SHAPE_TOOLS, THICKNESSES, build_toolbar, pick_select_tool } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
-import { forget_original, make_not_turnable, make_turnable, resize_selection } from "./just-turn-selection.js";
-import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, write_option } from "./just-ui.js";
+import { forget_original, make_not_turnable, make_turnable, resize_selection, stretch_selection } from "./just-turn-selection.js";
+import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, write_option } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The phone layout (D-090), loaded only on a phone. */
@@ -73,11 +73,12 @@ const SIZE_KEYS = {
 	End: (size) => Math.max(size, SIZE_MAX),
 };
 /**
- * Tool letters, as Windows 11 Paint's tooltips show them (D-037: "Pencil
- * (P)", "Fill (B)", "Text (T)", "Eraser (E)"; the other tools show none).
+ * Tool letters, as Windows 11 Paint's tooltips show them (D-037, D-097); S is Select.
  * @type {Record<string, ToolID>}
  */
-const TOOL_KEYS = { p: TOOL_PENCIL, b: TOOL_FILL, t: TOOL_TEXT, e: TOOL_ERASER };
+const TOOL_KEYS = { p: TOOL_PENCIL, b: TOOL_FILL, t: TOOL_TEXT, e: TOOL_ERASER, i: TOOL_PICK_COLOR, z: TOOL_MAGNIFIER };
+/** Pressed again they give back the tool before. */
+const KEYS_THERE_AND_BACK = ["i", "z"];
 /**
  * The canvas cursor by tool, as in Windows 11 Paint (D-037; CSS: "Canvas
  * cursors" in just.css). Brushes and the eraser: a small dotted crosshair
@@ -272,7 +273,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// WHY a menu bar of its own: os-gui has no context menus, but its menu
 	// bar's popups bring submenus (Rotate, Flip) and keyboard use. Its only
 	// button is an invisible point (CSS) placed where the menu should open.
-	const context_menu_bar = MenuBar({ Canvas: make_canvas_menu(() => { load_layers().then((panel) => { panel.copy_visible(); }); }) });
+	const context_menu = { Canvas: make_canvas_menu(() => { load_layers().then((panel) => { panel.copy_visible(); }); }) };
+	const context_menu_bar = MenuBar(context_menu);
+	follow_window_shortcuts(context_menu_bar, context_menu);
 	context_menu_bar.setKeyboardScope(); // no Alt keys of its own
 	const context_anchor = context_menu_bar.element;
 	context_anchor.classList.add("jspaint-just", "just-context-anchor");
@@ -978,7 +981,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 
 	// #region Keys (D-037: Windows 11 Paint's; the Win98 family keeps its own)
 	/**
-	 * Ctrl+"+" / Ctrl+"-": the tool's size, one pixel at a time (as the
+	 * Ctrl with the numpad's "+" / "-": the tool's size, one pixel at a time (as the
 	 * slider's arrows), or the next shape thickness.
 	 * @param {1 | -1} direction
 	 */
@@ -1013,12 +1016,37 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		update_helper_layer();
 	};
 	/**
+	 * Page Up, Page Down, Home and End, with Ctrl Home and End sideways, move the view (D-097).
+	 * WHY by hand: the browser does it only after a click in the canvas area.
+	 * @param {KeyboardEvent} event
+	 * @returns {boolean} handled
+	 */
+	const handle_scroll_key = (event) => {
+		if (!/^(PageUp|PageDown|Home|End)$/.test(event.key)) {
+			return false;
+		}
+		const { clientHeight, scrollHeight, scrollWidth, scrollTop, scrollLeft } = canvas_area;
+		const place = {
+			"false PageUp": [scrollLeft, scrollTop - clientHeight],
+			"false PageDown": [scrollLeft, scrollTop + clientHeight],
+			"false Home": [scrollLeft, 0],
+			"false End": [scrollLeft, scrollHeight],
+			"true Home": [0, scrollTop],
+			"true End": [scrollWidth, scrollTop],
+		}[`${event.ctrlKey || event.metaKey} ${event.key}`];
+		if (!place || event.altKey || event.shiftKey || !settings.hidden || (/** @type {Element} */ (event.target)).closest?.(`input, select, textarea, [contenteditable], [role=slider], ${NOT_FOR_TOOL_KEYS}`)) {
+			return false;
+		}
+		canvas_area.scrollTo(place[0], place[1]);
+		return true;
+	};
+	/**
 	 * @param {KeyboardEvent} event
 	 * @returns {boolean} whether the key was handled (the app then prevents
 	 * its default and skips its own keys)
 	 */
 	const handle_key = (event) => {
-		if (handle_zoom_key(event) || handle_open_shape_key(event)) {
+		if (handle_zoom_key(event) || handle_open_shape_key(event) || handle_scroll_key(event)) {
 			return true;
 		}
 		const ctrl = event.ctrlKey || event.metaKey;
@@ -1040,13 +1068,14 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		if (ctrl && !event.altKey) {
 			// WHY handled for every tool: the browser would zoom the whole
 			// page, menus and toolbar included.
-			if (event.key === "+" || event.key === "=" || event.code === "NumpadAdd") {
-				step_tool_size(1);
+			if (event.code === "NumpadAdd" || event.code === "NumpadSubtract") {
+				step_tool_size(event.code === "NumpadAdd" ? 1 : -1);
 				return true;
 			}
+			// On the main keyboard they zoom the picture (D-097).
 			// ("_": Ctrl+Shift+"-", which the browser takes as zoom out too.)
-			if (event.key === "-" || event.key === "_" || event.code === "NumpadSubtract") {
-				step_tool_size(-1);
+			if (["+", "=", "-", "_"].includes(event.key)) {
+				zoom_step(event.key === "+" || event.key === "=" ? 1 : -1);
 				return true;
 			}
 		}
@@ -1076,8 +1105,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			return false;
 		}
 		// The layers' (not in a text or a field: Ctrl+Shift+C and the rest are the browser's there).
-		if (ctrl && !event.altKey && settings.hidden && (layers_panel || (event.shiftKey && (letter === "N" || letter === "C"))) &&
-			/^(H|B|N|C|PAGEUP|PAGEDOWN|DELETE)$/.test(letter) && !(/** @type {Element} */ (event.target)).closest?.("input, textarea, [contenteditable], .window")) {
+		// (Ctrl+Shift+N works in a text too, D-097: it is put down first.)
+		if (ctrl && !event.altKey && settings.hidden && (layers_panel ? /^(H|B|N|C|PAGEUP|PAGEDOWN|DELETE)$/.test(letter) : event.shiftKey ? /^[HBNC]$/.test(letter) : letter === "H") &&
+			!(/** @type {Element} */ (event.target)).closest?.(event.shiftKey && letter === "N" ? "input, .window" : "input, textarea, [contenteditable], .window")) {
 			if (layers_panel) {
 				return layers_panel.handle_key(event);
 			}
@@ -1098,9 +1128,32 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			}
 			return true;
 		}
-		const tool_id = plain && !event.repeat && !pointer_active ? TOOL_KEYS[event.key.toLowerCase()] : undefined;
-		if (tool_id && settings.hidden && !(/** @type {Element} */ (event.target)).closest?.(NOT_FOR_TOOL_KEYS)) {
-			select_tool(get_tool_by_id(tool_id));
+		// These do the same as without Shift in the Win98 UI, and nothing in Windows 11 Paint.
+		if (ctrl && event.shiftKey && !event.altKey && /^[AEFORW]$/.test(letter)) {
+			return true;
+		}
+		if (selection && !pointer_active) {
+			if (event.altKey && event.key in ARROWS) {
+				stretch_selection(/** @type {import("../OnCanvasSelection.js").OnCanvasSelection} */ (selection), event.key, ctrl ? 1 : 10);
+				return true;
+			}
+			if (event.key === " " && !event.altKey && !event.shiftKey && !is_control(event.target)) {
+				deselect();
+				return true;
+			}
+		}
+		const key = event.key.toLowerCase();
+		const tool_id = TOOL_KEYS[key];
+		if ((tool_id || key === "s") && plain && !event.repeat && !pointer_active && settings.hidden && !(/** @type {Element} */ (event.target)).closest?.(NOT_FOR_TOOL_KEYS)) {
+			if (key === "s") {
+				pick_select_tool();
+			} else if (selected_tool.id === tool_id && KEYS_THERE_AND_BACK.includes(key)) {
+				// (After Z, Z the tool before is the Magnifier itself.)
+				const [before] = return_to_tools;
+				select_tool(before.id === tool_id ? get_tool_by_id(TOOL_PENCIL) : before);
+			} else {
+				select_tool(get_tool_by_id(tool_id));
+			}
 			return true;
 		}
 		return false;

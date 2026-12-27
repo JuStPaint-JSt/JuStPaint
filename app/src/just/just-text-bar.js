@@ -11,6 +11,7 @@ import { eachFont } from "../$FontBox.js";
 import { set_text_bar_hook } from "../OnCanvasTextBox.js";
 import { get_color_slots } from "../color-slots.js";
 import { $G, get_rgba_from_color, make_canvas } from "../helpers.js";
+import { deselect } from "../functions.js";
 import { TOOL_TEXT } from "../tools.js";
 import { make_text_turnable } from "./just-open-shape.js";
 import { button, close_flyout, el, flyout_item, make_flyout, toggle_flyout } from "./just-ui.js";
@@ -25,7 +26,8 @@ const fit_size = (size) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, size));
 
 /** @typedef {"bold" | "italic" | "underline" | "strikethrough"} TextStyle */
 const STYLES = /** @type {TextStyle[]} */ (["bold", "italic", "underline", "strikethrough"]);
-/** Ctrl+letter in the text box, as in Windows 11 Paint. */
+/** Ctrl+letter in the text box, as in Windows 11 Paint (D-097). @type {Record<string, TextToolFontOptions["align"]>} */
+const ALIGN_KEYS = { L: "left", E: "center", R: "right" };
 const STYLE_KEYS = /** @type {Record<string, TextStyle>} */ ({ B: "bold", I: "italic", U: "underline" });
 
 /** @param {string} name */
@@ -258,7 +260,8 @@ function build_text_bar(on_steps) {
 	/** @type {[TextToolFontOptions["align"], string][]} */
 	const ALIGNS = [["left", "Align left"], ["center", "Align center"], ["right", "Align right"]];
 	const align_buttons = ALIGNS.map(([align, label]) => {
-		const b = button({ icon: `align-${align}`, tooltip: label, action: () => { set_style({ align }); back_to_text(); } });
+		const shortcut = `Ctrl+${Object.keys(ALIGN_KEYS).find((key) => ALIGN_KEYS[key] === align)}`;
+		const b = button({ icon: `align-${align}`, tooltip: label, shortcut, action: () => { set_style({ align }); back_to_text(); } });
 		b.dataset.align = align;
 		return b;
 	});
@@ -350,14 +353,32 @@ function build_text_bar(on_steps) {
 
 	/** @param {KeyboardEvent} event */
 	const on_key = (event) => {
-		const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
-		const style = ctrl ? STYLE_KEYS[event.key.toUpperCase()] : undefined;
-		if (style) {
+		if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+			return;
+		}
+		const letter = event.key.toUpperCase();
+		const [style, align] = event.shiftKey ? [] : [STYLE_KEYS[letter], ALIGN_KEYS[letter]];
+		if (style || align) {
 			// (Also keeps Ctrl+U, view source, from the browser.)
 			event.preventDefault();
 			if (!event.repeat) {
-				toggle_style(style);
+				if (style) {
+					toggle_style(style);
+				} else {
+					set_style({ align });
+				}
 			}
+		} else if (event.shiftKey && (event.key === ">" || event.key === "<")) {
+			// To the next size of the list.
+			event.preventDefault();
+			const { size } = text_tool_font;
+			const next = event.key === ">" ? SIZES.find((other) => other > size) : [...SIZES].reverse().find((other) => other < size);
+			if (next) {
+				set_style({ size: next });
+			}
+		} else if (event.key === " " && !event.shiftKey) {
+			event.preventDefault();
+			deselect(); // (the text is put down)
 		}
 	};
 

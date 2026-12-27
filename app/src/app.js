@@ -8,8 +8,8 @@ import { Handles } from "./Handles.js";
 import { default_palette } from "./color-data.js";
 import { get_color_slots, has_third_color } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
-import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_image_blob, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, open_from_file, paste_image_from_file, paste_image_from_uri, open_flattened_copy, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap } from "./functions.js";
-import { $G, E, TAU, get_file_extension, get_help_folder_icon, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
+import { cancel, clear, confirm_overwrite_capability, delete_selection, delete_what_was_cut, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_canvas_to_copy, get_image_blob, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, open_from_file, paste_image_from_file, paste_image_from_uri, open_flattened_copy, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, take_back, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap } from "./functions.js";
+import { $G, E, TAU, get_file_extension, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
 import { is_app_window } from "./menus.js";
 import { rotate } from "./image-manipulation.js";
 import { get_layers } from "./layers.js";
@@ -562,7 +562,8 @@ $G.on("keydown", (e) => {
 		return;
 	}
 	if (e.key === "Escape") { // Note: Escape handled below too! (after input/textarea return condition)
-		if (textbox && textbox.$editor.is(target)) {
+		// (Not in the Just UI: Escape takes the text back there, see below. Nor an Escape that ends what an input method is composing.)
+		if (textbox && textbox.$editor.is(target) && get_ui_family() === "win98") {
 			deselect();
 		}
 	}
@@ -584,9 +585,12 @@ $G.on("keydown", (e) => {
 		textbox.$editor[0].focus({ preventScroll: true });
 		return;
 	}
-	if (in_text_field || keys_belong_to_a_window(target)) {
-		const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
-		const letter = e.key.toUpperCase();
+	const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
+	const letter = e.key.toUpperCase();
+	// In a text that is open on the picture some of the app's keys work, as in Windows 11 Paint (D-097).
+	const for_the_app = textbox?.$editor[0].contains(target) && get_ui_family() === "just" && !e.originalEvent.isComposing &&
+		(/^(ESCAPE|F11|F12)$/.test(letter) || (ctrl && /^[SNOWG]$/.test(letter)));
+	if ((in_text_field && !for_the_app) || keys_belong_to_a_window(target)) {
 		// The keys stay away from the browser too, as when the app handled
 		// them: Ctrl+"+"/"-" would zoom the whole page, Ctrl+O and Ctrl+S open
 		// the browser's file dialogs, Ctrl+R reload in a tab, Ctrl+E and Ctrl+L
@@ -658,7 +662,9 @@ $G.on("keydown", (e) => {
 	}
 
 	if (e.key === "Escape") { // Note: Escape handled above too!
-		if (selection) {
+		if (get_ui_family() === "just" && (selection || textbox) && !pointer_active) {
+			take_back();
+		} else if (selection) {
 			deselect();
 		} else {
 			cancel();
@@ -930,18 +936,16 @@ $G.on("cut copy paste", (e) => {
 	if (!cd) { return; }
 
 	if (e.type === "copy" || e.type === "cut") {
-		if (selection && selection.canvas) {
+		const canvas = get_canvas_to_copy();
+		if (canvas && (selection || !keys_belong_to_a_window(/** @type {HTMLElement} */ (/** @type {unknown} */ (e.target))))) {
 			const do_sync_clipboard_copy_or_cut = () => {
 				// works only for pasting within a jspaint instance
-				const data_url = selection.canvas.toDataURL();
+				const data_url = canvas.toDataURL();
 				cd.setData("text/x-data-uri; type=image/png", data_url);
 				cd.setData("text/uri-list", data_url);
 				cd.setData("URL", data_url);
 				if (e.type === "cut") {
-					delete_selection({
-						name: localize("Cut"),
-						icon: get_help_folder_icon("p_cut.png"),
-					});
+					delete_what_was_cut();
 				}
 			};
 			if (!navigator.clipboard || !navigator.clipboard.write) {
@@ -1063,6 +1067,28 @@ function tool_go(selected_tool, event_name) {
 		tool_painted(selected_tool);
 	}
 }
+/** The straight line the Pencil draws with Shift: where it began, and its direction once that is clear. @type {{ x: number, y: number, way: [number, number] | null } | null} */
+let straight = null;
+/**
+ * As in Windows 11 Paint (D-097): level, upright or at 45 degrees, whichever is nearest to the first few pixels. It stays that way.
+ * @param {boolean} is_straight Shift is held
+ */
+function go_straight(is_straight) {
+	if (!is_straight) {
+		straight = null;
+		return;
+	}
+	straight ??= { x: pointer_previous.x, y: pointer_previous.y, way: null };
+	const [dx, dy] = [pointer.x - straight.x, pointer.y - straight.y];
+	if (!straight.way && Math.hypot(dx, dy) * magnification >= 4) {
+		const angle = Math.round(Math.atan2(dy, dx) / (TAU / 8)) * (TAU / 8);
+		straight.way = [Math.round(Math.cos(angle)), Math.round(Math.sin(angle))];
+	}
+	const [x, y] = straight.way ?? [0, 0];
+	// (Slanting: as far as both go. In the other direction it goes back over itself.)
+	const length = x && y ? Math.sign(dx * x) * Math.min(Math.abs(dx), Math.abs(dy)) : dx * x + dy * y;
+	pointer = { x: straight.x + x * length, y: straight.y + y * length };
+}
 function canvas_pointer_move(e) {
 	// WHY: a palm beside a pen, or a finger on the toolbar, would draw a line to itself. (Not by the id
 	// alone: Firefox gives some pens a new one all the time, see "pointerup pointercancel".)
@@ -1087,8 +1113,10 @@ function canvas_pointer_move(e) {
 		}
 	}
 
-	if (shift) {
-		// TODO: snap to 45 degrees for Pencil and Polygon tools
+	if (selected_tool.id === TOOL_PENCIL && get_ui_family() === "just") {
+		go_straight(e.shiftKey);
+	} else if (shift) {
+		// TODO: snap to 45 degrees for the Polygon tool
 		// TODO: manipulating the pointer object directly is a bit of a hack
 		if (
 			selected_tool.id === TOOL_LINE ||
@@ -1324,6 +1352,7 @@ $canvas.on("pointerdown", (e) => {
 	ctrl = e.ctrlKey;
 	shift = e.shiftKey || shift_lock;
 	pointer_start = pointer_previous = pointer = to_canvas_coords(e);
+	straight = null;
 
 	const interval_ids = [];
 	selected_tools.forEach((selected_tool) => {

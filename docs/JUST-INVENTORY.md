@@ -130,19 +130,26 @@ selection.
 | Edit colours (`7-edit-colours`) | spectrum square (hue, saturation), preview, value slider, hex field, RGB/HSV dropdown, three value fields; Basic colours 4 x 12; Customised colours 4 x 6 + "+"; OK / Cancel | done (E2, `just-edit-colors.js`): own window; custom colors are kept across sessions (D-044) |
 | Save changes (`7-save-changes`) | "Do you want to save your work?" / "There are unsaved changes in "<path>"." / Save, Don't save, Cancel | done (E3, D-052): upstream's prompt in these words, styled in `just.css` |
 
-## 6. Keyboard shortcuts (owner confirmed in the VM)
+## 6. Keyboard shortcuts (every key pressed in the VM, 2026-12-27, Paint 11.2609.441.0; ours: D-097)
 
-Ctrl+N, Ctrl+O, Ctrl+S, F12 (Save as), Ctrl+P, Alt+F4, Ctrl+Z, Ctrl+Y,
-Ctrl+A, Ctrl+X, Ctrl+C, Ctrl+V, Delete, Ctrl+Shift+X (Crop), Ctrl+E (Image
-properties), Ctrl+W (Resize and skew), Ctrl+R (Rulers), Ctrl+G
-(Gridlines), F11 (Full screen), Ctrl+PageUp / Ctrl+PageDown (zoom), Ctrl+B
-/ Ctrl+I / Ctrl+U (text), Ctrl+"+" / Ctrl+"-" (size), arrows (move a
-selection by 1 px), Shift+F10 (context menu), Esc, F10 / Alt (access keys).
-From the menus: Ctrl+0 (100 %), Ctrl+1 (Fit to window), Ctrl+Shift+I
-(Invert colour), Ctrl+Shift+C (Copy visible layers: dummy), Ctrl+Shift+S
-(Save as project: omit). Tool letters from tooltips: P (Pencil), B (Fill).
-In a browser tab the reserved keys (Ctrl+W, Ctrl+N, Ctrl+PageUp/PageDown...)
-get fallback labels as in v1.5 (D-032); in an app window the real keys work.
+- **File and view:** Ctrl+N, O, S, P; F12 Save as; Alt+F4; Ctrl+E Image properties; Ctrl+W Resize and skew; Ctrl+R Rulers; Ctrl+G Gridlines; F11 Full screen
+  (any key leaves it); Ctrl+PageUp / PageDown and Ctrl+"+" / "-" on the main keyboard zoom; Ctrl+0 100 %, Ctrl+1 Fit; Page Up / Down, Home / End, Ctrl+Home /
+  End move the view. Ctrl+Shift+S is Save as project there, Save as in ours until `.paint` comes.
+- **Tools:** P, B, T, E, and S (again: Rectangle / Free-form), I and Z (again: the tool before). Ctrl+"+" / "-" on the numpad: the size, or twice / half
+  the selection.
+- **Edit:** Ctrl+Z, Y, X, C, V, A, Ctrl+Insert, Shift+Insert, Shift+Delete. Cut and Copy with nothing selected: the whole picture (the active layer).
+  Ctrl+Shift+X Crop, Ctrl+Shift+I Invert color.
+- **Selection, open shape:** arrows 1 px, also with Shift or Ctrl; Alt+arrows resize by 10 px, Ctrl+Alt+arrows by 1 (the top left corner stays); Space puts
+  it down; Escape takes everything back; Delete; Shift+F10 the menu. Dragged with Ctrl a copy stays, with Shift a trail; a corner with Shift keeps the
+  proportions.
+- **Text:** Ctrl+B, I, U; Ctrl+L, E, R (J there too); Ctrl+Shift+">" / "<" the size; Ctrl+Space puts it down; Escape throws it away. The keys of File and
+  View work in it.
+- **Pencil with Shift:** a straight line, level, upright or at 45 degrees; the first few pixels decide which, for the whole stroke.
+- **Layers:** Ctrl+Shift+N new, Ctrl+Shift+C Copy visible layers, Ctrl+H hide, Ctrl+Shift+H hide the background, Ctrl+Shift+B its color, Ctrl+Shift+PageUp /
+  PageDown move, Ctrl+Shift+Delete. Also with the panel closed.
+- **Not in ours:** the letters over the toolbar after Alt; Tab through a selection's handles, which the arrows then move; the arrows that move the mouse
+  pointer (a page cannot). **Only in ours:** Enter, Backspace, F4, Ctrl+Shift+Z, Alt+Backspace, Ctrl+Shift+Y, Ctrl+F, Ctrl+"[" "]" "," ".", "+" / "-" alone.
+- In a browser tab the reserved keys (Ctrl+W, Ctrl+N, Ctrl+PageUp / PageDown) get other labels, as in v1.5 (D-032); in the app window the real ones work.
 
 ## 7. Win98-family features with no Windows 11 counterpart
 
@@ -173,8 +180,7 @@ Layers button; Edit > Copy visible layers (and its context menu item);
    canvas size, then the selection size. JSt does the same (`just.css`),
    7 to 3 columns of shapes first, and animates it (D-056).
 3. Tool letters: Text (T), Eraser (E) (`9-tooltip-text`, `9-tooltip-eraser`),
-   besides Pencil (P), Fill (B). Color picker, Magnifier, Brushes, Shapes:
-   not captured; the tooltips get letters with the shortcuts in stage D.
+   besides Pencil (P), Fill (B); Select (S), Color picker (I), Magnifier (Z). Brushes and Shapes have none (section 6).
 
 ## 10. Layers (v3; recorded in the VM on 2026-12-27, Paint 11.2609.441.0; the owner's screenshots `layers-*`)
 

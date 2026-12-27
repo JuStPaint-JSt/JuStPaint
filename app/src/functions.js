@@ -2294,6 +2294,25 @@ function deselect(going_to_history_node) {
 }
 
 /**
+ * Escape in the Just UI, as in Windows 11 Paint (D-097): the selection goes, with all that was done to it since it was
+ * made or pasted, or the open text. Different from there: Redo brings it back.
+ */
+function take_back() {
+	if (textbox?.editor.text) {
+		undoable({ // (its text is in no state yet)
+			name: localize("Text"),
+			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
+			soft: true,
+		}, () => { }, () => null);
+	}
+	let state = current_history_node;
+	while (state.parent && (state.selection_image || state.textbox_text != null)) {
+		state = state.parent;
+	}
+	go_to_history_node(state, true);
+}
+
+/**
  * @param {{name?: string, icon?: HTMLImageElement | HTMLCanvasElement}} [meta] - overrides certain properties of ActionMetadata
  */
 function delete_selection(meta = {}) {
@@ -2451,18 +2470,35 @@ function getSelectionText() {
 	return window.getSelection().toString();
 }
 
+/** What Cut and Copy take: the selection; in the Just UI without one the whole picture (the active layer), as in Windows 11 Paint (D-097). */
+function get_canvas_to_copy() {
+	if (selection) {
+		return selection.canvas;
+	}
+	return get_ui_family() === "just" && !textbox && !pointer_active && !getSelectionText() ? main_canvas : null;
+}
+/** The second half of Cut. */
+function delete_what_was_cut() {
+	if (get_canvas_to_copy()) {
+		(selection ? delete_selection : clear)({
+			name: localize("Cut"),
+			icon: get_help_folder_icon("p_cut.png"),
+		});
+	}
+}
 /**
  * @param {boolean} [execCommandFallback]
  */
 function edit_copy(execCommandFallback) {
 	const text = getSelectionText();
+	const canvas = get_canvas_to_copy();
 
 	if (text.length > 0) {
 		if (can_use_clipboard("writeText", "copy", execCommandFallback)) {
 			navigator.clipboard.writeText(text);
 		}
-	} else if (selection && selection.canvas && can_use_clipboard("write", "copy", execCommandFallback)) {
-		selection.canvas.toBlob((blob) => {
+	} else if (canvas && can_use_clipboard("write", "copy", execCommandFallback)) {
+		canvas.toBlob((blob) => {
 			sanity_check_blob(blob, () => {
 				navigator.clipboard.write([
 					new ClipboardItem({ [blob.type]: blob }),
@@ -2483,10 +2519,7 @@ function edit_cut(execCommandFallback) {
 		return;
 	}
 	edit_copy();
-	delete_selection({
-		name: localize("Cut"),
-		icon: get_help_folder_icon("p_cut.png"),
-	});
+	delete_what_was_cut();
 }
 /**
  * @param {boolean} [execCommandFallback]
@@ -2558,12 +2591,13 @@ function image_invert_colors() {
 	}, (outline) => outline);
 }
 
-function clear() {
+/** @param {{ name?: string, icon?: HTMLImageElement | HTMLCanvasElement }} [meta] */
+function clear(meta = {}) {
 	deselect();
 	cancel();
 	undoable({
-		name: localize("Clear Image"),
-		icon: get_help_folder_icon("p_blank.png"),
+		name: meta.name ?? localize("Clear Image"),
+		icon: meta.icon ?? get_help_folder_icon("p_blank.png"),
 	}, () => {
 		if (transparency) {
 			main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
@@ -4107,10 +4141,10 @@ function sanity_check_blob(blob, okay_callback) {
 export {
 	is_latest_news_unseen,
 	latest_news_version,
-	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
+	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, delete_what_was_cut, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
-	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, on_every_layer, open_flattened_copy, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,
+	file_info, file_save_as, get_canvas_to_copy, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
+	meld_textbox_into_canvas, on_every_layer, open_flattened_copy, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, take_back, toggle_grid,
 	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
 	update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

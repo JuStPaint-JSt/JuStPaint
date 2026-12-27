@@ -7,6 +7,7 @@
 import { get_color_slots, select_color_slot, set_color_slots_selectable } from "../color-slots.js";
 import { crop_to_selection, delete_selection, get_tool_by_id, image_stretch_and_skew, invert_selection, select_all, select_tool } from "../functions.js";
 import { $G } from "../helpers.js";
+import { app_window_query, window_shortcut } from "../menus.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT, TEXTURED_BRUSHES } from "../tools.js";
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
@@ -174,11 +175,12 @@ function glide_on_resize(toolbar, shapes) {
  * @param {object} options
  * @param {string} options.icon
  * @param {string} options.tooltip
+ * @param {string} [options.shortcut]
  * @param {HTMLElement} options.flyout
  * @param {() => void} options.action
  */
-function split_button({ icon: icon_id, tooltip, flyout, action }) {
-	const main = button({ icon: icon_id, tooltip, class_name: "just-split-main", action });
+function split_button({ icon: icon_id, tooltip, shortcut, flyout, action }) {
+	const main = button({ icon: icon_id, tooltip, shortcut, class_name: "just-split-main", action });
 	const more = button({ icon: "chevron-down", tooltip: localize("%1 options", localize(tooltip)), class_name: "just-split-more" });
 	attach_flyout(more, flyout);
 	const split = el("div", "just-split", [main, more]);
@@ -197,6 +199,14 @@ function dropdown(icon_id, tooltip, flyout, class_name = "") {
 	b.append(icon("chevron-down"));
 	attach_flyout(b, flyout);
 	return b;
+}
+
+/** The one Select's button picks: Rectangle or Free-form. @type {ToolID} */
+let select_tool_id = TOOL_SELECT;
+/** The key S (D-097): Select as it was used last; again: the other of the two. */
+function pick_select_tool() {
+	const other = select_tool_id === TOOL_SELECT ? TOOL_FREE_FORM_SELECT : TOOL_SELECT;
+	select_tool(get_tool_by_id(selected_tool.id === select_tool_id ? other : select_tool_id));
 }
 
 /**
@@ -242,12 +252,11 @@ function build_toolbar(set_text_color, toggle_layers) {
 	};
 
 	// #region Selection
-	/** @type {ToolID} */
-	let select_tool_id = TOOL_SELECT;
 	const selection_flyout = make_flyout();
 	const selection_split = split_button({
 		icon: "select",
 		tooltip: "Selection",
+		shortcut: "S",
 		flyout: selection_flyout,
 		action: () => { select_tool(get_tool_by_id(select_tool_id)); },
 	});
@@ -295,6 +304,14 @@ function build_toolbar(set_text_color, toggle_layers) {
 	flip_flyout.append(...FLIP_ITEMS.map((item) => flyout_item(item)));
 	const flip_button = dropdown("flip", "Flip", flip_flyout);
 	const resize = button({ icon: "resize", tooltip: "Resize and skew", class_name: "just-big", action: () => { image_stretch_and_skew(); } });
+	const show_resize_key = () => {
+		// (In a browser tab Ctrl+W closes the tab: D-032.)
+		const { shortcutLabel, ariaKeyShortcuts } = window_shortcut("Ctrl+W", "Ctrl+Alt+W");
+		resize.dataset.tooltip = `${localize("Resize and skew")} (${shortcutLabel})`;
+		resize.setAttribute("aria-keyshortcuts", ariaKeyShortcuts);
+	};
+	show_resize_key();
+	app_window_query.addEventListener("change", show_resize_key);
 	const image_group = make_group("Image", "resize", [
 		// Column by column: Crop over the empty place of Remove background (omitted, D-036).
 		el("div", "just-grid just-image-grid", [crop, el("span"), rotate_button, flip_button]),
@@ -309,8 +326,8 @@ function build_toolbar(set_text_color, toggle_layers) {
 			tool_button(TOOL_FILL, "fill", "Fill", "B"),
 			tool_button(TOOL_TEXT, "text", "Text", "T"),
 			tool_button(TOOL_ERASER, "eraser", "Eraser", "E"),
-			tool_button(TOOL_PICK_COLOR, "pick-color", "Color picker"),
-			tool_button(TOOL_MAGNIFIER, "magnifier", "Magnifier"),
+			tool_button(TOOL_PICK_COLOR, "pick-color", "Color picker", "I"),
+			tool_button(TOOL_MAGNIFIER, "magnifier", "Magnifier", "Z"),
 		]),
 	]);
 	// #endregion
@@ -585,4 +602,4 @@ function build_toolbar(set_text_color, toggle_layers) {
 	return { toolbar, update, set_active };
 }
 
-export { SHAPE_TOOLS, THICKNESSES, build_toolbar };
+export { SHAPE_TOOLS, THICKNESSES, build_toolbar, pick_select_tool };

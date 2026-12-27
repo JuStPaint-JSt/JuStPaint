@@ -1,5 +1,5 @@
 // @ts-check
-/* global $canvas_area, magnification */
+/* global $canvas_area, magnification, shift_lock */
 import { get_ui_family } from "./theme.js";
 import { $G, E, get_canvas_padding, make_css_cursor, to_canvas_coords, turn } from "./helpers.js";
 
@@ -76,12 +76,16 @@ function Handles(options) {
 		$h.add($grab_region).css("touch-action", "none");
 
 		let rect;
+		/** Its size when it was grabbed. */
+		let first = { width: 1, height: 1 };
 		let dragged = false;
 		const resizes_height = y_axis !== HANDLE_MIDDLE;
 		const resizes_width = x_axis !== HANDLE_MIDDLE;
 		const is_start = y_axis === HANDLE_TOP || x_axis === HANDLE_LEFT;
 		// (Whether it is useless can change: see options.size_only.)
 		const useless = () => size_only() && is_start;
+		/** With Shift, as in Windows 11 Paint (D-097): the corners of a selection and an open shape, not of the picture or a text box. */
+		const keeps_proportions = () => resizes_height && resizes_width && !options.constrain_rect && get_ui_family() === "just";
 		{ // (the handle's dragging; a useless handle ignores it)
 
 			let cursor_fname;
@@ -160,6 +164,11 @@ function Handles(options) {
 				new_rect.width = Math.max(1, new_rect.width);
 				new_rect.height = Math.max(1, new_rect.height);
 
+				if ((event.shiftKey || shift_lock) && keeps_proportions()) {
+					const scale = Math.max(new_rect.width / first.width, new_rect.height / first.height);
+					new_rect.width = Math.max(1, Math.round(first.width * scale));
+					new_rect.height = Math.max(1, Math.round(first.height * scale));
+				}
 				if (options.constrain_rect) {
 					new_rect = options.constrain_rect(new_rect, x_axis, y_axis);
 				} else {
@@ -195,6 +204,8 @@ function Handles(options) {
 					return;
 				}
 				dragged = false;
+				const { width, height } = options.get_rect();
+				first = { width, height };
 				if (event.button === 0) {
 					$G.on("pointermove", drag);
 					$("body").css({ cursor }).addClass("cursor-bully");

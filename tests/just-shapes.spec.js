@@ -210,7 +210,7 @@ test("a new shape stays open: it moves, takes another size and outline, and its 
 	expect((await look(page)).box).toEqual(pixels_of(5, [120, 70], [320, 220]));
 	await drag(page, [320, 220], [270, 170]);
 	expect((await look(page)).box).toEqual(pixels_of(5, [120, 70], [270, 170]));
-	await page.keyboard.press("Control+=");
+	await page.keyboard.press("Control+NumpadAdd");
 	expect(await page.evaluate(() => stroke_size)).toBe(8);
 	const { box, others } = await look(page, [BLACK]);
 	expect(others).toBe(0);
@@ -283,7 +283,7 @@ test("the Windows 98 Tool Box has its 16 tools, no more; a shape it does not kno
 	await to_theme("just-light.css");
 	await expect(page.locator(".just-toolbar")).toBeVisible();
 	await pick_shape(page, "Heart");
-	await page.locator('.just-toolbar [data-tooltip="Color picker"]').click();
+	await page.locator('.just-toolbar [aria-label="Color picker"]').click();
 	await to_theme("classic.css");
 	await expect(page.locator(".tool.selected")).toHaveAttribute("title", "Pick Color");
 	await page.locator(".main-canvas").click();

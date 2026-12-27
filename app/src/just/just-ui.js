@@ -286,6 +286,9 @@ function button({ icon: icon_id, label, tooltip: name, shortcut, class_name = ""
 	return b;
 }
 
+/** What takes Space itself, or is typed in. @param {EventTarget | null} target */
+const is_control = (target) => target instanceof Element && Boolean(target.closest("button, a, input, select, textarea, summary, [contenteditable], [role=slider], [role=listbox], .menus, .menu-popup, .just-flyout, .window"));
+
 /**
  * Marks a control as a dummy (D-036): it does nothing but say "Coming soon!",
  * on hover and on click or tap.
@@ -479,4 +482,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { COMING_SOON, LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };
+export { COMING_SOON, LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };

@@ -223,7 +223,10 @@ function page_side() {
 
 		// The picture and its history.
 		const count = count_differences(picture_of(current_history_node), main_canvas);
-		if (count) {
+		if (count && selection?.place) {
+			// (What a transparent selection leaves out shows under it as long as nothing happens to it, and
+			// follows the color that is chosen: D-084. The step has it right again once the selection is put down.)
+		} else if (count) {
 			wrong("the history has another picture than the canvas", `"${current_history_node.name}", ${count} pixels`);
 		} else {
 			keep_truth(); // (an open shape changes its step)
@@ -528,6 +531,7 @@ const KEYS = {
 	"Escape": 8, "Delete": 5, "Enter": 4, "Backspace": 1, "ArrowLeft": 2, "ArrowRight": 2, "ArrowUp": 2, "ArrowDown": 2,
 	"Control+z": 12, "Control+y": 7, "Control+a": 3, "Control+c": 3, "Control+x": 2, "Control+v": 4, "Control+Shift+X": 2, "Control+Shift+I": 1,
 	"p": 1, "b": 1, "e": 1, "t": 1, "Control++": 2, "Control+-": 2, "+": 1, "-": 1, "Control+0": 1, "Control+1": 1, "Control+r": 0.5, "Control+g": 0.5, "Shift+F10": 1,
+	"s": 2, "i": 0.5, "z": 0.5, " ": 2, "Control+ ": 1, "Alt+ArrowRight": 1, "Alt+ArrowUp": 1, "Control+Alt+ArrowLeft": 0.5, "Control+NumpadAdd": 1, "Control+NumpadSubtract": 1, "PageDown": 0.5, "Home": 0.5,
 };
 // #endregion
 

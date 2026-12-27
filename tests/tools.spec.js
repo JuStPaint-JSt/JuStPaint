@@ -139,7 +139,7 @@ test("the Magnifier's frame shows the picture's colors inverted, 1 pixel wide", 
 });
 
 for (const [name, open, pick] of /** @type {const} */ ([["Win98", openApp, (page) => selectTool(page, "Pick Color")],
-	["Just", openJust, (page) => page.locator('.just-toolbar [data-tooltip="Color picker"]').click()]])) {
+	["Just", openJust, (page) => page.locator('.just-toolbar [aria-label="Color picker"]').click()]])) {
 	test(`${name}: the picked color is exact, whatever the browser does to pixels that are read (D-063)`, async ({ page }) => {
 		await open(page);
 		const colors = ["0,0,0", "255,255,255", "1,2,3", "254,127,128", "12,200,77", "99,98,97", "0,128,255", "31,63,127", "240,15,16", "5,250,5"];

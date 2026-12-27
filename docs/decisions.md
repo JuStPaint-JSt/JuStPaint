@@ -2965,6 +2965,10 @@ gets an "Amendment" under it; numbers are never reused.
 - For a finger also: the round and square handles take 44 px, a polygon closes within 24 px of its start, a tap with the Text tool opens a text
   box, and on a phone a button stands for Shift (straight lines, squares, circles).
 - Date: 2026-12-27.
+- **Amendment 1 (owner, 2026-12-27):** a second finger that comes later took the stroke back, and it looked lost: Redo had it, but nobody looks there.
+  Now **what is drawn stays, as a step that Undo takes back,** and the two fingers move the view. A shape stays open to changes, a polygon keeps its
+  point, a selection stays where it was dragged. Taken back, as before, is only what was the start of a pinch: a stroke under 250 ms, a finger that lay
+  still for under 500 ms, and the tools that leave nothing on the picture (Text, Magnifier, Color picker). A pen still takes a palm's stroke back.
 
 ## D-094 v3: how layers work inside
 - Context: v3 brings the layers of the current Windows 11 Paint to Just. The engine has one canvas, named in 203 lines of 19 files. A plan with
@@ -3009,11 +3013,6 @@ gets an "Amendment" under it; numbers are never reused.
   cannot be stored (a full disk, blocked site data), a Classic theme asks first, and Cancel stays in Just. Ctrl+S into a file that has a name does
   not ask about flattening, as in Paint.
 
-- **Amendment 1 (owner, 2026-12-27):** a second finger that comes later took the stroke back, and it looked lost: Redo had it, but nobody looks there.
-  Now **what is drawn stays, as a step that Undo takes back,** and the two fingers move the view. A shape stays open to changes, a polygon keeps its
-  point, a selection stays where it was dragged. Taken back, as before, is only what was the start of a pinch: a stroke under 250 ms, a finger that lay
-  still for under 500 ms, and the tools that leave nothing on the picture (Text, Magnifier, Color picker). A pen still takes a palm's stroke back.
-
 ## D-096 The graphics memory is lost: start again from the autosave
 - Context (the audit before 2.5.0, 2026-12-27; tried with a real crash of the GPU process): the canvas and every picture of the history live in the
   graphics card's memory. When it is lost - a computer that wakes up, a driver that restarts, Android that takes memory from an app in the
@@ -3024,4 +3023,24 @@ gets an "Amendment" under it; numbers are never reused.
   (chosen):** a blink, and the drawing is back as it was at most a second before. Undo starts anew, as after every start.
 - Twice within 30 seconds: no reload, but a message, and the autosave stays.
 - Both interfaces: it is a fix (D-031).
+- Date: 2026-12-27.
+
+## D-097 Just: the keys of Windows 11 Paint, 1:1
+- Context (owner, 2026-12-27): "as far as possible 1:1"; the Win98 UI keeps the Windows 98 keys. Every key was pressed in Paint 11.2609.441.0 in the VM
+  and compared with ours; the list is in `JUST-INVENTORY.md` 6.
+- Decision, all of it only in Just:
+  1. **Tools:** S, I and Z besides P, B, T, E. A second S goes from Rectangle to Free-form and back, a second I or Z to the tool before.
+  2. **Ctrl+"+" and Ctrl+"-" on the main keyboard zoom**; the numpad's change the size, and double or halve a selection. (D-037 had the size for both.
+     "+" and "-" alone still change the size: a laptop may have no numpad.)
+  3. **Escape takes back** a selection with all that was done to it (moved, resized, turned, stamped, pasted), and an open text. It put both down.
+     Different on purpose: **Ctrl+Y brings it back**, where Paint has lost it.
+  4. **Ctrl+C and Ctrl+X with nothing selected** take the whole picture, or the active layer.
+  5. **In an open text** Ctrl+S, F12, Ctrl+N, O, W, G, F11 and Ctrl+Shift+N work (an exception to D-039); Ctrl+L, E, R align, Ctrl+Shift+">" and "<"
+     make the letters bigger and smaller, Ctrl+Space puts the text down.
+  6. **Selection and open shape:** Alt+arrows resize by 10 px, Ctrl+Alt+arrows by 1; Space puts them down; Shift at a corner handle keeps the proportions.
+  7. **The Pencil with Shift** draws a straight line, level, upright or at 45 degrees. The direction is that of the first 4 px, as there.
+  8. The layers' keys work before the panel was ever opened. Ctrl+Shift with A, E, F, O, R, W does nothing.
+- Kept, though Paint has nothing there: Enter and Backspace on a selection, F4, Ctrl+Shift+Z, Ctrl+Shift+Y, Ctrl+F, rotating with Ctrl+"[" "]" "," ".".
+- Not done: the letters over the toolbar after Alt, and Tab through a selection's handles (both bigger; the owner decides). Paint moves the mouse pointer with
+  the arrows, which a page cannot. The steps of zoom keys and buttons stay ours (Paint: 10 points; the owner found them too slow, D-061).
 - Date: 2026-12-27.

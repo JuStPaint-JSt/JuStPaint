@@ -1122,7 +1122,7 @@ test("big brushes paint the same as upstream, by rows (D-037, Q49)", async ({ pa
 });
 
 
-test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-037 D5)", async ({ page }) => {
+test("Windows 11 keys: tool letters, Ctrl+numpad plus/minus, F11, F12, menu labels (D-037 D5)", async ({ page }) => {
 	await openJust(page);
 	// Whether the app kept the key from the browser (e.g. its page zoom).
 	await page.evaluate(() => {
@@ -1137,42 +1137,41 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 		expect(await toolId(page)).toBe(id);
 	}
 
-	// Ctrl+"+" / Ctrl+"-": brushes +-1 px, shapes through 1, 3, 5, 8 px.
+	// Ctrl with "+" / "-" of the numpad (D-097): brushes +-1 px, shapes through 1, 3, 5, 8 px.
 	await page.locator(".just-group-brushes .just-split-main").click();
 	await page.evaluate(() => { brush_size = 20; });
-	await page.keyboard.press("Control+Equal");
+	await page.keyboard.press("Control+NumpadAdd");
 	expect(await prevented()).toBe(true);
 	expect(await page.evaluate(() => brush_size)).toBe(21);
 	await expect(page.locator(".just-size-preview")).toBeVisible();
-	await page.keyboard.press("Control+Minus");
-	await page.keyboard.press("Control+Minus");
+	await page.keyboard.press("Control+NumpadSubtract");
+	await page.keyboard.press("Control+NumpadSubtract");
 	expect(await page.evaluate(() => brush_size)).toBe(19);
-	await page.keyboard.press("Control+Shift+Minus"); // "_": the browser's zoom out too
-	expect(await prevented()).toBe(true);
+	await page.keyboard.press("Control+NumpadSubtract");
 	expect(await page.evaluate(() => brush_size)).toBe(18);
 	await page.locator('.just-group-shapes [data-tooltip="Rectangle"]').first().click();
 	await page.evaluate(() => { stroke_size = 1; });
 	const strokes = [];
 	for (let i = 0; i < 4; i++) {
-		await page.keyboard.press("Control+Equal");
+		await page.keyboard.press("Control+NumpadAdd");
 		strokes.push(await page.evaluate(() => stroke_size));
 	}
-	await page.keyboard.press("Control+Minus");
+	await page.keyboard.press("Control+NumpadSubtract");
 	strokes.push(await page.evaluate(() => stroke_size));
 	// (D-037 g) past 8 px, 1 px at a time up to 248, the Size slider's end.
 	expect(strokes).toEqual([3, 5, 8, 9, 8]);
 	await page.evaluate(() => { stroke_size = 246; });
 	for (let i = 0; i < 3; i++) {
-		await page.keyboard.press("Control+Equal");
+		await page.keyboard.press("Control+NumpadAdd");
 	}
 	expect(await page.evaluate(() => stroke_size)).toBe(248);
 	await expect(page.locator(".just-side .just-slider").first()).toHaveValue("1000");
 	await page.keyboard.press("+"); // upstream's key: on to upstream's 500 px
 	expect(await page.evaluate(() => stroke_size)).toBe(249);
-	await page.keyboard.press("Control+Equal"); // never the wrong way
+	await page.keyboard.press("Control+NumpadAdd"); // never the wrong way
 	expect(await page.evaluate(() => stroke_size)).toBe(249);
-	await page.keyboard.press("Control+Minus");
-	await page.keyboard.press("Control+Minus");
+	await page.keyboard.press("Control+NumpadSubtract");
+	await page.keyboard.press("Control+NumpadSubtract");
 	expect(await page.evaluate(() => stroke_size)).toBe(247);
 	// The Size list stays as it is: a size off it checks nothing.
 	await page.locator('.just-group-shapes [data-tooltip="Size"]').click();
@@ -1181,10 +1180,10 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 	await page.keyboard.press("Escape");
 	await page.evaluate(() => { stroke_size = 12; });
 	for (let i = 0; i < 4; i++) {
-		await page.keyboard.press("Control+Minus");
+		await page.keyboard.press("Control+NumpadSubtract");
 	}
 	expect(await page.evaluate(() => stroke_size)).toBe(8);
-	await page.keyboard.press("Control+Minus");
+	await page.keyboard.press("Control+NumpadSubtract");
 	expect(await page.evaluate(() => stroke_size)).toBe(5);
 	// The Size slider sets a shape's thickness (D-037 amendment after Q52).
 	await page.locator(".just-side .just-slider").first().fill("500");
@@ -1192,14 +1191,14 @@ test("Windows 11 keys: tool letters, Ctrl+plus/minus, F11, F12, menu labels (D-0
 	await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).blur());
 	// Other tools: nothing changes, but the browser does not zoom the page.
 	await page.keyboard.press("b");
-	await page.keyboard.press("Control+Minus");
+	await page.keyboard.press("Control+NumpadSubtract");
 	expect(await prevented()).toBe(true);
 
 	// With a selection, as upstream: it halves (and doubles).
 	await page.keyboard.press("Control+a");
 	const width = () => page.evaluate(() => selection.width);
 	const full = await width();
-	await page.keyboard.press("Control+Minus");
+	await page.keyboard.press("Control+NumpadSubtract");
 	expect(Math.abs(await width() - full / 2)).toBeLessThanOrEqual(1);
 	await page.keyboard.press("Escape");
 
@@ -1656,8 +1655,8 @@ test("canvas context menu and Ctrl+Shift+I (D-037 D6)", async ({ page }) => {
 		return Math.abs((icon.top + icon.bottom) / 2 - (row.top + row.bottom) / 2);
 	});
 	expect(centered).toBeLessThanOrEqual(1);
-	// No selection: Cut, Copy, Crop, Invert selection, Delete are disabled.
-	await expect(popup.locator(".menu-item[aria-disabled=true] .menu-item-label")).toHaveText(["Cut", "Copy", "Crop", "Invert selection", "Delete"]);
+	// No selection: Cut and Copy take the whole picture (D-097), the others are disabled.
+	await expect(popup.locator(".menu-item[aria-disabled=true] .menu-item-label")).toHaveText(["Crop", "Invert selection", "Delete"]);
 	await page.keyboard.press("Escape");
 	await expect(popup).toHaveCount(0);
 

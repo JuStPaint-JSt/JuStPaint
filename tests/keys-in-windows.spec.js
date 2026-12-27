@@ -3,7 +3,7 @@
 // text field (owner's bug report 2026-12-20: Ctrl+"+" in Settings showed the
 // brush size preview).
 // App globals, read inside page.evaluate():
-/* global brush_size, get_tool_by_id, selected_tool, selection, undos */
+/* global brush_size, get_tool_by_id, magnification, selected_tool, selection, undos */
 import { test, expect } from "./fixtures.js";
 import { dragOnCanvas, openApp, openJust } from "./helpers.js";
 
@@ -21,10 +21,11 @@ const state = (page) => page.evaluate(() => ({
 	brush: brush_size,
 	undos: undos.length,
 	selection: Boolean(selection),
+	zoom: magnification,
 }));
 
 /** Every key below would change the state if the app handled it. */
-const KEYS = ["Control+Equal", "Control+Minus", "Equal", "Minus", "NumpadAdd", "Control+z", "Control+a", "Delete", "p", "e", "t"];
+const KEYS = ["Control+Equal", "Control+Minus", "Control+NumpadAdd", "Control+x", "s", "z", "Equal", "Minus", "NumpadAdd", "Control+z", "Control+a", "Delete", "p", "e", "t"];
 
 /**
  * Presses KEYS with the focus at `focus` and checks nothing happened.
@@ -96,7 +97,7 @@ test("just: keys do nothing in Settings, wherever the focus is", async ({ page }
 	await page.keyboard.press("Escape");
 	await expect(page.locator(".just-settings")).toBeHidden();
 	const before = await state(page);
-	await page.keyboard.press("Control+Equal");
+	await page.keyboard.press("Control+NumpadAdd");
 	expect((await state(page)).brush).toBe(before.brush + 1);
 });
 

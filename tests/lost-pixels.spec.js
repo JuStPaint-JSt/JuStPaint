@@ -154,13 +154,13 @@ test("Just: a transparent selection leaves half see-through pixels as they are, 
 	await leave_out(page, true);
 	for (let i = 0; i < 3; i++) {
 		await drag(page, [[60, 60], [159, 129]]);
-		await page.keyboard.press("Escape");
+		await page.keyboard.press("Enter");
 	}
 	expect(await alpha_at([90, 90], [120, 90])).toEqual([half, 255]);
 	await drag(page, [[60, 60], [159, 129]]);
 	await drag(page, [[90, 90], [290, 90]]);
 	expect(await alpha_at([90, 90], [120, 90])).toEqual([0, 0]);
-	await page.keyboard.press("Escape");
+	await page.keyboard.press("Enter");
 	expect(await alpha_at([290, 90], [320, 90])).toEqual([half, 0]);
 });
 
@@ -202,7 +202,7 @@ test("Just: a selection that comes back with Redo knows that nothing has happene
 	await openJust(page);
 	const red = async () => (await count(page)).red;
 	const again = async (options) => {
-		await page.keyboard.press("Escape");
+		await page.keyboard.press("Enter");
 		await page.evaluate(() => {
 			main_ctx.fillStyle = "#ffffff";
 			main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
@@ -220,10 +220,10 @@ test("Just: a selection that comes back with Redo knows that nothing has happene
 	expect(await red(), "moved").toBe(0);
 	await again([true, false]);
 	await drag(page, [[100, 90], [300, 200]]);
-	await page.keyboard.press("Escape");
+	await page.keyboard.press("Enter");
 	expect(await red(), "the option off, moved").toBe(2400);
 	await again([false, true]);
-	await page.keyboard.press("Escape");
+	await page.keyboard.press("Enter");
 	expect(await red(), "the option on, put down").toBe(2400);
 });
 
@@ -236,7 +236,7 @@ test("Just: Ctrl and a drag copy a transparent selection; the original loses wha
 	await page.keyboard.down("Control");
 	await drag(page, [[105, 85], [305, 185]]);
 	await page.keyboard.up("Control");
-	await page.keyboard.press("Escape");
+	await page.keyboard.press("Enter");
 	expect((await count(page)).red).toBe(0);
 	expect(await page.evaluate(() => [[105, 85], [305, 185], [285, 185]].map(([x, y]) => [...main_ctx.getImageData(x, y, 1, 1).data].map((n) => Math.round(n / 255)).join("")))).toEqual(["0011", "0011", "1111"]); // (blue, blue, white)
 });
@@ -271,7 +271,7 @@ for (const [name, open] of both) {
 			$(window).trigger("option-changed");
 		});
 		await drag(page, [[60, 60], [159, 129]]);
-		await page.keyboard.press("Escape");
+		await page.keyboard.press("Enter");
 		expect(await count(page)).toEqual({ red: 2400, see_through: 0 });
 		// Undo and Redo keep the pixels that are left out.
 		await drag(page, [[60, 60], [159, 129]]);
@@ -281,7 +281,7 @@ for (const [name, open] of both) {
 			tool_transparent_mode = false;
 			$(window).trigger("option-changed");
 		});
-		await page.keyboard.press("Escape");
+		await page.keyboard.press("Enter");
 		expect((await count(page)).red).toBe(2400);
 		if (name === "Just") {
 			// Moved, turned or deleted, it leaves nothing behind, as in Windows 11 Paint; Undo brings all of it back.
@@ -294,12 +294,12 @@ for (const [name, open] of both) {
 				expect((await count(page)).red).toBe(2400);
 				await change();
 				expect(await count(page)).toEqual({ red: 0, see_through: 0 });
-				await page.keyboard.press("Escape");
+				await page.keyboard.press("Enter");
 				await expect.poll(async () => {
 					await page.keyboard.press("Control+z");
 					return (await count(page)).red;
 				}).toBe(2400);
-				await page.keyboard.press("Escape");
+				await page.keyboard.press("Enter");
 			}
 		}
 	});
@@ -346,7 +346,7 @@ test("a turned selection that ends at its edge has no half covered pixels; Inver
 	await drag(page, [[handle.x + 13 - picture.x, handle.y + 13 - picture.y], [150, 48]]);
 	await expect(page.locator(".turned-frame")).toBeVisible();
 	await page.evaluate(async () => { (await import("/src/functions.js")).invert_selection?.(); });
-	await page.keyboard.press("Escape");
+	await page.keyboard.press("Enter");
 	expect((await count(page)).see_through).toBe(0);
 	const mixed = await page.evaluate(() => {
 		const { data } = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);

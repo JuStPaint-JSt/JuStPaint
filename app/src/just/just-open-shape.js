@@ -15,7 +15,7 @@ import { $G, to_canvas_coords, turn } from "../helpers.js";
 import { box_around, draw_part_of_snapshot, take_snapshot } from "../picture-snapshots.js";
 import { TOOL_LINE, tools } from "../tools.js";
 import { shape_textures } from "./just-ribbon.js";
-import { el, svg_el } from "./just-ui.js";
+import { el, is_control, svg_el } from "./just-ui.js";
 
 /** @typedef {{ x: number, y: number }} Point */
 /** @typedef {{ x: number, y: number, width: number, height: number }} Rect */
@@ -339,19 +339,41 @@ function close_from_outside(event) {
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /**
+ * Another size, from the keyboard: the top left corner stays, also of a frame that is turned.
+ * @param {Rect} rect
+ * @param {number} angle
+ * @param {[number, number]} way
+ * @param {number} step
+ * @returns {Rect}
+ */
+function stretch({ x, y, width, height }, angle, [right, down], step) {
+	const [new_width, new_height] = [Math.max(1, width + right * step), Math.max(1, height + down * step)];
+	const [dx, dy] = [(new_width - width) / 2, (new_height - height) / 2];
+	const middle = turn({ x: dx, y: dy }, { x: 0, y: 0 }, angle);
+	return { x: x + middle.x - dx, y: y + middle.y - dy, width: new_width, height: new_height };
+}
+
+/**
  * @param {KeyboardEvent} event
  * @returns {boolean} whether it was for the open shape
  */
 function handle_open_shape_key(event) {
-	if (!open_shape || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+	if (!open_shape) {
 		return false;
 	}
+	const ctrl = event.ctrlKey || event.metaKey;
 	if (event.key in ARROWS) {
-		const [x, y] = ARROWS[event.key];
-		const { width, height } = open_shape;
-		open_shape.fit({ x: open_shape.x + x, y: open_shape.y + y, width, height });
+		// (With Alt its size: by 10 px, with Ctrl too by 1, D-097.)
+		const { x, y, width, height, angle } = open_shape;
+		const [right, down] = ARROWS[event.key];
+		open_shape.fit(event.altKey ? stretch({ x, y, width, height }, angle, [right, down], ctrl ? 1 : 10) : { x: x + right, y: y + down, width, height });
 		open_shape.drop();
-	} else if (event.key === "Enter") {
+		return true;
+	}
+	if (event.altKey || event.shiftKey || (ctrl && event.key !== " ")) {
+		return false;
+	}
+	if (event.key === "Enter" || (event.key === " " && !is_control(event.target))) {
 		open_shape.close();
 	} else if (event.key === "Escape" || event.key === "Delete") {
 		undo();
@@ -382,4 +404,4 @@ for (const tool of tools) {
 	}
 }
 
-export { close_open_shape, follow_turning, handle_open_shape_key, keep_shape_open, make_text_turnable, make_turning_handle };
+export { ARROWS, close_open_shape, follow_turning, handle_open_shape_key, keep_shape_open, make_text_turnable, make_turning_handle, stretch };

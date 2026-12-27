@@ -516,7 +516,7 @@ for (const [zoom, scale] of [[1, 1], [1.3, 1], [1, 1.25]]) {
 				return window.box;
 			});
 			expect(drawn.width).toBeGreaterThan(100);
-			await page.keyboard.press("Escape");
+			await page.keyboard.press("Control+Space");
 			await expect.poll(() => page.evaluate(() => textbox === null)).toBe(true);
 			expect(await page.evaluate(() => {
 				const { x, y, width, height } = window.box;
@@ -994,7 +994,7 @@ test("a text higher than a canvas can be (65535 px) gets on the picture", async 
 	await sizeField(page).fill("172");
 	await page.keyboard.press("Enter");
 	await expect.poll(() => page.evaluate(() => textbox.height > 65535 && !textbox.late_image), { timeout: 15_000 }).toBe(true);
-	await page.keyboard.press("Escape");
+	await page.keyboard.press("Control+Space");
 	expect(await page.evaluate(() => main_canvas.getContext("2d").getImageData(0, 0, main_canvas.width, main_canvas.height).data.filter((value, i) => i % 4 === 0 && value < 128).length)).toBeGreaterThan(1000);
 });
 

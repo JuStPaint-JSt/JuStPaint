@@ -11,6 +11,15 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   the background under them. Add, hide, duplicate, merge, move (also by hand) and delete them; every tool draws on the one you chose. Undo goes over
   all of them, the autosave keeps them, and a file gets them in one picture. Edit > Copy visible layers works now.
 - The panel comes in from the right edge while the picture glides aside, and tiles glide to their new places (D-095 Am. 1).
+- **Just has the keys of Windows 11 Paint** (D-097): S, I and Z pick Select, Color picker and Magnifier; Alt+arrows resize a selection or an open shape;
+  Space puts it down; Shift at a corner keeps the proportions; the Pencil draws straight lines with Shift; Ctrl+C and Ctrl+X take the whole picture when
+  nothing is selected. In a text Ctrl+L, E and R align, Ctrl+Shift+> and < change the size, and Ctrl+S, F12 and others work. Page Up, Page Down, Home
+  and End move the view.
+
+### Changed
+- **Just:** Escape takes a selection back, with all that was done to it, and an open text; Ctrl+Y brings it back. It put them down on the picture, as Enter
+  and Space do now.
+- **Just:** Ctrl with + and - on the main keyboard zooms. The numpad's change the size, as before.
 
 ## 2.5.0 - 2026-12-27
 

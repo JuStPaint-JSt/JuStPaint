@@ -38,6 +38,15 @@ picture zooms; Undo takes the line back. The same with a shape. A quick pinch ->
 aside and back, nothing jumps. "+", Move up, a tile dragged -> the tiles glide. Settings > Animations off -> all of it at once. The eye: crossed out
 where a click hides, open where it shows.
 
+**Q160 (D) The keys of Windows 11 Paint, in Just (D-097).** The list: `JUST-INVENTORY.md` 6. The ones that feel new:
+1. S, S, I, I, Z, Z -> Select, the other selection, and there and back with the Color picker and the Magnifier.
+2. Select a part, drag it, press Escape -> it is back where it was. Ctrl+Y -> it is there again. Space -> it stays. The same with a pasted picture and a text.
+3. A selection: Alt+arrows -> bigger, smaller. A corner with Shift -> the proportions stay.
+4. Pencil with Shift -> a straight line, level, upright or slanting.
+5. Ctrl+"+" and "-" by the letters -> zoom; on the numpad -> the brush's size.
+6. Nothing selected, Ctrl+C, then Ctrl+V in another program -> the whole picture.
+7. In a text: Ctrl+E, Ctrl+Shift+">", Ctrl+S -> centered, bigger, saved with the text on the picture.
+
 **Q158 (M) Back from the background (D-096).** Draw, open a few heavy apps, come back after some minutes -> the drawing is there, at most after a blink.
 
 ## Release run

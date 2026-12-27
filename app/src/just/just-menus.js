@@ -1,5 +1,5 @@
 // @ts-check
-/* global MENU_DIVIDER, localize, selection, show_thumbnail */
+/* global MENU_DIVIDER, localize, selection, show_thumbnail, textbox */
 // The Just menu bar (D-036): File, Edit, View of Windows 11 Paint
 // (docs/JUST-INVENTORY.md section 2), on the os-gui MenuBar and the same
 // actions as the Win98 menus; the keys are in just.js (D-037).
@@ -9,6 +9,9 @@ import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js
 import { manage_storage } from "../manage-storage.js";
 import { shortcut, window_shortcut } from "../menus.js";
 import { zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
+
+/** The selection, or with none the whole picture (D-097). A text that is open has Ctrl+C and Ctrl+X itself. */
+const can_copy = () => !textbox;
 
 /**
  * Menus in the user's language (D-068). WHY not localize() alone: where the
@@ -126,7 +129,7 @@ const english_menus = (view) => ({
 		},
 		MENU_DIVIDER,
 		{
-			label: "I&mage properties",
+			label: "Imag&e properties",
 			...shortcut("Ctrl+E"),
 			action: () => { image_attributes(); },
 		},
@@ -145,13 +148,13 @@ const english_menus = (view) => ({
 		{
 			label: "Cu&t",
 			...shortcut("Ctrl+X"),
-			enabled: () => !!selection,
+			enabled: () => can_copy(),
 			action: () => { edit_cut(true); },
 		},
 		{
 			label: "&Copy",
 			...shortcut("Ctrl+C"),
-			enabled: () => !!selection,
+			enabled: () => can_copy(),
 			action: () => { edit_copy(true); },
 		},
 		{
@@ -275,13 +278,13 @@ const make_canvas_menu = (copy_visible_layers) => in_user_language([
 	{
 		label: "Cut",
 		...shortcut("Ctrl+X"),
-		enabled: () => !!selection,
+		enabled: () => can_copy(),
 		action: () => { edit_cut(true); },
 	},
 	{
 		label: "Copy",
 		...shortcut("Ctrl+C"),
-		enabled: () => !!selection,
+		enabled: () => can_copy(),
 		action: () => { edit_copy(true); },
 	},
 	{
@@ -327,9 +330,9 @@ const make_canvas_menu = (copy_visible_layers) => in_user_language([
 		submenu: FLIP_ITEMS,
 	},
 	{
-		// Windows 11's Resize and Skew (D8, just-dialogs.js), as the
-		// toolbar's button. No Ctrl+W: the browser closes the tab or window.
+		// Windows 11's Resize and Skew (D8, just-dialogs.js), as the toolbar's button.
 		label: "Resize",
+		...window_shortcut("Ctrl+W", "Ctrl+Alt+W"),
 		action: () => { image_stretch_and_skew(); },
 	},
 	{

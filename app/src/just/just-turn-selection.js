@@ -9,7 +9,7 @@ import { Handles } from "../Handles.js";
 import { get_tool_by_id, make_or_update_undoable } from "../functions.js";
 import { free_canvas, get_icon_for_tool, make_canvas, turn } from "../helpers.js";
 import { TOOL_SELECT } from "../tools.js";
-import { follow_turning, make_turning_handle } from "./just-open-shape.js";
+import { ARROWS, follow_turning, make_turning_handle, stretch } from "./just-open-shape.js";
 import { el } from "./just-ui.js";
 
 /** @typedef {import("../OnCanvasSelection.js").OnCanvasSelection} OnCanvasSelection */
@@ -136,6 +136,20 @@ function resize_selection(selection, rect) {
 }
 
 /**
+ * Alt+arrow: 10 px wider or higher, or less; with Ctrl 1 px (D-097).
+ * @param {OnCanvasSelection} selection
+ * @param {string} key
+ * @param {number} step
+ */
+function stretch_selection(selection, key, step) {
+	const original = get_original(selection);
+	const { width, height, angle } = original;
+	const { x, y } = middle_of(selection, original);
+	resize_selection(selection, stretch({ x: x - width / 2, y: y - height / 2, width, height }, angle, ARROWS[key], step));
+	resize_selection(selection, null);
+}
+
+/**
  * The frame of a turned selection, with handles of its own.
  * @param {OnCanvasSelection} selection
  * @param {Original} original
@@ -223,4 +237,4 @@ function make_not_turnable(selection) {
 	selection.$el.children(".turning-handle").remove();
 }
 
-export { forget_original, make_not_turnable, make_turnable, resize_selection };
+export { forget_original, make_not_turnable, make_turnable, resize_selection, stretch_selection };
