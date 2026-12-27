@@ -188,3 +188,18 @@ test("a picture higher than the window: after the toolbar hides, the app knows w
 	await drag(150, 170);
 	expect(await place()).toEqual([120, 120]);
 });
+
+test("a small picture stays in the middle when the window gets smaller", async ({ page }) => {
+	await page.setViewportSize({ width: 1400, height: 850 });
+	await openJust(page);
+	await page.evaluate(async () => { (await import("/src/functions.js")).resize_canvas_and_save_dimensions(180, 120); });
+	const off_middle = () => page.evaluate(() => {
+		const picture = document.querySelector(".main-canvas").getBoundingClientRect();
+		const box = document.querySelector(".horizontal").getBoundingClientRect();
+		return [Math.round(picture.left - box.left - (box.right - picture.right)), Math.round(picture.top - box.top - (box.bottom - picture.bottom))].map((off) => Math.abs(off) <= 2);
+	});
+	for (const [width, height] of [[1400, 850], [700, 500], [1000, 450], [1400, 850]]) {
+		await page.setViewportSize({ width, height });
+		await expect.poll(off_middle, `${width}x${height}`).toEqual([true, true]);
+	}
+});

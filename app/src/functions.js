@@ -698,6 +698,7 @@ function reset_canvas_and_history() {
 	transparency = false;
 
 	current_history_node.picture = take_snapshot();
+	current_history_node.transparency = false; // (every step looks back for it: see was_transparent)
 
 	$canvas_area.trigger("resize");
 	$G.triggerHandler("history-update"); // update history view
@@ -828,6 +829,7 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 		// WHY no readbacks here (D-035): each full-canvas getImageData of a 4K
 		// image costs ~105 ms in Brave (farbling) and adds pixel noise.
 		transparency = info.opaque ? false : has_any_transparency(main_ctx);
+		current_history_node.transparency = transparency;
 		$canvas_area.trigger("resize");
 		$G.triggerHandler("view-reset"); // a new picture: the Just UI picks its zoom (D-037)
 

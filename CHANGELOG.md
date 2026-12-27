@@ -22,6 +22,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 ### Fixed
 - What's New and History stay open where they are when you go from Just to a Classic or Modern theme, or back (D-091). History
   closed, and What's New lost its header for good.
+- **Just:** a small picture stays in the middle when the window gets smaller. It stood at the right edge, or beyond it.
+- Undo to before the picture was made transparent: it is an opaque one again. The eraser and moved selections left holes in it.
 - With a finger: a tap on Save as, Print, Recent, Import or Zoom opens their list. It also chose what came up under the finger:
   printed, or opened another drawing.
 - With a finger: moving or zooming the view no longer counts as a change to the picture.
