@@ -165,7 +165,9 @@ function Handles(options) {
 				new_rect.height = Math.max(1, new_rect.height);
 
 				if ((event.shiftKey || shift_lock) && keeps_proportions()) {
-					const scale = Math.max(new_rect.width / first.width, new_rect.height / first.height);
+					// (A thin strip made wide would get longer than a canvas can be.)
+					const limit = Math.max(1, 16384 / Math.max(first.width, first.height));
+					const scale = Math.min(limit, Math.max(new_rect.width / first.width, new_rect.height / first.height));
 					new_rect.width = Math.max(1, Math.round(first.width * scale));
 					new_rect.height = Math.max(1, Math.round(first.height * scale));
 				}

@@ -21,6 +21,9 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   and Space do now.
 - **Just:** Ctrl with + and - on the main keyboard zooms. The numpad's change the size, as before.
 
+### Fixed
+- What you cut or copy is in the clipboard at once. After Cut it could take a second or longer, and a quick Ctrl+V pasted what you had copied before.
+
 ## 2.5.0 - 2026-12-27
 
 ### Added

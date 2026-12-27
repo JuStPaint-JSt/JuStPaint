@@ -460,3 +460,9 @@ A phone's screen (360 x 740, scale 3), the processor 4 times slower, a picture o
 
 A picture of 3000 x 2000, every layer painted on, the processor 4 times slower (`layers.mjs`): a frame of a stroke takes 16.7 ms (95 % under 16.7) with 1, 2 and
 5 layers, the picture is ready 21 to 22 ms after the stroke, another layer is there after 16 ms.
+
+### 3.15 2026-12-27: 3.0.0 against 2.5.0, development machine
+
+Layers (D-094, D-095) and the keys (D-097), nothing of it used: start 286 -> 289 ms (7 rounds, 276-453 and 271-296), all processes 339 -> 338 MB, heap
+3.1 -> 3.2 MB. On a processor 4 times slower zooming and dragging the whole picture stay at 16.7 ms a frame. On disk 2,047,527 -> about 2,114,000 B.
+A virtual machine was idle beside it.

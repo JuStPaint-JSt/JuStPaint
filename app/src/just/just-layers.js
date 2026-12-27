@@ -3,7 +3,7 @@
 // The Layers panel of the Just UI (D-095), as in Windows 11 Paint (docs/JUST-INVENTORY.md 10): the
 // layers as small pictures, the top one first, the background under them, and what can be done with
 // them. How they work is in ../layers.js. Loaded when it is first opened, or a drawing has layers.
-import { change_layers, get_tool_by_id, sanity_check_blob, select_layer, show_error_message } from "../functions.js";
+import { change_layers, copy_picture, get_tool_by_id, select_layer } from "../functions.js";
 import { $G, free_canvas, make_canvas } from "../helpers.js";
 import { get_layers, layers_or_one } from "../layers.js";
 import { draw_part_of_snapshot, draw_snapshot, empty_picture, whole_picture } from "../picture-snapshots.js";
@@ -115,13 +115,7 @@ function copy_visible() {
 	const { x, y, width, height } = selection ?? { x: 0, y: 0, width: whole.width, height: whole.height };
 	const part = make_canvas(width, height);
 	part.ctx.drawImage(whole, -x, -y);
-	part.toBlob((blob) => {
-		sanity_check_blob(blob, () => {
-			navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]).catch((error) => {
-				show_error_message(localize("Failed to copy to the Clipboard."), error);
-			});
-		});
-	});
+	copy_picture(part);
 }
 // #endregion
 

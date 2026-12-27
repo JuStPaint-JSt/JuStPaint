@@ -3034,7 +3034,8 @@ gets an "Amendment" under it; numbers are never reused.
      "+" and "-" alone still change the size: a laptop may have no numpad.)
   3. **Escape takes back** a selection with all that was done to it (moved, resized, turned, stamped, pasted), and an open text. It put both down.
      Different on purpose: **Ctrl+Y brings it back**, where Paint has lost it.
-  4. **Ctrl+C and Ctrl+X with nothing selected** take the whole picture, or the active layer.
+  4. **Ctrl+C and Ctrl+X with nothing selected** take the whole picture, or the active layer; also with an open shape, as there. Never by accident: a key
+     that is held cuts once, a hidden layer is left alone (Paint empties it), so is a curve or polygon that is not finished.
   5. **In an open text** Ctrl+S, F12, Ctrl+N, O, W, G, F11 and Ctrl+Shift+N work (an exception to D-039); Ctrl+L, E, R align, Ctrl+Shift+">" and "<"
      make the letters bigger and smaller, Ctrl+Space puts the text down.
   6. **Selection and open shape:** Alt+arrows resize by 10 px, Ctrl+Alt+arrows by 1; Space puts them down; Shift at a corner handle keeps the proportions.

@@ -2475,7 +2475,31 @@ function get_canvas_to_copy() {
 	if (selection) {
 		return selection.canvas;
 	}
-	return get_ui_family() === "just" && !textbox && !pointer_active && !getSelectionText() ? main_canvas : null;
+	const layers = get_layers();
+	const is_busy = textbox || pointer_active || (selected_tool.draw_points && selected_tool.points.length > 0); // (a curve or a polygon that is not finished)
+	// (Different from there: a hidden layer is not emptied, nobody would see it.)
+	return get_ui_family() === "just" && !is_busy && !layers?.list[layers.active].hidden && !getSelectionText() ? main_canvas : null;
+}
+let pictures_copied = 0;
+/**
+ * To the browser's clipboard, as it is now.
+ * WHY in the autosave's Worker, not with toBlob(): that one waits until the page has nothing else to do, after Cut
+ * for a second and more, and a quick Ctrl+V pasted what had been copied before.
+ * @param {PixelCanvas} canvas
+ */
+async function copy_picture(canvas) {
+	const number = ++pictures_copied;
+	const copy = make_canvas(canvas); // (Cut empties it right away)
+	try {
+		const { encode_unless_blank } = await import("./sessions.js");
+		const blob = await encode_unless_blank(copy, undefined, -1);
+		if (number === pictures_copied) { // (else a newer one is on its way, or there already)
+			await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+		}
+	} catch (error) {
+		show_error_message(localize("Failed to copy to the Clipboard."), error);
+	}
+	free_canvas(copy);
 }
 /** The second half of Cut. */
 function delete_what_was_cut() {
@@ -2490,6 +2514,10 @@ function delete_what_was_cut() {
  * @param {boolean} [execCommandFallback]
  */
 function edit_copy(execCommandFallback) {
+	if (late_text) {
+		late_text.then(() => { edit_copy(execCommandFallback); });
+		return;
+	}
 	const text = getSelectionText();
 	const canvas = get_canvas_to_copy();
 
@@ -2498,23 +2526,17 @@ function edit_copy(execCommandFallback) {
 			navigator.clipboard.writeText(text);
 		}
 	} else if (canvas && can_use_clipboard("write", "copy", execCommandFallback)) {
-		canvas.toBlob((blob) => {
-			sanity_check_blob(blob, () => {
-				navigator.clipboard.write([
-					new ClipboardItem({ [blob.type]: blob }),
-				]).then(() => {
-					window.console?.log("Copied image to the clipboard.");
-				}, (error) => {
-					show_error_message(localize("Failed to copy to the Clipboard."), error);
-				});
-			});
-		});
+		copy_picture(canvas);
 	}
 }
 /**
  * @param {boolean} [execCommandFallback]
  */
 function edit_cut(execCommandFallback) {
+	if (late_text) {
+		late_text.then(() => { edit_cut(execCommandFallback); });
+		return;
+	}
 	if (!can_use_clipboard("write", "cut", execCommandFallback)) {
 		return;
 	}
@@ -4141,7 +4163,7 @@ function sanity_check_blob(blob, okay_callback) {
 export {
 	is_latest_news_unseen,
 	latest_news_version,
-	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, delete_what_was_cut, deselect, detect_monochrome, draw_tool_previews,
+	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, clear, confirm_overwrite_capability, copy_picture, crop_to_selection, delete_selection, delete_what_was_cut, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, get_canvas_to_copy, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, on_every_layer, open_flattened_copy, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, take_back, toggle_grid,

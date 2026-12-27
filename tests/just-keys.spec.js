@@ -452,3 +452,144 @@ test("the Win98 UI keeps its own keys", async ({ page }) => {
 	await page.keyboard.press("Control+x"); // nothing is selected
 	expect(await dark_box(page, [0, 0, 150, 120])).not.toBe(null);
 });
+
+// What the review before 3.0 found: Cut without a selection takes everything, so it must be meant.
+test("Cut never takes the whole picture by accident", async ({ page, context }) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await openJust(page);
+	await draw_block(page);
+	const steps = () => page.evaluate(() => undos.length);
+	// A key that is held: the selection only.
+	for (const [modifier, key] of [["Shift", "Delete"], ["Control", "x"]]) {
+		await page.keyboard.press("s");
+		await drag(page, [[120, 100], [180, 140]]);
+		const before = await steps();
+		await page.keyboard.down(modifier);
+		for (let i = 0; i < 4; i++) {
+			await page.keyboard.down(key);
+		}
+		await page.keyboard.up(key);
+		await page.keyboard.up(modifier);
+		expect(await dark_box(page), `${modifier}+${key} held`).toEqual(BLOCK);
+		expect(await steps()).toBe(before + 1);
+	}
+	// "Delete layer" with a plain picture, the panel never opened:
+	const before = await steps();
+	await page.keyboard.press("Control+Shift+Delete");
+	await page.waitForTimeout(300);
+	expect(await dark_box(page)).toEqual(BLOCK);
+	expect(await steps()).toBe(before);
+	// A curve that is not finished:
+	await page.locator('.just-shape[data-tooltip="Curve"]').click();
+	await drag(page, [[200, 200], [300, 250]]);
+	await page.keyboard.press("Control+x");
+	expect(await dark_box(page, [0, 0, 480, 150])).toEqual(BLOCK);
+	await page.keyboard.press("p");
+	// A hidden layer: nobody would see that it is empty now.
+	await page.keyboard.press("Control+h");
+	await expect.poll(() => page.evaluate(() => current_history_node.layers?.list[0].hidden)).toBe(true);
+	const hidden = await steps();
+	await page.keyboard.press("Control+x");
+	expect(await steps()).toBe(hidden);
+	await page.keyboard.press("Control+h");
+	expect(await dark_box(page, [0, 0, 480, 150])).toEqual(BLOCK);
+});
+
+test("what is copied is in the clipboard at once, however busy the page is", async ({ page, context }) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await openJust(page);
+	await draw_block(page);
+	await page.evaluate(() => {
+		HTMLCanvasElement.prototype.toBlob = () => { }; // (it waits until the page has nothing else to do: here for ever)
+		return navigator.clipboard.writeText("-");
+	});
+	const is_copied = () => page.evaluate(async () => (await navigator.clipboard.read())[0].types.includes("image/png"));
+	await page.keyboard.press("Control+x");
+	await expect.poll(is_copied).toBe(true);
+	expect(await dark_box(page)).toBe(null);
+	// It is the picture as it was before it was cut, and the newer copy wins.
+	await page.keyboard.press("Control+v");
+	await expect.poll(() => place(page)).not.toBe(null);
+	await page.keyboard.press("Space");
+	expect(await dark_box(page)).toEqual(BLOCK);
+	await drag(page, [[50, 50], [59, 59]]); // (Select is the tool since the paste)
+	await page.evaluate(async () => {
+		const { copy_picture } = await import("/src/functions.js");
+		copy_picture(main_canvas);
+		copy_picture(selection.canvas);
+	});
+	await expect.poll(() => page.evaluate(async () => (await createImageBitmap(await (await navigator.clipboard.read())[0].getType("image/png"))).width)).toBe(10);
+	await page.waitForTimeout(500);
+	expect(await page.evaluate(async () => (await createImageBitmap(await (await navigator.clipboard.read())[0].getType("image/png"))).width)).toBe(10);
+});
+
+test("Cut right after a text waits for its last letters", async ({ page, context }) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await openJust(page);
+	await type_text(page, "ab");
+	await expect.poll(() => page.evaluate(() => Boolean(textbox.image) && !textbox.late_image)).toBe(true);
+	await page.evaluate(async () => {
+		const { deselect, edit_cut } = await import("/src/functions.js");
+		textbox.$editor[0].focus();
+		document.execCommand("insertText", false, "cdefgh");
+		if (!textbox.late_image) { throw new Error("nothing was loading"); }
+		deselect();
+		edit_cut();
+	});
+	await expect.poll(() => page.evaluate(() => current_history_node.name)).toBe("Cut");
+	expect(await dark_box(page)).toBe(null);
+	await page.keyboard.press("Control+z");
+	const all = await dark_box(page);
+	// (As wide as the same text that was put down in peace.)
+	await page.keyboard.press("Control+z");
+	await type_text(page, "abcdefgh");
+	await expect.poll(() => page.evaluate(() => Boolean(textbox.image) && !textbox.late_image)).toBe(true);
+	await page.keyboard.press("Control+Space");
+	expect(await dark_box(page)).toEqual(all);
+});
+
+test("keys that belong to something else: the layers' list, the Thumbnail, the browser's Back", async ({ page }) => {
+	await openJust(page);
+	await page.evaluate(async () => {
+		const { resize_canvas_and_save_dimensions, set_magnification } = await import("/src/functions.js");
+		resize_canvas_and_save_dimensions(480, 3000);
+		set_magnification(1);
+		$canvas_area.scrollTop(0);
+		window.addEventListener("keydown", (event) => { window.last_key_prevented = event.defaultPrevented; });
+	});
+	await page.locator(".just-layers-button").click();
+	await page.locator(".just-layer").first().focus();
+	await page.keyboard.press("PageDown");
+	expect(await page.evaluate(() => [window.last_key_prevented, $canvas_area.scrollTop()])).toEqual([false, 0]);
+	await page.evaluate(() => { document.activeElement.blur(); });
+	await page.keyboard.press("Alt+ArrowLeft");
+	expect(await page.evaluate(() => window.last_key_prevented)).toBe(true);
+	// Escape closes the Thumbnail, and the selection stays where it was moved.
+	await page.keyboard.press("s");
+	await drag(page, [[40, 40], [99, 79]]);
+	await page.keyboard.press("ArrowRight");
+	await page.evaluate(async () => { (await import("/src/functions.js")).toggle_thumbnail(); });
+	await page.locator(".thumbnail-window .window-title").click();
+	await expect.poll(() => page.evaluate(() => Boolean(document.activeElement.closest(".thumbnail-window")))).toBe(true); // (a moment after the click)
+	await page.keyboard.press("Escape");
+	expect(await place(page)).toEqual([41, 40, 60, 40]);
+});
+
+test("a thin strip dragged wide with Shift stays as big as a canvas can be", async ({ page }) => {
+	await openJust(page);
+	await page.keyboard.press("s");
+	await drag(page, [[40, 10], [41, 209]]);
+	expect(await place(page)).toEqual([40, 10, 2, 200]);
+	const { x, y, width, height } = await page.locator(".selection .handle").nth(6).boundingBox();
+	await page.keyboard.down("Shift");
+	await page.mouse.move(x + width / 2, y + height / 2);
+	await page.mouse.down();
+	await page.mouse.move(x + width / 2 + 300, y + height / 2, { steps: 3 });
+	await page.mouse.up();
+	await page.keyboard.up("Shift");
+	const [, , new_width, new_height] = await place(page);
+	expect(new_height).toBeLessThanOrEqual(16384);
+	expect(new_width).toBeGreaterThan(100);
+	await page.keyboard.press("Escape");
+	expect(await place(page)).toBe(null);
+});

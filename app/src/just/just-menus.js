@@ -1,17 +1,15 @@
 // @ts-check
-/* global MENU_DIVIDER, localize, selection, show_thumbnail, textbox */
+/* global MENU_DIVIDER, localize, selection, show_thumbnail */
 // The Just menu bar (D-036): File, Edit, View of Windows 11 Paint
 // (docs/JUST-INVENTORY.md section 2), on the os-gui MenuBar and the same
 // actions as the Win98 menus; the keys are in just.js (D-037).
-import { are_you_sure, choose_file_to_paste, crop_to_selection, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, invert_selection, select_all, show_document_history, toggle_thumbnail, view_bitmap } from "../functions.js";
+import { are_you_sure, choose_file_to_paste, crop_to_selection, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, get_canvas_to_copy, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, invert_selection, select_all, show_document_history, toggle_thumbnail, view_bitmap } from "../functions.js";
 import { TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
 import { manage_storage } from "../manage-storage.js";
 import { shortcut, window_shortcut } from "../menus.js";
 import { zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
-/** The selection, or with none the whole picture (D-097). A text that is open has Ctrl+C and Ctrl+X itself. */
-const can_copy = () => !textbox;
 
 /**
  * Menus in the user's language (D-068). WHY not localize() alone: where the
@@ -148,13 +146,13 @@ const english_menus = (view) => ({
 		{
 			label: "Cu&t",
 			...shortcut("Ctrl+X"),
-			enabled: () => can_copy(),
+			enabled: () => Boolean(get_canvas_to_copy()),
 			action: () => { edit_cut(true); },
 		},
 		{
 			label: "&Copy",
 			...shortcut("Ctrl+C"),
-			enabled: () => can_copy(),
+			enabled: () => Boolean(get_canvas_to_copy()),
 			action: () => { edit_copy(true); },
 		},
 		{
@@ -278,13 +276,13 @@ const make_canvas_menu = (copy_visible_layers) => in_user_language([
 	{
 		label: "Cut",
 		...shortcut("Ctrl+X"),
-		enabled: () => can_copy(),
+		enabled: () => Boolean(get_canvas_to_copy()),
 		action: () => { edit_cut(true); },
 	},
 	{
 		label: "Copy",
 		...shortcut("Ctrl+C"),
-		enabled: () => can_copy(),
+		enabled: () => Boolean(get_canvas_to_copy()),
 		action: () => { edit_copy(true); },
 	},
 	{

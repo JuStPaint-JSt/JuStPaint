@@ -1034,7 +1034,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			"true Home": [0, scrollTop],
 			"true End": [scrollWidth, scrollTop],
 		}[`${event.ctrlKey || event.metaKey} ${event.key}`];
-		if (!place || event.altKey || event.shiftKey || !settings.hidden || (/** @type {Element} */ (event.target)).closest?.(`input, select, textarea, [contenteditable], [role=slider], ${NOT_FOR_TOOL_KEYS}`)) {
+		if (!place || event.altKey || event.shiftKey || !settings.hidden || (/** @type {Element} */ (event.target)).closest?.(`input, select, textarea, [contenteditable], [role=slider], [role=listbox], ${NOT_FOR_TOOL_KEYS}`)) {
 			return false;
 		}
 		canvas_area.scrollTo(place[0], place[1]);
@@ -1046,10 +1046,17 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	 * its default and skips its own keys)
 	 */
 	const handle_key = (event) => {
+		const ctrl = event.ctrlKey || event.metaKey;
+		// WHY the letter, not event.code: app.js picks these by the letter
+		// typed, which is another key on e.g. a Dvorak layout.
+		const letter = event.key.toUpperCase();
+		// WHY: held a moment too long, the second Cut would take the whole picture, as nothing is selected any more.
+		if (event.repeat && !event.altKey && (ctrl ? /^(X|C|INSERT)$/.test(letter) : event.shiftKey && event.key === "Delete")) {
+			return true;
+		}
 		if (handle_zoom_key(event) || handle_open_shape_key(event) || handle_scroll_key(event)) {
 			return true;
 		}
-		const ctrl = event.ctrlKey || event.metaKey;
 		const plain = !ctrl && !event.altKey && !event.shiftKey;
 		if (plain && event.key === "F11") {
 			// Leaving it: View Bitmap closes on any key and prevents its default.
@@ -1082,9 +1089,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		// Upstream's Ctrl+I (Invert colors), also with Alt (D-032's tab
 		// fallback), means something else in Windows 11 Paint (Ctrl+Shift+I):
 		// it does nothing here. Ctrl+I is still italic for the Text tool.
-		// WHY the letter, not event.code: app.js picks these by the letter
-		// typed, which is another key on e.g. a Dvorak layout.
-		const letter = event.key.toUpperCase();
 		if (ctrl && !event.shiftKey && letter === "I" && !textbox) {
 			return true;
 		}
@@ -1106,7 +1110,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		}
 		// The layers' (not in a text or a field: Ctrl+Shift+C and the rest are the browser's there).
 		// (Ctrl+Shift+N works in a text too, D-097: it is put down first.)
-		if (ctrl && !event.altKey && settings.hidden && (layers_panel ? /^(H|B|N|C|PAGEUP|PAGEDOWN|DELETE)$/.test(letter) : event.shiftKey ? /^[HBNC]$/.test(letter) : letter === "H") &&
+		if (ctrl && !event.altKey && settings.hidden && (event.shiftKey ? /^(H|B|N|C|PAGEUP|PAGEDOWN|DELETE)$/.test(letter) : letter === "H") &&
 			!(/** @type {Element} */ (event.target)).closest?.(event.shiftKey && letter === "N" ? "input, .window" : "input, textarea, [contenteditable], .window")) {
 			if (layers_panel) {
 				return layers_panel.handle_key(event);
@@ -1141,6 +1145,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				deselect();
 				return true;
 			}
+		}
+		if (event.altKey && !ctrl && !event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+			return true; // (one press too many would leave the page: Back and Forward)
 		}
 		const key = event.key.toLowerCase();
 		const tool_id = TOOL_KEYS[key];

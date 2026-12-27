@@ -663,7 +663,9 @@ $G.on("keydown", (e) => {
 
 	if (e.key === "Escape") { // Note: Escape handled above too!
 		if (get_ui_family() === "just" && (selection || textbox) && !pointer_active) {
-			take_back();
+			if (!target.closest?.(".window")) { // (it closes the Thumbnail)
+				take_back();
+			}
 		} else if (selection) {
 			deselect();
 		} else {
@@ -684,7 +686,9 @@ $G.on("keydown", (e) => {
 		// shift+delete: cut
 		// delete/backspace: delete selection
 		if (e.key === "Delete" && e.shiftKey) {
-			edit_cut();
+			if (!ctrl || get_ui_family() === "win98") { // (Ctrl+Shift+Delete is a layer's)
+				edit_cut();
+			}
 		} else if (e.key === "Backspace" && e.altKey) {
 			undo();
 		} else {

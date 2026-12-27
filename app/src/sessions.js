@@ -1097,7 +1097,7 @@ update_session_from_location_hash();
 /** Stores the open drawing now. @returns {Promise<boolean>} whether the storage really has all of it: no full disk, no blocked site data */
 const keep_drawing = async () => Boolean(await current_session?.keep());
 
-export { ask_about_unsaved, get_recent_drawings, keep_drawing, new_local_session, open_drawing, picture_as_shown };
+export { ask_about_unsaved, encode_unless_blank, get_recent_drawings, keep_drawing, new_local_session, open_drawing, picture_as_shown };
 // Temporary globals until all dependent code is converted to ES Modules
 window.new_local_session = new_local_session; // used by functions.js
 
