@@ -1864,14 +1864,22 @@ function place_window($w, place) {
 		$w.center();
 	}
 }
+/** Which call of show_document_history() is the last one: another UI can come while a window loads. */
+let history_calls = 0;
 /** @param {WindowPlace} [place] see place_window() */
 async function show_document_history(place) {
+	const call = ++history_calls;
 	if ($document_history_prompt_window) {
 		$document_history_prompt_window.close();
 	}
 	const $before = $document_history_window;
 	if (dialog_hooks) {
-		$document_history_window = await dialog_hooks.history(place);
+		const $w = await dialog_hooks.history(place);
+		if (call !== history_calls) {
+			$w.close(); // (the later call has opened one by now)
+			return;
+		}
+		$document_history_window = $w;
 	}
 	if ($before && !$before.closed) { // (Just's is loaded now: no gap between the two)
 		$before.close();
@@ -2007,21 +2015,31 @@ async function show_document_history(place) {
 	place_window($w, place);
 }
 
+/** Which call of renew_windows() is the last one. */
+let renewals = 0;
 /**
  * The UI family has changed: an open window stays open where it is, as the new family's version
  * of it (D-091). The others are the same in both and only change their look.
  */
 async function renew_windows() {
+	const renewal = ++renewals;
 	const focused = document.activeElement;
 	if ($news_window && !$news_window.closed) {
 		$news_window.$content.find(".just-news-header").remove();
-		$news_window.$content.prepend(await make_news_header() ?? "");
+		const header = await make_news_header();
+		if (renewal !== renewals) {
+			return; // (the UI has changed again)
+		}
+		$news_window.$content.prepend(header ?? "");
 	}
 	if ($document_history_window && !$document_history_window.closed) {
 		const { left, top } = $document_history_window[0].style;
 		await show_document_history({ left, top });
 	}
-	if (focused instanceof HTMLElement && focused.isConnected) {
+	if (focused === document.body) {
+		// (It cannot take the focus back. In the new window the keys would be that window's.)
+		/** @type {HTMLElement} */ (document.activeElement)?.blur();
+	} else if (focused instanceof HTMLElement && focused.isConnected) {
 		focused.focus({ preventScroll: true });
 	}
 }

@@ -1,6 +1,6 @@
 // UI families (D-031, D-036): the Win98 chrome and the Just chrome share one
 // engine; each is built only when its family is in use.
-/* global current_history_node, root_history_node */
+/* global current_history_node, main_canvas, root_history_node, selected_tool */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, closeMenus, dragOnCanvas, menu, openApp, openJust, start_in } from "./helpers.js";
 
@@ -285,7 +285,7 @@ for (const family of ["win98", "just"]) {
 	});
 }
 
-/* global main_canvas, make_canvas, pointer, showMessageBox */
+/* global make_canvas, pointer, showMessageBox */
 test("the message box sound plays, and its audio context goes after it (D-048)", async ({ page }) => {
 	await openApp(page);
 	await page.evaluate(() => {
@@ -455,6 +455,72 @@ test("open windows stay where they are when the UI family changes, as its own ve
 	await set_theme("just-light.css");
 	await expect(page.locator(".just-toolbar")).toBeVisible();
 	await expect(page.locator(".just-history, .history-window, .news-window")).toHaveCount(0);
+});
+
+test("the keys stay with the picture when an open History changes its look", async ({ page }) => {
+	await openJust(page);
+	await dragOnCanvas(page);
+	await page.evaluate(async () => { await (await import("/src/functions.js")).show_document_history(); });
+	await page.mouse.click(900, 700); // (beside the picture)
+	const set_theme = (theme) => page.evaluate(async (theme) => { (await import("/src/theme.js")).set_theme(theme); }, theme);
+	for (const [theme, history] of [["classic.css", ".history-window"], ["just-light.css", ".just-history"]]) {
+		await page.evaluate(() => { document.activeElement?.blur(); });
+		await set_theme(theme);
+		await expect(page.locator(history), theme).toBeVisible();
+		await expect.poll(() => page.evaluate(() => document.activeElement === document.body), theme).toBe(true);
+	}
+	await page.keyboard.press("Control+z");
+	expect(await page.evaluate(() => current_history_node === root_history_node)).toBe(true);
+});
+
+test("the UI changes again while the windows of the first change still load: one of each is left", async ({ page }) => {
+	await page.route("**/just-history.js", async (route) => { await new Promise((done) => { setTimeout(done, 1200); }); await route.continue(); });
+	await page.route("**/just-news.js", async (route) => { await new Promise((done) => { setTimeout(done, 1200); }); await route.continue(); });
+	await openApp(page);
+	await page.evaluate(async () => {
+		const { show_document_history, show_news } = await import("/src/functions.js");
+		await show_news();
+		await show_document_history();
+		const { set_theme } = await import("/src/theme.js");
+		set_theme("just-light.css");
+	});
+	await expect(page.locator(".just-toolbar")).toBeVisible();
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+	await expect(page.locator(".tool.selected")).toBeVisible();
+	await page.waitForTimeout(3000);
+	await expect(page.locator(".just-history")).toHaveCount(0);
+	await expect(page.locator(".history-window")).toHaveCount(1);
+	await expect(page.locator(".news-window")).toHaveCount(1);
+	await expect(page.locator(".just-news-header")).toHaveCount(0);
+});
+
+test("the Win98 polygon: two taps of a finger 300 ms apart are two points, as upstream (D-031)", async ({ page }) => {
+	await openApp(page);
+	await page.locator('[title="Polygon"]').first().click();
+	const points = await page.evaluate(async () => {
+		const { left, top } = main_canvas.getBoundingClientRect();
+		const send = (type, x, y) => main_canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerType: "touch", pointerId: 5, button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, clientX: left + x, clientY: top + y }));
+		send("pointerdown", 50, 50); send("pointermove", 150, 50); send("pointerup", 150, 50);
+		await new Promise((done) => { setTimeout(done, 450); });
+		send("pointerdown", 150, 120); send("pointerup", 150, 120);
+		await new Promise((done) => { setTimeout(done, 300); });
+		send("pointerdown", 150, 120); send("pointerup", 150, 120);
+		return selected_tool.points.length;
+	});
+	expect(points).toBe(4);
+});
+
+test("Settings > Classic interface follows the system with the Classic look (D-092 Am. 1)", async ({ page }) => {
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.goto("/");
+	await page.locator('.just-menu-row [data-tooltip="Settings"]').click();
+	const names = await page.locator(".just-settings label", { hasText: /Classic|Modern/ }).allTextContents();
+	expect(names).toEqual(["Classic - follow the system setting", "Classic Light", "Classic Dark", "Modern Light", "Modern Dark"]);
+	await page.locator(".just-settings").getByLabel("Classic - follow the system setting").click();
+	await expect.poll(() => stylesheet(page)).toBe("dark.css");
+	await page.emulateMedia({ colorScheme: "light" });
+	await expect.poll(() => stylesheet(page)).toBe("classic.css");
+	expect(await page.evaluate(() => localStorage["jspaint theme"])).toBe("classic-system");
 });
 
 test("System keeps the look in use, Classic or Modern (D-092)", async ({ page }) => {
