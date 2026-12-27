@@ -438,11 +438,11 @@
 /* The layers: over the picture, which would have no room beside them. */
 .just-phone .just-layers {
 	position: absolute;
-	top: 8px;
-	right: 8px;
-	bottom: 8px;
+	top: 0;
+	right: 0;
+	bottom: 0;
 	z-index: 7;
-	margin: 0;
+	margin: 8px;
 	box-shadow: var(--just-shadow);
 }
 .just-phone .just-layers > .just-button {

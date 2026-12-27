@@ -10,7 +10,7 @@ import { draw_part_of_snapshot, draw_snapshot, empty_picture, whole_picture } fr
 import { picture_as_shown } from "../sessions.js";
 import { TOOL_MAGNIFIER } from "../tools.js";
 import { show_edit_colors } from "./just-edit-colors.js";
-import { button, close_flyout, el, flyout_item, icon, make_flyout, toggle_flyout } from "./just-ui.js";
+import { animations_on, button, close_flyout, el, flyout_item, icon, make_flyout, set_icon, toggle_flyout } from "./just-ui.js";
 
 /** @typedef {import("../layers.js").Layers} Layers */
 /** @typedef {import("../layers.js").Layer} Layer */
@@ -22,6 +22,11 @@ const THUMBNAIL = 80;
 const THUMBNAIL_AFTER = 150;
 /** So far a press on a tile is a click (px). */
 const SLOP = 4;
+/** How long the panel takes to leave (ms, just.css), and tiles to change places. */
+const LEAVES = 167;
+const GLIDES = 250;
+/** The eye tells what a click does, as in Paint: crossed out where it hides. @param {boolean} hidden */
+const eye_for = (hidden) => (hidden ? "eye" : "eye-off");
 
 // #region What can be done with them
 /** @param {Layer[]} list @param {number} at @param {number} count how many go @param {...Layer} added */
@@ -125,7 +130,7 @@ function copy_visible() {
  * @param {HTMLElement} parts.horizontal the box of the canvas area
  * @param {HTMLElement} parts.app
  * @param {HTMLElement} parts.canvas_area
- * @param {(is_open: boolean) => void} parts.on_toggle
+ * @param {(is_open: boolean, show: () => void) => void} parts.on_toggle calls `show`, which takes or gives back the panel's room
  */
 function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 	const list = el("div", "just-layers-list");
@@ -166,7 +171,7 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 	const open_layer_menu = (tile, i) => {
 		const alone = count() === 1;
 		open_menu(tile, [
-			{ label: layers_or_one().list[i].hidden ? "Show layer" : "Hide layer", icon: "eye-off", shortcut: "Ctrl+H", action: () => { toggle_layer(i); } },
+			{ label: layers_or_one().list[i].hidden ? "Show layer" : "Hide layer", icon: eye_for(layers_or_one().list[i].hidden), shortcut: "Ctrl+H", action: () => { toggle_layer(i); } },
 			{ label: "Duplicate layer", icon: "copy", action: () => { duplicate_layer(i); } },
 			{ label: "Merge down", icon: "layers", disabled: i === 0, action: () => { merge_down(i); } },
 			{ label: "Move up", icon: "move-up", shortcut: "Ctrl+Shift+PageUp", disabled: i === count() - 1, action: () => { move_layer(i, i + 1); } },
@@ -214,7 +219,7 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 	background.addEventListener("contextmenu", (event) => {
 		event.preventDefault();
 		open_menu(background, [
-			{ label: layers_or_one().background.hidden ? "Show background" : "Hide background", icon: "eye-off", shortcut: "Ctrl+Shift+H", action: toggle_background },
+			{ label: layers_or_one().background.hidden ? "Show background" : "Hide background", icon: eye_for(layers_or_one().background.hidden), shortcut: "Ctrl+Shift+H", action: toggle_background },
 			{ label: "Change color", icon: "colors", shortcut: "Ctrl+Shift+B", action: change_background },
 		]);
 	});
@@ -263,6 +268,7 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 			if (!is_dragged) {
 				select_layer(layer_at(row));
 			} else if (to !== row) {
+				shown_list = []; // (they are in their new places already)
 				move_layer(layer_at(row), layer_at(to));
 			}
 		};
@@ -293,6 +299,32 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 	};
 	// #endregion
 
+	/** The layers of the tiles, as they were last shown; none: nothing was. @type {(Layer | null)[]} */
+	let shown_list = [];
+	/** Tiles glide to their new places, and a new one fades in. @returns {boolean} whether one does */
+	const glide = () => {
+		let before = shown_list;
+		const { list, active } = get_layers() ?? { list: [null], active: 0 };
+		shown_list = list;
+		if (!before.length || !animations_on()) {
+			return false;
+		}
+		if (before.length === 1 && list.length === 2) {
+			before = [list[1 - active]]; // (what was a plain picture has a new record)
+		}
+		return tiles.map(({ element }, row) => {
+			const was_at = before.indexOf(list[layer_at(row)]);
+			const way = was_at < 0 ? 0 : (before.length - 1 - was_at - row) * STEP;
+			// (One that was only changed is another record in the same place.)
+			const is_new = was_at < 0 && list.length > before.length;
+			if (way || is_new) {
+				element.animate(is_new ? { opacity: [0, 1], transform: ["scale(0.9)", "none"] } : { transform: [`translateY(${way}px)`, "none"] },
+					{ duration: GLIDES, easing: "cubic-bezier(0, 0, 0, 1)" });
+			}
+			return Boolean(way || is_new);
+		}).includes(true);
+	};
+
 	let timer = 0;
 	const update = () => {
 		const layers = get_layers();
@@ -318,15 +350,21 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 			element.setAttribute("aria-label", localize("Layer %1", String(i + 1)));
 			element.dataset.tooltip = element.ariaLabel;
 			element.classList.toggle("just-layer-off", hidden);
+			set_icon(eye, eye_for(hidden));
 			eye.dataset.tooltip = localize(hidden ? "Show layer" : "Hide layer");
 			eye.setAttribute("aria-label", eye.dataset.tooltip);
 		});
 		const { color, hidden } = layers?.background ?? { color: "#ffffff", hidden: transparency };
 		swatch.style.background = hidden ? "" : color;
 		background.classList.toggle("just-layer-off", hidden);
+		set_icon(background_eye, eye_for(hidden));
 		background_eye.dataset.tooltip = localize(hidden ? "Show background" : "Hide background");
 		background_eye.setAttribute("aria-label", background_eye.dataset.tooltip);
 		clearTimeout(timer);
+		if (glide()) {
+			draw_thumbnails(); // (each tile takes its picture along)
+			return;
+		}
 		timer = window.setTimeout(draw_thumbnails, tiles.some(({ shown }) => !shown) ? 0 : THUMBNAIL_AFTER);
 	};
 	$G.on("history-update", update);
@@ -340,10 +378,15 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 	/** @param {boolean} open */
 	const show = (open) => {
 		close_flyout();
-		panel.hidden = !open;
-		on_toggle(open);
-		if (!open) { // (their snapshots would stay in the memory)
-			tiles.splice(0).forEach(({ element }) => { element.remove(); });
+		on_toggle(open, () => { panel.hidden = !open; });
+		shown_list = [];
+		if (!open) {
+			// (Their snapshots would stay in the memory. Not at once: the panel is still seen as it leaves.)
+			setTimeout(() => {
+				if (panel.hidden) {
+					tiles.splice(0).forEach(({ element }) => { element.remove(); });
+				}
+			}, animations_on() ? LEAVES : 0);
 		}
 		update();
 	};

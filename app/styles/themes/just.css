@@ -2616,6 +2616,30 @@ input:invalid {
 	}
 }
 
+/* The layers come in from the right edge; the picture glides to its new place at the same time
+   (just.js). Out of the row while they leave: the picture has their room at once. */
+.just-animations .just-layers {
+	transition: transform 250ms var(--just-brake);
+	@starting-style {
+		transform: translateX(calc(100% + 12px));
+	}
+}
+.just-animations .just-layers[hidden] {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	transform: translateX(calc(100% + 12px));
+	pointer-events: none;
+	transition: transform 167ms var(--just-leave), display 0s 167ms allow-discrete;
+}
+.just-animations .just-layer-bar {
+	transition: transform 250ms var(--just-brake), opacity 83ms linear;
+	@starting-style {
+		transform: translateY(-100%);
+		opacity: 0;
+	}
+}
 .just-animations .just-layers-moving > .just-layer:not(.just-layer-moved) {
 	transition: transform 167ms var(--just-brake), opacity 83ms linear;
 }

@@ -2998,3 +2998,10 @@ gets an "Amendment" under it; numbers are never reused.
 - Later: `.paint` files, which would open in Windows 11 Paint and the other way round. The format is known now, and small.
 - Code of its own (`just/just-layers.js`), loaded when the panel is first opened or a drawing has layers (D-048).
 - Date: 2026-12-27.
+- **Amendment 1 (owner, 2026-12-27, after his QA of Q150-Q155):** Paint's panel appears at once; ours **comes in from the right edge while the picture
+  glides to its new place**, and both go back the same way (250 ms in, 167 ms out, WinUI's curves as in D-054). Tiles glide when layers change places, and a
+  new one fades in. Only `transform` and `opacity` move, the page is laid out once. A press on the picture ends the glide, so a line begins under the
+  pointer. Off with Settings > Animations. **The eye** is crossed out only where a click hides ("Hide layer"), and open where it shows, as in Paint.
+- **Amendment 2 (the audit before 3.0, 2026-12-27):** the app says "the drawing with its layers stays here" only once the storage really has it. If it
+  cannot be stored (a full disk, blocked site data), a Classic theme asks first, and Cancel stays in Just. Ctrl+S into a file that has a name does
+  not ask about flattening, as in Paint.

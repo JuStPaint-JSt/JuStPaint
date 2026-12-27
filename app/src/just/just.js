@@ -767,6 +767,30 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		}
 		update_status();
 	};
+	/** @type {Animation | null} */
+	let gliding = null;
+	/** The picture glides to its new place, when something takes or gives back room beside it. @param {() => void} change */
+	const glide_canvas = (change) => {
+		const { left } = main_canvas.getBoundingClientRect(); // (also on its way, of the glide before)
+		gliding?.cancel();
+		change();
+		center_canvas();
+		const way = left - main_canvas.getBoundingClientRect().left;
+		if (Math.abs(way) < 1 || !is_active || !animations_on()) {
+			return;
+		}
+		// WHY the whole area, not the padding frame by frame: that would lay out the page 15 times.
+		const glide = canvas_area.animate({ transform: [`translateX(${way}px)`, "none"] }, { duration: 250, easing: "cubic-bezier(0, 0, 0, 1)" });
+		gliding = glide;
+		glide.onfinish = glide.oncancel = () => {
+			if (gliding === glide) {
+				gliding = null;
+				update_canvas_rect(); // (someone may have measured it on its way)
+			}
+		};
+	};
+	// The pointer draws where the picture is seen: it stands still from the first press on.
+	canvas_area.addEventListener("pointerdown", () => { gliding?.cancel(); }, true);
 	// WHY a frame later: changing the padding inside the observer callback
 	// resizes what it observes ("ResizeObserver loop" error).
 	let center_queued = false;
@@ -1091,8 +1115,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		layers_panel ??= make_layers_panel({ horizontal,
 			app,
 			canvas_area,
-			on_toggle: (is_open) => {
+			on_toggle: (is_open, show) => {
 				toolbar.querySelector(".just-layers-button").setAttribute("aria-pressed", String(is_open));
+				glide_canvas(show);
 			} });
 		return layers_panel;
 	};
