@@ -1142,7 +1142,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_dialog_hooks({
 					image_properties: show_image_properties,
 					resize_and_skew: show_resize_and_skew,
-					history: async () => { (await import("./just-history.js")).show_history(); }, // (rarely used: D-048)
+					history: async (place) => (await import("./just-history.js")).show_history(place), // (rarely used: D-048)
 					news_header: async () => (await import("./just-news.js")).make_news_header(),
 				});
 				set_magnifier_zoom((out) => { magnifier_step(out, last_press); });
@@ -1202,7 +1202,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				text_bar.set_active(false);
 				set_toolbar_active(false);
 				close_just_dialog();
-				document.querySelector(".just-news-header")?.remove();
 				// Its starting sizes are not in the Win98 Tool Box (D-078 Am. 1): that one has its own back.
 				own_sizes = { brush: brush_size === BRUSH_SIZE, airbrush: airbrush_size === AIRBRUSH_SIZE };
 				if (own_sizes.brush) {

@@ -416,6 +416,44 @@ test("a PNG is saved even if its encoder cannot load (D-048)", async ({ page, co
 	})).toBe("image/png");
 });
 
+/** Where an open window is, or null. */
+const place_of = async (page, selector) => {
+	const box = await page.locator(selector).boundingBox({ timeout: 2000 }).catch(() => null);
+	return box && [Math.round(box.x), Math.round(box.y)];
+};
+
+test("open windows stay where they are when the UI family changes, as its own version (D-091)", async ({ page }) => {
+	await page.setViewportSize({ width: 1300, height: 800 });
+	await openJust(page);
+	await dragOnCanvas(page);
+	const set_theme = (theme) => page.evaluate(async (theme) => { (await import("/src/theme.js")).set_theme(theme); }, theme);
+	await page.evaluate(async () => {
+		const { show_document_history, show_news } = await import("/src/functions.js");
+		await show_news();
+		await show_document_history();
+	});
+	for (const [selector, left] of [[".news-window", 40], [".just-history", 740]]) {
+		await page.locator(selector).evaluate((element, left) => { Object.assign(element.style, { left: `${left}px`, top: "60px" }); }, left);
+	}
+	for (const [theme, history, other] of [["classic.css", ".history-window", ".just-history"], ["modern-dark.css", ".history-window", ".just-history"], ["just-dark.css", ".just-history", ".history-window"], ["modern.css", ".history-window", ".just-history"]]) {
+		await set_theme(theme);
+		await expect(page.locator(history), theme).toBeVisible();
+		await expect(page.locator(other), theme).toHaveCount(0);
+		await expect(page.locator(".news-window .just-news-header"), theme).toHaveCount(theme.startsWith("just") ? 1 : 0);
+		await expect.poll(() => place_of(page, history), theme).toEqual([740, 60]);
+		await expect.poll(() => place_of(page, ".news-window"), theme).toEqual([40, 60]);
+	}
+	// It works: a click goes back to the start.
+	await page.locator(".history-window .history-entry").first().click();
+	expect(await page.evaluate(() => current_history_node === root_history_node)).toBe(true);
+	// A closed one does not come back.
+	await page.locator(".history-window .window-close-button").click();
+	await page.locator(".news-window .window-close-button").click();
+	await set_theme("just-light.css");
+	await expect(page.locator(".just-toolbar")).toBeVisible();
+	await expect(page.locator(".just-history, .history-window, .news-window")).toHaveCount(0);
+});
+
 test("System keeps the look in use, Classic or Modern (D-092)", async ({ page }) => {
 	await page.emulateMedia({ colorScheme: "light" });
 	await openApp(page);

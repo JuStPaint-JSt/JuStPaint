@@ -2897,6 +2897,15 @@ gets an "Amendment" under it; numbers are never reused.
   6. Header and styles load with the first news window, not at the start (D-048).
 - Date: 2026-12-26.
 
+## D-091 Open windows stay when the theme goes from Just to Classic or Modern
+- Context (owner, 2026-12-27): with What's New or History open, a change to a Classic theme closed it. Before D-075 and D-088 both UIs had the
+  same windows, so an open one just changed its look where it stood. He wants that back, with each UI's own version of the window.
+- Decision: **a window that is open when the UI changes stays open, in the same place, as the other UI's version of it.** Both ways, also from
+  Classic to Just. News keeps its window: only the header comes and goes. History is another window in each UI: the new one opens where the old
+  one stood. Where the new one would reach over the edge, its title bar stays in reach (as after a resize).
+- The focus stays where it was: the user is choosing a theme.
+- Date: 2026-12-27.
+
 ## D-092 "System" in the Windows 98 UI keeps the look in use
 - Context (owner, 2026-12-27): Extras > Themes > System always went to Modern Light or Dark (D-032), also from a Classic theme.
 - Decision: **chosen in Classic Light or Dark it follows the system with those two, chosen in Modern Light or Dark with the Modern ones.** Two saved

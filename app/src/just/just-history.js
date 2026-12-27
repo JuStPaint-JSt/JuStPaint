@@ -5,7 +5,7 @@
 // them; steps that were undone and then left behind by a new one stand on a line of their own, so
 // no "tree" mode is needed. The Win98 UI keeps upstream's window (functions.js).
 // Loaded when it is first opened (just.js).
-import { go_to_history_node } from "../functions.js";
+import { go_to_history_node, place_window } from "../functions.js";
 import { $G } from "../helpers.js";
 import { remembers_recent } from "../storage.js";
 import { LOCALE, animations_on, el, icon, svg_el } from "./just-ui.js";
@@ -171,7 +171,8 @@ function show_thumbnail(place, step, in_view) {
 	place.append(canvas);
 }
 
-function show_history() {
+/** @param {import("../functions.js").WindowPlace} [place] of the Win98 one, which it stands in for */
+function show_history(place) {
 	$history?.close();
 	const names = new Map(Object.entries(STEPS).flatMap(([name, [icon_id, label = name]]) =>
 		// (The engine localizes some of its names, others not.)
@@ -294,11 +295,8 @@ function show_history() {
 	$w.$content.append(count, list, earlier);
 	const on_update = () => { update(); };
 	$G.on("history-update", on_update);
-	const close = () => { $w.close(); };
-	$G.on("ui-family-change", close);
 	$w.on("close", () => {
 		$G.off("history-update", on_update);
-		$G.off("ui-family-change", close);
 		in_view.disconnect();
 		rows.forEach((_row, step) => { show_thumbnail(rows.get(step), step, false); });
 		// WHY: a closed window can stay in memory (its button was focused last), but not the pictures of its steps.
@@ -307,15 +305,16 @@ function show_history() {
 		steps = [];
 		$history = null;
 	});
-	$w.center();
+	place_window($w, place);
 	update(true);
 	list.focus();
 	refresh_earlier().then(() => { // (before the window is first painted, or a moment later)
-		$w.center();
 		if ($history === $w) {
+			place_window($w, place);
 			update(true); // (the list is lower now: the current step must still be in view)
 		}
 	});
+	return $w;
 }
 
 export { show_history };

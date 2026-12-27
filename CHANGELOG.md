@@ -10,6 +10,10 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - **Windows 98:** Extras > Themes > System keeps the look in use (D-092): from a Classic theme it follows the system with Classic
   Light and Dark, from a Modern one with Modern Light and Dark. It always went to Modern.
 
+### Fixed
+- What's New and History stay open where they are when you go from Just to a Classic or Modern theme, or back (D-091). History
+  closed, and What's New lost its header for good.
+
 ## 2.2.0 - 2026-12-27
 
 ### Added

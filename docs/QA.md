@@ -29,6 +29,9 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
+**Q141 Open windows and the theme (D-091).** In Just, open What's New and Edit > History, move both. Settings > Classic Dark -> both stand where
+they stood, in the old look. Extras > Themes > Just Light -> the same, in the new look.
+
 **Q142 System in the old UI (D-092).** Classic Light, then Extras > Themes > System; switch KDE to dark -> Classic Dark. The same from Modern Light ->
 Modern Dark.
 

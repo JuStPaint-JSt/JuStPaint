@@ -47,7 +47,7 @@ function set_canvas_layout_hook(hook) {
  * (menus, keys, toolbar) goes through image_attributes() and
  * image_stretch_and_skew(), so they all open the active family's window. The same
  * for Edit > History (D-075).
- * @typedef {{ image_properties: () => void, resize_and_skew: () => void, history: () => void, news_header: () => Promise<HTMLElement> }} DialogHooks
+ * @typedef {{ image_properties: () => void, resize_and_skew: () => void, history: (place?: WindowPlace) => Promise<OSGUI$Window>, news_header: () => Promise<HTMLElement> }} DialogHooks
  * @type {DialogHooks | null}
  */
 let dialog_hooks = null;
@@ -1439,12 +1439,14 @@ function exit_fullscreen_if_ios() {
 
 // show_about_paint(); // for testing
 
+/** The top of the news in the Just UI (D-088). */
+const make_news_header = () => dialog_hooks?.news_header().catch((error) => {
+	window.console?.log("No header for the news:", error);
+	return null;
+});
 async function show_news() {
 	// (First, so that the window opens with it.)
-	const header = await dialog_hooks?.news_header().catch((error) => {
-		window.console?.log("No header for the news:", error);
-		return null;
-	});
+	const header = await make_news_header();
 	if ($news_window && !$news_window.closed) { // (a second one would take the text out of the first)
 		$news_window.focus();
 		return;
@@ -1842,16 +1844,33 @@ function get_history_ancestors(node) {
 /** @type {OSGUI$Window} */
 let $document_history_window;
 // setTimeout(show_document_history, 100);
-function show_document_history() {
+/** @typedef {{ left: string, top: string }} WindowPlace CSS lengths */
+/**
+ * @param {OSGUI$Window} $w
+ * @param {WindowPlace} [place] of the window it stands in for (D-091); without one: the middle
+ */
+function place_window($w, place) {
+	if (place) {
+		$w.css(place);
+		$w.bringTitleBarInBounds();
+	} else {
+		$w.center();
+	}
+}
+/** @param {WindowPlace} [place] see place_window() */
+async function show_document_history(place) {
 	if ($document_history_prompt_window) {
 		$document_history_prompt_window.close();
 	}
+	const $before = $document_history_window;
 	if (dialog_hooks) {
-		dialog_hooks.history();
-		return;
+		$document_history_window = await dialog_hooks.history(place);
 	}
-	if ($document_history_window) {
-		$document_history_window.close();
+	if ($before && !$before.closed) { // (Just's is loaded now: no gap between the two)
+		$before.close();
+	}
+	if (dialog_hooks) {
+		return;
 	}
 	const $w = $document_history_window = $Window({
 		title: localize("Document History"),
@@ -1978,7 +1997,26 @@ function show_document_history() {
 		$G.off("history-update", render_tree);
 	});
 
-	$w.center();
+	place_window($w, place);
+}
+
+/**
+ * The UI family has changed: an open window stays open where it is, as the new family's version
+ * of it (D-091). The others are the same in both and only change their look.
+ */
+async function renew_windows() {
+	const focused = document.activeElement;
+	if ($news_window && !$news_window.closed) {
+		$news_window.$content.find(".just-news-header").remove();
+		$news_window.$content.prepend(await make_news_header() ?? "");
+	}
+	if ($document_history_window && !$document_history_window.closed) {
+		const { left, top } = $document_history_window[0].style;
+		await show_document_history({ left, top });
+	}
+	if (focused instanceof HTMLElement && focused.isConnected) {
+		focused.focus({ preventScroll: true });
+	}
 }
 
 /**
@@ -3903,7 +3941,7 @@ export {
 	apply_transparency, are_you_sure, can_be_picture, cancel, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, redo, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,
 	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
 	update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };
