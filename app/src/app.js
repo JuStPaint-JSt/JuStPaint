@@ -1,7 +1,7 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global airbrush_size:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
-/* global $colorbox, $toolbox, current_history_node, default_canvas_height, default_canvas_width, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox */
+/* global $colorbox, $toolbox, current_history_node, default_canvas_height, default_canvas_width, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, shift_lock */
 
 import { Handles } from "./Handles.js";
 // import { localize } from "./app-localization.js";
@@ -194,6 +194,8 @@ window.systemHooks = {
 			// @TODO: specify mime types?
 			return new Promise((resolve) => {
 				const $input = /** @type {JQuery<HTMLInputElement>} */($("<input type='file'>")
+					// (On a phone: its gallery, not its folders.)
+					.attr("accept", window.phone_query.matches && formats === image_formats ? "image/*" : null)
 					.on("change", () => {
 						resolve({ file: $input[0].files[0] });
 						$input.remove();
@@ -1045,7 +1047,7 @@ function canvas_pointer_move(e) {
 		return;
 	}
 	ctrl = e.ctrlKey;
-	shift = e.shiftKey;
+	shift = e.shiftKey || shift_lock;
 	pointer = to_canvas_coords(e);
 
 	// Quick Undo (for mouse/pen)
@@ -1061,7 +1063,7 @@ function canvas_pointer_move(e) {
 		}
 	}
 
-	if (e.shiftKey) {
+	if (shift) {
 		// TODO: snap to 45 degrees for Pencil and Polygon tools
 		// TODO: manipulating the pointer object directly is a bit of a hack
 		if (
@@ -1165,7 +1167,9 @@ $canvas_area.on("pointerdown", (event) => {
 	if (
 		document.activeElement instanceof HTMLElement && // exists and (for type checker:) has blur()
 		document.activeElement !== document.body &&
-		document.activeElement !== document.documentElement
+		document.activeElement !== document.documentElement &&
+		// (The open text keeps it: a phone's keyboard would go and come back.)
+		!textbox?.$el[0].contains(event.target)
 	) {
 		// Allow unfocusing dialogs etc. in order to use keyboard shortcuts
 		document.activeElement.blur();
@@ -1294,7 +1298,7 @@ $canvas.on("pointerdown", (e) => {
 
 	button = e.button;
 	ctrl = e.ctrlKey;
-	shift = e.shiftKey;
+	shift = e.shiftKey || shift_lock;
 	pointer_start = pointer_previous = pointer = to_canvas_coords(e);
 
 	const interval_ids = [];

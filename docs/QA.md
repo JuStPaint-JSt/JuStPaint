@@ -35,6 +35,28 @@ they stood, in the old look. Extras > Themes > Just Light -> the same, in the ne
 **Q142 System in the old UI (D-092).** Classic Light, then Extras > Themes > System; switch KDE to dark -> Classic Dark. The same from Modern Light ->
 Modern Dark.
 
+**Q143-Q149: the phone** (D-090, D-093). USB debugging on, then `adb reverse tcp:8700 tcp:8700`, and `http://localhost:8700` in Brave on the phone. A
+look at it on the computer: F12, Ctrl+Shift+M, a phone, reload.
+
+**Q143 The layout.** First start -> Just, light or dark as the phone. Everything fits in portrait and on its side, also in Polish. Pick
+each tool -> the picture never jumps, the row over the toolbar has its options.
+
+**Q144 Drawing.** Quick strokes, dots, hatching; big brushes -> nothing is missing, no lag. Two fingers at any moment -> the picture moves and zooms
+with them, no line is left behind.
+
+**Q145 A screenshot.** Copy one, Selection > Paste (allow it once) -> crop it, circle something, write on it, Save -> it is in Downloads.
+
+**Q146 Text.** Tools > Text, tap the picture -> a box and the keyboard; the box stays in sight while you type. Font, size and color from the
+bars. A tap beside it puts the text down.
+
+**Q147 Shapes.** An arrow: move it, resize it and turn it with a finger. The chain button -> straight lines and squares. A polygon: the check mark finishes
+it, the X throws it away.
+
+**Q148 Menus and windows.** Each menu, Settings, What's new, Resize, Image properties, Edit colors -> all of it can be reached. Android's Back closes the open one,
+not the app.
+
+**Q149 Pen** (if the phone has one): draw with the hand resting on the screen -> only the pen draws.
+
 ## Release run
 
 ### Installed app
@@ -90,7 +112,7 @@ Modern Dark.
 
 ### Phone
 21. (M) Draw with one finger, pan and pinch with two -> no strokes from
-    gestures.
+    gestures. Paste, crop, write a text, both ways up.
 22. (M) File > Save -> the file is in Downloads. Close and reopen -> the
     drawing is back.
 

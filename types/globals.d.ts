@@ -233,6 +233,8 @@ interface Window {
 	launchQueue?: {
 		setConsumer(consumer: (launchParams: { files: readonly FileSystemHandle[] }) => void): void,
 	};
+	/** Whether this is a phone (theme.js, D-090). */
+	phone_query: MediaQueryList;
 	// helpers.js
 	$G: JQuery<Window>;
 	make_canvas: {
@@ -569,7 +571,7 @@ interface Tool {
 	/** With paint_mask: how far around the pointer's path it paints, as a size (D-037, Q46). */
 	mask_reach?(): number,
 	/** Called when... */
-	selectBox?(x: number, y: number, w: number, h: number): void,
+	selectBox?(x: number, y: number, w: number, h: number, just_put_down?: boolean): void,
 	/** Defines the tool as one that paints continuously as the cursor moves. */
 	get_brush?(): { size: number, shape: BrushShape },
 	/** Used by Polygon tool */

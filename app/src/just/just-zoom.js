@@ -205,4 +205,39 @@ function zoom_by_wheel(event) {
 	zoom_to(event.deltaY < 0 ? from * factor : from / factor, event, notch);
 }
 
-export { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit };
+// #region Two fingers on the picture (D-090, D-093)
+/** The middle between them (client px), and how far they are apart. @typedef {{ x: number, y: number, distance: number }} Fingers */
+/** How it was when they came. @type {{ point: { x: number, y: number }, distance: number, scale: number } | null} */
+let pinch_start = null;
+/** @type {Fingers} */
+let pinch_now;
+let pinch_frame = 0;
+/** What was between the fingers at the start stays there. @param {boolean} moving see set_magnification() */
+function show_pinch(moving) {
+	pinch_frame = 0;
+	const { point, distance, scale } = pinch_start;
+	set_magnification(clamp_zoom(scale * pinch_now.distance / distance), point, { client: { clientX: pinch_now.x, clientY: pinch_now.y }, moving });
+}
+/** @param {Fingers} fingers */
+function pinch(fingers) {
+	pinch_now = fingers;
+	// WHY once per frame: each finger tells of its own moves, and every zoom lays out the page.
+	pinch_frame ||= requestAnimationFrame(() => { show_pinch(true); });
+}
+function end_pinch() {
+	if (pinch_start) {
+		cancelAnimationFrame(pinch_frame);
+		show_pinch(false);
+		pinch_start = null;
+	}
+}
+/** Also when one more comes, or one goes. @param {Fingers} fingers */
+function start_pinch(fingers) {
+	end_pinch();
+	stop_zoom_animation();
+	pinch_now = fingers;
+	pinch_start = { point: canvas_point(fingers.x, fingers.y), distance: fingers.distance, scale: magnification };
+}
+// #endregion
+
+export { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, end_pinch, handle_zoom_key, is_zooming, magnifier_step, pinch, reset_zoom, start_pinch, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit };

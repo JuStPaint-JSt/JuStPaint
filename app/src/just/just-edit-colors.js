@@ -5,7 +5,7 @@
 // Windows 11 Paint forgets when closed and the Just UI keeps.
 // WHY not upstream's edit-colors.js: that is the Windows 98 window (HSL,
 // palette cells, monochrome patterns), another layout and color model.
-import { get_rgba_from_color } from "../helpers.js";
+import { get_rgba_from_color, start_in_field } from "../helpers.js";
 import { make_dialog } from "./just-dialogs.js";
 import { button, el } from "./just-ui.js";
 
@@ -326,7 +326,7 @@ function show_edit_colors(initial_color, on_ok) {
 	], () => {
 		on_ok(to_hex(rgb()));
 	});
-	hex_input.select();
+	start_in_field(hex_input);
 }
 
 export { add_custom_color, get_custom_colors, show_edit_colors };

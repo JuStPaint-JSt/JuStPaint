@@ -1,6 +1,10 @@
 // @ts-check
 /* global $canvas_area, magnification */
+import { get_ui_family } from "./theme.js";
 import { $G, E, get_canvas_padding, make_css_cursor, to_canvas_coords, turn } from "./helpers.js";
+
+/** The main pointer is a finger (D-093). */
+const FOR_FINGERS = matchMedia("(pointer: coarse)");
 
 /**
  * Handles for resizable, draggable, on-canvas objects.
@@ -69,7 +73,7 @@ function Handles(options) {
 			$grab_region.addClass("is-middle");
 		}
 
-		$h.css("touch-action", "none");
+		$h.add($grab_region).css("touch-action", "none");
 
 		let rect;
 		let dragged = false;
@@ -240,6 +244,7 @@ function Handles(options) {
 			};
 			const rect = options.get_rect();
 			const grab_size = 32;
+			const for_fingers = FOR_FINGERS.matches && get_ui_family() === "just";
 			for (const { len_key, pos_key, region, offset } of [
 				{ len_key: "width", pos_key: "left", region: x_axis, offset: x },
 				{ len_key: "height", pos_key: "top", region: y_axis, offset: y },
@@ -257,10 +262,13 @@ function Handles(options) {
 					middle_start = 0;
 					middle_end = magnification;
 				}
-				const start_start = -grab_size / 2;
+				// How far a handle reaches out: for a finger further, but the picture's own not over the margin around it
+				// (the view would scroll). Into a small box less: there it is moved.
+				const start_start = -(for_fingers ? Math.min(28, offset ? offset - 2 : 28) : grab_size / 2);
 				const start_end = Math.min(
 					grab_size / 2,
-					middle_start
+					middle_start,
+					for_fingers ? rect[len_key] * magnification / 4 : Infinity
 				);
 				const end_start = rect[len_key] * magnification - start_end;
 				const end_end = rect[len_key] * magnification - start_start;

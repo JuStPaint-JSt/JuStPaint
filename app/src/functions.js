@@ -11,7 +11,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { default_palette } from "./color-data.js";
 import { get_color_slots, get_empty_color, select_color_slot } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
-import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
+import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, start_in_field, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_plain_outline, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, is_opaque, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { showMessageBox } from "./msgbox.js";
 import { box_of, draw_snapshot, extend_snapshot, take_snapshot, union, whole_picture } from "./picture-snapshots.js";
@@ -1571,6 +1571,9 @@ function paste(img_or_canvas) {
 						icon: get_help_folder_icon("p_stretch_both.png"),
 					}
 				);
+				if (window.phone_query.matches) {
+					$G.triggerHandler("view-reset"); // (a screenshot is as big as the screen: all of it shows, D-090)
+				}
 				do_the_paste();
 				$canvas_area.trigger("resize"); // already taken care of by resize_canvas_and_save_dimensions? or does this hide the main canvas handles?
 			} else if (result === "crop") {
@@ -1644,8 +1647,10 @@ function go_to_history_node(target_history_node, canceling) {
 	textbox?.destroy();
 	textbox = null;
 
+	if (target_history_node !== from_history_node) { // (a gesture taken back has changed nothing)
+		saved = false;
+	}
 	current_history_node = target_history_node;
-	saved = false;
 	transparency = was_transparent(target_history_node);
 
 	draw_snapshot(main_ctx, target_history_node.picture);
@@ -3536,7 +3541,7 @@ function save_as_prompt({
 		}
 
 		if (promptForName) {
-			$file_name.focus().select();
+			start_in_field(/** @type {HTMLInputElement} */ ($file_name[0]));
 		} else {
 			// $file_type.focus(); // most of the time you don't want to change the type from PNG
 			$save.focus();

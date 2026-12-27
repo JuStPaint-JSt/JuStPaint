@@ -6,13 +6,25 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### Added
+- **Just on a phone** (D-090): the toolbar is one row at the bottom, for the thumb, with a row of options for the tool in use over it: size
+  and opacity, outline and fill, cut, copy, paste and crop, the text bar, or the zoom. Lists open over both, as wide as the
+  screen. On its side the toolbar stands at the edge. What's new is in Settings, Android's Back closes lists, menus and windows first.
+- **Just, on every touch screen** (D-093): one finger draws, two move and zoom the picture smoothly, and never both. A pen draws while the palm
+  lies on the screen. The handles are easier to hit, a tap with the Text tool opens a text box, and a polygon closes near its start.
+- **On a phone** a polygon has buttons to finish it or throw it away, shapes have one that stands for Shift, and Invert color is under Image.
+
 ### Changed
+- A phone starts in Just, not in the Windows 98 interface. Whoever chose a theme keeps it.
 - **Windows 98:** Extras > Themes > System keeps the look in use (D-092): from a Classic theme it follows the system with Classic
   Light and Dark, from a Modern one with Modern Light and Dark. It always went to Modern.
 
 ### Fixed
 - What's New and History stay open where they are when you go from Just to a Classic or Modern theme, or back (D-091). History
   closed, and What's New lost its header for good.
+- With a finger: a tap on Save as, Print, Recent, Import or Zoom opens their list. It also chose what came up under the finger:
+  printed, or opened another drawing.
+- With a finger: moving or zooming the view no longer counts as a change to the picture.
 
 ## 2.2.0 - 2026-12-27
 

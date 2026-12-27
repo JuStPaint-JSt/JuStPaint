@@ -15,11 +15,11 @@ const SYSTEM_PAIRS = {
 const JUST_THEMES = ["just-light.css", "just-dark.css"];
 // D-008: only these ship (R09 removed Winter, Occult, Bubblegum).
 const available_themes = Object.entries(SYSTEM_PAIRS).flat(2);
-// D-067: for anyone who never chose a theme, the Just UI (Windows 11 Paint);
-// on a phone the Win98 one, until there is a touch interface (v2.5): the Just
-// toolbar is wider than a phone. (WHY not `screen`: Brave makes its size up.)
-const on_phone = matchMedia("(pointer: coarse) and ((width < 600px) or (height < 600px))").matches;
-const default_theme = on_phone ? SYSTEM_THEME : JUST_SYSTEM_THEME;
+// D-067: for anyone who never chose a theme, the Just UI (Windows 11 Paint).
+const default_theme = JUST_SYSTEM_THEME;
+/** Whether this is a phone: Just has another layout there (D-090). (WHY not `screen`: Brave makes its size up.) */
+const phone_query = matchMedia("(pointer: coarse) and ((width < 600px) or (height < 600px))");
+window.phone_query = phone_query; // (for app-state.js, which is no module)
 const theme_storage_key = "jspaint theme";
 const href_for = (stylesheet) => `styles/themes/${stylesheet}`;
 const system_dark = matchMedia("(prefers-color-scheme: dark)");
@@ -63,9 +63,13 @@ const FAMILY_MODULES = {
 	just: ["src/just/just.js"],
 	win98: ["src/win98-chrome.js", "src/$ToolBox.js", "src/$ColorBox.js", "src/$Component.js", "src/edit-colors.js"],
 };
+if (phone_query.matches) {
+	FAMILY_MODULES.just.push("src/just/just-phone.js", "styles/themes/just-phone.css");
+}
 for (const href of FAMILY_MODULES[get_ui_family()]) {
 	const preload = document.createElement("link");
-	preload.rel = "modulepreload";
+	preload.rel = href.endsWith(".css") ? "preload" : "modulepreload";
+	preload.as = href.endsWith(".css") ? "style" : "script";
 	preload.href = href;
 	document.head.appendChild(preload);
 }
@@ -242,5 +246,5 @@ function update_title_bar() {
 	} catch { /* no storage */ }
 }
 
-export { JUST_SYSTEM_THEME, SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, is_system_theme, set_system_theme, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
+export { JUST_SYSTEM_THEME, SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, is_system_theme, phone_query, set_system_theme, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
 

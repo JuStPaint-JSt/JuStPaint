@@ -9,7 +9,7 @@
 // WHY a native <dialog>: showModal() gives the modal behavior, the focus kept
 // inside, Escape and Enter with no code of ours.
 import { apply_transparency, can_be_picture, deselect, file_info, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
-import { TAU } from "../helpers.js";
+import { TAU, start_in_field } from "../helpers.js";
 import { stretch_and_skew } from "../image-manipulation.js";
 import { button, el, icon, leave } from "./just-ui.js";
 
@@ -241,7 +241,7 @@ function show_image_properties() {
 		}
 		apply_transparency();
 	}, () => wrong_sides([width, height], get_size()));
-	width.select();
+	start_in_field(width);
 }
 
 /** Image > Resize and skew (the toolbar's button, the canvas menu's Resize). */
@@ -317,7 +317,7 @@ function show_resize_and_skew() {
 		const skewed = [width + Math.abs(Math.tan(h_skew)) * height, height + Math.abs(Math.tan(v_skew)) * width];
 		return [...wrong, ...wrong_sides([skew_x, skew_y], skewed, [width, height])];
 	});
-	horizontal.select();
+	start_in_field(horizontal);
 }
 
 export { close_just_dialog, make_dialog, radios, show_image_properties, show_resize_and_skew };

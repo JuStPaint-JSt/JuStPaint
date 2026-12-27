@@ -54,7 +54,7 @@
 
 - **One Paint everywhere:** Linux, Windows, macOS, ChromeOS and Android, in
   any modern Chromium browser.
-- **Installs from a link.** No store, no installer, no account. Under
+- **Installs from a link.** No store, no installer, no account. About
   2 MB in total.
 - **100 % offline after install.** Starting, drawing and saving need no
   network.
@@ -121,7 +121,8 @@ versions quickly.
   device. **File > Manage Storage** shows and deletes these copies.
 - **Themes:** Just, Classic and Modern, each light and dark, or as your
   system's setting.
-- **Zoom** at the pointer with Ctrl+mouse wheel or a touchpad pinch.
+- **Zoom** at the pointer with Ctrl+mouse wheel or a touchpad pinch, on a touch
+  screen with two fingers.
 - **Print** prints only the picture.
 - **Keyboard:** the installed app uses the real Windows 98 shortcuts
   (Ctrl+N, Ctrl+W, Ctrl+PgUp...); in a browser tab, which keeps those keys
@@ -149,11 +150,14 @@ Paint. Three things Windows 11 Paint does not do: custom colors stay after you c
 the app, the Magnifier gets from 100 % to 200 % in 4 clicks instead of 10, and the Size
 slider also sets the thickness of lines and shapes, 1-248 px.
 
-Not there yet: layers, opacity, some of the brushes and shapes. Their buttons
-say "Coming soon!" ([roadmap](#roadmap)).
+**On a phone** the same tools are in other places: the toolbar at the bottom, for
+the thumb, with a row of options over it, and lists that open over both. One finger
+draws, two move and zoom the picture.
+
+Not there yet: layers. Their button says "Coming soon!" ([roadmap](#roadmap)).
 
 **The Windows 98 style interface** of JS Paint has its complete menus, Tool Box and
-Color Box. A phone starts in it, as Just needs a mouse and a wide window.
+Color Box.
 
 - To the Windows 98 style: **Settings** (the gear) **> Classic interface**.
 - Back to Just: **Extras > Themes > Just Light** (or Just Dark).
@@ -172,8 +176,7 @@ You can change it at any time, also in the middle of a picture.
 
 Better to know before you start:
 
-- **No layers yet** (planned for v3) and **no phone interface yet** (planned
-  for v2.5): a phone gets the Windows 98 style interface, with touch.
+- **No layers yet** (planned for v3).
 - **No sync, no cloud.** Your pictures and autosaves stay in one browser on
   one device. Moving them means saving files.
 - **Tested only in Chromium browsers.** Firefox cannot install it as an app.
@@ -237,7 +240,7 @@ issue. Anything else: [issues](https://github.com/JuStPaint-JSt/JuStPaint/issues
 ## Performance
 
 Measured, never estimated; the method, the machine and the ranges are in
-[`docs/MEASURE.md`](docs/MEASURE.md). JuStPaint takes **under 2 MB** on your
+[`docs/MEASURE.md`](docs/MEASURE.md). JuStPaint takes **about 2 MB** on your
 device, both interfaces included (JS Paint's desktop downloads:
 [84-117 MB](https://github.com/1j01/jspaint/releases/tag/v1.1.0)). Next to JS
 Paint 1.1.0, the version it is based on (2026-12-24, Intel i5-8250U, Linux,
@@ -252,7 +255,7 @@ Brave; JuStPaint 2.0.0):
 | Received at start (no compression) | 4.1 MB in 113 requests, plus 23 to other sites (blocked) | 1.0 MB in 63 requests | 0.8 MB in 57 requests |
 
 Next to Windows 11 Paint, in a virtual machine (2026-12-24, JuStPaint installed in
-Edge): Paint's package takes 436 MB, JuStPaint under 2 MB. But Paint starts about
+Edge): Paint's package takes 436 MB, JuStPaint about 2 MB. But Paint starts about
 0.3 s sooner (1.9 against 2.2 s, with Edge starting too) and needs less memory:
 JuStPaint brings no engine of its own, it uses the browser's.
 
@@ -288,7 +291,6 @@ opened for a while.
 In this order, no dates: each version comes when it is done and tested
 ([`docs/SPEC.md`](docs/SPEC.md)).
 
-- **v2.5 - mobile:** a touch interface for phones.
 - **v3 - layers.**
 
 Every version so far: [`CHANGELOG.md`](CHANGELOG.md).

@@ -121,7 +121,7 @@ Not the whole procedure above, but enough to say what may not be claimed:
 |---|---|---|
 | Start, click to ready, 3 runs, from a recording | 1.7, 1.9, 2.2 s | 2.1, 2.2, 2.7 s (Edge starting too) |
 | Memory in Task Manager > Details | about 86 MB | about 120 MB, all `msedge.exe` |
-| The app's package | 436.4 MB | under 2 MB (without the browser) |
+| The app's package | 436.4 MB | about 2 MB (without the browser) |
 
 ### 2.4 Results (to fill in)
 

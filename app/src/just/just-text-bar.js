@@ -117,6 +117,7 @@ function build_text_bar(on_steps) {
 		const input = el("input", "just-combo-input");
 		input.setAttribute("aria-label", localize(label));
 		input.spellcheck = false;
+		input.inputMode = class_name === "just-size" ? "numeric" : "text";
 		let visit = {};
 		input.addEventListener("focus", () => {
 			visit = {};

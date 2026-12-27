@@ -2897,6 +2897,40 @@ gets an "Amendment" under it; numbers are never reused.
   6. Header and styles load with the first news window, not at the start (D-048).
 - Date: 2026-12-26.
 
+## D-089 The size limit: 3 MB instead of 2
+- Context (owner, 2026-12-27): 2.2.0 is 1,993,462 B, so 6.5 KB are left of the promised 2 MB, and v2.5 and v3 are still to come. The
+  owner proposed 2.5, 3 or 5 MB, with README and the tour to match.
+- Options: (a) stay under 2 MB: every feature would have to push something else out; (b) 5 MB: Paint's package (436 MB) is then only
+  87 times as big, and a limit nobody feels protects nothing; **(c) 3 MB (chosen; the number is open to the owner's word):** still
+  145 times smaller, with room for about 1 MB.
+- What the limit does not change: **a start loads no more than it needs.** What a phone, a layer or a rare window needs is loaded there
+  (D-048, D-082), and start time, heap and memory are still measured before and after.
+- The texts say what is true at each release, not the limit: "about 2 MB" once the app is over 2,000,000 B.
+- Date: 2026-12-27.
+
+## D-090 v2.5: Just on a phone
+- Context: a phone starts in the Win98 UI, because Just's toolbar is wider than its screen (D-067). The owner started v2.5 on 2026-12-27 and
+  left the details open: everything here is open to the owner's QA. Windows 11 Paint has no phone version to copy: its look, names, icons and
+  menus stay, only the places change.
+- Options: (a) a UI of its own, a third family beside Win98 and Just: twice the code for every later feature; (b) only smaller controls in the
+  same places: the toolbar stays out of the thumb's reach, the sliders stay over the picture; **(c) the same controls of Just in other
+  places (chosen).** The folded groups of a narrow window (D-037) already are what a phone needs: one button, one list.
+- Decision:
+  1. **A phone** = the main pointer is a finger and the window is under 600 px wide or high (as in D-067). It starts in Just by the system setting. A
+     theme chosen before stays, and the Win98 UI can still be chosen.
+  2. **From top to bottom:** the menu row (File, Edit, View, Save, Undo, Redo, Settings), the picture, one row of options, the toolbar as one
+     row of six buttons for the thumb. On its side the toolbar stands at the right edge, so that the picture keeps its height.
+  3. **The options row always has the same height,** so the picture never jumps. What is in it depends on the tool: Size and Opacity; Tolerance;
+     Crop, Cut, Copy, Paste, Delete and Select all for a selection; the text bar; else the zoom.
+  4. **Lists open as sheets** over the toolbar, as wide as the screen, in rows of 48 px. A sheet closes after a choice. The button of a group shows
+     the tool in use, that of Colors both colors.
+  5. Not on a phone: Layers (a dummy), the status bar, "Automatically hide toolbar", Thumbnail, Exit, the keys beside the menu items. What's new is in
+     Settings, with its dot on the gear.
+  6. **Pinching zooms smoothly** around the fingers, as a touchpad does. Before: steps of 1.5.
+  7. The screen keyboard makes the app smaller instead of covering it, so an open text box stays in sight.
+  8. Code and styles of their own (`just-phone.js`, `just-phone.css`), loaded only on a phone: a computer pays nothing (D-048).
+- Date: 2026-12-27.
+
 ## D-091 Open windows stay when the theme goes from Just to Classic or Modern
 - Context (owner, 2026-12-27): with What's New or History open, a change to a Classic theme closed it. Before D-075 and D-088 both UIs had the
   same windows, so an open one just changed its look where it stood. He wants that back, with each UI's own version of the window.
@@ -2912,4 +2946,19 @@ gets an "Amendment" under it; numbers are never reused.
   values, `system` (Modern, as before, so nobody's choice changes) and `classic-system`. The menu has one "System", gray while either is on. To
   change the look: pick Classic or Modern first, then System.
 - Just stays as it is (owner): "Use system setting" there, and "Modern - follows the system setting" under Classic interface.
+- Date: 2026-12-27.
+
+## D-093 Fingers on the picture: one draws, two move it, never both
+- Context (an audit of the code for v2.5, 2026-12-27): the first of two fingers has already drawn, put a text down, closed a shape or zoomed in when
+  the second one lands; upstream then takes the stroke back. A selection, a text box or a handle under the first finger jumped between the two,
+  which is what happens with every screenshot that is pasted and fills the screen. Moving the view also marked a saved picture as changed.
+- Options: (a) repair each of the places; **(b) decide first, act then (chosen):** in Just a finger waits up to 100 ms or 8 px for a second one. What
+  it did meanwhile is played back in full, so no part of a stroke is lost. If a second finger comes, the engine never hears of either.
+- If the second finger comes later, the stroke ends as before (Redo has it if it was longer than half a second), and so does the dragging.
+- **A pen wins:** while it is down, fingers and palms do nothing; one that was there before ends. A finger that is lifted somewhere else no longer
+  ends the stroke.
+- Taken away by the system (the edge swipe of Android's Back): a stroke shorter than half a second goes, a longer one stays.
+- Only in Just, and loaded only where there is a touch screen (`just-touch.js`). The Win98 UI keeps upstream's way (D-031).
+- For a finger also: the round and square handles take 44 px, a polygon closes within 24 px of its start, a tap with the Text tool opens a text
+  box, and on a phone a button stands for Shift (straight lines, squares, circles).
 - Date: 2026-12-27.

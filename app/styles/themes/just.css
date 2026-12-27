@@ -50,7 +50,7 @@ body {
 }
 /* The colored parts of the toolbar's icons (D-057, scripts/gen-just-icons.mjs);
    everywhere else, and when disabled, they are drawn without color. */
-:is(.just-toolbar, .just-group-flyout) .just-button:not(:disabled) {
+:is(.just-toolbar, .just-group-flyout, .just-shape-styles) .just-button:not(:disabled) {
 	--just-ink-blue: var(--just-accent);
 	--just-ink-yellow: #f7c65c;
 	--just-ink-pink: #f3a8a5;
@@ -132,6 +132,10 @@ body {
 	height: 7px;
 	border-radius: 50%;
 	background: var(--just-accent);
+}
+/* (On a phone the megaphone is in Settings, and the gear shows it: just-phone.css.) */
+.just-button.just-open-settings::after {
+	display: none;
 }
 .just-button.just-standard {
 	padding: 0 12px;
@@ -1136,6 +1140,7 @@ body {
 .jspaint .canvas-area {
 	background: var(--just-window);
 	border: 1px solid var(--just-window);
+	touch-action: none; /* (just-touch.js moves it) */
 }
 /* (The left and top ones reach over the picture, which would lie on them.) */
 .canvas-area > .handle {

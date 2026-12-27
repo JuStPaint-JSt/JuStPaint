@@ -104,7 +104,7 @@ In this order (D-029, D-037, D-041):
 - **v2.2 - small things after it** (built): a rotate handle on text boxes (D-087), a header with "Check for
   updates" in Project News (D-088).
 - **To be thought about again:** Undo that survives a restart (D-079 Am. 1; a prototype exists).
-- **v2.5 - mobile:** a touch UI for phones.
+- **v2.5 - Just on a phone** (being built, D-090).
 - **v3 - layers** (upstream has a single canvas).
 - **v3.1 - Remove background:** a small local algorithm, no AI (D-062).
 - **Publishing:** at the end, or when the owner says so (`RELEASE.md`).

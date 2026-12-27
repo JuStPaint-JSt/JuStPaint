@@ -1,0 +1,523 @@
+// Just on a phone (D-090) and fingers on the picture (D-093).
+/* global current_history_node, magnification, main_canvas, main_ctx, pointer_active, pointers, redos, root_history_node, saved:writable, selected_tool, selection, shift_lock, textbox, undos */
+import { test, expect } from "./fixtures.js";
+
+test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
+
+const open = async (page, init) => {
+	await page.addInitScript(() => { localStorage["canvas noise notice off"] = "1"; });
+	if (init) {
+		await page.addInitScript(init);
+	}
+	await page.goto("/");
+	await expect(page.locator("html.just-phone .just-phone-options")).toBeVisible();
+	await page.evaluate(() => import("/src/just/just-touch.js")); // (it comes a moment after the interface)
+};
+/** @param {"Tools" | "Shapes" | "Image" | "Colors"} group @param {string} name */
+const pick = async (page, group, name) => {
+	await page.locator(`.just-group-${group.toLowerCase()} .just-group-collapsed`).tap();
+	await page.locator(`.just-group-flyout [aria-label="${name}"]`).tap();
+	await expect(page.locator(".just-group-flyout:not([hidden])")).toHaveCount(0); // (a sheet closes after a choice)
+};
+/** Fingers: `down`, `move` and `up` tell where all of them are, in shares of the picture. */
+const make_fingers = async (page) => {
+	const cdp = await page.context().newCDPSession(page);
+	const send = async (type, points) => {
+		const box = await page.locator(".main-canvas").boundingBox();
+		await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y, id]) => ({ x: box.x + box.width * x, y: box.y + box.height * y, id })) });
+	};
+	return {
+		down: (...points) => send("touchStart", points),
+		move: (...points) => send("touchMove", points), // (one that is missing is lifted)
+		up: () => send("touchEnd", []),
+		cancel: () => send("touchCancel", []),
+		/** One finger from one place to another. */
+		async drag(from, to, steps = 5) {
+			await send("touchStart", [[...from, 0]]);
+			for (let i = 1; i <= steps; i++) {
+				await send("touchMove", [[from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps, 0]]);
+			}
+			await send("touchEnd", []);
+		},
+		/** Two fingers go apart around a place. */
+		async pinch([x, y], from = 0.1, to = 0.3) {
+			await send("touchStart", [[x - from, y, 0]]);
+			await send("touchStart", [[x - from, y, 0], [x + from, y, 1]]);
+			const box = await page.locator(".main-canvas").boundingBox();
+			for (let i = 1; i <= 6; i++) {
+				const apart = from + (to - from) * i / 6;
+				await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [[x - apart, 0], [x + apart, 1]].map(([px, id]) => ({ x: box.x + box.width * px, y: box.y + box.height * y, id })) });
+				await page.waitForTimeout(20);
+			}
+			await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+			await page.waitForTimeout(50);
+		},
+	};
+};
+const ink = (page) => page.evaluate(() => {
+	const { data } = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+	let count = 0;
+	for (let i = 0; i < data.length; i += 4) { count += Number(data[i] < 128); }
+	return count;
+});
+const steps = (page) => page.evaluate(() => undos.length);
+
+test("the layout: everything on the screen, 44 px high, and the picture never moves", async ({ page }) => {
+	await open(page);
+	expect(await page.evaluate(() => document.documentElement.dataset.uiFamily)).toBe("just");
+	const place = async () => {
+		const { x, y, width, height } = await page.locator(".main-canvas").boundingBox();
+		return [x, y, width, height].map(Math.round);
+	};
+	const before = await place();
+	expect(before[2]).toBe(320); // (as wide as the screen, without the margin)
+	expect(before[0]).toBe(20);
+	expect(await page.evaluate(() => { const { scrollWidth, clientWidth, scrollHeight, clientHeight } = document.querySelector(".canvas-area"); return [scrollWidth - clientWidth, scrollHeight - clientHeight]; })).toEqual([0, 0]);
+	expect(before[3]).toBeGreaterThan(400);
+	for (const [group, name] of [["Tools", "Fill"], ["Tools", "Text"], ["Tools", "Magnifier"], ["Tools", "Eraser"], ["Shapes", "Heart"], ["Shapes", "Line"], ["Tools", "Color picker"]]) {
+		await pick(page, group, name);
+		expect(await place(), name).toEqual(before);
+		const small = await page.locator(".just-menu-row button, .just-menu-row .menu-button, .just-phone-options button, .just-toolbar button").evaluateAll((all) => all
+			.filter((b) => b.getClientRects().length)
+			.map((b) => { const { left, right, height } = b.getBoundingClientRect(); return { name: b.ariaLabel ?? b.textContent, left, right, height }; })
+			.filter(({ left, right, height }) => height < 38 || left < 0 || (right > innerWidth && !document.querySelector(".just-text-bar:not([hidden])"))));
+		expect(small, name).toEqual([]);
+	}
+	// The groups show what is in use.
+	await expect(page.locator(".just-group-tools .just-group-collapsed")).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator(".just-group-tools .just-group-collapsed use").first()).toHaveAttribute("href", /#pick-color$/);
+	await expect(page.locator(".just-group-shapes .just-group-collapsed")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the row of options belongs to the tool", async ({ page }) => {
+	await open(page);
+	const row = page.locator(".just-phone-options");
+	await expect(row.getByLabel("Size", { exact: true })).toBeVisible();
+	await expect(row.getByLabel("Opacity", { exact: true })).toBeVisible();
+	await page.locator(".just-group-selection .just-split-main").tap();
+	await expect(row.getByLabel("Crop")).toBeDisabled();
+	await row.getByLabel("Select all").tap();
+	await expect(row.getByLabel("Crop")).toBeEnabled();
+	await row.getByLabel("Delete").tap();
+	await expect(row.getByLabel("Crop")).toBeDisabled();
+	await pick(page, "Shapes", "Oval");
+	await row.getByLabel("Outline").tap();
+	await page.locator(".just-flyout:not([hidden]) .just-flyout-item", { hasText: "Crayon" }).tap();
+	await expect(page.locator(".just-flyout:not([hidden])")).toHaveCount(0);
+	await pick(page, "Tools", "Magnifier");
+	await expect(row.getByLabel("Fit to window")).toBeVisible();
+	await pick(page, "Tools", "Text");
+	await expect(row.getByLabel("Font", { exact: true })).toBeVisible();
+});
+
+test("a second tap on Brushes opens the list; a tap beside a sheet only closes it", async ({ page }) => {
+	await open(page);
+	await page.locator(".just-group-brushes").tap();
+	expect(await page.evaluate(() => selected_tool.id)).toBe("TOOL_BRUSH");
+	await expect(page.locator(".just-flyout:not([hidden])")).toHaveCount(0);
+	await page.locator(".just-group-brushes").tap();
+	const sheet = page.locator(".just-flyout:not([hidden])");
+	await expect(sheet).toContainText("Watercolor brush");
+	const bar = await page.locator(".just-toolbar").boundingBox();
+	await expect.poll(async () => { // (it slides in)
+		const { y, height } = await sheet.boundingBox();
+		return Math.round(y + height);
+	}).toBe(Math.round(bar.y));
+	const { x, y } = await page.locator(".main-canvas").boundingBox();
+	await page.touchscreen.tap(x + 40, y + 20);
+	await expect(sheet).toHaveCount(0);
+	expect(await steps(page)).toBe(0);
+	await page.touchscreen.tap(x + 40, y + 20);
+	await expect.poll(() => steps(page)).toBe(1);
+});
+
+test("a tap on a row with a submenu opens it and chooses nothing in it", async ({ page }) => {
+	await open(page);
+	const [download] = [page.waitForEvent("download", { timeout: 1500 }).then(() => "saved", () => "nothing")];
+	await page.locator(".just-menu-row .menu-button").first().tap();
+	await page.locator(".menu-popup:visible .menu-item", { hasText: "Save as" }).tap();
+	await expect(page.locator(".menu-popup:visible .menu-item", { hasText: "BMP picture" })).toBeVisible();
+	await page.waitForTimeout(700); // (and it stays)
+	await expect(page.locator(".menu-popup:visible .menu-item", { hasText: "BMP picture" })).toBeVisible();
+	await expect(page.locator(".window:visible")).toHaveCount(0);
+	expect(await download).toBe("nothing");
+	// A tap on the picture closes the menu and draws nothing.
+	const { x, y, width, height } = await page.locator(".main-canvas").boundingBox();
+	await page.touchscreen.tap(x + width - 10, y + height - 10);
+	await expect(page.locator(".menu-popup:visible")).toHaveCount(0);
+	expect(await steps(page)).toBe(0);
+});
+
+test("one finger draws all of its way, also the first few pixels", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	await fingers.drag([0.2, 0.2], [0.6, 0.2]);
+	expect(await steps(page)).toBe(1);
+	const size = await page.evaluate(() => main_canvas.width);
+	expect(await ink(page)).toBeGreaterThan(size * 0.38);
+	// The tap after a quick stroke counts.
+	await pick(page, "Tools", "Pencil");
+	// Shorter than the waiting distance: a line, not a dot.
+	const before = await ink(page);
+	await fingers.drag([0.5, 0.5], [0.52, 0.5]);
+	expect(await steps(page)).toBe(2);
+	expect(await ink(page) - before).toBeGreaterThan(size * 0.015);
+});
+
+test("two fingers zoom around the place between them and change nothing", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	await fingers.drag([0.2, 0.9], [0.4, 0.9]);
+	await page.evaluate(() => { saved = true; });
+	for (const tool of ["Pencil", "Fill", "Text", "Magnifier"]) {
+		await pick(page, "Tools", tool);
+		const before = await page.evaluate(() => magnification);
+		const box = await page.locator(".main-canvas").boundingBox();
+		const middle = [box.x + box.width / 2, box.y + box.height / 2];
+		await fingers.pinch([0.5, 0.5]);
+		const [after, pixel] = await page.evaluate(([x, y]) => {
+			const { left, top, width, height } = main_canvas.getBoundingClientRect();
+			return [magnification, [(x - left) / width, (y - top) / height]];
+		}, middle);
+		expect(after / before, tool).toBeGreaterThan(2.7);
+		expect(after / before, tool).toBeLessThan(3.3);
+		expect(Math.abs(pixel[0] - 0.5), tool).toBeLessThan(0.02);
+		expect(Math.abs(pixel[1] - 0.5), tool).toBeLessThan(0.02);
+		expect(await page.evaluate(() => [undos.length, redos.length, saved, Boolean(textbox), pointers.length]), tool).toEqual([1, 0, true, false, 0]);
+		await page.evaluate(async () => { (await import("/src/just/just-zoom.js")).reset_zoom(); });
+	}
+});
+
+test("a second finger that comes late takes the stroke back; the one that stays draws nothing", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	await fingers.down([0.2, 0.2, 0]);
+	await fingers.move([0.4, 0.3, 0]);
+	await fingers.move([0.5, 0.4, 0]);
+	expect(await page.evaluate(() => pointer_active)).toBe(true);
+	await fingers.down([0.5, 0.4, 0], [0.8, 0.8, 1]);
+	await fingers.move([0.52, 0.42, 0], [0.82, 0.82, 1]);
+	await fingers.move([0.52, 0.42, 0]);
+	await fingers.move([0.2, 0.7, 0]);
+	await fingers.up();
+	expect(await ink(page)).toBe(0);
+	expect(await steps(page)).toBe(0);
+	// And the next finger draws.
+	await fingers.drag([0.2, 0.2], [0.6, 0.2]);
+	expect(await steps(page)).toBe(1);
+});
+
+test("a gesture that begins with one finger leaves a saved picture saved", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	await fingers.drag([0.2, 0.9], [0.4, 0.9]);
+	await page.evaluate(() => { saved = true; });
+	await pick(page, "Tools", "Text");
+	await fingers.down([0.3, 0.3, 0]);
+	await page.waitForTimeout(160); // (the engine has it by now)
+	await fingers.down([0.3, 0.3, 0], [0.6, 0.6, 1]);
+	await fingers.move([0.25, 0.25, 0], [0.7, 0.7, 1]);
+	await fingers.up();
+	expect(await page.evaluate(() => [saved, undos.length, Boolean(textbox)])).toEqual([true, 1, false]);
+});
+
+test("two fingers on a selection move the view, not the selection", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	await page.locator(".just-group-selection .just-split-main").tap();
+	await page.locator('.just-phone-actions [aria-label="Select all"]').tap();
+	await fingers.pinch([0.5, 0.5], 0.1, 0.25);
+	expect(await page.evaluate(() => [selection.x, selection.y])).toEqual([0, 0]);
+	expect(await page.evaluate(() => magnification)).toBeGreaterThan(1);
+	// Late: the drag ends where it was, and does not jump.
+	await page.evaluate(async () => { (await import("/src/just/just-zoom.js")).reset_zoom(); });
+	await fingers.down([0.3, 0.3, 0]);
+	await fingers.move([0.35, 0.3, 0]);
+	await fingers.move([0.4, 0.3, 0]);
+	await fingers.down([0.4, 0.3, 0], [0.8, 0.9, 1]);
+	const at = await page.evaluate(() => [selection.x, selection.y]);
+	await fingers.move([0.42, 0.32, 0], [0.7, 0.95, 1]);
+	await fingers.up();
+	expect(await page.evaluate(() => [selection.x, selection.y])).toEqual(at);
+});
+
+test("the system takes a touch away: a short stroke goes, a longer one stays", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	// (In one go: a busy computer would make the short one long.)
+	await page.evaluate(() => {
+		const { left, top, width, height } = main_canvas.getBoundingClientRect();
+		for (const [type, x] of /** @type {const} */ ([["pointerdown", 0.02], ["pointermove", 0.1], ["pointermove", 0.2], ["pointercancel", 0.2]])) {
+			main_canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerType: "touch", pointerId: 9, button: type === "pointermove" ? -1 : 0, buttons: 1, clientX: left + width * x, clientY: top + height / 2 }));
+		}
+	});
+	expect(await page.evaluate(() => [undos.length, redos.length, pointer_active])).toEqual([0, 0, false]);
+	expect(await ink(page)).toBe(0);
+	await fingers.down([0.2, 0.5, 0]);
+	await fingers.move([0.4, 0.5, 0]);
+	await page.waitForTimeout(600);
+	await fingers.cancel();
+	expect(await steps(page)).toBe(1);
+	expect(await ink(page)).toBeGreaterThan(0);
+});
+
+test("a pen draws, and the palm beside it does nothing", async ({ page }) => {
+	await open(page);
+	const events = await page.evaluate(async () => {
+		const canvas = main_canvas;
+		const { left, top, width, height } = canvas.getBoundingClientRect();
+		const send = (type, pointerType, pointerId, x, y, target = canvas) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: pointerId !== 6, pointerType, pointerId, button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, clientX: left + width * x, clientY: top + height * y }));
+		send("pointerdown", "touch", 5, 0.9, 0.9); // the palm comes first
+		send("pointerdown", "pen", 7, 0.2, 0.2);
+		send("pointermove", "pen", 7, 0.3, 0.2);
+		send("pointerdown", "touch", 6, 0.8, 0.8);
+		send("pointermove", "touch", 6, 0.7, 0.9);
+		send("pointermove", "pen", 7, 0.4, 0.2);
+		send("pointerup", "touch", 6, 0.7, 0.9);
+		// On the toolbar too.
+		const toolbar = document.querySelector(".just-toolbar");
+		send("pointerdown", "touch", 6, 0.8, 1.2, toolbar);
+		send("pointermove", "touch", 6, 0.7, 1.2, toolbar);
+		send("pointerup", "touch", 6, 0.7, 1.2, toolbar);
+		send("pointermove", "pen", 7, 0.6, 0.2);
+		send("pointerup", "pen", 7, 0.6, 0.2);
+		send("pointerup", "touch", 5, 0.9, 0.9);
+		await new Promise((done) => { setTimeout(done, 200); });
+		const { data } = main_ctx.getImageData(0, Math.round(main_canvas.height / 2), main_canvas.width, Math.round(main_canvas.height / 2));
+		return [undos.length, data.some((value) => value < 128)];
+	});
+	expect(events).toEqual([1, false]);
+	expect(await ink(page)).toBeGreaterThan(await page.evaluate(() => main_canvas.width * 0.38));
+});
+
+test("Text: a tap opens a box, a tap beside it puts the text down and no more", async ({ page }) => {
+	await open(page);
+	await pick(page, "Tools", "Text");
+	const { x, y, width, height } = await page.locator(".main-canvas").boundingBox();
+	await page.touchscreen.tap(x + width * 0.9, y + height * 0.3);
+	await expect(page.locator("div.textbox-editor")).toBeFocused();
+	const box = await page.evaluate(() => ({ left: textbox.x, right: textbox.x + textbox.width, width: main_canvas.width }));
+	expect(box.left).toBeGreaterThanOrEqual(0);
+	expect(box.right).toBeLessThanOrEqual(box.width);
+	await page.keyboard.type("Hi");
+	// The keyboard takes half of the screen: the text stays in sight.
+	await page.setViewportSize({ width: 360, height: 340 });
+	await page.waitForTimeout(300);
+	const [text, area] = [await page.locator(".textbox").boundingBox(), await page.locator(".canvas-area").boundingBox()];
+	expect(text.y).toBeGreaterThanOrEqual(area.y - 1);
+	expect(text.y + text.height).toBeLessThanOrEqual(area.y + area.height + 1);
+	await page.setViewportSize({ width: 360, height: 640 });
+	await page.waitForTimeout(300);
+	await page.touchscreen.tap(x + width * 0.3, y + height * 0.8);
+	await expect.poll(() => page.evaluate(() => Boolean(textbox))).toBe(false);
+	await page.waitForTimeout(200); // (and no other one opens)
+	expect(await page.evaluate(() => Boolean(textbox))).toBe(false);
+	expect(await ink(page)).toBeGreaterThan(20);
+});
+
+test("Polygon: finished or thrown away with a button, or closed near its start", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	const { x, y, width, height } = await page.locator(".main-canvas").boundingBox();
+	const row = page.locator(".just-phone-options");
+	const start = async () => {
+		await fingers.drag([0.2, 0.2], [0.7, 0.2]);
+		await page.touchscreen.tap(x + width * 0.7, y + height * 0.6);
+		await expect(row.getByLabel("Finish")).toBeVisible();
+	};
+	await pick(page, "Shapes", "Polygon");
+	await start();
+	await row.getByLabel("Cancel").tap();
+	await expect(row.getByLabel("Finish")).toBeHidden();
+	expect(await page.evaluate(() => [undos.length, selected_tool.points.length])).toEqual([0, 0]);
+	await start();
+	await row.getByLabel("Finish").tap();
+	await expect(row.getByLabel("Finish")).toBeHidden();
+	expect(await steps(page)).toBe(1);
+	await page.keyboard.press("Enter").catch(() => {});
+	await page.touchscreen.tap(x + 10, y + height - 10); // (puts it down)
+	await start();
+	await page.touchscreen.tap(x + width * 0.2 + 14, y + height * 0.2 + 10);
+	await expect(row.getByLabel("Finish")).toBeHidden();
+	expect(await page.evaluate(() => selected_tool.points.length)).toBe(0);
+});
+
+test("the button that stands for Shift: a line at 45 degrees", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	await pick(page, "Shapes", "Line");
+	await page.locator('.just-phone-options [aria-label="Straight lines, squares and circles"]').tap();
+	await fingers.drag([0.2, 0.2], [0.6, 0.22]);
+	const rows = await page.evaluate(() => {
+		const { data } = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+		const rows = [];
+		for (let y = 0; y < main_canvas.height; y++) {
+			for (let x = 0; x < main_canvas.width; x++) {
+				if (data[(y * main_canvas.width + x) * 4] < 128) { rows.push(y); break; }
+			}
+		}
+		return rows.length;
+	});
+	expect(rows).toBeLessThan(8);
+	// It is on for shapes alone: with Shift Fill changes the color in the whole picture.
+	await pick(page, "Tools", "Fill");
+	expect(await page.evaluate(() => shift_lock)).toBe(false);
+	await pick(page, "Shapes", "Line");
+	await expect(page.locator('.just-phone-options [aria-label="Straight lines, squares and circles"]')).toHaveAttribute("aria-pressed", "false");
+});
+
+test("pinching goes on with a finger that comes back, and nothing is drawn", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	const at = [[0.4, 0.5, 0], [0.6, 0.5, 1]];
+	await fingers.down(at[0]);
+	await fingers.down(...at);
+	await fingers.move([0.3, 0.5, 0], [0.7, 0.5, 1]);
+	await fingers.move([0.3, 0.5, 0]); // (the second one is lifted)
+	await fingers.down([0.3, 0.5, 0], [0.7, 0.6, 1]);
+	await fingers.move([0.3, 0.5, 0], [0.75, 0.7, 1]);
+	await page.waitForTimeout(150);
+	await fingers.move([0.3, 0.55, 0], [0.8, 0.8, 1]);
+	await fingers.up();
+	expect(await page.evaluate(() => [undos.length, redos.length, pointers.length, pointer_active])).toEqual([0, 0, 0, false]);
+	expect(await ink(page)).toBe(0);
+	await page.evaluate(async () => { (await import("/src/just/just-zoom.js")).reset_zoom(); });
+	await fingers.drag([0.45, 0.45], [0.5, 0.45]);
+	expect(await steps(page)).toBe(1);
+});
+
+test("two fingers move the picture slowly, too", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	await fingers.pinch([0.5, 0.5], 0.1, 0.3);
+	const left = () => page.evaluate(() => main_canvas.getBoundingClientRect().left);
+	const before = await left();
+	const cdp = await page.context().newCDPSession(page);
+	const send = (type, shift) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x: 100 + shift, y: 300, id: 0 }, { x: 200 + shift, y: 300, id: 1 }] });
+	await send("touchStart", 0);
+	for (let shift = 0.25; shift <= 10; shift += 0.25) { // (each less than a pixel)
+		await send("touchMove", shift);
+	}
+	await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+	await expect.poll(async () => Math.abs(await left() - before - 10)).toBeLessThan(1.6);
+});
+
+test("a polygon keeps its points when the picture is zoomed to set the next one", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	await pick(page, "Shapes", "Polygon");
+	await fingers.drag([0.2, 0.2], [0.7, 0.2]);
+	await fingers.drag([0.7, 0.3], [0.7, 0.6]);
+	expect(await page.evaluate(() => selected_tool.points.length)).toBe(3);
+	await fingers.down([0.4, 0.6, 0]); // (late: the first one has set a point already)
+	await page.waitForTimeout(160);
+	expect(await page.evaluate(() => selected_tool.points.length)).toBe(4);
+	await fingers.down([0.4, 0.6, 0], [0.6, 0.7, 1]);
+	await fingers.move([0.3, 0.5, 0], [0.7, 0.8, 1]);
+	await fingers.up();
+	expect(await page.evaluate(() => [selected_tool.points.length, pointer_active, undos.length])).toEqual([3, false, 0]);
+	await page.locator('.just-phone-options [aria-label="Finish"]').tap();
+	expect(await steps(page)).toBe(1);
+});
+
+test("in half of a screen the tools are still there; only the keyboard takes their place", async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 400 });
+	await open(page);
+	await expect(page.locator(".just-toolbar")).toBeVisible();
+	await pick(page, "Tools", "Text");
+	const { x, y } = await page.locator(".main-canvas").boundingBox();
+	await page.touchscreen.tap(x + 60, y + 60);
+	await expect(page.locator("div.textbox-editor")).toBeFocused();
+	await expect(page.locator(".just-toolbar")).toBeHidden();
+	await expect(page.locator(".just-text-bar")).toBeVisible();
+});
+
+test("the Win98 UI has the handles it had, also for a finger", async ({ page }) => {
+	await page.addInitScript(() => { localStorage["jspaint theme"] = "classic.css"; });
+	await page.goto("/");
+	await expect(page.locator(".tool.selected")).toBeVisible();
+	const { width } = await page.locator(".canvas-area > .grab-region").nth(6).boundingBox(); // (the corner at the right and bottom)
+	expect(width).toBe(32);
+});
+
+test("on its side: the toolbar at the edge, the picture keeps its height; a tablet has the layout of a computer", async ({ page }) => {
+	await page.setViewportSize({ width: 780, height: 340 });
+	await open(page);
+	const [bar, area] = [await page.locator(".just-toolbar").boundingBox(), await page.locator(".canvas-area").boundingBox()];
+	expect(bar.x + bar.width).toBe(780);
+	expect(bar.height).toBe(340);
+	expect(area.height).toBeGreaterThan(230);
+	await page.setViewportSize({ width: 1000, height: 800 });
+	await expect(page.locator("html.just-phone")).toHaveCount(0);
+	await expect(page.locator(".just-top > .just-toolbar .just-group-tools .just-group-body")).toBeVisible();
+	await expect(page.locator(".horizontal > .just-side")).toBeVisible();
+	await expect(page.locator('.just-menu-row [data-tooltip="What\'s new"]')).toBeVisible();
+	// And back, with everything in its place again.
+	await page.setViewportSize({ width: 360, height: 640 });
+	await expect(page.locator("html.just-phone .just-phone-options .just-side")).toBeVisible();
+	await pick(page, "Tools", "Eraser");
+});
+
+test("a phone may choose the Win98 UI, and comes back", async ({ page }) => {
+	await open(page);
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+	await expect(page.locator(".tool.selected")).toBeVisible();
+	await expect(page.locator("html.just-phone, .just-phone-options:visible, .just-toolbar:visible")).toHaveCount(0);
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("just-dark.css"); });
+	await expect(page.locator("html.just-phone .just-phone-options")).toBeVisible();
+	await pick(page, "Colors", "Red");
+	expect(await page.evaluate(() => root_history_node === current_history_node)).toBe(true);
+});
+
+test("a pasted screenshot, bigger than the picture, shows whole", async ({ page }) => {
+	await open(page);
+	await page.evaluate(async () => {
+		const canvas = document.createElement("canvas");
+		[canvas.width, canvas.height] = [1080, 2400];
+		canvas.getContext("2d").fillRect(100, 100, 300, 300);
+		const { paste } = await import("/src/functions.js");
+		paste(canvas);
+	});
+	const yes = page.locator(".message-box button", { hasText: "Yes" });
+	const box = await yes.boundingBox();
+	expect(box.x).toBeGreaterThanOrEqual(0);
+	await yes.tap();
+	await expect.poll(() => page.evaluate(() => [main_canvas.width, main_canvas.height, selection?.width])).toEqual([1080, 2400, 1080]);
+	const [picture, area] = [await page.locator(".main-canvas").boundingBox(), await page.locator(".canvas-area").boundingBox()];
+	expect(picture.y).toBeGreaterThanOrEqual(area.y);
+	expect(picture.y + picture.height).toBeLessThanOrEqual(area.y + area.height);
+	expect(await page.evaluate(() => [selection.x, selection.y])).toEqual([0, 0]);
+	await page.locator('.just-phone-actions [aria-label="Crop"]').tap();
+	await expect.poll(() => page.evaluate(() => Boolean(selection))).toBe(false);
+});
+
+for (const [width, height] of [[360, 640], [780, 340]]) {
+	test(`every window fits a screen of ${width}x${height}, with its buttons in sight`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await open(page, () => { localStorage["jspaint language"] = "pl"; }); // (its words are longer)
+		for (const [name, show] of /** @type {const} */ ([
+			["news", "show_news"], ["history", "show_document_history"], ["image properties", "image_attributes"], ["resize", "image_stretch_and_skew"],
+			["flip and rotate", "image_flip_and_rotate"], ["save as", "file_save_as"],
+		])) {
+			await page.evaluate(async (show) => { (await import("/src/functions.js"))[show](); }, show);
+			const w = page.locator(".window:visible, dialog[open]").last();
+			await expect(w, name).toBeVisible();
+			await page.waitForTimeout(350); // (it settles in)
+			const box = await w.boundingBox();
+			expect(box.x, name).toBeGreaterThanOrEqual(0);
+			expect(box.y, name).toBeGreaterThanOrEqual(0);
+			expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+			expect(box.y + box.height, name).toBeLessThanOrEqual(height);
+			const last = w.locator(".button-group button:visible, .just-dialog-footer button, .window-close-button").last();
+			const button = await last.boundingBox();
+			expect(button.y + button.height, name).toBeLessThanOrEqual(height);
+			expect(button.height, name).toBeGreaterThanOrEqual(38);
+			// Its keyboard is not there at once.
+			if (name !== "flip and rotate") { // (Custom rotation asks for a number, nothing else)
+				expect(await page.evaluate(() => document.activeElement.matches("input:not([type=radio])")), name).toBe(false);
+			}
+			await page.evaluate(() => { document.querySelectorAll(".window").forEach((element) => { element.$window?.close(true); }); document.querySelector("dialog[open]")?.close(); });
+			await expect(page.locator(".window:visible, dialog[open]"), name).toHaveCount(0);
+		}
+	});
+}

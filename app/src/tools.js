@@ -2,7 +2,7 @@
 // eslint-disable-next-line no-unused-vars -- (set here, read by cancel() in functions.js)
 /* global history_node_to_cancel_to:writable */
 /* global selection:writable, stroke_size:writable, textbox:writable */
-/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, current_history_node, eraser_size, fill_color, get_language, localize, magnification, main_canvas, main_ctx, monochrome, pencil_size, pick_color_slot, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, reverse, selected_colors, shift, stroke_color, transparency, update_fill_and_stroke_colors_and_lineWidth */
+/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, current_history_node, eraser_size, fill_color, get_language, localize, magnification, main_canvas, main_ctx, monochrome, pencil_size, pick_color_slot, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, pointer_type, return_to_magnification, reverse, selected_colors, shift, stroke_color, text_tool_font, transparency, update_fill_and_stroke_colors_and_lineWidth */
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
@@ -13,6 +13,9 @@ import { $G, debounce, E, free_canvas, get_icon_for_tool, get_icon_for_tools, ge
 import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { get_ui_family } from "./theme.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
+
+/** What a finger hits as one place (picture px); nothing for a mouse, and in the Win98 UI (D-093). */
+const finger_reach = () => (pointer_type === "touch" && get_ui_family() === "just" ? 24 / magnification : 0);
 
 // This is for linting stuff at the bottom.
 // It has to be defined per file, so I'm defining it up top and immediately disabling it.
@@ -759,7 +762,16 @@ const tools = [{
 			load_script("lib/font-detective.js").then(() => FontDetective.preload());
 		}, 10);
 	},
-	selectBox(rect_x, rect_y, rect_width, rect_height) {
+	/** @param {boolean} [just_put_down] the press has ended another text: a tap does no more than that */
+	selectBox(rect_x, rect_y, rect_width, rect_height, just_put_down) {
+		if (Math.max(rect_width, rect_height) < finger_reach()) {
+			// A tap opens one of a usual size (D-093).
+			if (just_put_down) { return; }
+			rect_width = Math.min(main_canvas.width, Math.round(200 / magnification));
+			rect_height = Math.ceil(text_tool_font.size * text_tool_font.line_scale);
+			rect_x = Math.min(rect_x, main_canvas.width - rect_width);
+			rect_y = Math.max(0, Math.min(rect_y - Math.round(rect_height / 2), main_canvas.height - rect_height));
+		}
 		if (rect_width > 1 && rect_height > 1) {
 			textbox = new OnCanvasTextBox(rect_x, rect_y, rect_width, rect_height);
 		}
@@ -922,7 +934,7 @@ const tools = [{
 		const dx = this.points[i].x - this.points[0].x;
 		const dy = this.points[i].y - this.points[0].y;
 		const d = Math.sqrt(dx * dx + dy * dy);
-		if (d < stroke_size * 5.1010101) { // arbitrary number (@TODO: find correct value (or formula))
+		if (d < Math.max(stroke_size * 5.1010101, finger_reach())) { // arbitrary number (@TODO: find correct value (or formula))
 			this.complete(ctx, true); // (clears the status text)
 		} else {
 			this.updateStatus();
@@ -945,7 +957,7 @@ const tools = [{
 			const dy = y - ly;
 			const dt = +(new Date()) - lt;
 			const d = Math.sqrt(dx * dx + dy * dy);
-			if (d < 4.1010101 && dt < 250) { // arbitrary 101 (@TODO: find correct value (or formula))
+			if (d < Math.max(4.1010101, finger_reach()) && dt < (pointer_type === "touch" ? 400 : 250)) { // arbitrary 101 (@TODO: find correct value (or formula))
 				this.complete(ctx, true);
 			} else {
 				// Add the point
@@ -1490,8 +1502,10 @@ function set_up_tool(tool) {
 		let rect_y = 0;
 		let rect_width = 0;
 		let rect_height = 0;
+		let just_put_down = false;
 
 		tool.pointerdown = () => {
+			just_put_down = Boolean(textbox);
 			drag_start_x = pointer.x;
 			drag_start_y = pointer.y;
 			pointer_has_moved = false;
@@ -1517,7 +1531,7 @@ function set_up_tool(tool) {
 		tool.pointerup = () => {
 			$status_size.text(""); // note that OnCanvasObject/OnCanvasTextBox/OnCanvasSelection also manages this status text
 			canvas_handles.show();
-			tool.selectBox(rect_x, rect_y, rect_width, rect_height);
+			tool.selectBox(rect_x, rect_y, rect_width, rect_height, just_put_down);
 		};
 		tool.cancel = () => {
 			canvas_handles.show();

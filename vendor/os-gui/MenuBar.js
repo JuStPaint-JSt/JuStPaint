@@ -888,7 +888,13 @@ function MenuBar(menus) {
 						if (close_tid) { clearTimeout(close_tid); close_tid = null; }
 					});
 
-					item_el.addEventListener("pointerdown", () => { open_submenu(false); });
+					item_el.addEventListener("pointerdown", (event) => {
+						// JuStPaint (D-090): not for a finger or a pen. Without room at the side the submenu opens
+						// over this item, and the same tap would choose what is under it there.
+						if (!/touch|pen/.test(event.pointerType)) {
+							open_submenu(false);
+						}
+					});
 				}
 
 				let just_activated = false; // to prevent double-activation from pointerup + click
@@ -931,7 +937,7 @@ function MenuBar(menus) {
 				});
 				item_el.addEventListener("click", e => {
 					if (item.submenu) {
-						open_submenu(true);
+						open_submenu(e.pointerType !== "touch");
 					} else {
 						item_action();
 					}

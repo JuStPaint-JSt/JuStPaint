@@ -1,5 +1,5 @@
 // @ts-check
-/* global $canvas_area, $status_position, $status_size, current_history_node, magnification, main_canvas, main_ctx, selected_colors, selected_tools, stroke_size, update_fill_and_stroke_colors_and_lineWidth */
+/* global $canvas_area, $status_position, $status_size, current_history_node, magnification, main_canvas, main_ctx, selected_colors, selected_tools, shift_lock, stroke_size, update_fill_and_stroke_colors_and_lineWidth */
 // A new shape stays open to changes until a click elsewhere, as in Windows 11 Paint (D-072):
 // a frame with handles moves and resizes it, and it takes other colors, another outline, fill
 // and size. The round handle over it turns it. A line has only a handle at each end.
@@ -54,7 +54,7 @@ function follow_turning(press, element, start_angle, go, end) {
 	$G.on("pointermove.turning", (event) => {
 		const angle = angle_of(/** @type {{ clientX: number, clientY: number }} */ (event)) + offset;
 		const whole = 2 * Math.PI * Math.round(angle / (2 * Math.PI)); // (-180 to 180 degrees)
-		go((event.shiftKey ? Math.round(angle / ANGLE_STEP) * ANGLE_STEP : angle) - whole);
+		go((event.shiftKey || shift_lock ? Math.round(angle / ANGLE_STEP) * ANGLE_STEP : angle) - whole);
 	});
 	$G.one("pointerup.turning", () => {
 		$G.off("pointermove.turning");

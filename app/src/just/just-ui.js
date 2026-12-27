@@ -309,6 +309,10 @@ function make_dummy(element, name = element.dataset.tooltip ?? element.getAttrib
 // #region Flyouts
 /** @type {{ flyout: HTMLElement, anchor: HTMLElement, on_close?: () => void } | null} */
 let open_flyout = null;
+/** Hears of every list that opens or closes: the phone layout (just-phone.js). @type {((is_open: boolean) => void) | null} */
+let flyout_listener = null;
+/** @param {typeof flyout_listener} listener */
+const set_flyout_listener = (listener) => { flyout_listener = listener; };
 /**
  * Holds the flyouts. WHY: they slide out from under their button (D-054), and
  * only a box around them can cut them off there while they move.
@@ -327,6 +331,7 @@ function close_flyout(at_once = false) {
 	}
 	const { flyout, anchor, on_close } = open_flyout;
 	open_flyout = null;
+	flyout_listener?.(false);
 	flyout.hidden = true;
 	anchor.setAttribute("aria-expanded", "false");
 	anchor.classList.remove("just-open");
@@ -371,20 +376,22 @@ function toggle_flyout(anchor, flyout, on_close, focus_first = false) {
 	anchor.setAttribute("aria-expanded", "true");
 	anchor.classList.add("just-open");
 	open_flyout = { flyout, anchor, on_close };
+	flyout_listener?.(true);
 	const box = flyout.getBoundingClientRect();
 	let top = Math.max(4, rect.bottom + 4);
-	const up = top + box.height > innerHeight - 4 && rect.top - box.height - 4 >= 4;
+	const is_sheet = document.documentElement.classList.contains("just-phone"); // (just-phone.css gives it its place)
+	const up = is_sheet || (top + box.height > innerHeight - 4 && rect.top - box.height - 4 >= 4);
 	if (up) {
 		top = rect.top - box.height - 4;
 	} else {
 		top = Math.max(4, Math.min(top, innerHeight - box.height - 4)); // (a low window: over its button)
 	}
 	const left = Math.min(Math.max(4, rect.left), innerWidth - box.width - 4);
-	flyout.style.left = `${left}px`;
-	flyout.style.top = `${top}px`;
+	flyout.style.left = is_sheet ? "" : `${left}px`;
+	flyout.style.top = is_sheet ? "" : `${top}px`;
 	flyout.classList.toggle("just-flyout-up", up);
 	flyout_clip.style.clipPath = !animations_on() ? "" :
-		up ? `inset(0 0 ${innerHeight - top - box.height}px)` : `inset(${top}px 0 0)`;
+		is_sheet ? "inset(0)" : up ? `inset(0 0 ${innerHeight - top - box.height}px)` : `inset(${top}px 0 0)`;
 	if (focus_first) {
 		/** @type {HTMLButtonElement | null} */ (flyout.querySelector("button:not(:disabled)"))?.focus({ preventScroll: true });
 	}
@@ -415,6 +422,7 @@ document.addEventListener("keydown", (event) => {
 			(anchor.querySelector("button") ?? anchor).focus(); // (the font and size lists hang on their whole field)
 		}
 		event.stopPropagation();
+		event.preventDefault(); // (or the browser closes the window under it too)
 	}
 }, true);
 window.addEventListener("blur", () => { close_flyout(); });
@@ -471,4 +479,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { COMING_SOON, LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };
+export { COMING_SOON, LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };

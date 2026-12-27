@@ -141,8 +141,8 @@ const PAGES = [
 	},
 	{
 		title: "Tiny, and yours",
-		text: "Under 2 MB, offline, updates itself. No account, no telemetry: the browser itself blocks every other connection.",
-		make: () => [make_bars({ "JuStPaint": 2, "JS Paint (desktop)": 84, "Windows 11 Paint": 436 }, (value) => (value === 2 ? "< 2 MB" : `${value} MB`))],
+		text: "About 2 MB, offline, updates itself. No account, no telemetry: the browser itself blocks every other connection.",
+		make: () => [make_bars({ "JuStPaint": 2, "JS Paint (desktop)": 84, "Windows 11 Paint": 436 }, (value) => `${value} MB`)],
 	},
 	{
 		title: "Why I made this",

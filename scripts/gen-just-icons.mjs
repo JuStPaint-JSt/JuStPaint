@@ -121,6 +121,7 @@ const ICONS = {
 	"storage": "hard_drive", // (as Windows 11's Settings > Storage)
 	"image-properties": "image_edit",
 	"exit": "dismiss",
+	"done": "checkmark", // Polygon on a phone (D-093)
 	"history": "history",
 	"full-screen": "arrow_maximize",
 	"thumbnail": { body: '<path fill-rule="evenodd" d="M3.5 2h5A1.5 1.5 0 0 1 10 3.5v5A1.5 1.5 0 0 1 8.5 10h-5A1.5 1.5 0 0 1 2 8.5v-5A1.5 1.5 0 0 1 3.5 2zM3.3 8.3l2.3-2.3a.6.6 0 0 1 .8 0l2.3 2.3-.6.5L6 6.9 3.9 8.8z"/><circle cx="13.5" cy="8" r="1"/>' + lines("M11.5 4.5h3a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-3M5.5 16.5l4.8-4.7a1 1 0 0 1 1.4 0l4.8 4.7") },

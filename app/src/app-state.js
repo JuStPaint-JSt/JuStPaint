@@ -1,5 +1,5 @@
 // @ts-check
-/* exported $thumbnail_window, airbrush_size, brush_shape, brush_size, button, ctrl, current_history_node, enable_fs_access_api, enable_palette_loading_from_indexed_images, eraser_size, file_format, file_name, fill_color, helper_layer, history_node_to_cancel_to, magnification, main_ctx, monochrome, my_canvas_height, my_canvas_width, palette, pencil_size, pick_color_slot, pointer, pointer_active, pointer_buttons, pointer_over_canvas, pointer_previous, pointer_start, pointer_type, pointers, polychrome_palette, redos, return_to_magnification, return_to_tools, reverse, root_history_node, saved, selected_colors, selected_tool, selected_tools, selection, shift, show_grid, show_thumbnail, stroke_color, stroke_size, system_file_handle, show_font_box, text_tool_font, textbox, thumbnail_canvas, tool_transparent_mode, transparency, undos, update_helper_layer_on_pointermove_active */
+/* exported $thumbnail_window, airbrush_size, brush_shape, brush_size, button, ctrl, current_history_node, enable_fs_access_api, enable_palette_loading_from_indexed_images, eraser_size, file_format, file_name, fill_color, helper_layer, history_node_to_cancel_to, magnification, main_ctx, monochrome, my_canvas_height, my_canvas_width, palette, pencil_size, pick_color_slot, pointer, pointer_active, pointer_buttons, pointer_over_canvas, pointer_previous, pointer_start, pointer_type, pointers, polychrome_palette, redos, return_to_magnification, return_to_tools, reverse, root_history_node, saved, selected_colors, selected_tool, selected_tools, selection, shift, shift_lock, show_grid, show_thumbnail, stroke_color, stroke_size, system_file_handle, show_font_box, text_tool_font, textbox, thumbnail_canvas, tool_transparent_mode, transparency, undos, update_helper_layer_on_pointermove_active */
 
 // Can't import things until this file is a module...
 // (Well, could use dynamic imports, but that's async and thus probably as complicated as getting it to work with all ESM.)
@@ -16,8 +16,12 @@ const default_magnification = 1;
 /** @type {Tool} */
 const default_tool = window.get_tool_by_id(window.TOOL_PENCIL);
 
-const default_canvas_width = 683;
-const default_canvas_height = 384;
+// WHY: on a phone the first picture stands as the screen does, and fits it at 50 % (D-090).
+// (Without the bars around it and the margin of just-zoom.js; on its side the toolbar is at the edge.)
+const is_on_phone = window.phone_query.matches && document.documentElement.dataset.uiFamily === "just";
+const [bars_beside, bars_over] = innerWidth >= 560 && innerHeight <= 500 ? [64, 96] : [0, 152];
+const default_canvas_width = is_on_phone ? 2 * Math.max(100, innerWidth - bars_beside - 40) : 683;
+const default_canvas_height = is_on_phone ? 2 * Math.max(100, innerHeight - bars_over - 40) : 384;
 let my_canvas_width = default_canvas_width;
 let my_canvas_height = default_canvas_height;
 
@@ -161,6 +165,8 @@ let pointer_previous;
 let pointer_active = false;
 /** @type {string | undefined} */
 let pointer_type;
+/** On a phone a button stands for the Shift key: straight lines, squares, circles (D-093). */
+let shift_lock = false;
 /** @type {number} */
 let pointer_buttons;
 /** @type {boolean} */

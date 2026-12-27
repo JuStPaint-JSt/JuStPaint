@@ -491,6 +491,16 @@ function get_canvas_padding() {
 		top: parseFloat(paddingTop || $canvas_area.css("padding-top")),
 	};
 }
+/**
+ * The field a window starts in. Not on a phone: its keyboard would cover half of the window at once (D-090).
+ * @param {HTMLInputElement} input
+ */
+function start_in_field(input) {
+	if (!window.phone_query.matches) {
+		input.focus();
+		input.select();
+	}
+}
 // #endregion
 
 
@@ -516,6 +526,7 @@ export {
 	memoize_synchronous_function,
 	render_access_key,
 	rgb_to_hsl,
+	start_in_field,
 	to_canvas_coords,
 	turn
 };

@@ -226,6 +226,8 @@ test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) =
 	expect((await news.boundingBox()).x).toBeLessThan((await settings.boundingBox()).x);
 	// A dot on the megaphone until News is opened (D-042).
 	await expect(news).toHaveClass(/just-news-unseen/);
+	// (Only there: the gear has one on a phone, where the megaphone is in Settings.)
+	expect(await settings.evaluate((gear) => getComputedStyle(gear, "::after").display)).toBe("none");
 	await news.click();
 	await expect(page.locator(".window:visible .window-title", { hasText: "Project News" })).toBeVisible();
 	await expect(news).not.toHaveClass(/just-news-unseen/);

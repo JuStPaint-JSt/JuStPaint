@@ -1,5 +1,6 @@
 // UI families (D-031, D-036): the Win98 chrome and the Just chrome share one
 // engine; each is built only when its family is in use.
+/* global current_history_node, root_history_node */
 import { test, expect } from "./fixtures.js";
 import { canvasHash, closeMenus, dragOnCanvas, menu, openApp, openJust, start_in } from "./helpers.js";
 
@@ -89,17 +90,19 @@ test("a theme chosen before 2.0 stays, one that is gone does not (R09, D-032)", 
 	expect(requests.filter((p) => /winter|occult|bubblegum|red-wine|blue\.css/.test(p))).toEqual([]);
 });
 
-test.describe("on a phone (D-067)", () => {
+test.describe("on a phone (D-090)", () => {
 	test.use({ viewport: { width: 412, height: 780 }, isMobile: true, hasTouch: true });
 
-	test("the first start is the Win98 UI; the Just UI can be chosen", async ({ page }) => {
+	test("the first start is the Just UI; the Win98 one can be chosen, and stays", async ({ page }) => {
+		await page.addInitScript(() => { localStorage["canvas noise notice off"] = "1"; });
 		await page.goto("/");
+		await expect(page.locator(".just-toolbar")).toBeVisible();
+		await page.locator(".just-open-settings").tap();
+		await page.locator(".just-settings").getByLabel("Classic Light").tap();
+		await expect(page.locator(".tool.selected")).toBeVisible();
+		await page.reload();
 		await expect(page.locator(".tool.selected")).toBeVisible();
 		expect(await family(page)).toBe("win98");
-		await menu(page, "Extras", "Themes", "Just Light");
-		await expect(page.locator(".just-toolbar")).toBeVisible();
-		await page.reload();
-		await expect(page.locator(".just-toolbar")).toBeVisible();
 	});
 });
 

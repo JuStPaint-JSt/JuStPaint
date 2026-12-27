@@ -49,6 +49,7 @@ const save_as_format = (label, format_id) => ({
  * @param {ViewCheckbox} view.gridlines
  * @param {{ get: () => string, set: (mode: string) => void }} view.toolbar "always" or "auto"
  * @param {{ any: () => boolean, make_items: () => OSGUIMenuFragment[] }} view.recent the last drawings (D-079)
+ * @param {boolean} view.on_phone where the toolbar and the row over it always show (D-090)
  * @returns {OSGUITopLevelMenus}
  */
 const english_menus = (view) => ({
@@ -128,14 +129,16 @@ const english_menus = (view) => ({
 			...shortcut("Ctrl+E"),
 			action: () => { image_attributes(); },
 		},
-		MENU_DIVIDER,
-		{
-			label: "E&xit",
-			action: () => {
-				// As the Win98 File > Exit: the browser closes only an app window.
-				are_you_sure(() => { window.close(); });
+		.../** @type {OSGUIMenuFragment[]} */ (view.on_phone ? [] : [
+			MENU_DIVIDER,
+			{
+				label: "E&xit",
+				action: () => {
+					// As the Win98 File > Exit: the browser closes only an app window.
+					are_you_sure(() => { window.close(); });
+				},
 			},
-		},
+		]),
 	],
 	"&Edit": [
 		{
@@ -155,13 +158,13 @@ const english_menus = (view) => ({
 			...shortcut("Ctrl+V"),
 			action: () => { edit_paste(true); },
 		},
-		{
+		...(view.on_phone ? [] : [{
 			label: "Copy &visible layers",
 			// Dummy (D-036): Layers are v3. The menu shows the description on
 			// hover; just.js turns it into the "Coming soon!" tooltip.
 			description: COMING_SOON,
 			action: () => { },
-		},
+		}]),
 		MENU_DIVIDER,
 		{
 			label: "&History",
@@ -208,40 +211,42 @@ const english_menus = (view) => ({
 			...shortcut("Ctrl+G"),
 			checkbox: view.gridlines,
 		},
-		{
-			label: "&Status bar",
-			checkbox: view.status_bar,
-		},
-		MENU_DIVIDER,
-		// A check mark at the active mode, not a radio dot, as Windows 11
-		// Paint (D-037 amendment 2026-12-17).
-		{
-			label: "&Always show toolbar",
-			checkbox: {
-				toggle: () => { view.toolbar.set("always"); },
-				check: () => view.toolbar.get() === "always",
+		.../** @type {OSGUIMenuFragment[]} */ (view.on_phone ? [] : [
+			{
+				label: "&Status bar",
+				checkbox: view.status_bar,
 			},
-		},
-		{
-			label: "Automatically &hide toolbar",
-			checkbox: {
-				toggle: () => { view.toolbar.set("auto"); },
-				check: () => view.toolbar.get() === "auto",
+			MENU_DIVIDER,
+			// A check mark at the active mode, not a radio dot, as Windows 11
+			// Paint (D-037 amendment 2026-12-17).
+			{
+				label: "&Always show toolbar",
+				checkbox: {
+					toggle: () => { view.toolbar.set("always"); },
+					check: () => view.toolbar.get() === "always",
+				},
 			},
-		},
+			{
+				label: "Automatically &hide toolbar",
+				checkbox: {
+					toggle: () => { view.toolbar.set("auto"); },
+					check: () => view.toolbar.get() === "auto",
+				},
+			},
+		]),
 		MENU_DIVIDER,
 		{
 			label: "&Full screen",
 			...shortcut("F11"),
 			action: () => { view_bitmap(); },
 		},
-		{
+		...(view.on_phone ? [] : [{
 			label: "&Thumbnail",
 			checkbox: {
 				toggle: () => { toggle_thumbnail(); },
 				check: () => show_thumbnail,
 			},
-		},
+		}]),
 	],
 });
 /** @param {Parameters<typeof english_menus>[0]} view */

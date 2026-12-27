@@ -369,8 +369,8 @@ class OnCanvasTextBox extends OnCanvasObject {
 				return { x, y, width, height };
 			},
 		});
-		// WHY: a press on the border or a handle takes the focus out of the text (app.js), and
-		// what was typed next went to the tools' keys: "b" picked Fill and ended the text.
+		// WHY: after a press on the border or a handle one types on. The focus may be in a field of the text
+		// bar, and what was typed next went to the tools' keys: "b" picked Fill and ended the text.
 		this.$el.on("pointerdown", (e) => {
 			if (!this.$editor[0].contains(e.target)) {
 				$G.one("pointerup", () => {

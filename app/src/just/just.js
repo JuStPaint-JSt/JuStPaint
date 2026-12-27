@@ -14,7 +14,7 @@ import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js
 import { follow_window_shortcuts } from "../menus.js";
 import { set_message_sounds } from "../msgbox.js";
 import { remembers_recent, set_remembers_recent } from "../storage.js";
-import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, set_theme } from "../theme.js";
+import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, phone_query, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity } from "../tools.js";
 import { MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { close_just_dialog, radios, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
@@ -27,6 +27,16 @@ import { build_text_bar } from "./just-text-bar.js";
 import { forget_original, make_not_turnable, make_turnable, resize_selection } from "./just-turn-selection.js";
 import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, write_option } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
+
+/** The phone layout (D-090), loaded only on a phone. */
+const load_phone = () => import("./just-phone.js").catch((error) => {
+	window.console?.log("No phone layout:", error); // (the one for a computer still works)
+	return null;
+});
+let phone = phone_query.matches ? await load_phone() : null;
+if (matchMedia("(any-pointer: coarse)").matches) {
+	import("./just-touch.js").catch((error) => { window.console?.log("No gestures:", error); }); // (D-093)
+}
 
 /** The size slider's range (px), as in Windows 11 Paint (D-037). */
 const SIZE_MIN = 1;
@@ -211,6 +221,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			any: () => has_recent,
 			make_items: () => recent.make_recent_items(),
 		},
+		on_phone: Boolean(phone),
 	});
 	const menu_bar = MenuBar(just_menus);
 	menu_bar.setKeyboardScope(); // until set_active(true)
@@ -388,12 +399,13 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const news_button = button({ icon: "megaphone", tooltip: "What's new", action: () => { show_news(); } });
 	// Windows 11 Paint marks the megaphone with a dot while there is news;
 	// here: until News is opened, shared with the Win98 indicator (D-042).
-	news_button.classList.toggle("just-news-unseen", is_latest_news_unseen());
-	window.addEventListener("news-seen", () => {
-		news_button.classList.remove("just-news-unseen");
-	});
 	// event.detail is 0 for a click made with Enter or Space: then focus moves along.
-	const settings_button = button({ icon: "settings", tooltip: "Settings", action: (event) => { show_settings(true, event.detail === 0); } });
+	const settings_button = button({ icon: "settings", tooltip: "Settings", class_name: "just-open-settings", action: (event) => { show_settings(true, event.detail === 0); } });
+	// (On a phone the megaphone is in Settings, and the gear shows its dot: just-phone.css.)
+	for (const b of [news_button, settings_button]) {
+		b.classList.toggle("just-news-unseen", is_latest_news_unseen());
+		window.addEventListener("news-seen", () => { b.classList.remove("just-news-unseen"); });
+	}
 	const menu_row = el("div", "just-menu-row", [
 		menu_bar.element,
 		el("span", "just-divider"),
@@ -631,6 +643,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const canvas_size = el("span");
 	const zoom_input = el("input", "just-zoom-input");
 	zoom_input.setAttribute("aria-label", localize("Zoom"));
+	zoom_input.inputMode = "decimal";
 	zoom_input.addEventListener("change", () => {
 		const value = parseFloat(zoom_input.value.replace(",", ".")); // (a decimal comma, as in Polish)
 		if (isFinite(value) && value > 0) {
@@ -907,6 +920,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			document.activeElement.blur();
 		}
 		settings.hidden = !show;
+		phone_layout?.back_from_settings(show);
 		if (is_active) {
 			menu_bar.setKeyboardScope(...(show ? [] : [window])); // (Alt+F would open the menu over the page)
 		}
@@ -1069,12 +1083,39 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	};
 	// #endregion
 
+	// #region On a phone (D-090)
+	/** @type {ReturnType<typeof import("./just-phone.js").make_phone_layout> | undefined} */
+	let phone_layout;
+	const show_phone_layout = () => {
+		const on = is_active && phone_query.matches;
+		if (on && phone) {
+			phone_layout ??= phone.make_phone_layout({ page: $V[0], toolbar, side, text_bar: text_bar.element, status_bar, news_button, settings });
+		}
+		phone_layout?.show(on);
+	};
+	// (A phone that unfolds, or the size of a window in the developer tools.)
+	const follow_phone_query = async () => {
+		if (document.activeElement?.matches("input:not([type=radio], [type=checkbox], [type=range]), [contenteditable]")) {
+			// WHY not now: the screen keyboard of a tablet makes the window as low as a phone's.
+			document.activeElement.addEventListener("blur", () => { setTimeout(follow_phone_query, 500); }, { once: true });
+			return;
+		}
+		if (phone_query.matches) {
+			phone ??= await load_phone();
+		}
+		show_phone_layout();
+		center_canvas();
+	};
+	phone_query.addEventListener("change", follow_phone_query);
+	// #endregion
+
 	const update = () => {
 		if (!is_active) {
 			return;
 		}
 		update_toolbar();
 		update_sliders();
+		phone_layout?.update();
 		document.documentElement.dataset.justCursor = TOOL_CURSORS[selected_tool.id] ?? "precise";
 		update_history_buttons();
 		update_status();
@@ -1155,6 +1196,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_message_sounds({ error: "audio/ocean/dialog-warning-auth.opus", other: "audio/ocean/dialog-question.opus" });
 				window.$Window.leave = leave;
 				set_animations_active(true);
+				show_phone_layout();
 				set_toolbar_active(true); // (first: an open text box asks which color is selected)
 				text_bar.set_active(true);
 				set_canvas_view_active(true);
@@ -1202,6 +1244,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				text_bar.set_active(false);
 				set_toolbar_active(false);
 				close_just_dialog();
+				show_phone_layout();
 				// Its starting sizes are not in the Win98 Tool Box (D-078 Am. 1): that one has its own back.
 				own_sizes = { brush: brush_size === BRUSH_SIZE, airbrush: airbrush_size === AIRBRUSH_SIZE };
 				if (own_sizes.brush) {
