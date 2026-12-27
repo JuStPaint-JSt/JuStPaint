@@ -110,6 +110,15 @@ function make_toggle_card(icon_id, name, description, is_on, set) {
 const make_unsaved_card = () => make_toggle_card("recent", "Ask about unsaved drawings", "At the start, if the last one was closed without saving", asks_about_unsaved, set_asks_about_unsaved);
 
 /**
+ * When what moves on an element (just.css) has stopped, or was stopped by something else.
+ * @param {HTMLElement} element
+ */
+const when_still = async (element) => {
+	await null; // (a window begins to leave after its "close" event)
+	await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
+};
+
+/**
  * Takes an element out of the page once its way out (just.css) is over; at
  * once without one. Until then it takes no clicks and no focus.
  * @param {HTMLElement} element
@@ -344,7 +353,7 @@ function close_flyout(at_once = false) {
 	} else if (on_close) {
 		// WHY when it is gone: on_close takes the content back, and it would
 		// fade out empty. (Opened again meanwhile: it still has it.)
-		Promise.allSettled(flyout.getAnimations().map((animation) => animation.finished)).then(() => {
+		when_still(flyout).then(() => {
 			if (open_flyout?.flyout !== flyout) {
 				on_close();
 			}
@@ -482,4 +491,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { COMING_SOON, LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option };
+export { COMING_SOON, LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option, when_still };

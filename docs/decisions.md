@@ -3012,6 +3012,11 @@ gets an "Amendment" under it; numbers are never reused.
 - **Amendment 2 (the audit before 3.0, 2026-12-27):** the app says "the drawing with its layers stays here" only once the storage really has it. If it
   cannot be stored (a full disk, blocked site data), a Classic theme asks first, and Cancel stays in Just. Ctrl+S into a file that has a name does
   not ask about flattening, as in Paint.
+- **Amendment 3 (owner, 2026-12-27, `bug-layers-animation.webm`):** on its way out the panel went under the picture: gone at once, then a strip of it at the
+  window's edge. It leaves over the picture now, together with the empty room around it. Every animation of Just was then held at both ends of its way and
+  compared with the page at rest (`scripts/bench/animation-ends.mjs`): the first frame of a way out has to look like the open state. Also fixed: History
+  lost its small pictures in that frame, the dimming behind the tour came and went at once, "Active layer hidden" left at once. Kept: what is below "App
+  theme" in Settings moves when the list has gone, as WinUI's Expander does.
 
 ## D-096 The graphics memory is lost: start again from the autosave
 - Context (the audit before 2.5.0, 2026-12-27; tried with a real crash of the GPU process): the canvas and every picture of the history live in the

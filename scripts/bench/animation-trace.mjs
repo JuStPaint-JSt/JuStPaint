@@ -40,6 +40,12 @@ const actions = {
 		await page.keyboard.press("Escape");
 		await wait(page, 300);
 	},
+	"layers come and go": async (page) => {
+		for (let i = 0; i < 2; i++) {
+			await page.locator(".just-layers-button").click();
+			await wait(page, 400);
+		}
+	},
 	"window 1180 -> 700 -> 1180": async (page) => {
 		for (let i = 0; i <= 48; i++) {
 			await page.setViewportSize({ width: 1180 - 20 * (i < 24 ? i : 48 - i), height: 850 });

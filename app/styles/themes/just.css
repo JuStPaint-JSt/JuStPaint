@@ -2617,7 +2617,8 @@ input:invalid {
 }
 
 /* The layers come in from the right edge; the picture glides to its new place at the same time
-   (just.js). Out of the row while they leave: the picture has their room at once. */
+   (just.js). Out of the row while they leave: the picture has their room at once, and they pass
+   over it (the canvas has a z-index), with the empty room around them (the shadow). */
 .just-animations .just-layers {
 	transition: transform 250ms var(--just-brake);
 	@starting-style {
@@ -2629,9 +2630,13 @@ input:invalid {
 	top: 0;
 	right: 0;
 	bottom: 0;
-	transform: translateX(calc(100% + 12px));
+	z-index: 6;
+	transform: translateX(calc(100% + 24px));
 	pointer-events: none;
 	transition: transform 167ms var(--just-leave), display 0s 167ms allow-discrete;
+}
+.just-animations:not(.just-phone) .just-layers[hidden] {
+	box-shadow: 0 0 0 12px var(--just-window);
 }
 .just-animations .just-layer-bar {
 	transition: transform 250ms var(--just-brake), opacity 83ms linear;
@@ -2639,6 +2644,12 @@ input:invalid {
 		transform: translateY(-100%);
 		opacity: 0;
 	}
+}
+.just-animations .just-layer-bar[hidden] {
+	transform: translateY(-100%);
+	opacity: 0;
+	pointer-events: none;
+	transition: transform 167ms var(--just-leave), opacity 83ms linear 83ms, display 0s 167ms allow-discrete;
 }
 .just-animations .just-layers-moving > .just-layer:not(.just-layer-moved) {
 	transition: transform 167ms var(--just-brake), opacity 83ms linear;

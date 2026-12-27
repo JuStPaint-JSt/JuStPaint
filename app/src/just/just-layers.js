@@ -10,7 +10,7 @@ import { draw_part_of_snapshot, draw_snapshot, empty_picture, whole_picture } fr
 import { picture_as_shown } from "../sessions.js";
 import { TOOL_MAGNIFIER } from "../tools.js";
 import { show_edit_colors } from "./just-edit-colors.js";
-import { animations_on, button, close_flyout, el, flyout_item, icon, make_flyout, set_icon, toggle_flyout } from "./just-ui.js";
+import { animations_on, button, close_flyout, el, flyout_item, icon, make_flyout, set_icon, toggle_flyout, when_still } from "./just-ui.js";
 
 /** @typedef {import("../layers.js").Layers} Layers */
 /** @typedef {import("../layers.js").Layer} Layer */
@@ -22,8 +22,7 @@ const THUMBNAIL = 80;
 const THUMBNAIL_AFTER = 150;
 /** So far a press on a tile is a click (px). */
 const SLOP = 4;
-/** How long the panel takes to leave (ms, just.css), and tiles to change places. */
-const LEAVES = 167;
+/** How long tiles take to change places (ms). */
 const GLIDES = 250;
 /** The eye tells what a click does, as in Paint: crossed out where it hides. @param {boolean} hidden */
 const eye_for = (hidden) => (hidden ? "eye" : "eye-off");
@@ -376,11 +375,11 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 		shown_list = [];
 		if (!open) {
 			// (Their snapshots would stay in the memory. Not at once: the panel is still seen as it leaves.)
-			setTimeout(() => {
+			when_still(panel).then(() => {
 				if (panel.hidden) {
 					tiles.splice(0).forEach(({ element }) => { element.remove(); });
 				}
-			}, animations_on() ? LEAVES : 0);
+			});
 		}
 		update();
 	};

@@ -6,6 +6,11 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### Fixed
+- **Just:** the layers leave over the picture, to the right, as they came. They went under it: gone at once, then a strip of them at the window's edge.
+- **Just:** closing goes smoothly in three more places: History keeps its small pictures until it is gone, the dimming behind the tour fades, and "Active
+  layer hidden" slides back up.
+
 ## 3.0.0 - 2026-12-27
 
 ### Added

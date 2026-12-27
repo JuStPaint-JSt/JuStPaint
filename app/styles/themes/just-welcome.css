@@ -397,6 +397,18 @@
 		transform: translateX(240px);
 	}
 }
+.just-animations .just-welcome::backdrop {
+	transition: opacity 167ms linear;
+}
+.just-animations .just-welcome:not([open])::backdrop {
+	opacity: 0;
+}
+/* (Not nested: a rule inside cannot mean a pseudo-element.) */
+@starting-style {
+	.just-animations .just-welcome[open]::backdrop {
+		opacity: 0;
+	}
+}
 .just-animations .just-welcome-page,
 .just-animations .just-welcome-scene {
 	animation: just-welcome-in 333ms var(--just-brake);

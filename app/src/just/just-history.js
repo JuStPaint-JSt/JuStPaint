@@ -8,7 +8,7 @@
 import { go_to_history_node, place_window } from "../functions.js";
 import { $G } from "../helpers.js";
 import { remembers_recent } from "../storage.js";
-import { LOCALE, animations_on, el, icon, svg_el } from "./just-ui.js";
+import { LOCALE, animations_on, el, icon, svg_el, when_still } from "./just-ui.js";
 
 /** The height of a step, as in just.css (px). */
 const ROW = 48;
@@ -299,8 +299,9 @@ function show_history(place) {
 	$w.on("close", () => {
 		$G.off("history-update", on_update);
 		in_view.disconnect();
-		rows.forEach((_row, step) => { show_thumbnail(rows.get(step), step, false); });
 		// WHY: a closed window can stay in memory (its button was focused last), but not the pictures of its steps.
+		// (They go last: they are still seen as the window leaves.)
+		when_still($w[0]).then(() => { list.querySelectorAll("canvas").forEach((canvas) => { canvas.remove(); }); });
 		rows.clear();
 		step_at.clear();
 		steps = [];
