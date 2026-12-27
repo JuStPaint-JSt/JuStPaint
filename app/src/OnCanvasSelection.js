@@ -6,6 +6,7 @@ import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
 import { $G, get_icon_for_tool, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 import { replace_colors_with_swatch } from "./image-manipulation.js";
+import { touch_layer } from "./layers.js";
 import { box_of, note_change } from "./picture-snapshots.js";
 import { get_ui_family } from "./theme.js";
 import { TOOL_SELECT } from "./tools.js";
@@ -256,7 +257,9 @@ class OnCanvasSelection extends OnCanvasObject {
 			pixels.ctx.globalCompositeOperation = "destination-in";
 			pixels.ctx.drawImage(see_through, 0, 0);
 			main_ctx.drawImage(pixels, place.x, place.y);
-			note_change(box_of({ ...place, width: pixels.width, height: pixels.height }));
+			const box = box_of({ ...place, width: pixels.width, height: pixels.height });
+			note_change(box);
+			touch_layer(box);
 		}
 	}
 	/** Before it is moved, changed or deleted: from now on its place is empty, also of what was left out. */
@@ -274,7 +277,9 @@ class OnCanvasSelection extends OnCanvasObject {
 			replace_colors_with_swatch(left_out.ctx, get_empty_color(), place.x, place.y);
 			main_ctx.drawImage(left_out, place.x, place.y);
 		}
-		note_change(box_of({ ...place, width: left_out.width, height: left_out.height }));
+		const box = box_of({ ...place, width: left_out.width, height: left_out.height });
+		note_change(box);
+		touch_layer(box);
 	}
 	/** Shows the selection's pixels. @returns {PixelCanvas | null} opaque where a transparent selection leaves them out */
 	update_tool_transparent_mode() {

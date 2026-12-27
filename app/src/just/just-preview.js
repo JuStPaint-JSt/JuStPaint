@@ -18,6 +18,7 @@
 // picture on an Intel UHD 620; redrawing only what changed (the new part of
 // the stroke, the cursor) takes about 0.3 ms.
 import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../functions.js";
+import { draw_layers, get_layers, touch_layer, whole_canvas } from "../layers.js";
 import { box_around, box_of, union } from "../picture-snapshots.js";
 import { $G } from "../helpers.js";
 import { SHAPE_TOOLS } from "./just-toolbar.js";
@@ -199,7 +200,8 @@ function repeat_edge(ctx, full, columns, rows) {
 
 /** Averages what changed of the picture into its half (at first all of it). */
 function update_half() {
-	const { width, height } = main_canvas;
+	const picture = whole_canvas();
+	const { width, height } = picture;
 	// WHY rounded up: the browser stretches the levels of an odd size a little,
 	// and a part drawn on its own would not quite match (4 more levels: 10 %).
 	const half_width = Math.ceil(width / 32) * 16;
@@ -223,10 +225,10 @@ function update_half() {
 	if (x2 > x1 && y2 > y1) {
 		// (Smoothed at exactly 1/2: the average of each block.)
 		half_ctx.clearRect(x1 / 2, y1 / 2, (x2 - x1) / 2, (y2 - y1) / 2);
-		half_ctx.drawImage(main_canvas, x1, y1, x2 - x1, y2 - y1, x1 / 2, y1 / 2, (x2 - x1) / 2, (y2 - y1) / 2);
+		half_ctx.drawImage(picture, x1, y1, x2 - x1, y2 - y1, x1 / 2, y1 / 2, (x2 - x1) / 2, (y2 - y1) / 2);
 	}
 	if (box.x2 >= width - 1 || box.y2 >= height - 1) {
-		repeat_edge(half_ctx, main_canvas, width, height);
+		repeat_edge(half_ctx, picture, width, height);
 	}
 }
 
@@ -336,12 +338,14 @@ function draw_part(box, with_previews, changed = true) {
 	};
 	// WHY what lies on the picture together with the picture under it: scaled
 	// apart, their edges and the letters' would blend twice.
-	const together = with_previews && (high || composed.length > 0);
+	// (With layers everything: what is drawn on one can lie under another.)
+	const layered = Boolean(get_layers());
+	const together = with_previews && (high || composed.length > 0 || layered);
 	if (!together) {
 		if (high) {
 			update_half();
 		}
-		draw_levels(main_canvas, half, 0, 0);
+		draw_levels(whole_canvas(), half, 0, 0);
 	}
 	if (with_previews) {
 		const width = sx2 - sx1;
@@ -353,7 +357,16 @@ function draw_part(box, with_previews, changed = true) {
 		} else {
 			scratch_ctx.clearRect(0, 0, width, height);
 		}
-		if (together) {
+		if (layered) {
+			scratch_ctx.translate(-sx1, -sy1);
+			draw_layers(scratch_ctx, { x1: px1, y1: py1, x2: px2, y2: py2 }, (ctx) => {
+				for (const object of composed) {
+					object.draw_on(ctx);
+				}
+				draw_tool_previews(ctx, 0, 0);
+			});
+			scratch_ctx.translate(sx1, sy1);
+		} else if (together) {
 			scratch_ctx.drawImage(main_canvas, -sx1, -sy1);
 			scratch_ctx.translate(-sx1, -sy1);
 			for (const object of composed) {
@@ -361,7 +374,9 @@ function draw_part(box, with_previews, changed = true) {
 			}
 			scratch_ctx.translate(sx1, sy1);
 		}
-		draw_tool_previews(scratch_ctx, sx1, sy1);
+		if (!layered) {
+			draw_tool_previews(scratch_ctx, sx1, sy1);
+		}
 		if (high) {
 			// (width and height are multiples of `step`; this clears it too.)
 			scratch_half.width = width / 2;
@@ -434,10 +449,11 @@ function place_preview() {
 function refresh_canvas_view(frame) {
 	const dots = magnification * window.devicePixelRatio;
 	// WHY rounded: 80 % at a device pixel ratio of 1.25 is not exactly 1.
-	const use_preview = active && (dots < 0.999 || Math.abs(dots - Math.round(dots)) > 0.001);
+	const layered = Boolean(get_layers()); // (the canvas has only the active one)
+	const use_preview = active && (layered || dots < 0.999 || Math.abs(dots - Math.round(dots)) > 0.001);
 	// WHY the canvas hidden only below 100 %: above, fast scrolling can show a
 	// strip the preview does not cover yet; there the canvas looks the same.
-	$canvas_area[0].classList.toggle("just-view-preview", use_preview && dots < 1);
+	$canvas_area[0].classList.toggle("just-view-preview", use_preview && (layered || dots < 1));
 	if (!use_preview) {
 		if (shown) {
 			// WHY removed, not just emptied: a canvas in the canvas area has
@@ -489,6 +505,7 @@ function on_tool_painted(tool) {
 	if (tool.mask_reach && pointer && pointer_previous) {
 		const box = box_around([pointer_previous, pointer], tool.mask_reach());
 		painted = shown ? union(painted, box) : null;
+		touch_layer(box);
 		stroke = union(stroke, box);
 	}
 }

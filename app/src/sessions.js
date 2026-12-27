@@ -3,10 +3,12 @@
 /* global current_history_node, localize, main_canvas, pointer_active, redos, selection, text_tool_font, textbox, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { are_you_sure, cancel, deselect, open_from_image_info, read_image_file, redo, show_error_message, undo, update_title } from "./functions.js";
-import { $G, debounce, make_canvas } from "./helpers.js";
+import { are_you_sure, cancel, deselect, open_from_image_info, read_image_file, redo, restore_layers, show_error_message, undo, update_title } from "./functions.js";
+import { $G, debounce, free_canvas, make_canvas } from "./helpers.js";
+import { draw_layers, get_layers, whole_canvas } from "./layers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
+import { draw_snapshot, empty_picture, whole_picture } from "./picture-snapshots.js";
 import { asks_about_unsaved, autosave_store, recent_since, remembers_recent } from "./storage.js";
 import { get_ui_family } from "./theme.js";
 
@@ -149,6 +151,8 @@ function encode_on_main_thread(canvas) {
 	});
 }
 
+/** What lies open on the picture, or on its active layer. */
+const open_objects = () => [selection, textbox?.editor.text ? textbox : null].filter((object) => object?.canvas);
 /**
  * The picture as it is shown: the canvas with the selection on it.
  * WHY: a selection cuts its pixels out of the canvas as soon as it is made
@@ -160,21 +164,103 @@ function encode_on_main_thread(canvas) {
  * @returns {PixelCanvas}
  */
 function picture_as_shown(copy) {
-	const objects = [selection, textbox?.editor.text ? textbox : null].filter((object) => object?.canvas);
+	const objects = open_objects();
 	if (!objects.length) {
-		return copy ? make_canvas(main_canvas) : main_canvas;
+		return copy ? make_canvas(whole_canvas()) : whole_canvas();
 	}
-	const picture = make_canvas(main_canvas);
-	for (const object of objects) {
-		object.draw_on(picture.ctx);
+	const { width, height } = main_canvas;
+	const picture = get_layers() ? make_canvas(width, height) : make_canvas(main_canvas);
+	const draw_objects = (/** @type {CanvasRenderingContext2D} */ ctx) => { objects.forEach((object) => { object.draw_on(ctx); }); };
+	if (get_layers()) {
+		draw_layers(picture.ctx, { x1: 0, y1: 0, x2: width, y2: height }, draw_objects);
+	} else {
+		draw_objects(picture.ctx);
 	}
 	return picture;
 }
+// #region Layers (D-094)
+/** The PNG of each layer that has been stored: only what changed is encoded again. Null: an empty one. @type {WeakMap<object, Blob | null>} */
+const layer_files = new WeakMap();
+/** A layer as it is shown: the active one with the selection or the text on it. @param {import("./layers.js").Layer} layer @param {boolean} is_active */
+function layer_as_shown({ picture }, is_active) {
+	const canvas = make_canvas(1, 1);
+	draw_snapshot(canvas.ctx, picture);
+	if (is_active) {
+		open_objects().forEach((object) => { object.draw_on(canvas.ctx); });
+	}
+	return canvas;
+}
+/**
+ * All layers as they are now, for the autosave.
+ * @returns {Promise<import("./storage.js").StoredLayers | undefined>}
+ */
+async function encode_layers() {
+	const layers = get_layers();
+	if (!layers) {
+		return undefined;
+	}
+	const has_objects = open_objects().length > 0;
+	// (Copied at once, so that all of them are of the same moment.)
+	const copies = layers.list.map((layer, i) => {
+		const is_active = i === layers.active;
+		return layer_files.has(layer.picture) && !(is_active && has_objects) ? null : layer_as_shown(layer, is_active);
+	});
+	const list = [];
+	for (const [i, { picture, hidden }] of layers.list.entries()) {
+		const copy = copies[i];
+		const image = copy ? await encode_unless_blank(copy) : layer_files.get(picture);
+		if (copy && !(i === layers.active && has_objects)) {
+			layer_files.set(picture, image);
+		}
+		free_canvas(copy);
+		list.push({ image, hidden });
+	}
+	return { ...layers, list };
+}
+/** The same for a window that closes: what is not encoded yet goes as it is (see hand_over). */
+function layers_to_hand_over() {
+	const layers = get_layers();
+	const has_objects = open_objects().length > 0;
+	return layers ? { ...layers,
+		list: layers.list.map((layer, i) => {
+			const is_active = i === layers.active;
+			if (layer_files.has(layer.picture) && !(is_active && has_objects)) {
+				return { image: layer_files.get(layer.picture), hidden: layer.hidden };
+			}
+			const canvas = layer_as_shown(layer, is_active);
+			const copy = new OffscreenCanvas(canvas.width, canvas.height);
+			copy.getContext("2d").drawImage(canvas, 0, 0);
+			return { image: copy.transferToImageBitmap(), hidden: layer.hidden };
+		}) } : undefined;
+}
+/**
+ * From an autosave.
+ * @param {import("./storage.js").StoredLayers} stored
+ * @param {number} width
+ * @param {number} height
+ * @returns {Promise<import("./layers.js").Layers>}
+ */
+async function read_layers({ list, active, background }, width, height) {
+	const layers = await Promise.all(list.map(async ({ image, hidden }) => {
+		if (!image) {
+			return { hidden, picture: empty_picture(width, height) };
+		}
+		// (As read_image_file() decodes a PNG.)
+		const picture = whole_picture(await createImageBitmap(image, { colorSpaceConversion: "none" }));
+		if (picture.width !== width || picture.height !== height) {
+			throw new Error("A layer has another size than the picture");
+		}
+		layer_files.set(picture, image);
+		return { hidden, picture };
+	}));
+	return { list: layers, active, background };
+}
+// #endregion
 /**
  * What picture_as_shown() is made of, to tell whether it changed. (The history and the
  * selection make a new image for every change of the pixels.)
  */
-const get_shown = () => [current_history_node.picture, selection?.get_image(), selection?.x, selection?.y,
+const get_shown = () => [current_history_node.picture, current_history_node.layers, selection?.get_image(), selection?.x, selection?.y,
 	...(textbox?.editor.text ? [textbox.editor.runs ?? textbox.editor.text, textbox.x, textbox.y, textbox.width, textbox.angle, JSON.stringify(text_tool_font), textbox.late_image] : [null, 0, 0, 0, 0, "", null])];
 
 let $recovery_window;
@@ -327,7 +413,9 @@ function hand_over(key, file) {
 		const copy = new OffscreenCanvas(width, height);
 		copy.getContext("2d").drawImage(picture, 0, 0);
 		const bitmap = copy.transferToImageBitmap();
-		controller.postMessage({ ...message, pixels: bitmap }, [bitmap]);
+		const layers = layers_to_hand_over();
+		const bitmaps = (layers?.list ?? []).map(({ image }) => image).filter((image) => image instanceof ImageBitmap);
+		controller.postMessage({ ...message, pixels: bitmap, layers }, [bitmap, ...bitmaps]);
 	} catch {
 		// (Firefox gives no ImageBitmap to another process.)
 		const { buffer } = picture.ctx.getImageData(0, 0, width, height).data;
@@ -392,6 +480,8 @@ class LocalSession {
 		const write_snapshot = (blob_promise) => {
 			const file = get_file();
 			const being_stored = stored;
+			const layers_promise = encode_layers();
+			layers_promise.catch(() => { });
 			// Handled in the chain below, which may attach only after the previous
 			// write; without this, an early failure is an "unhandled rejection".
 			blob_promise.catch(() => { });
@@ -399,7 +489,7 @@ class LocalSession {
 				.then(() => blob_promise)
 				.then(async (blob) => {
 					if (blob) {
-						await autosave_store.set(ls_key, blob, file);
+						await autosave_store.set(ls_key, blob, file, await layers_promise);
 						write_failed = false;
 						written = being_stored;
 					}
@@ -583,13 +673,29 @@ class LocalSession {
 			}
 			if (autosave) {
 				const { image, file } = autosave;
-				read_image_file(image, (error, info) => {
+				read_image_file(image, async (error, info) => {
+					/** @type {import("./layers.js").Layers | null | undefined} undefined: they are damaged */
+					let layers = null;
+					if (!error && autosave.layers) {
+						layers = await read_layers(autosave.layers, info.image.width, info.image.height).catch((error) => {
+							log("The layers cannot be read:", error);
+							return undefined;
+						});
+					}
 					if (error) {
 						has_canvas = true; // (there is nothing to lose, and what is drawn now needs a place)
 						show_error_message(localize("Failed to open image from local storage."), error);
 					} else if (!ended) {
 						open_from_image_info(info, () => {
+							if (layers === undefined) {
+								// WHY a session of its own: saved here, the picture without its layers would take their place.
+								show_session_in_url(generate_session_id(), "replaceState");
+								return;
+							}
 							has_canvas = true;
+							if (layers) {
+								restore_layers(layers);
+							}
 							stored = written = get_shown();
 							const unsaved_name = read_unsaved().get(session_id);
 							if (file) {

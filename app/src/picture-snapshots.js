@@ -86,6 +86,14 @@ const box_of = ({ x, y, width, height }) => ({
 const whole_picture = (image) => ({ image, x: 0, y: 0, base: null, depth: 0, width: image.width, height: image.height });
 
 /**
+ * A see-through picture that takes no memory: an empty layer (D-094).
+ * @param {number} width
+ * @param {number} height
+ * @returns {PictureSnapshot}
+ */
+const empty_picture = (width, height) => ({ image: make_canvas(1, 1), x: 0, y: 0, base: null, depth: 0, width, height });
+
+/**
  * Keeps the picture as it is now.
  * @param {PictureSnapshot | null} [base] the state before the operation
  * @param {Changed} [changed] since then
@@ -131,6 +139,29 @@ function extend_snapshot(snapshot, previous, changed) {
 	return take_snapshot(base, union({ x1: x, y1: y, x2: x + image.width, y2: y + image.height }, changed));
 }
 
+/**
+ * What two states of the same picture do not share: the parts since the last state they have in common.
+ * @param {PictureSnapshot} a
+ * @param {PictureSnapshot} b
+ * @returns {Changed}
+ */
+function changed_between(a, b) {
+	/** @type {PictureBox | null} */
+	let changed = null;
+	while (a !== b) {
+		if (a.depth < b.depth) {
+			[a, b] = [b, a];
+		}
+		const { image, x, y, base } = a;
+		if (!base) {
+			return undefined;
+		}
+		changed = union(changed, { x1: x, y1: y, x2: x + image.width, y2: y + image.height });
+		a = base;
+	}
+	return changed;
+}
+
 /** @param {PictureSnapshot} snapshot @returns {PictureSnapshot[]} the whole picture first, then what lies over it */
 function parts_of(snapshot) {
 	const parts = [];
@@ -156,7 +187,13 @@ function draw_snapshot(ctx, snapshot) {
 	if (ctx.canvas === main_canvas) {
 		noted = null;
 	}
-	ctx.copy(whole.image);
+	if (whole.image.width === whole.width && whole.image.height === whole.height) {
+		ctx.copy(whole.image);
+	} else { // (empty_picture)
+		ctx.canvas.width = whole.width;
+		ctx.canvas.height = whole.height;
+		ctx.disable_image_smoothing();
+	}
 	parts.forEach((part) => { draw_part(ctx, part); });
 }
 
@@ -175,4 +212,4 @@ function draw_part_of_snapshot(ctx, snapshot, { x1, y1, x2, y2 }) {
 	ctx.restore();
 }
 
-export { box_around, box_of, draw_part_of_snapshot, draw_snapshot, extend_snapshot, note_change, take_snapshot, union, whole_picture };
+export { box_around, box_of, changed_between, draw_part_of_snapshot, draw_snapshot, empty_picture, extend_snapshot, note_change, take_snapshot, union, whole_picture };

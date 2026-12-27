@@ -6,6 +6,7 @@
 // WHY the picture always has it: saving, autosave, Undo and the Image menu need not know. The
 // frame takes the shape off the picture and shows it as while it was drawn the first time
 // (draw), then puts it back, into the same step of the history (drop).
+import { set_picture } from "../layers.js";
 import { Handles } from "../Handles.js";
 import { OnCanvasObject } from "../OnCanvasObject.js";
 import { get_color_slots, select_color_slot } from "../color-slots.js";
@@ -280,7 +281,7 @@ class OpenShape extends OnCanvasObject {
 	drop() {
 		if (this.tool.shape_canvas) {
 			this.box = this.tool.end_shape();
-			this.node.picture = take_snapshot(this.node.parent.picture, this.box);
+			set_picture(this.node, take_snapshot(this.node.parent.picture, this.box));
 			$G.triggerHandler("session-update");
 		}
 	}

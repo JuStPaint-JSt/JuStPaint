@@ -2962,3 +2962,25 @@ gets an "Amendment" under it; numbers are never reused.
 - For a finger also: the round and square handles take 44 px, a polygon closes within 24 px of its start, a tap with the Text tool opens a text
   box, and on a phone a button stands for Shift (straight lines, squares, circles).
 - Date: 2026-12-27.
+
+## D-094 v3: how layers work inside
+- Context: v3 brings the layers of the current Windows 11 Paint to Just. The engine has one canvas, named in 203 lines of 19 files. A plan with
+  every place, the numbers and the risks was made first (2026-12-27); how Paint behaves was recorded in the VM (`JUST-INVENTORY.md` 10).
+- Options:
+  (a) a canvas in the page for every layer: every tool, handle and listener hangs on the one canvas, and each layer costs its canvas and its copy
+      in the history (240 MB for 5 photos of 3000x2000);
+  (b) the active layer is `main_canvas`, what lies under and over it are two more canvases (192 MB);
+  **(c) the active layer is `main_canvas`, the others exist only as their snapshots in the history, and one more canvas has the whole picture,
+      flattened (chosen; 168 MB):** the same canvas is what the screen shows, what is saved, printed, copied and stored.
+- Decision (`layers.js`):
+  1. A step of the history has `layers`: the list (each a snapshot and whether it is hidden), which one is active, and the background color. Null: a
+     plain picture, and everything is as before. Lists and layers are never changed, only replaced, so steps share them, and `picture` of a step
+     stays what it was: the active layer's.
+  2. **The flattened picture is made anew only where it changed:** the difference of two snapshots is known from the parts they do not share.
+  3. In a picture with layers nothing is painted white: the eraser, a hole and new room are see-through, and the background is a color of its own under all of it.
+  4. **Choosing a layer is no step:** the current step gets another active layer. What is open (a selection, a text, a shape) is put down first, into
+     the layer it was made on. Nothing else may change which layer is active.
+  5. What changes the size of the picture does so with every layer, one after the other on `main_canvas`.
+  6. An empty layer costs one pixel until something is drawn on it.
+- The Win98 UI has no layers: it opens a flattened copy, and the drawing with its layers stays in Recent.
+- Date: 2026-12-27.

@@ -153,6 +153,12 @@ function open_autosave_db() {
  * @property {number} saved - when it was stored (ms since 1970), for the newest-first list
  * @property {AutosavedFile} [file] - none: nobody drew on it yet, or the recent drawings are not
  *   remembered, or it is from before 2.1 (D-079)
+ * @property {StoredLayers} [layers] - none: a plain picture. `image` always has all of it, for the lists and
+ *   for a version without layers
+ */
+/**
+ * The layers of a drawing (D-094), the lowest first; `image`: a PNG, null for an empty one.
+ * @typedef {{ list: { image: Blob | null, hidden: boolean }[], active: number, background: { color: string, hidden: boolean } }} StoredLayers
  */
 /**
  * What the drawing is called and what Save makes of it.
@@ -172,11 +178,12 @@ const autosave_store = {
 	 * @param {string} key
 	 * @param {Blob} image - a PNG
 	 * @param {AutosavedFile} [file]
+	 * @param {StoredLayers} [layers]
 	 * @returns {Promise<void>}
 	 */
-	set: async (key, image, file) => {
+	set: async (key, image, file, layers) => {
 		/** @type {Autosave} */
-		const autosave = { image, saved: Date.now(), ...(file && { file }) };
+		const autosave = { image, saved: Date.now(), ...(file && { file }), ...(layers && { layers }) };
 		await autosave_transaction("readwrite", (store) => { store.put(autosave, key); });
 	},
 	/**

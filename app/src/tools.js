@@ -6,6 +6,7 @@
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
+import { get_layers } from "./layers.js";
 import { box_around, box_of, union } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
@@ -1450,6 +1451,17 @@ function draw_mask_result(ctx, mask, color, stamp) {
 	const opaque = color && (typeof color !== "string" || get_rgba_from_color(color)[3] >= 253);
 	if (opaque) {
 		draw_mask_filled(ctx, mask, color, stamp);
+		return;
+	}
+	if (get_layers()) {
+		// (`ctx` has the active layer alone: what is under it shows through a real hole.)
+		ctx.save();
+		ctx.globalCompositeOperation = "destination-out";
+		draw_mask_filled(ctx, mask, "#000", stamp);
+		ctx.restore();
+		if (color) {
+			draw_mask_filled(ctx, mask, color, stamp);
+		}
 		return;
 	}
 	// Composed apart, then drawn over `ctx`: "source-atop" on `ctx` itself

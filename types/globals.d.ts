@@ -652,6 +652,8 @@ interface HistoryNode {
 	soft: boolean;
 	/** the picture, whole or what changed (D-047) */
 	picture: import("../app/src/picture-snapshots.js").PictureSnapshot | null;
+	/** all layers, `picture` is that of the active one; null: a plain picture (D-094) */
+	layers: import("../app/src/layers.js").Layers | null;
 	/** a copy of the selection's pixels, if any */
 	selection_image: HTMLCanvasElement | null;
 	/** the PNG file this state was opened from; the autosave stores it as is (D-035) */

@@ -13,6 +13,7 @@ import { get_color_slots, get_empty_color, select_color_slot } from "./color-slo
 import { image_formats } from "./file-format-data.js";
 import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, start_in_field, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_plain_outline, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, is_opaque, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
+import { change_every_layer, first_layers, get_layers, set_picture, whole_canvas, with_active } from "./layers.js";
 import { showMessageBox } from "./msgbox.js";
 import { box_of, draw_snapshot, extend_snapshot, take_snapshot, union, whole_picture } from "./picture-snapshots.js";
 import { localStore } from "./storage.js";
@@ -342,7 +343,7 @@ function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_la
 	if (!is_helper_layer) {
 		// Draw the actual document canvas (for the thumbnail)
 		// (For the main canvas view, the helper layer is separate from (and overlaid on top of) the document canvas)
-		hctx.drawImage(main_canvas, viewport_x, viewport_y, hcanvas.width, hcanvas.height, 0, 0, hcanvas.width, hcanvas.height);
+		hctx.drawImage(whole_canvas(), viewport_x, viewport_y, hcanvas.width, hcanvas.height, 0, 0, hcanvas.width, hcanvas.height);
 	}
 
 	const tools_to_preview = get_tools_to_preview();
@@ -722,6 +723,7 @@ function make_history_node(fields) {
 		timestamp: Date.now(),
 		soft: false,
 		picture: null,
+		layers: null,
 		selection_image: null,
 		selection_outline: null,
 		source_png: null,
@@ -1029,7 +1031,7 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 		return file_save_as(maybe_saved_callback, update_from_saved);
 	}
 	const is_unchanged = watch_picture();
-	write_image_file(main_canvas, file_format, async (blob) => {
+	write_image_file(whole_canvas(), file_format, async (blob) => {
 		// An error may be shown by `systemHooks.writeBlobToHandle`,
 		// or it may be unknown whether the save will succeed,
 		// so for now: true means definite success, false means failure or cancelation, and undefined means it's unknown.
@@ -1073,7 +1075,7 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 		getBlob: (new_file_type) => {
 			is_unchanged = watch_picture();
 			root = root_history_node;
-			return get_image_blob(main_canvas, new_file_type);
+			return get_image_blob(whole_canvas(), new_file_type);
 		},
 		savedCallbackUnreliable: ({ newFileName, newFileFormatID, newFileHandle, newBlob }) => {
 			if (root_history_node !== root) {
@@ -1094,6 +1096,13 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 }
 
 function file_print() {
+	if (get_layers()) {
+		// (The page prints its canvas, which has only the active layer.)
+		const whole = make_canvas(whole_canvas());
+		whole.className = "main-canvas";
+		main_canvas.after(whole);
+		window.addEventListener("afterprint", () => { whole.remove(); }, { once: true });
+	}
 	print();
 }
 
@@ -1717,6 +1726,8 @@ function go_to_history_node(target_history_node, canceling) {
 // Note: This function is part of the API.
 /** Whether go_to_history_node() is finishing what was in progress. */
 let leaving_state = false;
+/** What the callback of undoable() has made of the layers; undefined: only the active one can have changed. @type {import("./layers.js").Layers | null | undefined} */
+let next_layers;
 /**
  * Creates an undo point.
  * @param {ActionMetadata} options
@@ -1731,19 +1742,22 @@ function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 	}
 
 	const before_callback_history_node = current_history_node;
+	next_layers = undefined;
 	callback?.();
+	const layers = next_layers === undefined ? get_layers() : next_layers;
 	if (current_history_node !== before_callback_history_node) {
 		show_error_message(`History node switched during undoable callback for ${name}. This shouldn't happen.`);
 		window.console?.log(`History node switched during undoable callback for ${name}, from`, before_callback_history_node, "to", current_history_node);
 	}
 
-	const picture = take_snapshot(current_history_node.picture, leaving_state ? undefined : get_changed?.());
+	const picture = take_snapshot(layers ? layers.list[layers.active].picture : current_history_node.picture, leaving_state ? undefined : get_changed?.());
 
 	redos.length = 0;
 	undos.push(current_history_node);
 
 	const new_history_node = make_history_node({
 		picture,
+		layers: layers && with_active(layers, picture),
 		selection_image: selection && selection.get_image(),
 		selection_outline: selection && selection.outline,
 		selection_x: selection && selection.x,
@@ -1781,7 +1795,7 @@ function undoable({ name, icon, soft, assume_saved }, callback, get_changed) {
 function make_or_update_undoable(undoable_meta, undoable_action, get_changed) {
 	if (current_history_node.futures.length === 0 && undoable_meta.match(current_history_node)) {
 		undoable_action();
-		current_history_node.picture = extend_snapshot(current_history_node.picture, current_history_node.parent?.picture ?? null, get_changed?.());
+		set_picture(current_history_node, extend_snapshot(current_history_node.picture, current_history_node.parent?.picture ?? null, get_changed?.()));
 		current_history_node.source_png = null; // the canvas no longer matches the file (D-035)
 		current_history_node.selection_image = selection && selection.get_image();
 		current_history_node.selection_outline = selection && selection.outline;
@@ -1796,6 +1810,71 @@ function make_or_update_undoable(undoable_meta, undoable_action, get_changed) {
 		undoable(undoable_meta, undoable_action, get_changed);
 	}
 }
+/**
+ * In the callback of undoable(): what changes the size of the picture does so with every layer (D-094).
+ * @param {() => void} change draws on `main_canvas`
+ */
+function on_every_layer(change) {
+	next_layers = change_every_layer(change) ?? undefined;
+}
+/**
+ * A step that changes the layers themselves, not what is on one of them (D-094). A plain picture gets
+ * layers with its first one.
+ * @param {string} name
+ * @param {(layers: import("./layers.js").Layers) => import("./layers.js").Layers | null} change null: a plain picture again
+ */
+function change_layers(name, change) {
+	deselect(); // (what is open goes to the layer it was made on)
+	cancel();
+	if (late_text) {
+		late_text.then(() => { change_layers(name, change); });
+		return;
+	}
+	// (So that Undo brings back whether the picture was a transparent one: all it was so far.)
+	root_history_node.transparency ??= was_transparent(root_history_node);
+	current_history_node.transparency = transparency;
+	const layers = change(get_layers() ?? first_layers(current_history_node.picture));
+	undoable({ name, icon: get_help_folder_icon("p_blank.png") }, () => {
+		next_layers = layers;
+		if (layers) {
+			draw_snapshot(main_ctx, layers.list[layers.active].picture);
+		} else {
+			main_ctx.copy(whole_canvas());
+		}
+	}, layers ? () => null : undefined);
+	// Nothing is painted white from now on: the background is under the layers.
+	transparency = current_history_node.transparency = Boolean(layers) || has_any_transparency(main_ctx);
+}
+/** For a drawing that was just opened from the autosave, which has all of it as one picture so far. @param {import("./layers.js").Layers} layers */
+function restore_layers(layers) {
+	Object.assign(current_history_node, { layers, picture: layers.list[layers.active].picture, transparency: true, source_png: null });
+	transparency = true;
+	draw_snapshot(main_ctx, current_history_node.picture);
+	$G.triggerHandler("history-update");
+	$G.triggerHandler("view-reset");
+}
+/**
+ * Another layer becomes the active one. No step of its own: Redo stays.
+ * @param {number} active
+ */
+function select_layer(active) {
+	if (pointer_active || active === get_layers()?.active) {
+		return;
+	}
+	deselect();
+	cancel();
+	if (late_text) {
+		late_text.then(() => { select_layer(active); });
+		return;
+	}
+	const node = current_history_node;
+	node.layers = { ...node.layers, active };
+	node.picture = node.layers.list[active].picture;
+	draw_snapshot(main_ctx, node.picture);
+	$G.triggerHandler("session-update");
+	$G.triggerHandler("history-update");
+}
+
 /**
  * One step of Undo or Redo; soft states are skipped.
  * @param {HistoryNode[]} states `undos` or `redos`, not empty (go_to_history_node() makes both anew)
@@ -2193,9 +2272,11 @@ function crop_to_selection() {
 	}, () => {
 		// The selection's own pixels: with "transparent selection" on, its
 		// canvas leaves out color 2, which would turn white here.
-		const { source_canvas: content, width, height } = selection;
-		main_canvas.width = Math.max(1, Math.round(width));
-		main_canvas.height = Math.max(1, Math.round(height));
+		const { source_canvas: content, x, y, width, height } = selection;
+		const [new_width, new_height] = [Math.max(1, Math.round(width)), Math.max(1, Math.round(height))];
+		on_every_layer(() => { change_canvas_size(x, y, new_width, new_height); }); // (the active one: below)
+		main_canvas.width = new_width;
+		main_canvas.height = new_height;
 		main_ctx.disable_image_smoothing();
 		// Outside a free-form shape: white whatever color 2 is, as Windows 11
 		// Paint (owner, VM; D-037 amendment after Q53); a transparent picture
@@ -2528,7 +2609,7 @@ function view_bitmap() {
 	// WHY a canvas copy (Q47): upstream encoded the picture to PNG and decoded
 	// it into an <img>, which took seconds for a 3072x2048 photo; drawImage
 	// copies it on the GPU in a few ms, with the same pixels and layout.
-	bitmap_view_div.appendChild(make_canvas(main_canvas));
+	bitmap_view_div.appendChild(make_canvas(whole_canvas()));
 }
 /**
  * @param {ToolID} id
@@ -2817,7 +2898,7 @@ function resize_canvas_without_saving_dimensions(unclamped_width, unclamped_heig
 			icon: undoable_meta.icon || get_help_folder_icon("p_stretch_both.png"),
 		}, () => {
 			try {
-				change_canvas_size(0, 0, new_width, new_height);
+				on_every_layer(() => { change_canvas_size(0, 0, new_width, new_height); });
 			} catch (exception) {
 				show_operation_error(exception);
 				// @TODO: undo and clean up undoable
@@ -2864,7 +2945,7 @@ function resize_canvas_from_sides({ x, y, width, height }) {
 		name: "Resize Canvas",
 		icon: get_help_folder_icon("p_stretch_both.png"),
 	}, () => {
-		change_canvas_size(x, y, new_width, new_height);
+		on_every_layer(() => { change_canvas_size(x, y, new_width, new_height); });
 		$canvas_area.trigger("resize");
 	});
 	save_dimensions();
@@ -3900,8 +3981,8 @@ function update_from_saved_file(blob, is_unchanged) {
 			show_error_message(`${localize("The file has been saved, but it cannot be opened again.")}\n${localize("Paint cannot read this file.")}`, error);
 			return;
 		}
-		if (!is_unchanged()) {
-			return; // (the file does not have what was drawn since)
+		if (!is_unchanged() || get_layers()) {
+			return; // (the file does not have what was drawn since, or no layers)
 		}
 		apply_palette_info(info);
 		const format = image_formats.find(({ formatID }) => formatID === file_format);
@@ -3943,10 +4024,10 @@ function sanity_check_blob(blob, okay_callback) {
 export {
 	is_latest_news_unseen,
 	latest_news_version,
-	apply_transparency, are_you_sure, can_be_picture, cancel, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
+	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,
+	meld_textbox_into_canvas, on_every_layer, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,
 	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
 	update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

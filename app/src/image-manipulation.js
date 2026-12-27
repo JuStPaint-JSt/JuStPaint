@@ -3,7 +3,7 @@
 /* global $canvas_area, localize, main_canvas, main_ctx, palette, selection, stroke_color, transparency */
 // import { localize } from "./app-localization.js";
 import { get_empty_color } from "./color-slots.js";
-import { cancel, deselect, show_error_message, undoable } from "./functions.js";
+import { cancel, deselect, on_every_layer, show_error_message, undoable } from "./functions.js";
 import { $G, TAU, debounce, free_canvas, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function, read_part } from "./helpers.js";
 import { get_ui_family } from "./theme.js";
 
@@ -716,16 +716,15 @@ function apply_image_transformation(meta, fn, transform_outline) {
 		deselect();
 		cancel();
 	}
-	const original_canvas = selection ? selection.source_canvas : main_canvas;
-
-	const new_canvas = make_canvas(original_canvas.width, original_canvas.height);
-
-	const original_ctx = original_canvas.ctx;
-	const new_ctx = new_canvas.ctx;
-
-	fn(original_canvas, original_ctx, new_canvas, new_ctx);
+	/** @param {PixelCanvas} original_canvas */
+	const transformed = (original_canvas) => {
+		const new_canvas = make_canvas(original_canvas.width, original_canvas.height);
+		fn(original_canvas, original_canvas.ctx, new_canvas, new_canvas.ctx);
+		return new_canvas;
+	};
 
 	if (selection) {
+		const new_canvas = transformed(selection.source_canvas);
 		undoable({
 			name: `${meta.name} (${localize("Selection")})`,
 			icon: meta.icon,
@@ -741,7 +740,7 @@ function apply_image_transformation(meta, fn, transform_outline) {
 			name: meta.name,
 			icon: meta.icon,
 		}, () => {
-			main_ctx.copy(new_canvas);
+			on_every_layer(() => { main_ctx.copy(transformed(main_canvas)); });
 
 			// $canvas.trigger("update"); // update handles
 			$canvas_area.trigger("resize"); // update handles and magnified canvas size (CSS width/height)
