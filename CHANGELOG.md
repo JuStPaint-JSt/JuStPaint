@@ -6,6 +6,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+## 3.0.0 - 2026-12-27
+
 ### Added
 - **Layers in Just** (D-094, D-095), as in Windows 11 Paint: the button at the end of the toolbar opens a panel with a small picture of each layer and
   the background under them. Add, hide, duplicate, merge, move (also by hand) and delete them; every tool draws on the one you chose. Undo goes over
@@ -20,6 +22,7 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - **Just:** Escape takes a selection back, with all that was done to it, and an open text; Ctrl+Y brings it back. It put them down on the picture, as Enter
   and Space do now.
 - **Just:** Ctrl with + and - on the main keyboard zooms. The numpad's change the size, as before.
+- **Just:** Ctrl+Shift+N adds a layer. It cleared the picture.
 
 ### Fixed
 - What you cut or copy is in the clipboard at once. After Cut it could take a second or longer, and a quick Ctrl+V pasted what you had copied before.
