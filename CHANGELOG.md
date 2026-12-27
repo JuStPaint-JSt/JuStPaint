@@ -6,6 +6,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+## 2.5.0 - 2026-12-27
+
 ### Added
 - **Just on a phone** (D-090): the toolbar is one row at the bottom, for the thumb, with a row of options for the tool in use over it: size
   and opacity, outline and fill, cut, copy, paste and crop, the text bar, or the zoom. Lists open over both, as wide as the
