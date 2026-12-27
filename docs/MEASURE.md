@@ -42,6 +42,7 @@ folders as `name=folder` and run them in turn. An older version:
 | `size-slider.mjs` | frames while the Size slider is dragged with a shape open |
 | `text.mjs` | typing in an open text box: main thread per letter, delay, memory with giant letters |
 | `save-png.mjs` | saving a photo as PNG: until the file is there, and how long the app stands still |
+| `phone.mjs` | frame times while two fingers zoom and move a picture and one draws, on a slowed-down phone |
 | `film-start.mjs` | every frame painted during a start (flashes) |
 | `start-coverage.mjs` | what a start downloads and how much of it runs |
 | `compare-libs.mjs` | `app/lib/` against `vendor/` (D-050) |
@@ -440,3 +441,16 @@ Of that last one about 7 ms are ours, the rest is the browser's: loading the SVG
 
 Also looked at, on a picture of 3000x2000: 24 other actions (rotate, flip, resize, skew, undo, redo, crop, clear, zoom, theme...) take one or
 two frames; Copy 0.1 s, BMP 0.2 s, TIFF 0.15 s. Start: 287 -> 284 ms, memory the same.
+
+### 3.13 2026-12-27: the phone version (D-090), development machine
+
+Intel i5-8250U, Linux, Brave Origin 159. On a computer nothing changed: start 291 ms before and after (9 rounds, 2.2.0 against `f8ba3f2`), all
+processes 283 and 284 MB, heap 3.1 MB. On disk +46.8 KB, 36 KB of it loaded only on a phone.
+
+A phone's screen (360 x 740, scale 3), the processor 4 times slower, a picture of 1080 x 2400 (`phone.mjs`, 3 rounds):
+
+| | median frame | 95 % under | longest |
+|---|---|---|---|
+| Two fingers zoom in | 16.7 ms | 16.7 ms | 33 ms |
+| Two fingers move the picture | 16.7 ms | 16.7 ms | 17 ms |
+| One finger draws | 16.7 ms | 16.8 ms | 50 ms |
