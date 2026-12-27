@@ -360,6 +360,39 @@ function handed_over() {
 }
 // #endregion
 
+// #region The canvas loses its memory
+/**
+ * WHY (D-096): the pictures are in the memory of the graphics card. When its driver or the browser's GPU process goes
+ * down (a computer that wakes up, Android that takes memory from an app in the background), the canvas and all of the
+ * history are blank from one moment to the next, and the next stroke put a nearly blank picture over the good
+ * autosave. Nothing is stored from then on, and the app starts again with what the autosave has.
+ */
+let canvas_is_lost = false;
+const CANVAS_LOST_KEY = "jspaint canvas lost";
+/** Twice within this time (ms): it would only happen again, e.g. a picture too big for the card. */
+const LOST_AGAIN = 30_000;
+/** For the browser to get a new canvas ready (ms); it tells, but not always. */
+const RESTORED_AFTER = 3000;
+main_canvas.addEventListener("contextlost", () => {
+	if (canvas_is_lost) {
+		return;
+	}
+	canvas_is_lost = true;
+	let last_time = 0;
+	try {
+		last_time = Number(sessionStorage[CANVAS_LOST_KEY] ?? 0);
+		sessionStorage[CANVAS_LOST_KEY] = Date.now();
+	} catch { /* no storage: no autosave either */ }
+	if (Date.now() - last_time < LOST_AGAIN) {
+		showMessageBox({ message: localize("The graphics memory was lost, and the picture with it. Its last autosave is safe. Close other apps, then open it again from File > Manage storage.") });
+		return;
+	}
+	const start_again = () => { location.reload(); };
+	main_canvas.addEventListener("contextrestored", start_again, { once: true });
+	setTimeout(start_again, RESTORED_AFTER);
+});
+// #endregion
+
 class LocalSession {
 	constructor(session_id) {
 		this.id = session_id;
@@ -472,7 +505,7 @@ class LocalSession {
 		navigator.locks?.request(lock_name(session_id), () => until_the_end).catch(() => { });
 		// save image to storage
 		this.save_image_to_storage_immediately = () => {
-			if (!has_canvas) {
+			if (!has_canvas || canvas_is_lost) {
 				return;
 			}
 			stored = get_shown();
@@ -566,7 +599,7 @@ class LocalSession {
 		// The window closes (or reloads): what is not written now never will be from here.
 		this.save_on_close = () => {
 			note();
-			if (has_canvas && !is_stored(written) && !($recovery_window && !$recovery_window.closed)) {
+			if (has_canvas && !canvas_is_lost && !is_stored(written) && !($recovery_window && !$recovery_window.closed)) {
 				hand_over(ls_key, get_file());
 			}
 		};
@@ -589,6 +622,12 @@ class LocalSession {
 						show_error_message(localize("Failed to open image from local storage."), error);
 					} else if (!ended) {
 						open_from_image_info(info, () => {
+							if (autosave.layers) {
+								// WHY a session of its own: saved here, the picture without its layers would take their place.
+								show_session_in_url(generate_session_id(), "replaceState");
+								showMessageBox({ message: localize("This drawing has layers, which this version of JuStPaint does not know. This is a copy with all of them in one picture. The drawing itself was not changed.") });
+								return;
+							}
 							has_canvas = true;
 							stored = written = get_shown();
 							const unsaved_name = read_unsaved().get(session_id);

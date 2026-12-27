@@ -643,6 +643,8 @@ loaded_localizations("pl", {
 	"Earlier drawings": "Wcześniejsze rysunki",
 	"As it was here on %1, without later changes to the file": "Stan z tej aplikacji, %1; bez późniejszych zmian w pliku",
 	"Copies kept here, without later changes to the files": "Kopie z tej aplikacji, bez późniejszych zmian w plikach",
+	"This drawing has layers, which this version of JuStPaint does not know. This is a copy with all of them in one picture. The drawing itself was not changed.": "Ten rysunek ma warstwy, których ta wersja JuStPaint nie zna. To kopia ze wszystkimi warstwami w jednym obrazie. Sam rysunek nie został zmieniony.",
+	"The graphics memory was lost, and the picture with it. Its last autosave is safe. Close other apps, then open it again from File > Manage storage.": "Pamięć graficzna została utracona, a z nią obraz. Ostatni autozapis jest bezpieczny. Zamknij inne aplikacje i otwórz go ponownie: Plik > Zarządzaj pamięcią.",
 	"This drawing is open in another window.": "Ten rysunek jest otwarty w innym oknie.",
 	"This drawing was removed in Manage storage.": "Ten rysunek usunięto w oknie Zarządzaj pamięcią.",
 	"Ask about unsaved drawings": "Pytaj o niezapisane rysunki",
