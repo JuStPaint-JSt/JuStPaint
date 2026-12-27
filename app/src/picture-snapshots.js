@@ -172,8 +172,8 @@ function parts_of(snapshot) {
 }
 
 /** @param {PixelContext} ctx @param {PictureSnapshot} part */
-function draw_part(ctx, { image, x, y }) {
-	ctx.clearRect(x, y, image.width, image.height);
+function draw_part(ctx, { image, x, y, base, width, height }) {
+	ctx.clearRect(x, y, base ? image.width : width, base ? image.height : height); // (empty_picture is bigger than its image)
 	ctx.drawImage(image, x, y);
 }
 

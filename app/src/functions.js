@@ -1054,6 +1054,8 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	});
 }
 
+/** The drawing whose user knows by now that a file has no layers. @type {HistoryNode | null} */
+let told_about_flattening = null;
 /**
  * @param {() => void} [maybe_saved_callback]
  * @param {boolean} [update_from_saved]
@@ -1063,6 +1065,23 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 	deselect();
 	if (late_text) {
 		late_text.then(() => { file_save_as(maybe_saved_callback, update_from_saved, format_id); });
+		return;
+	}
+	if (get_layers() && told_about_flattening !== root_history_node) {
+		// (As Windows 11 Paint; here once for each drawing, D-095.)
+		showMessageBox({
+			title: localize("Save as flattened image?"),
+			message: localize("The file will have all layers in one picture. The drawing with its layers stays here: File > Recent."),
+			buttons: [
+				{ label: localize("Continue"), value: "continue", default: true },
+				{ label: localize("Cancel"), value: "cancel" },
+			],
+		}).then((answer) => {
+			if (answer === "continue") {
+				told_about_flattening = root_history_node;
+				file_save_as(maybe_saved_callback, update_from_saved, format_id);
+			}
+		});
 		return;
 	}
 	let is_unchanged = () => true;
@@ -1845,6 +1864,19 @@ function change_layers(name, change) {
 	// Nothing is painted white from now on: the background is under the layers.
 	transparency = current_history_node.transparency = Boolean(layers) || has_any_transparency(main_ctx);
 }
+/** For the Win98 UI, which has no layers: the drawing with them stays in the autosave (D-095). */
+function open_flattened_copy() {
+	deselect();
+	const image = make_canvas(whole_canvas());
+	const [name, format, was_saved] = [file_name, file_format, saved];
+	saved = true; // (nothing to ask about: nothing is lost)
+	open_from_image_info(/** @type {ImageInfo} */ (/** @type {unknown} */ ({ image, file_format: format })), () => {
+		file_name = name;
+		saved = was_saved;
+		update_title();
+	});
+	showMessageBox({ message: localize("The classic interface has no layers, so this is a copy with all of them in one picture. The drawing with its layers is in File > Manage Storage.") });
+}
 /** For a drawing that was just opened from the autosave, which has all of it as one picture so far. @param {import("./layers.js").Layers} layers */
 function restore_layers(layers) {
 	Object.assign(current_history_node, { layers, picture: layers.list[layers.active].picture, transparency: true, source_png: null });
@@ -2262,6 +2294,16 @@ function select_all() {
  * transparency on a transparent picture (as new room from a resize).
  * The new size is not stored as the default for new pictures.
  */
+/** What lies outside of a free-form shape goes. @param {SelectionOutline} outline @param {number} width @param {number} height */
+function cut_to_outline({ points, width: outline_width, height: outline_height }, width, height) {
+	main_ctx.save();
+	main_ctx.globalCompositeOperation = "destination-in";
+	main_ctx.scale(width / outline_width, height / outline_height);
+	main_ctx.beginPath();
+	points.forEach(({ x, y }) => { main_ctx.lineTo(x, y); });
+	main_ctx.fill();
+	main_ctx.restore();
+}
 function crop_to_selection() {
 	if (!selection) {
 		return;
@@ -2274,7 +2316,13 @@ function crop_to_selection() {
 		// canvas leaves out color 2, which would turn white here.
 		const { source_canvas: content, x, y, width, height } = selection;
 		const [new_width, new_height] = [Math.max(1, Math.round(width)), Math.max(1, Math.round(height))];
-		on_every_layer(() => { change_canvas_size(x, y, new_width, new_height); }); // (the active one: below)
+		const { outline } = selection;
+		on_every_layer(() => { // (the active one: below)
+			change_canvas_size(x, y, new_width, new_height);
+			if (outline && get_layers()) {
+				cut_to_outline(outline, new_width, new_height);
+			}
+		});
 		main_canvas.width = new_width;
 		main_canvas.height = new_height;
 		main_ctx.disable_image_smoothing();
@@ -4027,7 +4075,7 @@ export {
 	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, clear, confirm_overwrite_capability, crop_to_selection, delete_selection, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, on_every_layer, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,
+	meld_textbox_into_canvas, on_every_layer, open_flattened_copy, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, toggle_grid,
 	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
 	update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

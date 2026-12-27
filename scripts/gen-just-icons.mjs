@@ -103,6 +103,11 @@ const ICONS = {
 	"animation": "slide_transition",
 	"link": "link", // Resize and Skew: keep the aspect ratio (D8)
 	"add": "add", // Edit colors (E2)
+	// Layers (D-095)
+	"add-circle": "add_circle",
+	"info": "info",
+	"move-up": "arrow_up",
+	"move-down": "arrow_down",
 	// Text bar (D-044)
 	"bold": "text_bold",
 	"italic": "text_italic",

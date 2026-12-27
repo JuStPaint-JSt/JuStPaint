@@ -6,7 +6,7 @@
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
-import { get_layers } from "./layers.js";
+import { get_layers, whole_canvas } from "./layers.js";
 import { box_around, box_of, union } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
@@ -590,8 +590,9 @@ const tools = [{
 	},
 	paint(_ctx, x, y) {
 		if (x >= 0 && y >= 0 && x < main_canvas.width && y < main_canvas.height) {
-			const [r, g, b, a] = read_color(main_canvas, ~~x, ~~y);
-			this.current_color = `rgba(${r},${g},${b},${a / 255})`;
+			// (With layers: what is seen, and where there is nothing the color stays, D-095.)
+			const [r, g, b, a] = read_color(whole_canvas(), ~~x, ~~y);
+			this.current_color = a || !get_layers() ? `rgba(${r},${g},${b},${a / 255})` : String(selected_colors[pick_color_slot]);
 		} else {
 			this.current_color = "white";
 		}

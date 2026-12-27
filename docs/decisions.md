@@ -2984,3 +2984,17 @@ gets an "Amendment" under it; numbers are never reused.
   6. An empty layer costs one pixel until something is drawn on it.
 - The Win98 UI has no layers: it opens a flattened copy, and the drawing with its layers stays in Recent.
 - Date: 2026-12-27.
+
+## D-095 Layers in the Just UI
+- Context: the facts are in `JUST-INVENTORY.md` 10. All of it is open to the owner's QA.
+- Decision: the panel, the menus, the keys and the rules of what works on which layer are Paint's. Different, on purpose:
+  1. **Choosing a layer is no step of Undo and keeps Redo** (D-094). Undo still brings back the layer a step was made on.
+  2. **A plain picture stays a plain picture until its second layer:** it costs nothing more, and the eraser paints it white as before. Then it
+     becomes the lowest layer. Of a drawing that was started here (not opened) what is purely white becomes see-through at that moment, over a white
+     background: it looks the same, and the layer can be moved over others, as in Paint. An opened picture stays opaque, as there.
+  3. **Nothing is lost silently.** The first time a drawing with layers is saved the app says that a file has them in one picture, and that the
+     drawing with its layers stays in the app. The Win98 UI gets a flattened copy of its own and says so. JPEG gets white where there is no background.
+  4. No limit, no names, no opacity of a layer, as there.
+- Later: `.paint` files, which would open in Windows 11 Paint and the other way round. The format is known now, and small.
+- Code of its own (`just/just-layers.js`), loaded when the panel is first opened or a drawing has layers (D-048).
+- Date: 2026-12-27.

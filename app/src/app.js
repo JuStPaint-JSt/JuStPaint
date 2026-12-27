@@ -8,10 +8,11 @@ import { Handles } from "./Handles.js";
 import { default_palette } from "./color-data.js";
 import { get_color_slots, has_third_color } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
-import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_image_blob, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, open_from_file, paste_image_from_file, paste_image_from_uri, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap } from "./functions.js";
+import { cancel, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_image_blob, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, open_from_file, paste_image_from_file, paste_image_from_uri, open_flattened_copy, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap } from "./functions.js";
 import { $G, E, TAU, get_file_extension, get_help_folder_icon, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
 import { is_app_window } from "./menus.js";
 import { rotate } from "./image-manipulation.js";
+import { get_layers } from "./layers.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
 import { first_theme_load, get_ui_family, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
@@ -424,6 +425,9 @@ show_ui_family(get_ui_family());
 $G.on("ui-family-change", (_event, family) => {
 	show_ui_family(family);
 	renew_windows();
+	if (family === "win98" && get_layers()) {
+		open_flattened_copy();
+	}
 });
 
 // #endregion

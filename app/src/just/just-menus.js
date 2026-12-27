@@ -8,7 +8,6 @@ import { TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
 import { manage_storage } from "../manage-storage.js";
 import { shortcut, window_shortcut } from "../menus.js";
-import { COMING_SOON } from "./just-ui.js";
 import { zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /**
@@ -49,6 +48,8 @@ const save_as_format = (label, format_id) => ({
  * @param {ViewCheckbox} view.gridlines
  * @param {{ get: () => string, set: (mode: string) => void }} view.toolbar "always" or "auto"
  * @param {{ any: () => boolean, make_items: () => OSGUIMenuFragment[] }} view.recent the last drawings (D-079)
+ * @param {() => void} view.layers opens or closes the panel
+ * @param {() => void} view.copy_visible_layers
  * @param {boolean} view.on_phone where the toolbar and the row over it always show (D-090)
  * @returns {OSGUITopLevelMenus}
  */
@@ -158,13 +159,11 @@ const english_menus = (view) => ({
 			...shortcut("Ctrl+V"),
 			action: () => { edit_paste(true); },
 		},
-		...(view.on_phone ? [] : [{
+		{
 			label: "Copy &visible layers",
-			// Dummy (D-036): Layers are v3. The menu shows the description on
-			// hover; just.js turns it into the "Coming soon!" tooltip.
-			description: COMING_SOON,
-			action: () => { },
-		}]),
+			...shortcut("Ctrl+Shift+C"),
+			action: view.copy_visible_layers,
+		},
 		MENU_DIVIDER,
 		{
 			label: "&History",
@@ -173,6 +172,7 @@ const english_menus = (view) => ({
 		},
 	],
 	"&View": [
+		...(view.on_phone ? [{ label: "&Layers", action: view.layers }] : []),
 		{
 			// Order and keys as Windows 11 Paint (`4-view-menu.png`, owner
 			// 2026-12-17); its magnifier icon is added in just.js.
@@ -268,9 +268,10 @@ const FLIP_ITEMS = [
  * The canvas's context menu (D-037 D6), as in Windows 11 Paint
  * (`captures/reference/just/context-menu.png`) without its AI items (Remove
  * background, Generative erase).
+ * @param {() => void} copy_visible_layers
  * @returns {OSGUIMenuFragment[]}
  */
-const make_canvas_menu = () => in_user_language([
+const make_canvas_menu = (copy_visible_layers) => in_user_language([
 	{
 		label: "Cut",
 		...shortcut("Ctrl+X"),
@@ -291,8 +292,8 @@ const make_canvas_menu = () => in_user_language([
 	MENU_DIVIDER,
 	{
 		label: "Copy visible layers",
-		description: COMING_SOON, // as in the Edit menu
-		action: () => { },
+		...shortcut("Ctrl+Shift+C"),
+		action: copy_visible_layers,
 	},
 	{
 		label: "Crop",
@@ -358,6 +359,7 @@ const MENU_ICONS = {
 	"Copy": "copy",
 	"Paste": "paste",
 	"Copy visible layers": "copy-layers",
+	"Layers": "layers",
 	"History": "history",
 	"Zoom": "magnifier",
 	"Full screen": "full-screen",

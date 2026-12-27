@@ -8,8 +8,9 @@
 // Just could not make a transparent canvas (owner, D-037 2026-12-17).
 // WHY a native <dialog>: showModal() gives the modal behavior, the focus kept
 // inside, Escape and Enter with no code of ours.
-import { apply_transparency, can_be_picture, deselect, file_info, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
+import { apply_transparency, can_be_picture, change_layers, deselect, file_info, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
 import { TAU, start_in_field } from "../helpers.js";
+import { get_layers } from "../layers.js";
 import { stretch_and_skew } from "../image-manipulation.js";
 import { button, el, icon, leave } from "./just-ui.js";
 
@@ -220,7 +221,8 @@ function show_image_properties() {
 		show_size_in_unit();
 	});
 	show_size_in_unit();
-	const transparency_radios = radios("just-transparency", [["transparent", "Transparent"], ["opaque", "Opaque"]], transparency ? "transparent" : "opaque");
+	const layers = get_layers();
+	const transparency_radios = radios("just-transparency", [["transparent", "Transparent"], ["opaque", "Opaque"]], (layers ? layers.background.hidden : transparency) ? "transparent" : "opaque");
 	// Whole pixels. WHY the tracked size, not the fields: in inches or cm they
 	// show it rounded (512 px = 5.33 in), and reading that back would lose a
 	// pixel on an OK with nothing typed.
@@ -233,13 +235,18 @@ function show_image_properties() {
 		section("Transparency", [transparency_radios]),
 	], () => {
 		const [new_width, new_height] = get_size();
-		transparency = checked_value(transparency_radios) === "transparent";
+		const is_transparent = checked_value(transparency_radios) === "transparent";
+		transparency = is_transparent || Boolean(layers); // (layers always are: it is the background that shows or not)
 		// (What is open on the picture, a shape or a selection, is put down before: it belongs to an older step.)
 		if (new_width !== main_canvas.width || new_height !== main_canvas.height) {
 			deselect();
 			resize_canvas_and_save_dimensions(new_width, new_height);
 		}
-		apply_transparency();
+		if (!layers) {
+			apply_transparency();
+		} else if (is_transparent !== layers.background.hidden) {
+			change_layers(is_transparent ? "Hide background" : "Show background", (now) => ({ ...now, background: { ...now.background, hidden: is_transparent } }));
+		}
 	}, () => wrong_sides([width, height], get_size()));
 	start_in_field(width);
 }

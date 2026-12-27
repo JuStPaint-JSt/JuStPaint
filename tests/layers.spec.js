@@ -1,6 +1,6 @@
 // Layers inside the engine (D-094): the active one is the canvas, the others are in the history, and one
 // flattened picture is what the screen, a file and the autosave get.
-/* global current_history_node, magnification, main_canvas, main_ctx, redos, selection, transparency, undos */
+/* global current_history_node, magnification, main_canvas, main_ctx, redos, saved:writable, selected_colors, selection, transparency, undos */
 import { test, expect } from "./fixtures.js";
 import { openJust, start_in } from "./helpers.js";
 
@@ -112,6 +112,25 @@ for (const zoom of [1, 0.5, 0.3, 1.3, 2]) {
 	});
 }
 
+test("a shape that is moved on an empty layer leaves nothing behind (found by the monkey)", async ({ page }) => {
+	await two_layers(page);
+	await page.evaluate(() => {
+		window.add_layer();
+		window.f.select_tool(window.f.get_tool_by_id("TOOL_RECTANGLE"));
+		selected_colors.foreground = "#00ff00";
+	});
+	const { x, y } = await page.locator(".main-canvas").boundingBox();
+	await page.mouse.move(x + 100, y + 20);
+	await page.mouse.down();
+	await page.mouse.move(x + 140, y + 60, { steps: 4 });
+	await page.mouse.up();
+	await page.mouse.move(x + 120, y + 40);
+	await page.mouse.down();
+	await page.mouse.move(x + 160, y + 80, { steps: 4 });
+	await page.mouse.up();
+	expect(await colors(page, [[100, 40], [140, 80]], true)).toEqual([NOTHING, "0,255,0,255"]);
+});
+
 test("size changes and Crop take every layer along", async ({ page }) => {
 	await two_layers(page);
 	const run = (name, ...args) => page.evaluate(async ([name, args]) => {
@@ -195,4 +214,175 @@ test("a drawing without layers is stored and read as before", async ({ page }) =
 		const { autosave_store } = await import("/src/storage.js");
 		return Object.keys(await autosave_store.get(location.hash.replace("#local:", "image#"))).sort();
 	})).toEqual(["file", "image", "saved"]);
+});
+
+test.describe("the panel (D-095)", () => {
+	const tile = (page, i) => page.locator(".just-layer:not(.just-layer-background)").nth(i);
+	const menu = async (page, locator, item) => {
+		await locator.click({ button: "right" });
+		await page.locator(".just-layer-menu .just-flyout-item", { hasText: item }).click();
+	};
+	const state = (page) => page.evaluate(() => {
+		const { layers } = current_history_node;
+		return layers && [layers.active, layers.list.map(({ hidden }) => (hidden ? "hidden" : "shown")).join()];
+	});
+
+	test("opened and closed with its button; a plain picture stays one until its second layer", async ({ page }) => {
+		await openJust(page);
+		const requests = [];
+		page.on("request", (request) => { requests.push(request.url()); });
+		const button = page.locator(".just-layers-button");
+		const middle = async () => { const { x, width } = await page.locator(".main-canvas").boundingBox(); return x + width / 2; };
+		const before = await middle();
+		await button.click();
+		await expect(button).toHaveAttribute("aria-pressed", "true");
+		expect(requests.some((url) => url.endsWith("/src/just/just-layers.js"))).toBe(true);
+		const panel = await page.locator(".just-layers").boundingBox();
+		expect([panel.width, 1280 - panel.x - panel.width]).toEqual([108, 12]);
+		await expect(tile(page, 0)).toHaveAttribute("aria-selected", "true");
+		await expect(page.locator(".just-layer")).toHaveCount(2); // (and the background)
+		await expect.poll(middle).toBeLessThan(before - 50); // (the picture is in the middle of what is left)
+		expect(await state(page)).toBe(null);
+		await button.click();
+		await expect(page.locator(".just-layers")).toBeHidden();
+		await expect.poll(middle).toBe(before);
+	});
+
+	test("the menu of a layer: duplicate, merge down, move, hide, delete, and Undo of each", async ({ page }) => {
+		await two_layers(page);
+		await page.locator(".just-layers-button").click();
+		await expect(page.locator(".just-layer")).toHaveCount(3);
+		// The top one first: the blue square's.
+		await expect(tile(page, 0)).toHaveAttribute("aria-selected", "true");
+		await tile(page, 1).click();
+		expect(await state(page)).toEqual([0, "shown,shown"]);
+		await menu(page, tile(page, 1), "Move up");
+		expect(await state(page)).toEqual([1, "shown,shown"]);
+		expect(await colors(page, PLACES)).toEqual([RED, RED, WHITE, WHITE]); // (the lower one was painted white: it hides the other)
+		await page.keyboard.press("Control+z");
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+		await menu(page, tile(page, 0), "Duplicate layer");
+		expect(await state(page)).toEqual([2, "shown,shown,shown"]);
+		await menu(page, tile(page, 0), "Hide layer");
+		await expect(page.locator(".just-layer-bar")).toContainText("Active layer hidden");
+		await menu(page, tile(page, 0), "Merge down"); // (hidden or not: the pixels of both)
+		expect(await state(page)).toEqual([1, "shown,shown"]);
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+		await menu(page, tile(page, 0), "Delete layer");
+		expect(await state(page)).toEqual([0, "shown"]);
+		expect(await colors(page, PLACES)).toEqual([RED, RED, WHITE, WHITE]);
+		await tile(page, 0).click({ button: "right" });
+		for (const item of ["Merge down", "Move up", "Move down", "Delete layer"]) {
+			await expect(page.locator(".just-layer-menu .just-flyout-item", { hasText: item })).toBeDisabled();
+		}
+		await page.keyboard.press("Escape");
+		for (let i = 0; i < 4; i++) { await page.keyboard.press("Control+z"); }
+		expect(await state(page)).toEqual([0, "shown,shown"]);
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+	});
+
+	test("a drawing started here: what was never drawn on is see-through, so its layer can go over others", async ({ page }) => {
+		await openJust(page);
+		await page.evaluate(async () => {
+			window.f = await import("/src/functions.js");
+			window.l = await import("/src/layers.js");
+			window.f.resize_canvas_and_save_dimensions(200, 150);
+			window.f.undoable({ name: "Rectangle" }, () => { main_ctx.fillStyle = "#f00"; main_ctx.fillRect(20, 20, 60, 60); });
+		});
+		await page.keyboard.press("Control+Shift+N");
+		await expect.poll(() => state(page)).toEqual([1, "shown,shown"]);
+		await page.evaluate(() => { window.f.undoable({ name: "Rectangle" }, () => { main_ctx.fillStyle = "#00f"; main_ctx.fillRect(50, 50, 60, 60); }); });
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+		await page.keyboard.press("Control+Shift+PageDown");
+		expect(await state(page)).toEqual([0, "shown,shown"]);
+		expect(await colors(page, PLACES)).toEqual([RED, RED, BLUE, WHITE]);
+	});
+
+	test("moved by hand to another place", async ({ page }) => {
+		await two_layers(page);
+		await page.locator(".just-layers-button").click();
+		const { x, y } = await tile(page, 1).boundingBox();
+		await page.mouse.move(x + 40, y + 40);
+		await page.mouse.down();
+		await page.mouse.move(x + 42, y - 30, { steps: 8 });
+		await page.mouse.up();
+		expect(await state(page)).toEqual([0, "shown,shown"]); // (the blue one is still active, now below)
+		expect(await colors(page, PLACES)).toEqual([RED, RED, WHITE, WHITE]);
+	});
+
+	test("nothing is drawn on a hidden layer, and the bar shows it again", async ({ page }) => {
+		await two_layers(page);
+		await page.locator(".just-layers-button").click();
+		await page.keyboard.press("Control+h");
+		const steps = await page.evaluate(() => undos.length);
+		const { x, y } = await page.locator(".main-canvas").boundingBox();
+		await page.mouse.move(x + 20, y + 100);
+		await page.mouse.down();
+		await page.mouse.move(x + 90, y + 100, { steps: 4 });
+		await page.mouse.up();
+		expect(await page.evaluate(() => undos.length)).toBe(steps);
+		await page.locator(".just-layer-bar button").click();
+		await expect(page.locator(".just-layer-bar")).toBeHidden();
+		expect(await state(page)).toEqual([1, "shown,shown"]);
+	});
+
+	test("the Color picker takes what is seen; Copy visible layers copies it; Fill looks at its own layer", async ({ page, context }) => {
+		await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+		await two_layers(page);
+		await page.locator(".just-layers-button").click();
+		await page.waitForTimeout(200); // (the picture moves to the middle of what is left)
+		const { x, y } = await page.locator(".main-canvas").boundingBox();
+		const pick = (id) => page.evaluate((id) => { window.f.select_tool(window.f.get_tool_by_id(id)); }, id);
+		await pick("TOOL_PICK_COLOR");
+		await page.mouse.click(x + 30, y + 30); // (the red one, on the other layer)
+		expect(await page.evaluate(() => selected_colors.foreground)).toMatch(/rgba\((25[0-5]),[0-5],[0-5],1\)/);
+		await page.keyboard.press("Control+Shift+c");
+		await expect.poll(() => page.evaluate(async () => {
+			const [item] = await navigator.clipboard.read();
+			const image = await createImageBitmap(await item.getType("image/png"));
+			const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d");
+			ctx.drawImage(image, 0, 0);
+			return [[30, 30], [60, 60]].map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data].map((v) => (v < 6 ? 0 : v > 249 ? 255 : v)).join());
+		}).catch(() => null)).toEqual([RED, BLUE]);
+		// The upper layer is empty around the blue square: all of it is filled, over the red one.
+		await page.evaluate(() => { selected_colors.foreground = "#00ff00"; });
+		await pick("TOOL_FILL");
+		await page.mouse.click(x + 30, y + 30);
+		expect(await colors(page, PLACES)).toEqual(["0,255,0,255", BLUE, BLUE, "0,255,0,255"]);
+	});
+
+	test("a file gets one picture, after a word about it; JPEG is white where nothing is", async ({ page }) => {
+		await two_layers(page);
+		await page.evaluate(() => { window.f.file_save_as(undefined, undefined, "image/png"); });
+		const box = page.locator(".message-box");
+		await expect(box).toContainText("Save as flattened image?");
+		await box.locator("button", { hasText: "Continue" }).click();
+		const [download] = await Promise.all([page.waitForEvent("download"), page.locator(".save-as button", { hasText: "Save" }).click()]);
+		const { readFileSync } = await import("node:fs");
+		const bytes = readFileSync(await download.path()).toString("base64");
+		expect(await page.evaluate(async (bytes) => {
+			const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${bytes}`)).blob());
+			const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d");
+			ctx.drawImage(image, 0, 0);
+			return [[30, 30], [60, 60], [180, 20]].map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data].map((v) => (v < 6 ? 0 : v > 249 ? 255 : v)).join());
+		}, bytes)).toEqual([RED, BLUE, WHITE]);
+		expect(await state(page)).toEqual([1, "shown,shown"]); // (they are still there)
+	});
+
+	test("the Win98 UI opens a flattened copy, and the drawing with its layers comes back from Manage Storage", async ({ page }) => {
+		await two_layers(page);
+		const before = await page.evaluate(() => location.hash);
+		await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+		await expect(page.locator(".message-box")).toContainText("no layers");
+		await page.locator(".message-box button", { hasText: "OK" }).click();
+		expect(await state(page)).toBe(null);
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+		expect(await page.evaluate(() => location.hash)).not.toBe(before);
+		await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("just-light.css"); });
+		await page.waitForTimeout(300);
+		await page.evaluate(() => { saved = true; }); // (else it asks)
+		await page.evaluate(async (hash) => { await (await import("/src/sessions.js")).open_drawing(hash.replace("#local:", "")); }, before);
+		await expect.poll(() => state(page)).toEqual([1, "shown,shown"]);
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+	});
 });

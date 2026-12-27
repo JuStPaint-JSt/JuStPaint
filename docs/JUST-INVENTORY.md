@@ -176,26 +176,29 @@ Layers button; Edit > Copy visible layers (and its context menu item);
    besides Pencil (P), Fill (B). Color picker, Magnifier, Brushes, Shapes:
    not captured; the tooltips get letters with the shortcuts in stage D.
 
-## 10. Layers (v3; owner, 2026-12-24; `layers-*`)
+## 10. Layers (v3; recorded in the VM on 2026-12-27, Paint 11.2609.441.0; the owner's screenshots `layers-*`)
 
-Not built before v3 starts (SPEC 10); noted while the VM is at hand.
+Read from exact pixels: "Save as project" keeps every layer. Sizes at 100 %.
 
-- The Layers button opens a panel on the right of the canvas: "+" (new layer) on top, a
-  thumbnail per layer, the upper one first, the active one with a blue frame, transparency
-  as a checkerboard. At the bottom, apart: the **Background**.
-- The background is a color of its own, white at first, not a layer: the eraser, a moved
-  selection and new room show it (D-065). Its menu: Hide background (Ctrl+Shift+H), Change
-  color (Ctrl+Shift+B). Hidden, the canvas shows the checkerboard.
-- A layer's menu: Hide layer (Ctrl+H), Duplicate layer, Merge down, Move up
-  (Ctrl+Shift+PageUp), Move down (Ctrl+Shift+PageDown), Delete layer (Ctrl+Shift+Delete).
-  Gray where it cannot work: Merge down and Move down on the lowest, Move up on the
-  highest, Delete on the only one.
-- Microsoft: the eraser "truly erases the content instead of painting the area white"
-  ([2023-09](https://blogs.windows.com/windows-insider/2023/09/18/paint-app-update-adding-support-for-layers-and-transparency-begins-rolling-out-to-windows-insiders/));
-  Copy takes the active layer only, "Copy visible layers" all of them
-  ([2024-03](https://blogs.windows.com/windows-insider/2024/03/13/paint-update-begins-rolling-out-to-windows-insiders/)).
-  Not documented, to check in the VM when v3 starts: how many layers there can be, what
-  Save as PNG / JPEG asks with two layers, what Fill and the Color picker look at.
-- A crossed-out eye on a thumbnail under the pointer hides the layer or the background.
-- The active layer hidden: palette and shapes gray, a yellow bar over the canvas "Active
-  layer hidden - You will not be able to draw on the canvas", button "Show layer".
+- **Panel:** a card of 106 px at the right, 12 px from the toolbar, the edge and the status bar; it takes 132 px from the canvas area. Closed at every
+  start. Head: "+" (38 px, "Create new layer (Ctrl+Shift+N)"), a line. Tiles of 82 x 82, one every 94 px, the top layer first; the picture fitted into
+  80 x 80 on a checkerboard; the active one has a frame in the accent color; under the pointer a black frame and an eye at the top right, which hides the
+  layer without choosing it. The background is the last tile: 82 x 82 gray with a swatch of 56. The list scrolls.
+- **A layer's menu** (right click; does not choose it): Hide layer / Show layer (Ctrl+H), Duplicate layer, Merge down, Move up (Ctrl+Shift+PageUp), Move down
+  (Ctrl+Shift+PageDown), Delete layer (Ctrl+Shift+Delete). Gray: with one layer all but the first two; Merge down and Move down on the lowest, Move
+  up on the highest. The background's: Hide background (Ctrl+Shift+H), Change color (Ctrl+Shift+B). No opacity for a layer.
+- "+" and Duplicate put the new layer over the active one, and it becomes active. No limit up to 137. Delete: the one below becomes active, or
+  the new lowest.
+- **Merge down** takes the pixels of both, hidden or not; the result is as visible as the lower one was, and active.
+- **The active layer only:** all drawing, Fill, the eraser (see-through, whatever Color 2 is), Copy, Select all, and Flip and Invert color of a selection. **All
+  layers, hidden ones too:** Flip, Invert color, Rotate, Resize, Skew and Crop of the picture (outside of a free-form crop: see-through on all). New room and
+  corners are see-through.
+- **What is seen:** the Color picker (nothing there: Color 1 stays), Copy visible layers (Ctrl+Shift+C; with a selection only that part).
+- What floats (a selection, a shape) lies at the level of its layer and goes into the one it was made on.
+- **Undo** is one history over all layers; hiding, moving, adding, merging, the background are steps. (Choosing a layer is one too and clears Redo.)
+- **Active layer hidden:** a yellow bar "Active layer hidden - You will not be able to draw on the canvas" with "Show layer"; nothing draws or picks.
+- **Moving by hand:** the tile follows the pointer, the others fade to half and shrink to 78 px and make room; the list scrolls at its edges.
+- **Saving:** Save as asks "Save as flattened image?" (Save as project file, Continue, Cancel); Ctrl+S on a named PNG does not. The layers stay.
+- An opened opaque picture is one opaque layer over white; of a PNG with transparency the background is hidden. A new canvas is an empty layer over white.
+- Thumbnails change a moment after the stroke. **.paint** is a HEIF file with one deflated BGRA picture for each layer (`captures/vm/steps/paint-file.mjs` reads it).
+- Not copied: open text that vanishes when a layer is chosen, thumbnails that go stale, a JPEG that turns black without its background.

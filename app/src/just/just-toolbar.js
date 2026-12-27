@@ -12,7 +12,7 @@ import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-ed
 import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
 import { shape_textures } from "./just-ribbon.js";
 import { load_shape_textures, path_shapes } from "./just-shapes.js";
-import { animations_on, attach_flyout, button, el, flyout_item, icon, make_dummy, make_flyout, set_icon, svg_el, toggle_flyout } from "./just-ui.js";
+import { animations_on, attach_flyout, button, el, flyout_item, icon, make_flyout, set_icon, svg_el, toggle_flyout } from "./just-ui.js";
 
 /**
  * Windows 11 Paint's 23 shapes in gallery order; the first six are the engine's.
@@ -202,9 +202,10 @@ function dropdown(icon_id, tooltip, flyout, class_name = "") {
 /**
  * Builds the toolbar.
  * @param {(color: string | CanvasPattern) => void} set_text_color of the text selected in an open text box
+ * @param {() => void} toggle_layers the panel
  * @returns {{ toolbar: HTMLElement, update: () => void, set_active: (active: boolean) => void }}
  */
-function build_toolbar(set_text_color) {
+function build_toolbar(set_text_color, toggle_layers) {
 	/** Updates run on engine events; each control adds its own. */
 	const updates = [];
 	/** @param {() => void} fn */
@@ -527,8 +528,9 @@ function build_toolbar(set_text_color) {
 	]);
 	// #endregion
 
-	// #region Layers (v3)
-	const layers = make_dummy(button({ icon: "layers", tooltip: "Layers", class_name: "just-big" }));
+	// #region Layers (D-095)
+	const layers = button({ icon: "layers", tooltip: "Layers", class_name: "just-big just-layers-button", action: toggle_layers });
+	layers.setAttribute("aria-pressed", "false");
 	const layers_group = make_group("Layers", "layers", [layers]);
 	// #endregion
 

@@ -674,10 +674,10 @@ class LocalSession {
 			if (autosave) {
 				const { image, file } = autosave;
 				read_image_file(image, async (error, info) => {
-					/** @type {import("./layers.js").Layers | null | undefined} undefined: they are damaged */
+					/** @type {import("./layers.js").Layers | null | undefined} undefined: they are damaged, or the interface has none */
 					let layers = null;
 					if (!error && autosave.layers) {
-						layers = await read_layers(autosave.layers, info.image.width, info.image.height).catch((error) => {
+						layers = get_ui_family() === "win98" ? undefined : await read_layers(autosave.layers, info.image.width, info.image.height).catch((error) => {
 							log("The layers cannot be read:", error);
 							return undefined;
 						});
@@ -1016,7 +1016,7 @@ async function open_drawing(session_id) {
 log("Initializing with location hash:", location.hash);
 update_session_from_location_hash();
 
-export { ask_about_unsaved, get_recent_drawings, new_local_session, open_drawing };
+export { ask_about_unsaved, get_recent_drawings, new_local_session, open_drawing, picture_as_shown };
 // Temporary globals until all dependent code is converted to ES Modules
 window.new_local_session = new_local_session; // used by functions.js
 

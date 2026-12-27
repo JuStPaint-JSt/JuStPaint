@@ -12,6 +12,7 @@ import { $G } from "../helpers.js";
 import { set_selection_hooks } from "../OnCanvasSelection.js";
 import { set_fill_tolerance, stamp_brush_canvas } from "../image-manipulation.js";
 import { follow_window_shortcuts } from "../menus.js";
+import { get_layers } from "../layers.js";
 import { set_message_sounds } from "../msgbox.js";
 import { remembers_recent, set_remembers_recent } from "../storage.js";
 import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, phone_query, set_theme } from "../theme.js";
@@ -222,6 +223,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			make_items: () => recent.make_recent_items(),
 		},
 		on_phone: Boolean(phone),
+		layers: () => { load_layers().then((panel) => { panel.toggle(); }); },
+		copy_visible_layers: () => { load_layers().then((panel) => { panel.copy_visible(); }); },
 	});
 	const menu_bar = MenuBar(just_menus);
 	menu_bar.setKeyboardScope(); // until set_active(true)
@@ -285,7 +288,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// WHY a menu bar of its own: os-gui has no context menus, but its menu
 	// bar's popups bring submenus (Rotate, Flip) and keyboard use. Its only
 	// button is an invisible point (CSS) placed where the menu should open.
-	const context_menu_bar = MenuBar({ Canvas: make_canvas_menu() });
+	const context_menu_bar = MenuBar({ Canvas: make_canvas_menu(() => { load_layers().then((panel) => { panel.copy_visible(); }); }) });
 	context_menu_bar.setKeyboardScope(); // no Alt keys of its own
 	const context_anchor = context_menu_bar.element;
 	context_anchor.classList.add("jspaint-just", "just-context-anchor");
@@ -426,7 +429,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const text_bar = build_text_bar(update_history_buttons);
 	// #endregion
 
-	const { toolbar, update: update_toolbar, set_active: set_toolbar_active } = build_toolbar(text_bar.set_color);
+	const { toolbar, update: update_toolbar, set_active: set_toolbar_active } = build_toolbar(text_bar.set_color, () => { load_layers().then((panel) => { panel.toggle(); }); });
 	// The focus and the selection stay in an open text box (D-045), as with its bar;
 	// a folded group and the lists are outside of the toolbar.
 	document.addEventListener("mousedown", (event) => {
@@ -1060,6 +1063,15 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			}
 			return false;
 		}
+		// The layers' (not in a text or a field: Ctrl+Shift+C and the rest are the browser's there).
+		if (ctrl && !event.altKey && settings.hidden && (layers_panel || (event.shiftKey && letter === "N")) &&
+			/^(H|B|N|C|PAGEUP|PAGEDOWN|DELETE)$/.test(letter) && !(/** @type {Element} */ (event.target)).closest?.("input, textarea, [contenteditable], .window")) {
+			if (layers_panel) {
+				return layers_panel.handle_key(event);
+			}
+			load_layers().then((panel) => { panel.handle_key(event); });
+			return true;
+		}
 		// Ctrl+Shift+I: Invert color (Windows 11; upstream's Ctrl+I, D-037 D5).
 		if (ctrl && event.shiftKey && !event.altKey && letter === "I") {
 			if (!event.repeat) {
@@ -1080,6 +1092,21 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			return true;
 		}
 		return false;
+	};
+	// #endregion
+
+	// #region Layers (D-095): loaded when the panel is first opened, or a drawing has some
+	/** @type {ReturnType<typeof import("./just-layers.js").make_layers_panel> | undefined} */
+	let layers_panel;
+	const load_layers = async () => {
+		const { make_layers_panel } = await import("./just-layers.js");
+		layers_panel ??= make_layers_panel({ horizontal,
+			app,
+			canvas_area,
+			on_toggle: (is_open) => {
+				toolbar.querySelector(".just-layers-button").setAttribute("aria-pressed", String(is_open));
+			} });
+		return layers_panel;
 	};
 	// #endregion
 
@@ -1116,6 +1143,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		update_toolbar();
 		update_sliders();
 		phone_layout?.update();
+		if (get_layers() && !layers_panel) {
+			load_layers();
+		}
 		document.documentElement.dataset.justCursor = TOOL_CURSORS[selected_tool.id] ?? "precise";
 		update_history_buttons();
 		update_status();
@@ -1196,6 +1226,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_message_sounds({ error: "audio/ocean/dialog-warning-auth.opus", other: "audio/ocean/dialog-question.opus" });
 				window.$Window.leave = leave;
 				set_animations_active(true);
+				layers_panel?.set_active(true);
 				show_phone_layout();
 				set_toolbar_active(true); // (first: an open text box asks which color is selected)
 				text_bar.set_active(true);
@@ -1244,6 +1275,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				text_bar.set_active(false);
 				set_toolbar_active(false);
 				close_just_dialog();
+				layers_panel?.set_active(false);
 				show_phone_layout();
 				// Its starting sizes are not in the Win98 Tool Box (D-078 Am. 1): that one has its own back.
 				own_sizes = { brush: brush_size === BRUSH_SIZE, airbrush: airbrush_size === AIRBRUSH_SIZE };

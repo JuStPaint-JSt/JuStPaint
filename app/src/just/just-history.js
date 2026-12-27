@@ -58,6 +58,7 @@ const STEPS = {
 	"Resize Canvas": ["canvas-size"],
 	"Enlarge Canvas For Paste": ["canvas-size"],
 	"Stretch/Skew": ["resize", "Resize and Skew"],
+	...Object.fromEntries(["New layer", "Duplicate layer", "Merge down", "Move layer", "Delete layer", "Hide layer", "Show layer", "Hide background", "Show background", "Background color"].map((name) => [name, ["layers"]])),
 };
 
 /** @type {OSGUI$Window | null} */

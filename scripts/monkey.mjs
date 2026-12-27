@@ -21,7 +21,7 @@ import { launch, open_app, read_args, serve } from "./bench/common.mjs";
 
 const { variants, options } = read_args({
 	seed: 0, runs: 1, seconds: 45, actions: 400, shrink: 60, port: 8870,
-	theme: "", language: "", zoom: 0, scale: 0, transparent: "", phone: "", // (chosen by the seed, unless given here)
+	theme: "", language: "", zoom: 0, scale: 0, transparent: "", phone: "", layers: "", // (chosen by the seed, unless given here)
 	replay: "", ignore: "", out: "captures/monkey", verbose: "",
 });
 
@@ -50,7 +50,22 @@ function page_side() {
 		copy.getContext("2d").drawImage(canvas, 0, 0);
 		return copy;
 	};
-	const keep_truth = () => { truth.set(current_history_node, copy_of(main_canvas)); };
+	/** With layers: of each, by its place, and of all together. @type {Map<object, HTMLCanvasElement[]>} */
+	const layers_truth = new Map();
+	const layer_pictures = (node) => (node.layers?.list ?? []).map(({ picture }) => {
+		const canvas = document.createElement("canvas");
+		const ctx = canvas.getContext("2d");
+		ctx.copy = (image) => { canvas.width = image.width; canvas.height = image.height; ctx.drawImage(image, 0, 0); };
+		ctx.disable_image_smoothing = () => { };
+		app.draw_snapshot(ctx, picture);
+		return canvas;
+	});
+	const keep_truth = () => {
+		truth.set(current_history_node, copy_of(whole_of_layers()));
+		layers_truth.set(current_history_node, layer_pictures(current_history_node));
+	};
+	/** The layers of a step (D-094), as they were: [snapshot, hidden], and what the whole picture looked like. */
+	const whole_of_layers = () => app.whole_canvas?.() ?? main_canvas;
 	const picture_of = (node) => {
 		const canvas = document.createElement("canvas");
 		const ctx = canvas.getContext("2d");
@@ -59,14 +74,15 @@ function page_side() {
 			canvas.height = image.height;
 			ctx.drawImage(image, 0, 0);
 		};
+		ctx.disable_image_smoothing = () => { };
 		app.draw_snapshot(ctx, node.picture);
 		return canvas;
 	};
 
 	monkey.begin = async () => {
 		const optional = (path) => import(path).catch(() => ({})); // (an older version has fewer modules)
-		const [snapshots, tools, shapes] = [await optional("/src/picture-snapshots.js"), await optional("/src/tools.js"), await optional("/src/just/just-shapes.js")];
-		app = { ...snapshots, tools: [...tools.tools, ...(shapes.path_shapes ?? []).map(({ tool }) => tool)] };
+		const [snapshots, tools, shapes, layers] = [await optional("/src/picture-snapshots.js"), await optional("/src/tools.js"), await optional("/src/just/just-shapes.js"), await optional("/src/layers.js")];
+		app = { ...snapshots, ...layers, tools: [...tools.tools, ...(shapes.path_shapes ?? []).map(({ tool }) => tool)] };
 		keep_truth();
 		$G.on("history-update", keep_truth);
 	};
@@ -159,6 +175,8 @@ function page_side() {
 		over: [".window:not(.thumbnail-window, .just-history, .tool-window)", "dialog[open]", ".just-settings:not([hidden])", ".menu-popup", ".just-flyout:not([hidden])"]
 			.find((selector) => [...document.querySelectorAll(selector)].some(is_seen)) ?? "",
 		has_history: Boolean(document.querySelector(".just-history")),
+		layers: current_history_node.layers?.list.length ?? 0,
+		has_panel: Boolean(document.querySelector(".just-layers")?.checkVisibility()),
 	});
 
 	// #region Whether everything is in order
@@ -181,7 +199,12 @@ function page_side() {
 	/** Whether the canvas shows the current step as it was when it was made. */
 	monkey.compare_with_truth = () => {
 		const before = truth.get(current_history_node);
-		const count = before ? count_differences(before, main_canvas) : 0;
+		const count = before ? count_differences(before, whole_of_layers()) : 0;
+		const layers = layer_pictures(current_history_node);
+		const wrong_layer = layers.findIndex((canvas, i) => count_differences(canvas, layers_truth.get(current_history_node)[i]));
+		if (wrong_layer >= 0) {
+			return { name: "a layer is not as it was", details: `"${current_history_node.name}", layer ${wrong_layer + 1} of ${layers.length}` };
+		}
 		return count ? { name: "a step is not as it was", details: `"${current_history_node.name}", ${count} pixels` } : null;
 	};
 	monkey.steps_left = () => ({ undo: undos.length, redo: redos.length });
@@ -210,6 +233,28 @@ function page_side() {
 		}
 		if (redos.length && redos.at(-1).parent !== current_history_node) {
 			wrong("Redo does not lead to a step after this one");
+		}
+
+		// The layers: the flattened picture is what they make together, however it was brought up to date.
+		const { layers } = current_history_node;
+		if (layers) {
+			if (layers.list[layers.active]?.picture !== current_history_node.picture) {
+				wrong("the step has another picture than its active layer");
+			}
+			if (layers.list.some(({ picture }) => picture.width !== main_canvas.width || picture.height !== main_canvas.height)) {
+				wrong("a layer has another size than the picture");
+			}
+			const made = document.createElement("canvas");
+			[made.width, made.height] = [main_canvas.width, main_canvas.height];
+			app.draw_layers(made.getContext("2d"), { x1: 0, y1: 0, x2: made.width, y2: made.height });
+			const off = count_differences(made, whole_of_layers());
+			if (off) {
+				wrong("the flattened picture is not what the layers make", `"${current_history_node.name}", ${off} pixels`);
+			}
+			const tiles = all(".just-layer:not(.just-layer-background)").length;
+			if (is_just && document.querySelector(".just-layers")?.checkVisibility() && tiles !== layers.list.length) {
+				wrong("the panel has another number of layers", `${tiles}, not ${layers.list.length}`);
+			}
 		}
 
 		// The objects on the canvas.
@@ -353,13 +398,17 @@ function page_side() {
 		ctx.scale(magnification, magnification);
 		ctx.imageSmoothingEnabled = magnification * devicePixelRatio < 1;
 		ctx.imageSmoothingQuality = "high";
-		ctx.drawImage(main_canvas, 0, 0);
-		if (selection) {
-			ctx.drawImage(selection.canvas, selection.x, selection.y);
+		if (current_history_node.layers) {
+			app.draw_layers(ctx, { x1: 0, y1: 0, x2: main_canvas.width, y2: main_canvas.height }, (ctx) => { selection?.draw_on(ctx); });
+		} else {
+			ctx.drawImage(main_canvas, 0, 0);
+			if (selection) {
+				ctx.drawImage(selection.canvas, selection.x, selection.y);
+			}
 		}
 		const wanted = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 		// (Windows, the sliders, the text that is being typed.)
-		const covered = [...document.querySelectorAll(".window, .just-side, .just-text-bar, .just-flyout, .menu-popup, .just-tooltip, .textbox")].filter(is_seen)
+		const covered = [...document.querySelectorAll(".window, .just-side, .just-layers, .just-layer-bar, .just-text-bar, .just-flyout, .menu-popup, .just-tooltip, .textbox")].filter(is_seen)
 			.map((element) => element.getBoundingClientRect());
 		let count = 0;
 		let first = "";
@@ -392,6 +441,15 @@ function page_side() {
 
 	/** The autosave: the picture with the selection on it. */
 	const as_shown = () => {
+		if (current_history_node.layers) {
+			const picture = document.createElement("canvas");
+			[picture.width, picture.height] = [main_canvas.width, main_canvas.height];
+			app.draw_layers(picture.getContext("2d"), { x1: 0, y1: 0, x2: picture.width, y2: picture.height }, (ctx) => {
+				selection?.draw_on(ctx);
+				if (textbox?.editor.text) { textbox.draw_on(ctx); }
+			});
+			return picture;
+		}
 		const picture = copy_of(main_canvas);
 		if (selection) {
 			picture.getContext("2d").drawImage(selection.canvas, selection.x, selection.y);
@@ -703,7 +761,7 @@ const MENU_ITEMS = [[0, 0], [0, 7], [0, 8], [1, 0], [1, 1], [1, 2], [1, 3], [1, 
 const PHONE_MENU_ITEMS = [[0, 0], [0, 7], [0, 8], [1, 0], [1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3]];
 
 /** @typedef {ReturnType<typeof make_chance>} Chance */
-/** @typedef {{ is_just: boolean, tool: string, object: string, is_unfinished: boolean, size: number[], selection_size: number[], over: string, has_history: boolean }} State */
+/** @typedef {{ is_just: boolean, tool: string, object: string, is_unfinished: boolean, size: number[], selection_size: number[], over: string, has_history: boolean, layers: number, has_panel: boolean }} State */
 /**
  * What the monkey can do: `make` what is random about it, `play` it (what it returns is a problem).
  * @type {Record<string, { make: (chance: Chance, state: State) => Record<string, any>, play: (args: any) => Promise<unknown> }>}
@@ -726,6 +784,19 @@ const ACTIONS = {
 	},
 	phone_button: { make: ({ whole }) => ({ i: whole(0, 7) }), play: ({ i }) => click({ of: ".just-phone-options .just-button", i }) },
 	phone_size: { make: ({ pick }) => ({ size: pick(PHONES) }), play: async ({ size: [width, height] }) => { await page.setViewportSize({ width, height }); await page.waitForTimeout(80); } },
+	// The layers (D-095).
+	layers_panel: { make: () => ({}), play: () => click({ of: ".just-layers-button" }) },
+	layer_key: { make: ({ pick }) => ({ key: pick(["Control+Shift+N", "Control+Shift+N", "Control+Shift+N", "Control+h", "Control+Shift+H", "Control+Shift+PageUp", "Control+Shift+PageDown", "Control+Shift+Delete", "Control+Shift+C"]) }), play: ({ key }) => page.keyboard.press(key) },
+	layer_choose: { make: ({ whole }) => ({ i: whole(0, 5) }), play: ({ i }) => click({ of: ".just-layer:not(.just-layer-background)", i, part: [0.3, 0.7] }) },
+	layer_eye: { make: ({ whole }) => ({ i: whole(0, 5) }), play: async ({ i }) => { const at = await find({ of: ".just-layer", i }); if (at) { await page.mouse.move(at.x, at.y); await click({ of: ".just-layer-eye", i }); } } },
+	layer_menu: {
+		make: ({ whole }) => ({ i: whole(0, 5), item: whole(0, 5) }),
+		play: async ({ i, item }) => {
+			await click({ of: ".just-layer:not(.just-layer-background)", i }, { button: "right" });
+			await click({ of: ".just-layer-menu .just-flyout-item", i: item });
+		},
+	},
+	layer_drag: { make: ({ whole }) => ({ from: { of: ".just-layer:not(.just-layer-background)", i: whole(0, 5) }, to: [{ by: [whole(-20, 20), whole(-260, 260)] }] }), play: drag },
 	// (Three presses make a curve; a polygon ends with a double click.)
 	finish: {
 		make: ({ list, spot }) => ({ at: list(2, 4, spot) }),
@@ -907,7 +978,7 @@ const ACTIONS = {
  * @param {State} state
  * @returns {Record<string, number>}
  */
-function likely({ is_just, tool, object, is_unfinished, over, has_history }) {
+function likely({ is_just, tool, object, is_unfinished, over, has_history, layers, has_panel }) {
 	if (over) {
 		return { leave: 30, key: 2, drag: 2 };
 	}
@@ -925,6 +996,8 @@ function likely({ is_just, tool, object, is_unfinished, over, has_history }) {
 		outline: is_shape ? 4 : 0, fill: is_shape ? 5 : 0, thickness: is_shape ? 2 : 0, slider: 4,
 		color: 7, color_slot: 1, crop: object === "selection" ? 1.5 : 0, rotate: 2, flip: 2, resize_window: 1.2, image_properties: 0.8, edit_colors: 0.4, undo_button: 3,
 		zoom_to: 2, zoom_button: 1, menu: 2, settings: 0.4, history: has_history ? 0 : 0.7, history_step: has_history ? 12 : 0, history_close: has_history ? 3 : 0,
+		layers_panel: has_panel ? 0.3 : options.layers === "no" ? 0 : 2.5, layer_key: has_panel ? 6 * other_tool : 0, layer_choose: layers > 1 && has_panel ? 8 : 0, layer_eye: has_panel ? 1.5 : 0,
+		layer_menu: has_panel ? 4 : 0, layer_drag: layers > 1 && has_panel ? 3 : 0,
 		theme: 0.7, window_size: 0.7, look: 5, there_and_back: 1.5, reload: 0.4, wait: 0.7,
 		...with_fingers,
 	};
@@ -1092,7 +1165,7 @@ try {
 			/** @type {Action[]} */
 			const first = [
 				...(settings.zoom === 1 ? [] : [["zoom_to", { percent: settings.zoom * 100 }]]),
-				...(settings.transparent === "yes" ? [["image_properties", { width: 500, height: 300, i: 0, key: "Enter" }], ["key", { key: "Control+Shift+n" }]] : []),
+				...(settings.transparent === "yes" ? [["image_properties", { width: 500, height: 300, i: 0, key: "Enter" }], ["key", { key: "Control+a" }], ["key", { key: "Delete" }]] : []),
 			];
 			/** @type {Action[]} */
 			const last = [["look", {}], ["there_and_back", {}], ["look", {}]];

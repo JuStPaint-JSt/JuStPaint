@@ -435,6 +435,21 @@
 }
 /* #endregion */
 
+/* The layers: over the picture, which would have no room beside them. */
+.just-phone .just-layers {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	bottom: 8px;
+	z-index: 7;
+	margin: 0;
+	box-shadow: var(--just-shadow);
+}
+.just-phone .just-layers > .just-button {
+	min-width: 44px;
+	height: 44px;
+}
+
 /* #region Settings */
 .just-phone .just-settings {
 	padding: 4px 12px 24px;
