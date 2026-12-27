@@ -10,10 +10,15 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - **Layers in Just** (D-094, D-095), as in Windows 11 Paint: the button at the end of the toolbar opens a panel with a small picture of each layer and
   the background under them. Add, hide, duplicate, merge, move (also by hand) and delete them; every tool draws on the one you chose. Undo goes over
   all of them, the autosave keeps them, and a file gets them in one picture. Edit > Copy visible layers works now.
+- The panel comes in from the right edge while the picture glides aside, and tiles glide to their new places (D-095 Am. 1).
+
+## 2.5.0 - 2026-12-27
+
+### Added
 - **Just on a phone** (D-090): the toolbar is one row at the bottom, for the thumb, with a row of options for the tool in use over it: size
   and opacity, outline and fill, cut, copy, paste and crop, the text bar, or the zoom. Lists open over both, as wide as the
   screen. On its side the toolbar stands at the edge. What's new is in Settings, Android's Back closes lists, menus and windows first.
-- **Just, on every touch screen** (D-093): one finger draws, two move and zoom the picture smoothly, and never both. A pen draws while the palm
+- **Just, on every touch screen** (D-093): one finger draws, two move and zoom the picture smoothly, and never both. What is drawn stays when the second one comes. A pen draws while the palm
   lies on the screen. The handles are easier to hit, a tap with the Text tool opens a text box, and a polygon closes near its start.
 - **On a phone** a polygon has buttons to finish it or throw it away, shapes have one that stands for Shift, and Invert color is under Image.
 
@@ -21,6 +26,7 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - A phone starts in Just, not in the Windows 98 interface. Whoever chose a theme keeps it.
 - **Windows 98:** Extras > Themes > System keeps the look in use (D-092): from a Classic theme it follows the system with Classic
   Light and Dark, from a Modern one with Modern Light and Dark. It always went to Modern.
+- **Just:** Settings > Classic interface has "Classic - follow the system setting" (D-092 Am. 1). It was Modern.
 
 ### Fixed
 - What's New and History stay open where they are when you go from Just to a Classic or Modern theme, or back (D-091). History
@@ -30,6 +36,12 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - With a finger: a tap on Save as, Print, Recent, Import or Zoom opens their list. It also chose what came up under the finger:
   printed, or opened another drawing.
 - With a finger: moving or zooming the view no longer counts as a change to the picture.
+- With a finger: a pinch no longer takes the last point of an unfinished polygon or curve, puts the Color picker away, or marks a saved
+  picture as changed after Fill. A pinch after a pen begins where the view is.
+- The keys stay with the picture when an open History changes its look with the theme.
+- A drawing with layers, from a later version, opens as a copy with all of them in one picture, and the drawing itself is not touched.
+- **A lost picture comes back** (D-096): when the graphics driver restarts, or Android takes the memory of an app in the background, the canvas went
+  blank, and the next stroke replaced the autosave too. Now the app starts again by itself, with the drawing as it was.
 
 ## 2.2.0 - 2026-12-27
 

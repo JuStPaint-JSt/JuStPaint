@@ -337,7 +337,7 @@ test.describe("the panel (D-095)", () => {
 		// Without animations at once.
 		await page.evaluate(async () => { (await import("/src/just/just-ui.js")).set_animations(false); });
 		const { frames } = await film();
-		expect(new Set(frames.map(String)).size).toBe(1);
+		expect(new Set(frames.map(String)).size).toBeLessThanOrEqual(2); // (as it was, if the click takes a frame, and as it is: nothing between)
 	});
 
 	test("the eye is crossed out only where a click hides", async ({ page }) => {

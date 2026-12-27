@@ -1355,7 +1355,8 @@ $canvas.on("pointerdown", (e) => {
 		}
 
 		if (selected_tools.length === 1) {
-			if (selected_tool.deselect) {
+			// (A pinch with the Color picker is no use of it: it stays. The Win98 UI does as upstream.)
+			if (selected_tool.deselect && !(no_undoable && get_ui_family() === "just")) {
 				select_tools(return_to_tools);
 			}
 		}

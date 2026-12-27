@@ -282,7 +282,7 @@ test("About: JuStPaint branding, external links without referrer, local document
 	const about = page.locator("#about-paint");
 	await expect(about).toBeVisible();
 	await expect(about.locator("#jspaint-project-name")).toHaveText("JuStPaint");
-	await expect(about.locator("#jspaint-version")).toHaveText("Version 2.2.0");
+	await expect(about.locator("#jspaint-version")).toHaveText("Version 2.5.0");
 	await expect(about).toContainText("JSt - JS Paint without the Pain. Just Paint!");
 	await expect(about).not.toContainText("on every system"); // (D-069 Am. 1)
 	await expect(about).toContainText("Made by WiN");
@@ -322,10 +322,10 @@ test("About: JuStPaint branding, external links without referrer, local document
 test("Project News: every release; NEW shows the latest until News is opened (D-042)", async ({ page }) => {
 	await openApp(page);
 	const indicator = page.locator(".status-area .news-indicator");
-	await expect(indicator).toHaveText("Version 2.2.0");
+	await expect(indicator).toHaveText("Version 2.5.0");
 	// The newest entry matches the About version; one entry per release.
 	expect(await page.locator("#news .news-entry").evaluateAll((entries) => entries.map((e) => e.getAttribute("data-version"))))
-		.toEqual(["2.2.0", "2.1.0", "2.0.0", "1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.0.0"]);
+		.toEqual(["2.5.0", "2.2.0", "2.1.0", "2.0.0", "1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.0.0"]);
 	await indicator.click();
 	await expect(page.locator(".window:visible .window-title", { hasText: "Project News" })).toBeVisible();
 	await expect(page.locator(".news-entry").last().locator("h1")).toHaveText("Version 1.0.0 - First version");
@@ -341,7 +341,7 @@ test("Project News: every release; NEW shows the latest until News is opened (D-
 	await expect(indicator).toBeVisible();
 	await menu(page, "Extras", "Project News");
 	await expect(indicator).toHaveCount(0);
-	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("2.2.0");
+	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("2.5.0");
 });
 
 test("manifest and page carry the JuStPaint name (D-017)", async ({ page }) => {

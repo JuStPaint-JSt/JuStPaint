@@ -151,7 +151,7 @@ test.describe("update and stopped server", () => {
 		const check = page.locator(".just-news-header").getByRole("button", { name: "Check for updates" });
 		const open_news = () => page.locator('.just-menu-row [data-tooltip="What\'s new"]').click();
 		await open_news();
-		await expect(page.locator(".just-news-header h1")).toHaveText("JuStPaint 2.2.0");
+		await expect(page.locator(".just-news-header h1")).toHaveText("JuStPaint 2.5.0");
 		await expect(status).toHaveText("New versions install by themselves and start the next time you open the app.");
 		await page.waitForTimeout(300);
 		expect(asked).toBe(0);

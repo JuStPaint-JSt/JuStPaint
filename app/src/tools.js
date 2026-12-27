@@ -961,7 +961,7 @@ const tools = [{
 			const dy = y - ly;
 			const dt = +(new Date()) - lt;
 			const d = Math.sqrt(dx * dx + dy * dy);
-			if (d < Math.max(4.1010101, finger_reach()) && dt < (pointer_type === "touch" ? 400 : 250)) { // arbitrary 101 (@TODO: find correct value (or formula))
+			if (d < Math.max(4.1010101, finger_reach()) && dt < (finger_reach() ? 400 : 250)) { // arbitrary 101 (@TODO: find correct value (or formula))
 				this.complete(ctx, true);
 			} else {
 				// Add the point

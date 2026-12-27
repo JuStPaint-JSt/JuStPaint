@@ -442,3 +442,39 @@ test("what was drawn while \"Recover Document\" was open is stored once that is 
 	await recover.locator("button", { hasText: "Close" }).last().click();
 	await expect.poll(() => stored_color(page, id), { timeout: 15000 }).toEqual([0, 0, 5]);
 });
+
+test("the graphics memory is lost: nothing blank is stored, and the app starts again with the autosave (D-096)", async ({ page }) => {
+	await openJust(page);
+	await drag(page, [[50, 50], [200, 50]]);
+	const ink = () => page.evaluate(() => {
+		const { data } = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
+		let count = 0;
+		for (let i = 0; i < data.length; i += 4) { count += Number(data[i + 3] > 128 && data[i] < 128); }
+		return count;
+	});
+	const drawn = await ink();
+	expect(drawn).toBeGreaterThan(100);
+	await page.waitForTimeout(1500);
+	const hash = await page.evaluate(() => location.hash);
+	/** What a crash of the GPU process does to a page (tried with a real one). */
+	const lose = () => page.evaluate(() => {
+		window.before_reload = true;
+		main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
+		main_canvas.dispatchEvent(new Event("contextlost"));
+		main_ctx.fillRect(300, 200, 4, 4); // (a stroke right after)
+		main_canvas.dispatchEvent(new Event("contextrestored"));
+	});
+	await lose();
+	await page.waitForFunction(() => !window.before_reload && typeof main_ctx !== "undefined" && document.querySelector(".just-toolbar"));
+	expect(await page.evaluate(() => location.hash)).toBe(hash);
+	await expect.poll(ink).toBeGreaterThan(drawn * 0.95);
+	expect(await ink()).toBeLessThan(drawn * 1.05);
+	// Again, at once: no endless starting, but a word about it, and the autosave stays.
+	await lose();
+	await expect(page.getByText("The graphics memory was lost")).toBeVisible();
+	await page.evaluate(async () => { (await import("/src/functions.js")).undoable({ name: "Dot" }, () => { main_ctx.fillRect(9, 9, 9, 9); }); });
+	await page.waitForTimeout(1500);
+	expect(await page.evaluate(() => window.before_reload)).toBe(true);
+	await page.reload();
+	await expect.poll(ink).toBeGreaterThan(drawn * 0.95);
+});

@@ -2906,7 +2906,7 @@ gets an "Amendment" under it; numbers are never reused.
 - What the limit does not change: **a start loads no more than it needs.** What a phone, a layer or a rare window needs is loaded there
   (D-048, D-082), and start time, heap and memory are still measured before and after.
 - The texts say what is true at each release, not the limit: "about 2 MB" once the app is over 2,000,000 B.
-- Date: 2026-12-27.
+- Date: 2026-12-27. Confirmed by the owner the same day.
 
 ## D-090 v2.5: Just on a phone
 - Context: a phone starts in the Win98 UI, because Just's toolbar is wider than its screen (D-067). The owner started v2.5 on 2026-12-27 and
@@ -2947,6 +2947,9 @@ gets an "Amendment" under it; numbers are never reused.
   change the look: pick Classic or Modern first, then System.
 - Just stays as it is (owner): "Use system setting" there, and "Modern - follows the system setting" under Classic interface.
 - Date: 2026-12-27.
+- **Amendment 1 (owner, 2026-12-27):** under Classic interface it is **"Classic - follow the system setting"** now, instead of the Modern one: JS Paint
+  started in Classic, and "System" keeps the look in use anyway. Who follows the system with Modern keeps it; from Modern Light or Dark, Extras >
+  Themes > System still does that.
 
 ## D-093 Fingers on the picture: one draws, two move it, never both
 - Context (an audit of the code for v2.5, 2026-12-27): the first of two fingers has already drawn, put a text down, closed a shape or zoomed in when
@@ -3005,3 +3008,20 @@ gets an "Amendment" under it; numbers are never reused.
 - **Amendment 2 (the audit before 3.0, 2026-12-27):** the app says "the drawing with its layers stays here" only once the storage really has it. If it
   cannot be stored (a full disk, blocked site data), a Classic theme asks first, and Cancel stays in Just. Ctrl+S into a file that has a name does
   not ask about flattening, as in Paint.
+
+- **Amendment 1 (owner, 2026-12-27):** a second finger that comes later took the stroke back, and it looked lost: Redo had it, but nobody looks there.
+  Now **what is drawn stays, as a step that Undo takes back,** and the two fingers move the view. A shape stays open to changes, a polygon keeps its
+  point, a selection stays where it was dragged. Taken back, as before, is only what was the start of a pinch: a stroke under 250 ms, a finger that lay
+  still for under 500 ms, and the tools that leave nothing on the picture (Text, Magnifier, Color picker). A pen still takes a palm's stroke back.
+
+## D-096 The graphics memory is lost: start again from the autosave
+- Context (the audit before 2.5.0, 2026-12-27; tried with a real crash of the GPU process): the canvas and every picture of the history live in the
+  graphics card's memory. When it is lost - a computer that wakes up, a driver that restarts, Android that takes memory from an app in the
+  background - all of them are blank. The app did not notice: the picture was gone, Undo gave blank pictures, and the next stroke put a nearly blank
+  one over the good autosave. As old as JS Paint, but phones do it far more often.
+- Options: (a) keep every picture in the computer's own memory: slower strokes, twice the memory; (b) load the autosave into the running app: brushes,
+  cursors and previews are canvases too, and blank; **(c) store nothing from the browser's `contextlost` on, and reload as soon as it has a new canvas
+  (chosen):** a blink, and the drawing is back as it was at most a second before. Undo starts anew, as after every start.
+- Twice within 30 seconds: no reload, but a message, and the autosave stays.
+- Both interfaces: it is a fix (D-031).
+- Date: 2026-12-27.

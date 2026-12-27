@@ -15,7 +15,7 @@ import { follow_window_shortcuts } from "../menus.js";
 import { get_layers } from "../layers.js";
 import { set_message_sounds } from "../msgbox.js";
 import { remembers_recent, set_remembers_recent } from "../storage.js";
-import { JUST_SYSTEM_THEME, SYSTEM_THEME, get_theme_choice, phone_query, set_theme } from "../theme.js";
+import { CLASSIC_SYSTEM_THEME, JUST_SYSTEM_THEME, get_theme_choice, phone_query, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity } from "../tools.js";
 import { MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
 import { close_just_dialog, radios, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
@@ -888,7 +888,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				el("div", "just-card", [
 					el("p", "just-card-text", [localize("The Windows 98 look of JS Paint. It stays, as a tribute to its author, Isaiah Odhner, and for everyone who likes it better.")]),
 					live_radios("just-classic-theme", [
-						[SYSTEM_THEME, "Modern - follows the system setting"],
+						[CLASSIC_SYSTEM_THEME, "Classic - follow the system setting"],
 						["classic.css", "Classic Light"],
 						["dark.css", "Classic Dark"],
 						["modern.css", "Modern Light"],
