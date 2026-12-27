@@ -202,6 +202,55 @@ test("a damaged layer: the whole picture opens as a drawing of its own, and noth
 	expect((await stored())[1]).toBe(10); // (as it was found)
 });
 
+test("layers in a form this version does not know: a copy, and they stay as they are", async ({ page }) => {
+	await two_layers(page);
+	await page.waitForTimeout(1800);
+	const before = await page.evaluate(() => location.hash);
+	const change = (broken) => page.evaluate(async ([hash, broken]) => {
+		const { autosave_store } = await import("/src/storage.js");
+		const key = hash.replace("#local:", "image#");
+		const { image, file, layers } = await autosave_store.get(key);
+		if (broken) {
+			await autosave_store.set(key, image, file, { ...layers, ...broken });
+		}
+		return [layers.list.length, layers.active];
+	}, [before, broken]);
+	await change({ active: 7 });
+	await page.reload();
+	await expect.poll(() => page.evaluate(() => location.hash)).not.toBe(before);
+	await page.waitForTimeout(1500);
+	expect(await change(null)).toEqual([2, 7]);
+});
+
+test("the Service Worker stores no drawing whose layers are all blank and were not: the canvas lost its memory", async ({ page }) => {
+	await two_layers(page);
+	await page.waitForTimeout(1800);
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	await page.reload(); // (now the worker has the page)
+	await page.waitForTimeout(500);
+	const layers = () => page.evaluate(async () => {
+		const { autosave_store } = await import("/src/storage.js");
+		return (await autosave_store.get(location.hash.replace("#local:", "image#"))).layers.list.map(({ image }) => image?.size > 0);
+	});
+	expect(await layers()).toEqual([true, true]);
+	const hand_over = (may_be_empty) => page.evaluate(async (may_be_empty) => {
+		const blank = () => {
+			const canvas = new OffscreenCanvas(200, 150);
+			canvas.getContext("2d");
+			return canvas.transferToImageBitmap();
+		};
+		const white = new OffscreenCanvas(200, 150);
+		white.getContext("2d").fillRect(0, 0, 200, 150);
+		const list = [{ image: blank(), hidden: false }, { image: blank(), hidden: false }];
+		navigator.serviceWorker.controller.postMessage({ key: location.hash.replace("#local:", "image#"), threshold: -1, may_be_empty, pixels: white.transferToImageBitmap(), layers: { list, active: 0, background: { color: "#ffffff", hidden: false } } });
+		await new Promise((done) => { setTimeout(done, 800); });
+	}, may_be_empty);
+	await hand_over(false);
+	expect(await layers()).toEqual([true, true]);
+	await hand_over(true);
+	expect(await layers()).toEqual([false, false]);
+});
+
 test("a drawing without layers is stored and read as before", async ({ page }) => {
 	await start_in(page, "just-light.css");
 	await openJust(page);
@@ -246,6 +295,67 @@ test.describe("the panel (D-095)", () => {
 		await button.click();
 		await expect(page.locator(".just-layers")).toBeHidden();
 		await expect.poll(middle).toBe(before);
+	});
+
+	test("the panel comes in from the edge, the picture glides aside, and a press stops it (D-095 Am. 1)", async ({ page }) => {
+		await openJust(page, "just-light.css", { animation: "on" });
+		await expect(page.locator("html.just-animations")).toHaveCount(1);
+		const toggle = () => page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector(".just-layers-button")).click(); });
+		await toggle(); // (loads it)
+		await expect(page.locator(".just-layers")).toBeVisible();
+		await page.waitForTimeout(400);
+		/** Where the picture is and where the engine thinks it is, and how far the panel is out, in every frame. */
+		const film = () => page.evaluate(async () => {
+			const frames = [];
+			/** @type {HTMLElement} */ (document.querySelector(".just-layers-button")).click();
+			for (let i = 0; i < 40; i++) {
+				await new Promise(requestAnimationFrame);
+				frames.push([main_canvas.getBoundingClientRect().left, new DOMMatrix(getComputedStyle(document.querySelector(".just-layers")).transform).e]);
+			}
+			return { frames, engine: window.canvas_bounding_client_rect.left, tiles: document.querySelectorAll(".just-layer[role=option]").length };
+		});
+		const closing = await film(), opening = await film();
+		for (const { frames, engine } of [closing, opening]) {
+			const lefts = frames.map(([left]) => left);
+			expect(Math.abs(lefts[0] - lefts.at(-1))).toBeGreaterThan(5); // (not there at once)
+			expect(engine).toBeCloseTo(lefts.at(-1), 0);
+		}
+		expect(closing.frames.at(-1)[0] - opening.frames.at(-1)[0]).toBe(66); // (half of what the panel takes)
+		expect(opening.frames[0][1]).toBeGreaterThan(20);
+		expect([closing.tiles, opening.tiles]).toEqual([0, 1]);
+		// Pressed on its way: it is where it stays, and the line begins under the pointer.
+		await toggle();
+		const [seen, engine] = await page.evaluate(async () => {
+			await new Promise(requestAnimationFrame);
+			main_canvas.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerId: 1, pointerType: "mouse", button: 0, buttons: 1, clientX: 400, clientY: 300 }));
+			const seen = main_canvas.getBoundingClientRect().left;
+			window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, isPrimary: true, pointerId: 1, pointerType: "mouse" }));
+			return [seen, window.canvas_bounding_client_rect.left];
+		});
+		expect(seen).toBe(engine);
+		expect(seen).toBe(closing.frames.at(-1)[0]);
+		// Without animations at once.
+		await page.evaluate(async () => { (await import("/src/just/just-ui.js")).set_animations(false); });
+		const { frames } = await film();
+		expect(new Set(frames.map(String)).size).toBe(1);
+	});
+
+	test("the eye is crossed out only where a click hides", async ({ page }) => {
+		await openJust(page);
+		await page.locator(".just-layers-button").click();
+		const layer = page.locator(".just-layer[role=option]").first();
+		for (const [name, id] of [["Hide layer", "eye-off"], ["Show layer", "eye"]]) {
+			await layer.click({ button: "right" });
+			await expect(page.locator(".just-layer-menu button", { hasText: name }).locator("use")).toHaveAttribute("href", new RegExp(`#${id}$`));
+			await page.keyboard.press("Escape");
+			await layer.hover();
+			await expect(layer.locator(".just-layer-eye use")).toHaveAttribute("href", new RegExp(`#${id}$`));
+			await layer.locator(".just-layer-eye").click();
+		}
+		const background = page.locator(".just-layer-background");
+		await background.hover();
+		await background.locator(".just-layer-eye").click();
+		await expect(background.locator(".just-layer-eye use")).toHaveAttribute("href", /#eye$/);
 	});
 
 	test("the menu of a layer: duplicate, merge down, move, hide, delete, and Undo of each", async ({ page }) => {
@@ -399,6 +509,24 @@ test.describe("nothing is lost", () => {
 		await expect.poll(() => page.evaluate(() => current_history_node?.name)).toMatch(/Open/);
 		await page.evaluate(async () => { window.l = await import("/src/layers.js"); window.f = await import("/src/functions.js"); });
 	};
+
+	test("where nothing can be stored the app asks before a Classic theme takes the layers, and Cancel stays in Just", async ({ page }) => {
+		await two_layers(page);
+		await page.evaluate(() => {
+			IDBObjectStore.prototype.put = () => { throw new DOMException("no room", "QuotaExceededError"); };
+			window.square("#00ff00", 100, 20, 30);
+		});
+		const choose = () => page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+		await choose();
+		const question = page.locator(".window, dialog").filter({ hasText: "could not be stored. The classic interface" });
+		await question.getByText("Cancel", { exact: true }).click();
+		await page.waitForTimeout(500);
+		expect(await page.evaluate(() => [document.documentElement.dataset.uiFamily, localStorage["jspaint theme"], current_history_node.layers.list.length])).toEqual(["just", "just-light.css", 2]);
+		await choose();
+		await question.getByText("Continue", { exact: true }).click();
+		await expect.poll(() => page.evaluate(() => [document.documentElement.dataset.uiFamily, current_history_node.layers])).toEqual(["win98", null]);
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+	});
 
 	test("a click on the only tile changes nothing", async ({ page }) => {
 		await openJust(page);

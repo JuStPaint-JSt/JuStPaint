@@ -15,7 +15,7 @@ import { rotate } from "./image-manipulation.js";
 import { get_layers } from "./layers.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
-import { first_theme_load, get_ui_family, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
+import { first_theme_load, get_ui_family, set_theme, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON } from "./tools.js";
 
 // #region Exports
@@ -380,8 +380,28 @@ const load_chrome = (family) => {
 	});
 	return chrome_loads[family];
 };
+/** Whether the autosave has the layers of the drawing that goes to the Win98 UI, which has none (D-095). */
+let layers_are_kept = true;
 // A theme change shows the new family only once its code is there (theme.js).
-set_ui_family_preparer(load_chrome);
+set_ui_family_preparer(async (family) => {
+	await load_chrome(family);
+	if (family !== "win98" || !get_layers()) {
+		return;
+	}
+	layers_are_kept = await (await import("./sessions.js")).keep_drawing();
+	if (!layers_are_kept) { // (a full disk, or the site may store nothing)
+		const answer = await showMessageBox({
+			message: localize("The drawing with its layers could not be stored. The classic interface has no layers: if you go on, only a copy with all of them in one picture is left."),
+			buttons: [
+				{ label: localize("Continue"), value: "continue" },
+				{ label: localize("Cancel"), value: "cancel", default: true },
+			],
+		});
+		if (answer !== "continue") {
+			set_theme(document.getElementById("theme-link").getAttribute("href").split("/").pop()); // (the one still shown)
+		}
+	}
+});
 /**
  * Shows the chrome of a UI family (D-031), loading and building it on first
  * use; the other family's chrome stays built, but hidden.
@@ -426,7 +446,7 @@ $G.on("ui-family-change", (_event, family) => {
 	show_ui_family(family);
 	renew_windows();
 	if (family === "win98" && get_layers()) {
-		open_flattened_copy();
+		open_flattened_copy(layers_are_kept);
 	}
 });
 

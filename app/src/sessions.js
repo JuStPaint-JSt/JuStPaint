@@ -213,8 +213,14 @@ async function encode_layers() {
 		}
 		if (!layer_files.has(picture)) {
 			const copy = is_empty(picture) ? null : layer_as_shown(layer, false);
-			layer_files.set(picture, copy && await encode_unless_blank(copy));
+			const image = copy && await encode_unless_blank(copy);
 			free_canvas(copy);
+			if (!image && copy) {
+				// WHY asked again next time: all of it was erased, or the browser is out of memory and gave nothing.
+				list.push({ image: null, hidden });
+				continue;
+			}
+			layer_files.set(picture, image);
 		}
 		list.push({ image: layer_files.get(picture), hidden });
 	}
@@ -247,6 +253,9 @@ function layers_to_hand_over() {
  * @returns {Promise<import("./layers.js").Layers>}
  */
 async function read_layers({ list, active, background }, width, height) {
+	if (!list?.[active] || typeof background?.color !== "string") {
+		throw new Error("The layers are not in a form this version knows");
+	}
 	const layers = await Promise.all(list.map(async ({ image, hidden }) => {
 		if (!image) {
 			return { hidden, picture: empty_picture(width, height) };
@@ -412,7 +421,8 @@ function hand_over(key, file) {
 	}
 	const picture = picture_as_shown(false);
 	const { width, height } = picture;
-	const message = { key, threshold: get_layers() ? -1 : match_threshold, file }; // (they may all be hidden)
+	// (With layers the whole may be blank, all hidden: they tell, unless all of them are new.)
+	const message = { key, threshold: get_layers() ? -1 : match_threshold, file, may_be_empty: get_layers()?.list.every(({ picture }) => is_empty(picture)) };
 	try {
 		// WHY an ImageBitmap: reading the pixels of a big picture takes longer than the half second the
 		// browser gives a page that closes, and the drawing came back without its last stroke.
@@ -623,6 +633,19 @@ class LocalSession {
 				}
 			});
 		};
+		/** Stores what is not stored yet. @returns {Promise<boolean>} whether the storage really has all of it now */
+		this.keep = async () => {
+			if (!has_canvas) {
+				return false;
+			}
+			// (More than once: one that is running may be of an older state, and the next one follows it.)
+			for (let i = 0; i < 4 && !is_stored(written); i++) {
+				this.save_image_to_storage_soon.cancel();
+				this.save_image_to_storage_immediately();
+				await last_write;
+			}
+			return is_stored(written);
+		};
 		// WHY after a quiet moment (D-035 amendment): the blank check and
 		// `toBlob` read the whole canvas back (a 3000x2000 picture: ~75 ms and
 		// more in Brave). 100 ms after a stroke, as upstream, they froze the
@@ -691,10 +714,13 @@ class LocalSession {
 					let layers = null;
 					if (!error && autosave.layers) {
 						const { width, height } = info.image ?? info.image_data;
-						layers = get_ui_family() === "win98" ? undefined : await read_layers(autosave.layers, width, height).catch((error) => {
+						layers = await read_layers(autosave.layers, width, height).catch((error) => {
 							log("The layers cannot be read:", error);
 							return undefined;
 						});
+						if (get_ui_family() === "win98") { // (by now: another theme can have come meanwhile)
+							layers = undefined;
+						}
 					}
 					if (error) {
 						has_canvas = true; // (there is nothing to lose, and what is drawn now needs a place)
@@ -711,10 +737,10 @@ class LocalSession {
 								});
 								return;
 							}
-							has_canvas = true;
 							if (layers) {
 								restore_layers(layers);
 							}
+							has_canvas = true;
 							stored = written = get_shown();
 							const unsaved_name = read_unsaved().get(session_id);
 							if (file) {
@@ -1035,7 +1061,10 @@ async function open_drawing(session_id) {
 log("Initializing with location hash:", location.hash);
 update_session_from_location_hash();
 
-export { ask_about_unsaved, get_recent_drawings, new_local_session, open_drawing, picture_as_shown };
+/** Stores the open drawing now. @returns {Promise<boolean>} whether the storage really has all of it: no full disk, no blocked site data */
+const keep_drawing = async () => Boolean(await current_session?.keep());
+
+export { ask_about_unsaved, get_recent_drawings, keep_drawing, new_local_session, open_drawing, picture_as_shown };
 // Temporary globals until all dependent code is converted to ES Modules
 window.new_local_session = new_local_session; // used by functions.js
 

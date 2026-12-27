@@ -1064,18 +1064,23 @@ let told_about_flattening = null;
  * @param {() => void} [maybe_saved_callback]
  * @param {boolean} [update_from_saved]
  * @param {string} [format_id] preselected format, e.g. "image/png" (Just UI: File > Save as > PNG picture)
+ * @param {boolean} [is_kept] whether the autosave has the layers; only for its call of itself
  */
-function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true, format_id = file_format) {
+function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true, format_id = file_format, is_kept = undefined) {
 	deselect();
 	if (late_text) {
 		late_text.then(() => { file_save_as(maybe_saved_callback, update_from_saved, format_id); });
+		return;
+	}
+	if (get_layers() && told_about_flattening !== root_history_node && is_kept === undefined) {
+		import("./sessions.js").then(({ keep_drawing }) => keep_drawing()).then((is_kept) => { file_save_as(maybe_saved_callback, update_from_saved, format_id, is_kept); });
 		return;
 	}
 	if (get_layers() && told_about_flattening !== root_history_node) {
 		// (As Windows 11 Paint; here once for each drawing, D-095.)
 		showMessageBox({
 			title: localize("Save as flattened image?"),
-			message: localize("The file will have all layers in one picture. The drawing with its layers stays here: File > Manage storage."),
+			message: `${localize("The file will have all layers in one picture.")} ${is_kept ? localize("The drawing with its layers stays here: File > Manage storage.") : localize("The drawing with its layers could not be stored here: they are gone when you close it.")}`,
 			buttons: [
 				{ label: localize("Continue"), value: "continue", default: true },
 				{ label: localize("Cancel"), value: "cancel" },
@@ -1870,11 +1875,11 @@ function change_layers(name, change) {
 	// Nothing is painted white from now on: the background is under the layers.
 	transparency = current_history_node.transparency = true;
 }
-/** For the Win98 UI, which has no layers: the drawing with them stays in the autosave (D-095). */
-function open_flattened_copy() {
+/** For the Win98 UI, which has no layers: the drawing with them stays in the autosave (D-095). @param {boolean} is_kept whether it is there */
+function open_flattened_copy(is_kept) {
 	deselect();
 	if (late_text) {
-		late_text.then(open_flattened_copy);
+		late_text.then(() => { open_flattened_copy(is_kept); });
 		return;
 	}
 	const image = make_canvas(whole_canvas());
@@ -1884,6 +1889,9 @@ function open_flattened_copy() {
 		saved = was_saved;
 		update_title();
 	}, undefined, false, false, true);
+	if (!is_kept) {
+		return; // (that was asked)
+	}
 	showMessageBox({ message: localize("The classic interface has no layers, so this is a copy with all of them in one picture. The drawing with its layers is in File > Manage Storage.") });
 }
 /** For a drawing that was just opened from the autosave, which has all of it as one picture so far. @param {import("./layers.js").Layers} layers */
