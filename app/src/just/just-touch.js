@@ -1,13 +1,14 @@
 // @ts-check
-/* global $canvas_area, main_ctx, selected_tool */
+/* global $canvas_area, current_history_node, main_ctx, selected_tool */
 // eslint-disable-next-line no-unused-vars -- (set here, read by the engine)
-/* global history_node_to_cancel_to:writable, pointer_active:writable, pointer_over_canvas:writable, pointers:writable */
+/* global history_node_to_cancel_to:writable, pointer_active:writable, pointer_over_canvas:writable, pointers:writable, saved:writable */
 // Fingers on the picture in the Just UI (D-093): one draws, two move and zoom the picture, never
 // both. The first finger waits a moment for a second one; what it did meanwhile is played back, so
 // the engine gets either a whole stroke or nothing at all. Loaded where there is a touch screen.
 import { cancel, update_helper_layer } from "../functions.js";
 import { $G } from "../helpers.js";
 import { get_ui_family } from "../theme.js";
+import { TOOL_MAGNIFIER, TOOL_PICK_COLOR, TOOL_TEXT } from "../tools.js";
 import { end_pinch, pinch, start_pinch } from "./just-zoom.js";
 
 /** How long (ms) and how far (px) a finger waits for a second one. */
@@ -15,10 +16,14 @@ const WAIT = 100;
 const SLOP = 8;
 /** A stroke shorter than this (ms) was the start of something else: Redo does not bring it back. */
 const ACCIDENT = 500;
+/** The same where a second finger comes and the first one has moved: that was drawn on purpose sooner. */
+const ACCIDENT_MOVED = 250;
+/** Tools that leave nothing on the picture: a second finger always takes them back. */
+const DRAWS_NOTHING = [TOOL_TEXT, TOOL_MAGNIFIER, TOOL_PICK_COLOR];
 
 /** The first finger's press and moves, kept from the engine. @type {{ events: PointerEvent[], timer: number } | null} */
 let waiting = null;
-/** The finger the engine knows of: it draws or drags, since that time (of the event: a slow phone gets to it late). @type {{ last: PointerEvent, since: number } | null} */
+/** The finger the engine knows of: it draws or drags, since that press (the time of the event: a slow phone gets to it late). @type {{ last: PointerEvent, press: PointerEvent, has_moved: boolean, was_saved: boolean } | null} */
 let drawing = null;
 /** Where the fingers are that move the picture; one alone does nothing. @type {Map<number, PointerEvent>} */
 const fingers = new Map();
@@ -35,6 +40,14 @@ const measure = () => {
 	return { x: middle("clientX"), y: middle("clientY"), distance: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) };
 };
 
+/** Whether a finger is further from where it was pressed than one that lies still. @param {PointerEvent} press @param {PointerEvent} event */
+const is_far = (press, event) => Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) >= SLOP;
+
+/** The fingers move the picture no more. */
+function let_go() {
+	end_pinch(); // (else the next one would begin with how this one stood)
+	fingers.clear();
+}
 /** The first finger does not draw. */
 function stop_waiting() {
 	clearTimeout(waiting.timer);
@@ -44,21 +57,36 @@ function stop_waiting() {
 function play_back() {
 	const { events } = waiting;
 	stop_waiting();
-	drawing = { last: events.at(-1), since: events[0].timeStamp };
+	const [press, last] = [events[0], events.at(-1)];
+	drawing = { last, press, has_moved: is_far(press, last), was_saved: saved };
 	is_playing_back = true;
 	for (const event of events) {
-		events[0].target.dispatchEvent(new PointerEvent(event.type, /** @type {PointerEventInit} */ (event)));
+		press.target.dispatchEvent(new PointerEvent(event.type, /** @type {PointerEventInit} */ (event)));
 	}
 	is_playing_back = false;
 }
 
 /** @param {PointerEvent} event what ends the stroke */
-const is_short = ({ timeStamp }) => timeStamp - drawing.since < ACCIDENT;
+const is_short = ({ timeStamp }) => timeStamp - drawing.press.timeStamp < ACCIDENT;
+/** Whether a second finger makes the first one's stroke the start of a pinch. @param {PointerEvent} second */
+const is_pinch = (second) => DRAWS_NOTHING.includes(selected_tool.id) ||
+	(second.timeStamp - drawing.press.timeStamp < (drawing.has_moved ? ACCIDENT_MOVED : ACCIDENT) &&
+		// (Not the second tap that has finished a polygon: all of it would go.)
+		!(selected_tool.draw_points && history_node_to_cancel_to && history_node_to_cancel_to !== current_history_node));
+/** What was drawn stays, as a step of the history; what was dragged stays where it is. */
+function finish_drawing() {
+	drawing = null;
+	$G.triggerHandler("pointerup");
+	pointer_active = false;
+	pointers = [];
+}
 /** Takes back the stroke, or ends what is being dragged. @param {PointerEvent} event */
 function stop_drawing(event) {
-	const is_accident = is_short(event);
+	const is_accident = is_short(event) || DRAWS_NOTHING.includes(selected_tool.id);
 	const { points, draw_points } = selected_tool;
-	const has_points = Boolean(draw_points && points.length > 2);
+	// (Only if this press set one: beside the picture, there is no state to go back to.)
+	const has_points = Boolean(history_node_to_cancel_to && draw_points && points.length > 2);
+	const { was_saved } = drawing;
 	drawing = null;
 	$G.triggerHandler("pointerup", ["canceling", is_accident || has_points]); // (cancel() alone knows only of strokes)
 	if (has_points) {
@@ -68,6 +96,7 @@ function stop_drawing(event) {
 		history_node_to_cancel_to = null;
 	} else {
 		cancel(false, is_accident);
+		saved ||= is_accident && was_saved; // (Fill has a step at once)
 	}
 	pointer_active = false;
 	pointers = [];
@@ -81,12 +110,10 @@ function on_down(event) {
 	}
 	if (type === "touch" && event.isPrimary) {
 		// No other finger is down, whatever became of its release.
-		fingers.clear();
+		let_go();
 		ignored.clear();
 		if (drawing) {
-			drawing = null;
-			$G.triggerHandler("pointerup");
-			pointers = [];
+			finish_drawing();
 		}
 	}
 	if (!(event.target instanceof Node && $canvas_area[0].contains(event.target))) {
@@ -102,7 +129,7 @@ function on_down(event) {
 			stop_drawing(event);
 		}
 		fingers.forEach((_finger, finger) => { ignored.add(finger); });
-		fingers.clear();
+		let_go();
 		pen_is_down = true;
 	}
 	if (type !== "touch") {
@@ -126,8 +153,10 @@ function on_down(event) {
 	}
 	if (waiting) {
 		stop_waiting();
-	} else if (drawing) {
+	} else if (drawing && is_pinch(event)) {
 		stop_drawing(event);
+	} else if (drawing) {
+		finish_drawing();
 	}
 	if (first) {
 		fingers.set(first.pointerId, first);
@@ -150,8 +179,7 @@ function on_move(event) {
 	if (waiting?.events[0].pointerId === id) {
 		event.stopPropagation();
 		waiting.events.push(event);
-		const [start] = waiting.events;
-		if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) >= SLOP) {
+		if (is_far(waiting.events[0], event)) {
 			play_back();
 		}
 	} else if (fingers.has(id)) {
@@ -162,6 +190,7 @@ function on_move(event) {
 		}
 	} else if (drawing?.last.pointerId === id) {
 		drawing.last = event;
+		drawing.has_moved ||= is_far(drawing.press, event);
 	} else if (ignored.has(id) || is_beside(event)) {
 		event.stopPropagation();
 	}

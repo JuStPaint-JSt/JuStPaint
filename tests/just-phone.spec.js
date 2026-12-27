@@ -1,5 +1,5 @@
 // Just on a phone (D-090) and fingers on the picture (D-093).
-/* global current_history_node, magnification, main_canvas, main_ctx, pointer_active, pointers, redos, root_history_node, saved:writable, selected_tool, selection, shift_lock, textbox, undos */
+/* global current_history_node, magnification, main_canvas, main_ctx, pointer_active, pointers, redos, root_history_node, saved:writable, selected_colors, selected_tool, selection, shift_lock, textbox, undos */
 import { test, expect } from "./fixtures.js";
 
 test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
@@ -191,23 +191,125 @@ test("two fingers zoom around the place between them and change nothing", async 
 	}
 });
 
-test("a second finger that comes late takes the stroke back; the one that stays draws nothing", async ({ page }) => {
+test("a second finger that comes late: what is drawn stays, and Undo takes it back (D-093 Am. 1)", async ({ page }) => {
 	await open(page);
 	const fingers = await make_fingers(page);
-	await fingers.down([0.2, 0.2, 0]);
-	await fingers.move([0.4, 0.3, 0]);
-	await fingers.move([0.5, 0.4, 0]);
-	expect(await page.evaluate(() => pointer_active)).toBe(true);
-	await fingers.down([0.5, 0.4, 0], [0.8, 0.8, 1]);
-	await fingers.move([0.52, 0.42, 0], [0.82, 0.82, 1]);
-	await fingers.move([0.52, 0.42, 0]);
-	await fingers.move([0.2, 0.7, 0]);
-	await fingers.up();
-	expect(await ink(page)).toBe(0);
-	expect(await steps(page)).toBe(0);
-	// And the next finger draws.
-	await fingers.drag([0.2, 0.2], [0.6, 0.2]);
+	/** One finger draws for a while, then a second one comes and both move. */
+	const draw_and_pinch = async () => {
+		await fingers.down([0.2, 0.2, 0]);
+		await fingers.move([0.4, 0.3, 0]);
+		await fingers.move([0.5, 0.4, 0]);
+		await page.waitForTimeout(300);
+		expect(await page.evaluate(() => pointer_active)).toBe(true);
+		await fingers.down([0.5, 0.4, 0], [0.8, 0.8, 1]);
+		const drawn = await ink(page);
+		await fingers.move([0.45, 0.35, 0], [0.85, 0.85, 1]);
+		await fingers.move([0.4, 0.3, 0], [0.9, 0.9, 1]);
+		await fingers.move([0.4, 0.3, 0]); // (the one that stays draws nothing)
+		await fingers.move([0.2, 0.7, 0]);
+		await fingers.up();
+		return drawn;
+	};
+	const before = await page.evaluate(() => magnification);
+	const drawn = await draw_and_pinch();
+	expect(drawn).toBeGreaterThan(await page.evaluate(() => main_canvas.width * 0.25));
+	expect(await ink(page)).toBe(drawn);
 	expect(await steps(page)).toBe(1);
+	expect(await page.evaluate(() => magnification)).toBeGreaterThan(before * 1.1);
+	expect(await page.evaluate(() => [pointer_active, pointers.length])).toEqual([false, 0]);
+	await page.evaluate(async () => { (await import("/src/functions.js")).undo(); (await import("/src/just/just-zoom.js")).reset_zoom(); });
+	expect(await ink(page)).toBe(0);
+	// A shape stays too, open to changes; a polygon goes on.
+	await pick(page, "Shapes", "Rectangle");
+	await draw_and_pinch();
+	expect(await steps(page)).toBe(1);
+	await expect(page.locator(".open-shape")).toHaveCount(1);
+	await page.evaluate(async () => { (await import("/src/functions.js")).undo(); (await import("/src/just/just-zoom.js")).reset_zoom(); });
+	await pick(page, "Shapes", "Polygon");
+	await draw_and_pinch();
+	expect(await page.evaluate(() => [selected_tool.points.length, undos.length])).toEqual([2, 0]);
+});
+
+/**
+ * Sends touches and pens: [type, pointer id, x, y (shares of the picture), "pen"?], or [ms] to wait.
+ * The events tell times of their own: on a busy computer a quick pinch would be a slow one.
+ */
+const send_all = (page, events) => page.evaluate(async (events) => {
+	let time = performance.now();
+	for (const [type, pointerId, x, y, pointerType = "touch"] of events) {
+		if (typeof type === "number") {
+			time += type;
+			await new Promise((done) => { setTimeout(done, type); });
+			continue;
+		}
+		const { left, top, width, height } = main_canvas.getBoundingClientRect();
+		const [clientX, clientY] = [left + width * x, top + height * y];
+		const is_beside = x < 0 || x > 1 || y < 0 || y > 1;
+		const event = new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: pointerId !== 6, pointerType, pointerId, button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, clientX, clientY });
+		Object.defineProperty(event, "timeStamp", { value: time });
+		(is_beside ? document.querySelector(".canvas-area") : main_canvas).dispatchEvent(event);
+	}
+}, events);
+
+test("a second finger soon after the first: it was the start of a pinch, and leaves nothing", async ({ page }) => {
+	await open(page);
+	const second = [["pointerdown", 6, 0.8, 0.5], ["pointerup", 6, 0.8, 0.5], ["pointerup", 5, 0.2, 0.5]];
+	await send_all(page, [["pointerdown", 5, 0.2, 0.5], ["pointermove", 5, 0.25, 0.5], [130], ["pointermove", 5, 0.3, 0.5], ...second]);
+	expect(await page.evaluate(() => [undos.length, redos.length, pointer_active])).toEqual([0, 0, false]);
+	// One that lies still may take longer: a dot would be left.
+	await send_all(page, [["pointerdown", 5, 0.2, 0.5], [350], ...second]);
+	expect(await page.evaluate(() => [undos.length, redos.length, pointer_active])).toEqual([0, 0, false]);
+	expect(await ink(page)).toBe(0);
+	await make_fingers(page).then((fingers) => fingers.drag([0.2, 0.2], [0.6, 0.2])); // and the next finger draws
+	expect(await steps(page)).toBe(1);
+});
+
+test("a pinch leaves an unfinished polygon its points, also one that begins beside the picture or after its last tap", async ({ page }) => {
+	await open(page);
+	const fingers = await make_fingers(page);
+	await pick(page, "Shapes", "Polygon");
+	await fingers.drag([0.2, 0.2], [0.7, 0.2]);
+	await page.waitForTimeout(450); // (not a double tap)
+	await fingers.drag([0.7, 0.6], [0.7, 0.7]);
+	const points = () => page.evaluate(() => selected_tool.points.length);
+	expect(await points()).toBe(3);
+	// The first finger lies on the gray beside it.
+	await send_all(page, [["pointerdown", 5, 0.5, -0.1], [150], ["pointerdown", 6, 0.5, 0.5], ["pointerup", 6, 0.5, 0.5], ["pointerup", 5, 0.5, -0.1]]);
+	expect(await points()).toBe(3);
+	// On the picture, too early for a point of its own: that one goes, no other.
+	await send_all(page, [["pointerdown", 5, 0.3, 0.7], [150], ["pointerdown", 6, 0.5, 0.5], ["pointerup", 6, 0.5, 0.5], ["pointerup", 5, 0.3, 0.7]]);
+	expect(await points()).toBe(3);
+	// The second tap of a double tap finishes it, and stays down: a finger more does not take all of it away.
+	await page.waitForTimeout(450);
+	await send_all(page, [["pointerdown", 5, 0.3, 0.7], ["pointerup", 5, 0.3, 0.7], [10], ["pointerdown", 5, 0.3, 0.7], [150], ["pointerdown", 6, 0.6, 0.5], ["pointerup", 6, 0.6, 0.5], ["pointerup", 5, 0.3, 0.7]]);
+	expect(await steps(page)).toBe(1);
+	expect(await ink(page)).toBeGreaterThan(100);
+});
+
+test("a pinch with the Color picker picks nothing, and it stays; with Fill a saved picture stays saved", async ({ page }) => {
+	await open(page);
+	for (const wait of [150, 600]) {
+		await pick(page, "Tools", "Color picker");
+		const before = await page.evaluate(() => [selected_tool.id, JSON.stringify(selected_colors)]);
+		await send_all(page, [["pointerdown", 5, 0.3, 0.7], [wait], ["pointerdown", 6, 0.6, 0.5], ["pointerup", 6, 0.6, 0.5], ["pointerup", 5, 0.3, 0.7]]);
+		expect(await page.evaluate(() => [selected_tool.id, JSON.stringify(selected_colors)]), `${wait} ms`).toEqual(before);
+	}
+	await page.touchscreen.tap(180, 300); // (a tap does pick)
+	await expect.poll(() => page.evaluate(() => selected_tool.name)).toBe("Pencil");
+	await pick(page, "Tools", "Fill");
+	await page.evaluate(() => { saved = true; });
+	await send_all(page, [["pointerdown", 5, 0.3, 0.7], [150], ["pointerdown", 6, 0.6, 0.5], ["pointerup", 6, 0.6, 0.5], ["pointerup", 5, 0.3, 0.7]]);
+	expect(await page.evaluate(() => [saved, undos.length, redos.length])).toEqual([true, 0, 0]);
+});
+
+test("a pen that comes during a pinch ends it: the next one begins where the view is by then", async ({ page }) => {
+	await open(page);
+	await send_all(page, [["pointerdown", 5, 0.4, 0.5], ["pointerdown", 6, 0.6, 0.5], ["pointermove", 6, 0.9, 0.5], [60], ["pointerdown", 7, 0.5, 0.5, "pen"], ["pointerup", 7, 0.5, 0.5, "pen"], ["pointerup", 6, 0.9, 0.5], ["pointerup", 5, 0.4, 0.5]]);
+	expect(await page.evaluate(() => magnification)).toBeGreaterThan(1.2);
+	await page.evaluate(async () => { (await import("/src/just/just-zoom.js")).reset_zoom(); });
+	const before = await page.evaluate(() => magnification);
+	await send_all(page, [["pointerdown", 5, 0.4, 0.5], ["pointerdown", 6, 0.6, 0.5], [30], ["pointerup", 6, 0.6, 0.5], ["pointerup", 5, 0.4, 0.5]]);
+	expect(await page.evaluate(() => magnification)).toBeCloseTo(before, 5);
 });
 
 test("a gesture that begins with one finger leaves a saved picture saved", async ({ page }) => {
