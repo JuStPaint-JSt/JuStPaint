@@ -246,5 +246,5 @@ function update_title_bar() {
 	} catch { /* no storage */ }
 }
 
-export { JUST_SYSTEM_THEME, SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, is_system_theme, phone_query, set_system_theme, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
+export { CLASSIC_SYSTEM_THEME, JUST_SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, is_system_theme, phone_query, set_system_theme, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
 

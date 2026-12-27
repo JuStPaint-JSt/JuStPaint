@@ -657,7 +657,7 @@ loaded_localizations("pl", {
 	"Off": "Wyłączone",
 	"Classic interface": "Interfejs klasyczny",
 	"The Windows 98 look of JS Paint. It stays, as a tribute to its author, Isaiah Odhner, and for everyone who likes it better.": "Wygląd z Windows 98 prosto z JS Painta. Zostaje w hołdzie autorowi, Isaiahowi Odhnerowi, i dla tych, którzy go wolą.",
-	"Modern - follows the system setting": "Nowoczesny - zgodny z ustawieniem systemu",
+	"Classic - follow the system setting": "Klasyczny - zgodny z ustawieniem systemu",
 	"About JuStPaint": "JuStPaint - informacje",
 	"Based on JS Paint by Isaiah Odhner.": "Na podstawie JS Paint, autor: Isaiah Odhner.",
 	"License Terms": "Warunki licencji",
