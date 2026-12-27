@@ -2896,3 +2896,11 @@ gets an "Amendment" under it; numbers are never reused.
      3D picture (30 KB and more) comes close to its size.
   6. Header and styles load with the first news window, not at the start (D-048).
 - Date: 2026-12-26.
+
+## D-092 "System" in the Windows 98 UI keeps the look in use
+- Context (owner, 2026-12-27): Extras > Themes > System always went to Modern Light or Dark (D-032), also from a Classic theme.
+- Decision: **chosen in Classic Light or Dark it follows the system with those two, chosen in Modern Light or Dark with the Modern ones.** Two saved
+  values, `system` (Modern, as before, so nobody's choice changes) and `classic-system`. The menu has one "System", gray while either is on. To
+  change the look: pick Classic or Modern first, then System.
+- Just stays as it is (owner): "Use system setting" there, and "Modern - follows the system setting" under Classic interface.
+- Date: 2026-12-27.

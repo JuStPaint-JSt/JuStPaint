@@ -527,14 +527,15 @@ test("System follows the system setting live; a chosen theme does not (D-032)", 
 	await page.emulateMedia({ colorScheme: "dark" });
 	await page.waitForTimeout(200);
 	expect(await themeLoaded(page)).toBe("dark.css");
+	// (From a Classic theme: with the Classic ones, D-092.)
 	await menu(page, "Extras", "Themes", "System");
-	await expect.poll(() => themeLoaded(page)).toBe("modern-dark.css");
+	await expect.poll(() => themeLoaded(page)).toBe("dark.css");
 	await page.emulateMedia({ colorScheme: "light" });
-	await expect.poll(() => themeLoaded(page)).toBe("modern.css");
+	await expect.poll(() => themeLoaded(page)).toBe("classic.css");
 	// The choice is "system", not the stylesheet it resolved to.
 	await page.reload();
 	await page.emulateMedia({ colorScheme: "dark" });
-	await expect.poll(() => themeLoaded(page)).toBe("modern-dark.css");
+	await expect.poll(() => themeLoaded(page)).toBe("dark.css");
 });
 
 test("a system light/dark switch keeps an edited palette (D-032)", async ({ page }) => {

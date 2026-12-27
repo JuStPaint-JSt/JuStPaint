@@ -7,7 +7,7 @@ import { palette_formats } from "./file-format-data.js";
 import { are_you_sure, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
 import { $G, get_rgba_from_color, load_script } from "./helpers.js";
 import { manage_storage } from "./manage-storage.js";
-import { SYSTEM_THEME, get_theme_choice, set_theme } from "./theme.js";
+import { get_theme_choice, is_system_theme, set_system_theme, set_theme } from "./theme.js";
 
 const looksLikeChrome = !!(window.chrome && (window.chrome.loadTimes || window.chrome.csi));
 // NOTE: Microsoft Edge includes window.chrome.app
@@ -567,10 +567,10 @@ const menus = {
 					emoji_icon: "🌓",
 					label: localize("&System"),
 					action: () => {
-						set_theme(SYSTEM_THEME);
+						set_system_theme();
 					},
-					enabled: () => get_theme_choice() != SYSTEM_THEME,
-					description: localize("Follows the system light or dark setting, with Modern Light or Modern Dark."),
+					enabled: () => !is_system_theme(),
+					description: localize("Follows the system light or dark setting, in the look you use now: Classic or Modern."),
 				},
 				{
 					emoji_icon: "⬜",

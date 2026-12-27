@@ -1,13 +1,20 @@
 // @ts-check
-// Two theme choices are not stylesheets: they follow the system light/dark
-// setting, "system" with Modern Light / Modern Dark (D-032), "just-system"
-// with Just Light / Just Dark (the Just UI's Settings > App theme > "Use
-// system setting").
+// Three theme choices are not stylesheets: they follow the system light/dark
+// setting, "system" with Modern Light / Modern Dark (D-032), "classic-system"
+// with Classic Light / Classic Dark (D-092), "just-system" with Just Light /
+// Just Dark (the Just UI's Settings > App theme > "Use system setting").
 const SYSTEM_THEME = "system";
+const CLASSIC_SYSTEM_THEME = "classic-system";
 const JUST_SYSTEM_THEME = "just-system";
+/** Their stylesheets, light and dark. @type {Record<string, [string, string]>} */
+const SYSTEM_PAIRS = {
+	[SYSTEM_THEME]: ["modern.css", "modern-dark.css"],
+	[CLASSIC_SYSTEM_THEME]: ["classic.css", "dark.css"],
+	[JUST_SYSTEM_THEME]: ["just-light.css", "just-dark.css"],
+};
 const JUST_THEMES = ["just-light.css", "just-dark.css"];
 // D-008: only these ship (R09 removed Winter, Occult, Bubblegum).
-const available_themes = [JUST_SYSTEM_THEME, ...JUST_THEMES, SYSTEM_THEME, "classic.css", "dark.css", "modern.css", "modern-dark.css"];
+const available_themes = Object.entries(SYSTEM_PAIRS).flat(2);
 // D-067: for anyone who never chose a theme, the Just UI (Windows 11 Paint);
 // on a phone the Win98 one, until there is a touch interface (v2.5): the Just
 // toolbar is wider than a phone. (WHY not `screen`: Brave makes its size up.)
@@ -16,15 +23,7 @@ const default_theme = on_phone ? SYSTEM_THEME : JUST_SYSTEM_THEME;
 const theme_storage_key = "jspaint theme";
 const href_for = (stylesheet) => `styles/themes/${stylesheet}`;
 const system_dark = matchMedia("(prefers-color-scheme: dark)");
-const stylesheet_for = (theme) => {
-	if (theme === SYSTEM_THEME) {
-		return system_dark.matches ? "modern-dark.css" : "modern.css";
-	}
-	if (theme === JUST_SYSTEM_THEME) {
-		return system_dark.matches ? "just-dark.css" : "just-light.css";
-	}
-	return theme;
-};
+const stylesheet_for = (theme) => SYSTEM_PAIRS[theme]?.[Number(system_dark.matches)] ?? theme;
 
 let current_theme;
 try {
@@ -174,6 +173,12 @@ const set_theme = (theme) => {
 	apply_stylesheet(stylesheet_for(theme));
 };
 
+/** Extras > Themes > System: the look in use, Classic or Modern, from now on light or dark as the system (D-092). */
+const set_system_theme = () => {
+	set_theme(SYSTEM_PAIRS[CLASSIC_SYSTEM_THEME].includes(current_stylesheet) ? CLASSIC_SYSTEM_THEME : SYSTEM_THEME);
+};
+const is_system_theme = () => current_theme === SYSTEM_THEME || current_theme === CLASSIC_SYSTEM_THEME;
+
 /**
  * Uses the Win98 look of "System" for this session, without saving it: the
  * fallback when the Just UI cannot load (app.js), so that the menus to
@@ -186,7 +191,7 @@ const use_win98_for_now = () => {
 // The system setting can change while the app is open (e.g. KDE switching
 // to dark in the evening); "system" follows it at once.
 system_dark.addEventListener("change", () => {
-	if (current_theme === SYSTEM_THEME || current_theme === JUST_SYSTEM_THEME) {
+	if (current_theme in SYSTEM_PAIRS) {
 		apply_stylesheet(stylesheet_for(current_theme), true);
 	}
 });
@@ -237,5 +242,5 @@ function update_title_bar() {
 	} catch { /* no storage */ }
 }
 
-export { JUST_SYSTEM_THEME, SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
+export { JUST_SYSTEM_THEME, SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, is_system_theme, set_system_theme, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
 

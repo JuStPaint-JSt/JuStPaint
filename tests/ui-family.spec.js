@@ -415,3 +415,20 @@ test("a PNG is saved even if its encoder cannot load (D-048)", async ({ page, co
 		return new Promise((resolve) => { write_image_file(main_canvas, "image/png", (blob) => { resolve(blob.type || blob.size); }); });
 	})).toBe("image/png");
 });
+
+test("System keeps the look in use, Classic or Modern (D-092)", async ({ page }) => {
+	await page.emulateMedia({ colorScheme: "light" });
+	await openApp(page);
+	for (const [name, light, dark] of [["Classic Dark", "classic.css", "dark.css"], ["Modern Light", "modern.css", "modern-dark.css"]]) {
+		await menu(page, "Extras", "Themes", name);
+		await menu(page, "Extras", "Themes", "System");
+		await expect.poll(() => stylesheet(page), name).toBe(light);
+		await page.emulateMedia({ colorScheme: "dark" });
+		await expect.poll(() => stylesheet(page), name).toBe(dark);
+		await page.reload();
+		await expect(page.locator(".tool.selected")).toBeVisible();
+		await expect.poll(() => stylesheet(page), name).toBe(dark);
+		await page.emulateMedia({ colorScheme: "light" });
+		await expect.poll(() => stylesheet(page), name).toBe(light);
+	}
+});

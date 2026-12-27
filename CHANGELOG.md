@@ -4,6 +4,12 @@ JuStPaint versions (D-016). Each release also gets a Project News entry in
 `app/index.html` - that is what users see in the app (D-007). The upstream
 JS Paint changelog stays in `app/CHANGELOG.md`.
 
+## Unreleased
+
+### Changed
+- **Windows 98:** Extras > Themes > System keeps the look in use (D-092): from a Classic theme it follows the system with Classic
+  Light and Dark, from a Modern one with Modern Light and Dark. It always went to Modern.
+
 ## 2.2.0 - 2026-12-27
 
 ### Added
