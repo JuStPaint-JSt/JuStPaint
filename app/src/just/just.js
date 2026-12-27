@@ -267,22 +267,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			/** @type {HTMLElement} */ (event.target).blur();
 		}
 	});
-	// Dummy menu items (D-036) describe themselves as "Coming soon!".
-	/** @param {HTMLElement} menu_element */
-	const show_descriptions = (menu_element) => {
-		$(menu_element).on("info", (event) => {
-			// @ts-ignore
-			const description = event.detail?.description;
-			const item = /** @type {HTMLElement | null} */ (document.querySelector(".menu-popup .menu-item.highlight"));
-			if (description && item) {
-				show_tooltip(item, description);
-			} else {
-				hide_tooltip();
-			}
-		});
-		$(menu_element).on("default-info", hide_tooltip);
-	};
-	show_descriptions(menu_bar.element);
 
 	// #region Canvas context menu (D-037 D6)
 	// WHY a menu bar of its own: os-gui has no context menus, but its menu
@@ -294,7 +278,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	context_anchor.classList.add("jspaint-just", "just-context-anchor");
 	context_anchor.setAttribute("aria-hidden", "true");
 	document.body.append(context_anchor);
-	show_descriptions(context_anchor);
 	// When the menu closes, os-gui gives the focus back to the menu button
 	// (Escape) or leaves it in the hidden popup (an item chosen with nothing
 	// focused before): either would keep the keys from the canvas.
@@ -1069,7 +1052,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			return false;
 		}
 		// The layers' (not in a text or a field: Ctrl+Shift+C and the rest are the browser's there).
-		if (ctrl && !event.altKey && settings.hidden && (layers_panel || (event.shiftKey && letter === "N")) &&
+		if (ctrl && !event.altKey && settings.hidden && (layers_panel || (event.shiftKey && (letter === "N" || letter === "C"))) &&
 			/^(H|B|N|C|PAGEUP|PAGEDOWN|DELETE)$/.test(letter) && !(/** @type {Element} */ (event.target)).closest?.("input, textarea, [contenteditable], .window")) {
 			if (layers_panel) {
 				return layers_panel.handle_key(event);

@@ -9,7 +9,7 @@ import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { get_layers, whole_canvas } from "./layers.js";
 import { box_around, box_of, union } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
-import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
+import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, on_every_layer, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
 import { $G, debounce, E, free_canvas, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor, read_color, read_part } from "./helpers.js";
 import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { get_ui_family } from "./theme.js";
@@ -359,9 +359,11 @@ const tools = [{
 			}
 			if (ctrl) {
 				undoable({ name: "Crop" }, () => {
-					var cropped_canvas = make_canvas(rect_width, rect_height);
-					cropped_canvas.ctx.drawImage(main_canvas, -rect_x, -rect_y);
-					main_ctx.copy(cropped_canvas);
+					on_every_layer(() => {
+						const cropped_canvas = make_canvas(rect_width, rect_height);
+						cropped_canvas.ctx.drawImage(main_canvas, -rect_x, -rect_y);
+						main_ctx.copy(cropped_canvas);
+					});
 					canvas_handles.show();
 					$canvas_area.trigger("resize"); // does this not also call canvas_handles.show()?
 				});

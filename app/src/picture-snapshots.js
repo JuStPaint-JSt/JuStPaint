@@ -208,7 +208,11 @@ function draw_part_of_snapshot(ctx, snapshot, { x1, y1, x2, y2 }) {
 	ctx.beginPath();
 	ctx.rect(x1, y1, x2 - x1, y2 - y1);
 	ctx.clip();
-	parts_of(snapshot).forEach((part) => { draw_part(ctx, part); });
+	for (const part of parts_of(snapshot)) {
+		if (!part.base || (part.x < x2 && part.y < y2 && part.x + part.image.width > x1 && part.y + part.image.height > y1)) {
+			draw_part(ctx, part);
+		}
+	}
 	ctx.restore();
 }
 

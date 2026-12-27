@@ -5,7 +5,7 @@ import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { are_you_sure, cancel, deselect, open_from_image_info, read_image_file, redo, restore_layers, show_error_message, undo, update_title } from "./functions.js";
 import { $G, debounce, free_canvas, make_canvas } from "./helpers.js";
-import { draw_layers, get_layers, whole_canvas } from "./layers.js";
+import { draw_layers, get_layers, is_empty, whole_canvas } from "./layers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
 import { draw_snapshot, empty_picture, whole_picture } from "./picture-snapshots.js";
@@ -24,14 +24,14 @@ try {
 } catch (_error) { /* ignore */ }
 
 const match_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
-const canvas_has_any_apparent_image_data = (canvas = main_canvas) =>
-	canvas.ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v > match_threshold);
+const canvas_has_any_apparent_image_data = (canvas, threshold) =>
+	canvas.ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v > threshold);
 
 /** @type {Worker | undefined} */
 let autosave_worker;
 let worker_unavailable = false;
 let worker_job_id = 0;
-/** @type {Map<number, {resolve: (blob: Blob | null | Promise<Blob | null>) => void, canvas: PixelCanvas, still_wanted: () => boolean}>} */
+/** @type {Map<number, {resolve: (blob: Blob | null | Promise<Blob | null>) => void, canvas: PixelCanvas, still_wanted: () => boolean, threshold: number}>} */
 const worker_jobs = new Map();
 /** How long the autosave Worker lives with nothing to do (ms). */
 const WORKER_IDLE_MS = 5000;
@@ -56,9 +56,10 @@ const end_idle_worker = debounce(() => {
  * @param {() => boolean} [still_wanted] - false when `canvas` may since show
  *   another document (it is the live canvas, and its session ended): then the
  *   main-thread fallback gives null instead of encoding the wrong picture
+ * @param {number} [threshold] - no channel is above it: blank. -1: never
  * @returns {Promise<Blob | null>}
  */
-function encode_unless_blank(canvas, still_wanted = () => true) {
+function encode_unless_blank(canvas, still_wanted = () => true, threshold = match_threshold) {
 	if (!autosave_worker && !worker_unavailable) {
 		worker_unavailable = true;
 		if (typeof OffscreenCanvas === "function" && typeof createImageBitmap === "function") {
@@ -93,23 +94,23 @@ function encode_unless_blank(canvas, still_wanted = () => true) {
 		}
 	}
 	if (!autosave_worker) {
-		return encode_on_main_thread(canvas);
+		return encode_on_main_thread(canvas, threshold);
 	}
 	const worker = autosave_worker;
 	const id = ++worker_job_id;
 	const result = new Promise((resolve) => {
-		worker_jobs.set(id, { resolve, canvas, still_wanted });
+		worker_jobs.set(id, { resolve, canvas, still_wanted, threshold });
 	});
 	// WHY one catch for both steps: a throw in the second one used to
 	// leave the job waiting for ever, and every later autosave behind it (D-049).
 	createImageBitmap(canvas).then((bitmap) => {
-		worker.postMessage({ id, bitmap, threshold: match_threshold }, [bitmap]);
+		worker.postMessage({ id, bitmap, threshold }, [bitmap]);
 	}).catch((error) => {
 		// (e.g. no memory for the copy): this one on the main thread.
 		log("Autosave copy failed:", error);
 		const job = worker_jobs.get(id);
 		worker_jobs.delete(id);
-		job?.resolve(job.still_wanted() ? encode_on_main_thread(job.canvas) : null);
+		job?.resolve(job.still_wanted() ? encode_on_main_thread(job.canvas, job.threshold) : null);
 		end_idle_worker();
 	});
 	return /** @type {Promise<Blob | null>} */ (result);
@@ -125,7 +126,7 @@ function give_up_worker(reason) {
 	autosave_worker = undefined;
 	worker_unavailable = true;
 	for (const job of worker_jobs.values()) {
-		job.resolve(job.still_wanted() ? encode_on_main_thread(job.canvas) : null);
+		job.resolve(job.still_wanted() ? encode_on_main_thread(job.canvas, job.threshold) : null);
 	}
 	worker_jobs.clear();
 }
@@ -134,10 +135,10 @@ function give_up_worker(reason) {
  * @param {PixelCanvas} canvas
  * @returns {Promise<Blob | null>} null when the canvas is blank
  */
-function encode_on_main_thread(canvas) {
+function encode_on_main_thread(canvas, threshold) {
 	return new Promise((resolve, reject) => {
 		// (Inside the promise: reading the pixels can throw, see D-049 above.)
-		if (!canvas_has_any_apparent_image_data(canvas)) {
+		if (!canvas_has_any_apparent_image_data(canvas, threshold)) {
 			resolve(null);
 			return;
 		}
@@ -181,12 +182,14 @@ function picture_as_shown(copy) {
 // #region Layers (D-094)
 /** The PNG of each layer that has been stored: only what changed is encoded again. Null: an empty one. @type {WeakMap<object, Blob | null>} */
 const layer_files = new WeakMap();
-/** A layer as it is shown: the active one with the selection or the text on it. @param {import("./layers.js").Layer} layer @param {boolean} is_active */
-function layer_as_shown({ picture }, is_active) {
-	const canvas = make_canvas(1, 1);
-	draw_snapshot(canvas.ctx, picture);
-	if (is_active) {
+/** A layer as it is shown: the active one with the selection or the text on it. @param {import("./layers.js").Layer} layer @param {boolean} has_objects */
+function layer_as_shown({ picture }, has_objects) {
+	// (Of the active one the canvas, not its snapshot: what a selection leaves out is only there.)
+	const canvas = has_objects ? make_canvas(main_canvas) : make_canvas(1, 1);
+	if (has_objects) {
 		open_objects().forEach((object) => { object.draw_on(canvas.ctx); });
+	} else {
+		draw_snapshot(canvas.ctx, picture);
 	}
 	return canvas;
 }
@@ -199,39 +202,42 @@ async function encode_layers() {
 	if (!layers) {
 		return undefined;
 	}
-	const has_objects = open_objects().length > 0;
-	// (Copied at once, so that all of them are of the same moment.)
-	const copies = layers.list.map((layer, i) => {
-		const is_active = i === layers.active;
-		return layer_files.has(layer.picture) && !(is_active && has_objects) ? null : layer_as_shown(layer, is_active);
-	});
+	// (Copied at once: it goes on changing. The snapshots never do.)
+	const with_objects = open_objects().length > 0 ? layer_as_shown(layers.list[layers.active], true) : null;
 	const list = [];
-	for (const [i, { picture, hidden }] of layers.list.entries()) {
-		const copy = copies[i];
-		const image = copy ? await encode_unless_blank(copy) : layer_files.get(picture);
-		if (copy && !(i === layers.active && has_objects)) {
-			layer_files.set(picture, image);
+	for (const [i, layer] of layers.list.entries()) {
+		const { picture, hidden } = layer;
+		if (i === layers.active && with_objects) {
+			list.push({ image: await encode_unless_blank(with_objects), hidden });
+			continue;
 		}
-		free_canvas(copy);
-		list.push({ image, hidden });
+		if (!layer_files.has(picture)) {
+			const copy = is_empty(picture) ? null : layer_as_shown(layer, false);
+			layer_files.set(picture, copy && await encode_unless_blank(copy));
+			free_canvas(copy);
+		}
+		list.push({ image: layer_files.get(picture), hidden });
 	}
 	return { ...layers, list };
 }
 /** The same for a window that closes: what is not encoded yet goes as it is (see hand_over). */
 function layers_to_hand_over() {
 	const layers = get_layers();
-	const has_objects = open_objects().length > 0;
-	return layers ? { ...layers,
+	return layers ? {
+		...layers,
 		list: layers.list.map((layer, i) => {
-			const is_active = i === layers.active;
-			if (layer_files.has(layer.picture) && !(is_active && has_objects)) {
-				return { image: layer_files.get(layer.picture), hidden: layer.hidden };
+			const { picture, hidden } = layer;
+			const has_objects = i === layers.active && open_objects().length > 0;
+			if (!has_objects && (is_empty(picture) || layer_files.has(picture))) {
+				return { image: layer_files.get(picture) ?? null, hidden };
 			}
-			const canvas = layer_as_shown(layer, is_active);
+			const canvas = layer_as_shown(layer, has_objects);
 			const copy = new OffscreenCanvas(canvas.width, canvas.height);
 			copy.getContext("2d").drawImage(canvas, 0, 0);
-			return { image: copy.transferToImageBitmap(), hidden: layer.hidden };
-		}) } : undefined;
+			free_canvas(canvas);
+			return { image: copy.transferToImageBitmap(), hidden };
+		}),
+	} : undefined;
 }
 /**
  * From an autosave.
@@ -406,7 +412,7 @@ function hand_over(key, file) {
 	}
 	const picture = picture_as_shown(false);
 	const { width, height } = picture;
-	const message = { key, threshold: match_threshold, file };
+	const message = { key, threshold: get_layers() ? -1 : match_threshold, file }; // (they may all be hidden)
 	try {
 		// WHY an ImageBitmap: reading the pixels of a big picture takes longer than the half second the
 		// browser gives a page that closes, and the drawing came back without its last stroke.
@@ -417,6 +423,9 @@ function hand_over(key, file) {
 		const bitmaps = (layers?.list ?? []).map(({ image }) => image).filter((image) => image instanceof ImageBitmap);
 		controller.postMessage({ ...message, pixels: bitmap, layers }, [bitmap, ...bitmaps]);
 	} catch {
+		if (get_layers()) {
+			return; // (without its layers it would take the place of the autosave before it, which has them)
+		}
 		// (Firefox gives no ImageBitmap to another process.)
 		const { buffer } = picture.ctx.getImageData(0, 0, width, height).data;
 		controller.postMessage({ ...message, width, height, pixels: buffer }, [buffer]);
@@ -476,12 +485,11 @@ class LocalSession {
 
 		/**
 		 * @param {Promise<Blob | null>} blob_promise - null: nothing to store
+		 * @param {ReturnType<typeof encode_layers>} layers_promise
 		 */
-		const write_snapshot = (blob_promise) => {
+		const write_snapshot = (blob_promise, layers_promise) => {
 			const file = get_file();
 			const being_stored = stored;
-			const layers_promise = encode_layers();
-			layers_promise.catch(() => { });
 			// Handled in the chain below, which may attach only after the previous
 			// write; without this, an early failure is an "unhandled rejection".
 			blob_promise.catch(() => { });
@@ -584,25 +592,30 @@ class LocalSession {
 				return;
 			}
 			log(`Saving image to storage: ${ls_key}`);
-			saving = true;
 			const last = ended;
 			if (!last) {
 				note();
 			}
+			const layers = get_layers();
+			const layers_promise = encode_layers();
+			layers_promise.catch(() => { }); // (write_snapshot() hears of it)
 			const blob_promise = source_png ?
 				copy_source_png(source_png, last) :
 				// (The last save encodes a copy: if the Worker fails, the main
 				// thread encodes the same canvas later, when it shows the next one.)
-				encode_unless_blank(picture_as_shown(last), () => last || !ended).then((blob) => {
+				encode_unless_blank(picture_as_shown(last), () => last || !ended, layers ? -1 : undefined).then(async (blob) => {
 					// The blank check now ends after the picture was copied, so the
 					// recovery window opens a moment later than upstream's. Not once
 					// the session ended: then another session owns the canvas.
 					if (ended) {
 						return blob;
 					}
-					return handle_data_loss(!!blob) ? null : blob;
+					// (With layers the whole may be blank, all hidden: they tell, unless all of them are new.)
+					const has_data = layers ? layers.list.every(({ picture }) => is_empty(picture)) || (await layers_promise).list.some(({ image }) => image) : Boolean(blob);
+					return handle_data_loss(has_data) ? null : blob;
 				});
-			write_snapshot(blob_promise).then(() => {
+			saving = true; // (after all that could throw: it would stay, and nothing would be saved again)
+			write_snapshot(blob_promise, layers_promise).then(() => {
 				saving = false;
 				if (save_again && !ended) {
 					save_again = false;
@@ -677,7 +690,8 @@ class LocalSession {
 					/** @type {import("./layers.js").Layers | null | undefined} undefined: they are damaged, or the interface has none */
 					let layers = null;
 					if (!error && autosave.layers) {
-						layers = get_ui_family() === "win98" ? undefined : await read_layers(autosave.layers, info.image.width, info.image.height).catch((error) => {
+						const { width, height } = info.image ?? info.image_data;
+						layers = get_ui_family() === "win98" ? undefined : await read_layers(autosave.layers, width, height).catch((error) => {
 							log("The layers cannot be read:", error);
 							return undefined;
 						});
@@ -690,6 +704,11 @@ class LocalSession {
 							if (layers === undefined) {
 								// WHY a session of its own: saved here, the picture without its layers would take their place.
 								show_session_in_url(generate_session_id(), "replaceState");
+								showMessageBox({
+									message: localize(get_ui_family() === "win98" ?
+										"The classic interface has no layers, so this is a copy with all of them in one picture. The drawing with its layers is in File > Manage Storage." :
+										"The layers of this drawing cannot be read, so this is a copy with all of them in one picture. The drawing itself was not changed."),
+								});
 								return;
 							}
 							has_canvas = true;
@@ -961,7 +980,7 @@ async function get_recent_drawings() {
 		// Every time a file is opened it gets an autosave of its own: the last one is enough,
 		// unless it was changed.
 		const { name } = autosave.file;
-		const file = `${autosave.image.size} ${name}`;
+		const file = `${autosave.image.size} ${name} ${Boolean(autosave.layers)}`; // (one with layers is another drawing than its flattened copy)
 		if (name && files.has(file)) {
 			continue;
 		}

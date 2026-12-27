@@ -42,6 +42,7 @@ folders as `name=folder` and run them in turn. An older version:
 | `size-slider.mjs` | frames while the Size slider is dragged with a shape open |
 | `text.mjs` | typing in an open text box: main thread per letter, delay, memory with giant letters |
 | `save-png.mjs` | saving a photo as PNG: until the file is there, and how long the app stands still |
+| `layers.mjs` | the frames of a stroke, the wait after it and the change to another layer, by the number of layers |
 | `phone.mjs` | frame times while two fingers zoom and move a picture and one draws, on a slowed-down phone |
 | `film-start.mjs` | every frame painted during a start (flashes) |
 | `start-coverage.mjs` | what a start downloads and how much of it runs |
@@ -454,3 +455,8 @@ A phone's screen (360 x 740, scale 3), the processor 4 times slower, a picture o
 | Two fingers zoom in | 16.7 ms | 16.7 ms | 33 ms |
 | Two fingers move the picture | 16.7 ms | 16.7 ms | 17 ms |
 | One finger draws | 16.7 ms | 16.8 ms | 50 ms |
+
+### 3.14 2026-12-27: layers (D-094), development machine
+
+A picture of 3000 x 2000, every layer painted on, the processor 4 times slower (`layers.mjs`): a frame of a stroke takes 16.7 ms (95 % under 16.7) with 1, 2 and
+5 layers, the picture is ready 21 to 22 ms after the stroke, another layer is there after 16 ms.

@@ -1,6 +1,6 @@
 // Layers inside the engine (D-094): the active one is the canvas, the others are in the history, and one
 // flattened picture is what the screen, a file and the autosave get.
-/* global current_history_node, magnification, main_canvas, main_ctx, redos, saved:writable, selected_colors, selection, transparency, undos */
+/* global $G, current_history_node, magnification, main_canvas, main_ctx, redos, saved:writable, selected_colors, selection, transparency, undos */
 import { test, expect } from "./fixtures.js";
 import { openJust, start_in } from "./helpers.js";
 
@@ -384,5 +384,158 @@ test.describe("the panel (D-095)", () => {
 		await page.evaluate(async (hash) => { await (await import("/src/sessions.js")).open_drawing(hash.replace("#local:", "")); }, before);
 		await expect.poll(() => state(page)).toEqual([1, "shown,shown"]);
 		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+	});
+});
+
+// What a review found (2026-12-27): ways to lose something.
+test.describe("nothing is lost", () => {
+	const stored = (page) => page.evaluate(async () => {
+		const { autosave_store } = await import("/src/storage.js");
+		const autosave = await autosave_store.get(location.hash.replace("#local:", "image#"));
+		return autosave && { at: autosave.saved, layers: autosave.layers?.list.map(({ image, hidden }) => `${image ? "image" : "empty"}${hidden ? " hidden" : ""}`), saved: autosave.file?.saved };
+	});
+	const reopened = async (page) => {
+		await page.reload();
+		await expect.poll(() => page.evaluate(() => current_history_node?.name)).toMatch(/Open/);
+		await page.evaluate(async () => { window.l = await import("/src/layers.js"); window.f = await import("/src/functions.js"); });
+	};
+
+	test("a click on the only tile changes nothing", async ({ page }) => {
+		await openJust(page);
+		await page.locator(".just-layers-button").click();
+		await page.locator(".just-layer").first().click();
+		await page.keyboard.press("Enter");
+		expect(await page.evaluate(() => current_history_node.layers)).toBe(null);
+		await page.evaluate(async () => { (await import("/src/functions.js")).undoable({ name: "Rectangle" }, () => { main_ctx.fillRect(5, 5, 30, 30); }); });
+		await expect.poll(async () => Boolean(await stored(page)), { timeout: 8000 }).toBe(true);
+	});
+
+	test("Ctrl+drag with Select crops every layer", async ({ page }) => {
+		await two_layers(page);
+		await page.evaluate(() => { window.f.select_tool(window.f.get_tool_by_id("TOOL_SELECT")); });
+		const { x, y } = await page.locator(".main-canvas").boundingBox();
+		await page.keyboard.down("Control");
+		await page.mouse.move(x + 20, y + 20);
+		await page.mouse.down();
+		await page.mouse.move(x + 109, y + 109, { steps: 4 });
+		await page.mouse.up();
+		await page.keyboard.up("Control");
+		expect(await page.evaluate(() => current_history_node.layers.list.map(({ picture }) => [picture.width, picture.height]))).toEqual([[90, 90], [90, 90]]);
+		expect(await colors(page, [[10, 10], [40, 40], [80, 80]])).toEqual([RED, BLUE, BLUE]);
+	});
+
+	test("all hidden over a hidden background: no alarm, and the autosave goes on", async ({ page }) => {
+		await two_layers(page);
+		await page.evaluate(() => {
+			window.f.change_layers("Hide", (layers) => ({ ...layers, background: { ...layers.background, hidden: true }, list: layers.list.map((layer) => ({ ...layer, hidden: true })) }));
+		});
+		await expect.poll(async () => (await stored(page))?.layers, { timeout: 8000 }).toEqual(["image hidden", "image hidden"]);
+		await expect(page.locator(".window:visible")).toHaveCount(0);
+		await reopened(page);
+		await page.evaluate(() => { window.f.change_layers("Show", (layers) => ({ ...layers, list: layers.list.map((layer) => ({ ...layer, hidden: false })) })); });
+		expect(await colors(page, PLACES.slice(0, 3))).toEqual([RED, BLUE, BLUE]);
+	});
+
+	test("what a transparent selection leaves out is stored too, and survives a bigger picture that is pasted", async ({ page }) => {
+		await two_layers(page);
+		const select_with_option = () => page.evaluate(() => {
+			// (Blue is Color 2: the selection leaves it out, and it stays on the picture.)
+			selected_colors.background = "#0000ff";
+			window.f.select_all();
+			// eslint-disable-next-line no-undef
+			tool_transparent_mode = true;
+			$G.trigger("option-changed");
+		});
+		await select_with_option();
+		await page.evaluate(() => { $G.triggerHandler("session-update"); });
+		await page.waitForTimeout(1800);
+		await reopened(page);
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+		expect(await colors(page, [[100, 100]], true)).toEqual([BLUE]);
+		await select_with_option();
+		await page.evaluate(() => { window.f.resize_canvas_without_saving_dimensions(260, 200); });
+		await page.evaluate(() => { window.f.deselect(); });
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+	});
+
+	test("to the Win98 UI and back: the drawing with its layers still counts as not saved, and is in Recent", async ({ page }) => {
+		await two_layers(page);
+		const id = await page.evaluate(() => location.hash.replace("#local:", ""));
+		// eslint-disable-next-line no-undef
+		await page.evaluate(() => { file_name = "House"; });
+		await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
+		await page.locator(".message-box button", { hasText: "OK" }).click();
+		await page.waitForTimeout(1500);
+		const [is_saved, recent] = await page.evaluate(async (id) => {
+			const { autosave_store } = await import("/src/storage.js");
+			const { get_recent_drawings } = await import("/src/sessions.js");
+			return [(await autosave_store.get(`image#${id}`)).file.saved, (await get_recent_drawings()).some((drawing) => drawing.id === id)];
+		}, id);
+		expect([is_saved, recent]).toEqual([false, true]);
+	});
+
+	test("the printer gets the whole picture, also with Ctrl+P", async ({ page }) => {
+		await two_layers(page);
+		const seen = await page.evaluate(() => {
+			window.dispatchEvent(new Event("beforeprint"));
+			const shown = [...document.querySelectorAll(".main-canvas")].filter((canvas) => canvas.style.display !== "none");
+			const copy = document.createElement("canvas");
+			[copy.width, copy.height] = [200, 150];
+			copy.getContext("2d").drawImage(shown[0], 0, 0);
+			const [r, , b] = copy.getContext("2d").getImageData(30, 30, 1, 1).data;
+			window.dispatchEvent(new Event("afterprint"));
+			return [shown.length, r > 249 && b < 6, document.querySelectorAll(".main-canvas").length, main_canvas.style.display];
+		});
+		expect(seen).toEqual([1, true, 1, ""]);
+	});
+
+	test("a size change that fails on a lower layer leaves everything as it was", async ({ page }) => {
+		await two_layers(page);
+		const result = await page.evaluate(() => {
+			const { change_every_layer } = window.l;
+			let calls = 0;
+			try {
+				change_every_layer(() => {
+					main_canvas.width = 20;
+					if (++calls === 1) { throw new Error("no memory"); }
+				});
+			} catch (error) {
+				return [error.message, main_canvas.width];
+			}
+			return null;
+		});
+		expect(result).toEqual(["no memory", 200]);
+		expect(await colors(page, PLACES)).toEqual([RED, BLUE, BLUE, WHITE]);
+	});
+
+	test("a shape that jumps far in one move leaves nothing on the screen", async ({ page }) => {
+		await two_layers(page);
+		await page.evaluate(() => {
+			window.f.select_tool(window.f.get_tool_by_id("TOOL_RECTANGLE"));
+			selected_colors.foreground = "#00ff00";
+			// eslint-disable-next-line no-undef
+			stroke_size = 8;
+		});
+		const { x, y } = await page.locator(".main-canvas").boundingBox();
+		await page.mouse.move(x + 120, y + 10);
+		await page.mouse.down();
+		await page.mouse.move(x + 150, y + 40, { steps: 3 });
+		await page.mouse.up();
+		await page.mouse.move(x + 135, y + 25);
+		await page.mouse.down();
+		await page.mouse.move(x + 165, y + 120);
+		await page.waitForTimeout(100);
+		const png = (await page.screenshot()).toString("base64");
+		const left = await page.evaluate(async ([png, x, y]) => {
+			const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+			const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d");
+			ctx.drawImage(image, 0, 0);
+			const { data } = ctx.getImageData(x + 114, y + 4, 42, 40);
+			let green = 0;
+			for (let i = 0; i < data.length; i += 4) { green += Number(data[i + 1] > 200 && data[i] < 100); }
+			return green;
+		}, /** @type {const} */ ([png, Math.round(x), Math.round(y)]));
+		await page.mouse.up();
+		expect(left).toBe(0);
 	});
 });

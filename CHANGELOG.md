@@ -7,6 +7,9 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 ## Unreleased
 
 ### Added
+- **Layers in Just** (D-094, D-095), as in Windows 11 Paint: the button at the end of the toolbar opens a panel with a small picture of each layer and
+  the background under them. Add, hide, duplicate, merge, move (also by hand) and delete them; every tool draws on the one you chose. Undo goes over
+  all of them, the autosave keeps them, and a file gets them in one picture. Edit > Copy visible layers works now.
 - **Just on a phone** (D-090): the toolbar is one row at the bottom, for the thumb, with a row of options for the tool in use over it: size
   and opacity, outline and fill, cut, copy, paste and crop, the text bar, or the zoom. Lists open over both, as wide as the
   screen. On its side the toolbar stands at the edge. What's new is in Settings, Android's Back closes lists, menus and windows first.

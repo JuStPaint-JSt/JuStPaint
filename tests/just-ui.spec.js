@@ -121,39 +121,13 @@ test("the canvas is centered in the canvas area", async ({ page }) => {
 	expect(Math.abs(left - right)).toBeLessThan(4);
 });
 
-test("dummies only say Coming soon! (D-036)", async ({ page }) => {
+test("no dummies are left in the toolbar and the menus (D-036)", async ({ page }) => {
 	await openJust(page);
-	const before = await canvasSample(page);
-	const dummies = toolbar(page).locator(".just-dummy");
-	const count = await dummies.count();
-	expect(count).toBe(1); // Layers
-	for (let i = 0; i < count; i++) {
-		await dummies.nth(i).click();
-		await expect(page.locator(".just-tooltip")).toBeVisible();
-		await expect(page.locator(".just-tooltip")).toContainText("Coming soon!");
-	}
-	const in_list = page.locator(".just-flyout:visible .just-dummy");
-	await page.locator(".just-group-brushes .just-split-more").click();
-	await expect(in_list).toHaveCount(0); // (since D-078)
-	await page.keyboard.press("Escape");
-	// The textures of a shape's outline.
-	await page.locator('.just-shape[data-tooltip="Rectangle"]').click();
-	await toolbar(page).locator('[data-tooltip="Outline"]').last().click();
-	await expect(in_list).toHaveCount(0); // (since D-080)
-	await page.keyboard.press("Escape");
-	await toolbar(page).locator('[data-tooltip^="Pencil"]').click();
-	// A dummy menu item: the tooltip shows on hover and goes on the next item.
+	await expect(toolbar(page).locator(".just-dummy")).toHaveCount(0); // (since D-095: Layers was the last one)
 	await page.keyboard.press("Alt+E");
 	await page.locator(".menu-popup:visible .menu-item[aria-label='Copy visible layers']").hover();
-	await expect(page.locator(".just-tooltip")).toContainText("Coming soon!");
-	await page.locator(".menu-popup:visible .menu-item[aria-label='History']").hover();
-	await expect(page.locator(".just-tooltip")).toBeHidden();
-	await page.keyboard.press("Escape");
-	expect(await toolId(page)).toBe("TOOL_PENCIL");
-	// Nothing happened to the picture: no history step, same pixels
-	// (with a tolerance: Brave farbles canvas reads).
-	expect(await page.evaluate(() => undos.length)).toBe(0);
-	expect(maxDifference(await canvasSample(page), before)).toBeLessThanOrEqual(2);
+	await page.waitForTimeout(200);
+	await expect(page.locator(".just-tooltip:visible")).toHaveCount(0);
 });
 
 test("Settings switches the theme and the UI family", async ({ page }) => {

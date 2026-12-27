@@ -13,7 +13,7 @@ import { get_color_slots, get_empty_color, select_color_slot } from "./color-slo
 import { image_formats } from "./file-format-data.js";
 import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, start_in_field, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_plain_outline, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, is_opaque, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
-import { change_every_layer, first_layers, get_layers, set_picture, whole_canvas, with_active } from "./layers.js";
+import { change_every_layer, get_layers, layers_or_one, set_picture, whole_canvas, with_active } from "./layers.js";
 import { showMessageBox } from "./msgbox.js";
 import { box_of, draw_snapshot, extend_snapshot, take_snapshot, union, whole_picture } from "./picture-snapshots.js";
 import { localStore } from "./storage.js";
@@ -812,9 +812,11 @@ async function load_image_from_uri(uri) {
  * @param {() => void} [canceled]
  * @param {boolean} [into_existing_session]
  * @param {boolean} [from_session_load]
+ * @param {boolean} [without_asking] nothing is lost
  */
-function open_from_image_info(info, callback, canceled, into_existing_session, from_session_load) {
-	are_you_sure(({ canvas_modified_while_loading } = {}) => {
+function open_from_image_info(info, callback, canceled, into_existing_session, from_session_load, without_asking) {
+	const ask = without_asking ? (/** @type {() => void} */ action) => { action(); } : are_you_sure;
+	ask(({ canvas_modified_while_loading } = {}) => {
 		deselect();
 		cancel();
 
@@ -1073,7 +1075,7 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 		// (As Windows 11 Paint; here once for each drawing, D-095.)
 		showMessageBox({
 			title: localize("Save as flattened image?"),
-			message: localize("The file will have all layers in one picture. The drawing with its layers stays here: File > Recent."),
+			message: localize("The file will have all layers in one picture. The drawing with its layers stays here: File > Manage storage."),
 			buttons: [
 				{ label: localize("Continue"), value: "continue", default: true },
 				{ label: localize("Cancel"), value: "cancel" },
@@ -1117,15 +1119,21 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 }
 
 function file_print() {
+	print();
+}
+// WHY an event: Ctrl+P is the browser's own. The page prints its canvas, which has only the active layer.
+window.addEventListener("beforeprint", () => {
 	if (get_layers()) {
-		// (The page prints its canvas, which has only the active layer.)
 		const whole = make_canvas(whole_canvas());
 		whole.className = "main-canvas";
 		main_canvas.after(whole);
-		window.addEventListener("afterprint", () => { whole.remove(); }, { once: true });
+		main_canvas.style.display = "none";
+		window.addEventListener("afterprint", () => {
+			whole.remove();
+			main_canvas.style.display = "";
+		}, { once: true });
 	}
-	print();
-}
+});
 
 /**
  * Prompts the user to save changes to the document.
@@ -1842,38 +1850,40 @@ function on_every_layer(change) {
  * A step that changes the layers themselves, not what is on one of them (D-094). A plain picture gets
  * layers with its first one.
  * @param {string} name
- * @param {(layers: import("./layers.js").Layers) => import("./layers.js").Layers | null} change null: a plain picture again
+ * @param {(layers: import("./layers.js").Layers) => import("./layers.js").Layers} change
  */
 function change_layers(name, change) {
+	if (pointer_active) {
+		return; // (a key during a stroke)
+	}
 	deselect(); // (what is open goes to the layer it was made on)
 	cancel();
 	if (late_text) {
 		late_text.then(() => { change_layers(name, change); });
 		return;
 	}
-	const layers = change(get_layers() ?? first_layers(current_history_node.picture));
+	const layers = change(layers_or_one());
 	undoable({ name, icon: get_help_folder_icon("p_blank.png") }, () => {
 		next_layers = layers;
-		if (layers) {
-			draw_snapshot(main_ctx, layers.list[layers.active].picture);
-		} else {
-			main_ctx.copy(whole_canvas());
-		}
-	}, layers ? () => null : undefined);
+		draw_snapshot(main_ctx, layers.list[layers.active].picture);
+	}, () => null);
 	// Nothing is painted white from now on: the background is under the layers.
-	transparency = current_history_node.transparency = Boolean(layers) || has_any_transparency(main_ctx);
+	transparency = current_history_node.transparency = true;
 }
 /** For the Win98 UI, which has no layers: the drawing with them stays in the autosave (D-095). */
 function open_flattened_copy() {
 	deselect();
+	if (late_text) {
+		late_text.then(open_flattened_copy);
+		return;
+	}
 	const image = make_canvas(whole_canvas());
 	const [name, format, was_saved] = [file_name, file_format, saved];
-	saved = true; // (nothing to ask about: nothing is lost)
 	open_from_image_info(/** @type {ImageInfo} */ (/** @type {unknown} */ ({ image, file_format: format })), () => {
 		file_name = name;
 		saved = was_saved;
 		update_title();
-	});
+	}, undefined, false, false, true);
 	showMessageBox({ message: localize("The classic interface has no layers, so this is a copy with all of them in one picture. The drawing with its layers is in File > Manage Storage.") });
 }
 /** For a drawing that was just opened from the autosave, which has all of it as one picture so far. @param {import("./layers.js").Layers} layers */
@@ -1889,7 +1899,7 @@ function restore_layers(layers) {
  * @param {number} active
  */
 function select_layer(active) {
-	if (pointer_active || active === get_layers()?.active) {
+	if (pointer_active || active === (get_layers()?.active ?? 0)) { // (a plain picture has one)
 		return;
 	}
 	deselect();
@@ -2286,13 +2296,6 @@ function select_all() {
 	});
 }
 
-/**
- * Crops the picture to the selection (Windows 11 Paint's Crop, D-037 D6):
- * the picture becomes the selection's rectangle, with what the selection
- * shows. Where a free-form selection has no pixels: the background color, or
- * transparency on a transparent picture (as new room from a resize).
- * The new size is not stored as the default for new pictures.
- */
 /** What lies outside of a free-form shape goes. @param {SelectionOutline} outline @param {number} width @param {number} height */
 function cut_to_outline({ points, width: outline_width, height: outline_height }, width, height) {
 	main_ctx.save();
@@ -2303,6 +2306,13 @@ function cut_to_outline({ points, width: outline_width, height: outline_height }
 	main_ctx.fill();
 	main_ctx.restore();
 }
+/**
+ * Crops the picture to the selection (Windows 11 Paint's Crop, D-037 D6):
+ * the picture becomes the selection's rectangle, with what the selection
+ * shows. Where a free-form selection has no pixels: the background color, or
+ * transparency on a transparent picture (as new room from a resize).
+ * The new size is not stored as the default for new pictures.
+ */
 function crop_to_selection() {
 	if (!selection) {
 		return;

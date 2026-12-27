@@ -1,11 +1,11 @@
 // @ts-check
-/* global current_history_node, localize, main_canvas, main_ctx, root_history_node, selected_tool, selection, transparency */
+/* global current_history_node, localize, main_canvas, main_ctx, root_history_node, selected_tool, selection, transparency, undos */
 // The Layers panel of the Just UI (D-095), as in Windows 11 Paint (docs/JUST-INVENTORY.md 10): the
 // layers as small pictures, the top one first, the background under them, and what can be done with
 // them. How they work is in ../layers.js. Loaded when it is first opened, or a drawing has layers.
 import { change_layers, get_tool_by_id, sanity_check_blob, select_layer, show_error_message } from "../functions.js";
 import { $G, free_canvas, make_canvas } from "../helpers.js";
-import { get_layers } from "../layers.js";
+import { get_layers, layers_or_one } from "../layers.js";
 import { draw_part_of_snapshot, draw_snapshot, empty_picture, whole_picture } from "../picture-snapshots.js";
 import { picture_as_shown } from "../sessions.js";
 import { TOOL_MAGNIFIER } from "../tools.js";
@@ -48,20 +48,14 @@ function without_white() {
 	free_canvas(mask);
 	return whole_picture(canvas);
 }
-/** The layers as they are; a plain picture counts as one. @returns {Layers} */
-const look = () => get_layers() ?? {
-	list: [{ picture: current_history_node.picture, hidden: false }],
-	active: 0,
-	background: { color: "#ffffff", hidden: transparency },
-};
-/** @param {string} name of the step @param {(layers: Layers) => Partial<Layers>} change */
-function change(name, change) {
-	change_layers(name, () => {
-		const layers = look();
-		if (!get_layers() && root_history_node.name === localize("New") && !transparency) {
+/** @param {string} name of the step @param {(layers: Layers) => Partial<Layers>} get_new */
+function change(name, get_new) {
+	change_layers(name, (layers) => {
+		// (Not where something was pasted: a photo has white of its own.)
+		if (!get_layers() && root_history_node.name === localize("New") && !transparency && ![...undos, current_history_node].some(({ name }) => name === localize("Paste"))) {
 			layers.list[0].picture = without_white();
 		}
-		return { ...layers, ...change(layers) };
+		return { ...layers, ...get_new(layers) };
 	});
 }
 
@@ -73,7 +67,7 @@ const add_layer = () => {
 };
 /** @param {number} i */
 const toggle_layer = (i) => {
-	change(look().list[i].hidden ? "Show layer" : "Hide layer", ({ list }) => ({
+	change(layers_or_one().list[i].hidden ? "Show layer" : "Hide layer", ({ list }) => ({
 		list: list.map((layer, k) => (k === i ? { ...layer, hidden: !layer.hidden } : layer)),
 	}));
 };
@@ -106,9 +100,9 @@ const delete_layer = (i) => {
 		active: Math.max(0, i <= active ? active - 1 : active),
 	}));
 };
-const toggle_background = () => { change(look().background.hidden ? "Show background" : "Hide background", ({ background }) => ({ background: { ...background, hidden: !background.hidden } })); };
+const toggle_background = () => { change(layers_or_one().background.hidden ? "Show background" : "Hide background", ({ background }) => ({ background: { ...background, hidden: !background.hidden } })); };
 const change_background = () => {
-	show_edit_colors(look().background.color, (color) => { change("Background color", () => ({ background: { color, hidden: false } })); });
+	show_edit_colors(layers_or_one().background.color, (color) => { change("Background color", () => ({ background: { color, hidden: false } })); });
 };
 /** What is seen of all layers, or of the selected part, to the clipboard. */
 function copy_visible() {
@@ -144,7 +138,7 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 	panel.hidden = true;
 	panel.setAttribute("role", "region");
 	panel.setAttribute("aria-label", localize("Layers"));
-	const show_active = button({ label: "Show layer", class_name: "just-standard", action: () => { toggle_layer(look().active); } });
+	const show_active = button({ label: "Show layer", class_name: "just-standard", action: () => { toggle_layer(layers_or_one().active); } });
 	const bar = el("div", "jspaint-just just-layer-bar", [
 		icon("info"), el("b", "", [localize("Active layer hidden")]), el("span", "", [localize("You will not be able to draw on the canvas")]), show_active,
 	]);
@@ -172,7 +166,7 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 	const open_layer_menu = (tile, i) => {
 		const alone = count() === 1;
 		open_menu(tile, [
-			{ label: look().list[i].hidden ? "Show layer" : "Hide layer", icon: "eye-off", shortcut: "Ctrl+H", action: () => { toggle_layer(i); } },
+			{ label: layers_or_one().list[i].hidden ? "Show layer" : "Hide layer", icon: "eye-off", shortcut: "Ctrl+H", action: () => { toggle_layer(i); } },
 			{ label: "Duplicate layer", icon: "copy", action: () => { duplicate_layer(i); } },
 			{ label: "Merge down", icon: "layers", disabled: i === 0, action: () => { merge_down(i); } },
 			{ label: "Move up", icon: "move-up", shortcut: "Ctrl+Shift+PageUp", disabled: i === count() - 1, action: () => { move_layer(i, i + 1); } },
@@ -199,7 +193,7 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 		});
 		element.addEventListener("keydown", (event) => {
 			const to = { ArrowUp: row - 1, ArrowDown: row + 1 }[event.key];
-			if (event.key === "Enter" || event.key === " ") {
+			if (event.target === element && (event.key === "Enter" || event.key === " ")) {
 				event.preventDefault();
 				select_layer(layer_at(row));
 			} else if (to !== undefined && !event.ctrlKey) {
@@ -220,7 +214,7 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 	background.addEventListener("contextmenu", (event) => {
 		event.preventDefault();
 		open_menu(background, [
-			{ label: look().background.hidden ? "Show background" : "Hide background", icon: "eye-off", shortcut: "Ctrl+Shift+H", action: toggle_background },
+			{ label: layers_or_one().background.hidden ? "Show background" : "Hide background", icon: "eye-off", shortcut: "Ctrl+Shift+H", action: toggle_background },
 			{ label: "Change color", icon: "colors", shortcut: "Ctrl+Shift+B", action: change_background },
 		]);
 	});
@@ -248,11 +242,11 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 			const box = list.getBoundingClientRect();
 			list.scrollTop += Math.min(0, event.clientY - box.top - 30) / 4 + Math.max(0, event.clientY - box.bottom + 30) / 4;
 			const way = shift + list.scrollTop - scroll;
-			element.style.translate = `0 ${way}px`;
+			element.style.setProperty("--just-shift", `${way}px`);
 			to = Math.max(0, Math.min(count() - 1, row + Math.round(way / STEP)));
 			tiles.forEach((tile, i) => {
 				if (i !== row) {
-					tile.element.style.translate = i > row && i <= to ? `0 ${-STEP}px` : i < row && i >= to ? `0 ${STEP}px` : "";
+					tile.element.style.setProperty("--just-shift", `${i > row && i <= to ? -STEP : i < row && i >= to ? STEP : 0}px`);
 				}
 			});
 		};
@@ -262,7 +256,7 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 			window.removeEventListener("pointercancel", end);
 			list.classList.remove("just-layers-moving");
 			element.classList.remove("just-layer-moved");
-			tiles.forEach((tile) => { tile.element.style.translate = ""; });
+			tiles.forEach((tile) => { tile.element.style.removeProperty("--just-shift"); });
 			if (type === "pointercancel") {
 				return;
 			}
@@ -305,6 +299,9 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 		const is_hidden = Boolean(layers?.list[layers.active].hidden);
 		bar.hidden = !is_hidden;
 		app.classList.toggle("just-layer-hidden", is_hidden);
+		if (!menu.hidden) {
+			close_flyout(); // (it was about the layers as they were)
+		}
 		if (panel.hidden) {
 			return;
 		}
@@ -345,6 +342,9 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 		close_flyout();
 		panel.hidden = !open;
 		on_toggle(open);
+		if (!open) { // (their snapshots would stay in the memory)
+			tiles.splice(0).forEach(({ element }) => { element.remove(); });
+		}
 		update();
 	};
 	update();
@@ -363,7 +363,7 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 		 * @returns {boolean} whether it was one of them
 		 */
 		handle_key(event) {
-			const { active, list } = look();
+			const { active, list } = layers_or_one();
 			/** @param {1 | -1} way */
 			const step = (way) => {
 				if (list[active + way]) {

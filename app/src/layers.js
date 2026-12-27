@@ -1,5 +1,5 @@
 // @ts-check
-/* global current_history_node, main_canvas */
+/* global current_history_node, main_canvas, transparency */
 // The layers of a picture (D-094; the Just UI's panel: just/just-layers.js). The active one is
 // `main_canvas`, where every tool draws; the others exist only as their snapshots in the history.
 // Everything that wants the whole picture - the screen, a file, the clipboard, the autosave -
@@ -24,6 +24,9 @@ function set_picture(node, picture) {
 	node.picture = picture;
 	node.layers &&= with_active(node.layers, picture);
 }
+
+/** Nothing was ever drawn on it. @param {PictureSnapshot} picture */
+const is_empty = ({ base, image, width }) => !base && image.width === 1 && width > 1;
 
 // #region The whole picture
 /** The flattened picture. @type {PixelCanvas | null} */
@@ -67,16 +70,17 @@ function draw_layers(ctx, { x1, y1, x2, y2 }, draw_over_active) {
 			return;
 		}
 		if (i !== active && !picture.base) {
-			if (picture.image.width > 1 || picture.width === 1) { // (else an empty layer)
+			if (!is_empty(picture)) {
 				ctx.drawImage(picture.image, x1, y1, width, height, x1, y1, width, height);
 			}
 			return;
 		}
 		// WHY apart: a snapshot in parts clears what it draws over, and so does the eraser.
+		// (Exactly as big as the box: the tools' previews do as much as fits on it.)
 		alone ??= make_canvas(1, 1);
-		if (alone.width < width || alone.height < height) {
-			alone.width = Math.max(alone.width, width);
-			alone.height = Math.max(alone.height, height);
+		if (alone.width !== width || alone.height !== height) {
+			alone.width = width;
+			alone.height = height;
 		} else {
 			alone.ctx.clearRect(0, 0, width, height);
 		}
@@ -160,22 +164,35 @@ function change_every_layer(change) {
 		change();
 		return null;
 	}
-	const is_empty = (/** @type {PictureSnapshot} */ { base, image, width }) => !base && image.width === 1 && width > 1;
-	const pictures = layers.list.map(({ picture }, i) => {
-		if (i === layers.active || is_empty(picture)) {
-			return null;
-		}
-		draw_snapshot(main_canvas.ctx, picture);
+	// WHY a copy, not its snapshot: what an open selection leaves out is only on the canvas.
+	const active = make_canvas(main_canvas);
+	let pictures;
+	try {
+		pictures = layers.list.map(({ picture }, i) => {
+			if (i === layers.active || is_empty(picture)) {
+				return null;
+			}
+			draw_snapshot(main_canvas.ctx, picture);
+			change();
+			return take_snapshot();
+		});
+		main_canvas.ctx.copy(active);
 		change();
-		return take_snapshot();
-	});
-	draw_snapshot(main_canvas.ctx, layers.list[layers.active].picture);
-	change();
+	} catch (error) {
+		main_canvas.ctx.copy(active); // (e.g. no memory: nothing has changed)
+		throw error;
+	} finally {
+		free_canvas(active);
+	}
 	const empty = empty_picture(main_canvas.width, main_canvas.height);
 	return { ...layers, list: layers.list.map((layer, i) => ({ ...layer, picture: pictures[i] ?? empty })) };
 }
 
-/** A plain picture gets layers: it is the first one. @param {PictureSnapshot} picture @returns {Layers} */
-const first_layers = (picture) => ({ list: [{ picture, hidden: false }], active: 0, background: { color: "#ffffff", hidden: false } });
+/** The layers as they are; a plain picture counts as one. @returns {Layers} */
+const layers_or_one = () => get_layers() ?? {
+	list: [{ picture: current_history_node.picture, hidden: false }],
+	active: 0,
+	background: { color: "#ffffff", hidden: transparency },
+};
 
-export { change_every_layer, draw_layers, first_layers, get_layers, set_picture, touch_layer, whole_canvas, with_active };
+export { change_every_layer, draw_layers, get_layers, is_empty, layers_or_one, set_picture, touch_layer, whole_canvas, with_active };

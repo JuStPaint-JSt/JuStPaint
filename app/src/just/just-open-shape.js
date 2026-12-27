@@ -6,7 +6,7 @@
 // WHY the picture always has it: saving, autosave, Undo and the Image menu need not know. The
 // frame takes the shape off the picture and shows it as while it was drawn the first time
 // (draw), then puts it back, into the same step of the history (drop).
-import { set_picture } from "../layers.js";
+import { set_picture, touch_layer } from "../layers.js";
 import { Handles } from "../Handles.js";
 import { OnCanvasObject } from "../OnCanvasObject.js";
 import { get_color_slots, select_color_slot } from "../color-slots.js";
@@ -260,6 +260,7 @@ class OpenShape extends OnCanvasObject {
 		if (!this.tool.shape_canvas) {
 			this.tool.begin_shape();
 			draw_part_of_snapshot(main_ctx, this.node.parent.picture, this.box);
+			touch_layer(this.box);
 			$G.triggerHandler("session-update"); // (a zoomed view shows the picture without it)
 		}
 		// Its outline keeps its color's place, whichever is selected now.

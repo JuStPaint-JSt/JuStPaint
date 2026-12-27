@@ -35,6 +35,21 @@ they stood, in the old look. Extras > Themes > Just Light -> the same, in the ne
 **Q142 System in the old UI (D-092).** Classic Light, then Extras > Themes > System; switch KDE to dark -> Classic Dark. The same from Modern Light ->
 Modern Dark.
 
+**Q150-Q155: layers** (D-095; the branch `layers`). Next to Paint in the VM.
+
+**Q150 The panel.** Layers -> it opens at the right, the picture moves aside. "+", draw, "+", draw -> each has its own small picture, the top one first. Close and open it.
+
+**Q151 What can be done.** Right click a layer: each command; the eye; drag one to another place. Ctrl+Z after each -> back, exactly.
+
+**Q152 Tools.** With two layers: the eraser shows what is below; Fill fills its own layer; the Color picker takes what you see; a selection moves only its layer;
+Rotate, Crop and Resize take all of them. At 100 %, 50 % and 130 %.
+
+**Q153 Hidden.** Hide the active layer -> the yellow bar, and nothing draws. Show layer -> on it goes.
+
+**Q154 Files.** Save as PNG -> the question once, then one picture. Close the window right after a stroke, open it again -> all layers are there.
+
+**Q155 The old look.** Classic Light with layers -> a word about it and a flattened copy; back in Just, File > Recent -> the drawing with its layers.
+
 **Q143-Q149: the phone** (D-090, D-093). USB debugging on, then `adb reverse tcp:8700 tcp:8700`, and `http://localhost:8700` in Brave on the phone. A
 look at it on the computer: F12, Ctrl+Shift+M, a phone, reload.
 

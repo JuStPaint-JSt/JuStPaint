@@ -740,7 +740,11 @@ function apply_image_transformation(meta, fn, transform_outline) {
 			name: meta.name,
 			icon: meta.icon,
 		}, () => {
-			on_every_layer(() => { main_ctx.copy(transformed(main_canvas)); });
+			on_every_layer(() => {
+				const new_canvas = transformed(main_canvas);
+				main_ctx.copy(new_canvas);
+				free_canvas(new_canvas);
+			});
 
 			// $canvas.trigger("update"); // update handles
 			$canvas_area.trigger("resize"); // update handles and magnified canvas size (CSS width/height)

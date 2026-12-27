@@ -1289,11 +1289,11 @@ html[data-just-cursor="text"] .main-canvas {
 /* While one is dragged to another place. */
 .just-layers-moving > .just-layer:not(.just-layer-moved) {
 	opacity: 0.5;
-	scale: 0.95;
-	transition: translate 0.15s, scale 0.15s;
+	transform: translateY(var(--just-shift, 0)) scale(0.95);
 }
 .just-layer-moved {
 	z-index: 1;
+	transform: translateY(var(--just-shift, 0));
 	pointer-events: none;
 }
 .just-layer-bar {
@@ -2614,6 +2614,10 @@ input:invalid {
 		transform: scale(0.8);
 		opacity: 0;
 	}
+}
+
+.just-animations .just-layers-moving > .just-layer:not(.just-layer-moved) {
+	transition: transform 167ms var(--just-brake), opacity 83ms linear;
 }
 
 .just-animations .just-button::before {
