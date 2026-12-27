@@ -40,9 +40,17 @@ function without_white() {
 	const mask = make_canvas(width, height);
 	const pixels = main_ctx.getImageData(0, 0, width, height);
 	const { data } = pixels;
+	let is_blank = true;
 	for (let i = 0; i < data.length; i += 4) {
 		// (Brave's noise: 1 or 2 off. It stays out of the picture: only this mask has it.)
-		data[i + 3] = data[i] > 252 && data[i + 1] > 252 && data[i + 2] > 252 ? 255 : 0;
+		const is_white = data[i] > 252 && data[i + 1] > 252 && data[i + 2] > 252;
+		data[i + 3] = is_white ? 255 : 0;
+		is_blank &&= is_white;
+	}
+	if (is_blank) {
+		// WHY not a clear canvas: the autosave would take it for a picture that was lost ("Recover Document").
+		free_canvas(mask);
+		return empty_picture(width, height);
 	}
 	mask.ctx.putImageData(pixels, 0, 0);
 	const canvas = make_canvas(main_canvas);

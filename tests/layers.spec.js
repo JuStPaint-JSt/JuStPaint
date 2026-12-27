@@ -321,7 +321,7 @@ test.describe("the panel (D-095)", () => {
 			expect(engine).toBeCloseTo(lefts.at(-1), 0);
 		}
 		expect(closing.frames.at(-1)[0] - opening.frames.at(-1)[0]).toBe(66); // (half of what the panel takes)
-		expect(opening.frames[0][1]).toBeGreaterThan(20);
+		expect(Math.max(...opening.frames.map(([, out]) => out))).toBeGreaterThan(20); // (not always in the first frame: the click waits for an import)
 		expect([closing.tiles, opening.tiles]).toEqual([0, 1]);
 		// Pressed on its way: it is where it stays, and the line begins under the pointer.
 		await toggle();
@@ -338,6 +338,18 @@ test.describe("the panel (D-095)", () => {
 		await page.evaluate(async () => { (await import("/src/just/just-ui.js")).set_animations(false); });
 		const { frames } = await film();
 		expect(new Set(frames.map(String)).size).toBeLessThanOrEqual(2); // (as it was, if the click takes a frame, and as it is: nothing between)
+	});
+
+	test("a layer added to a new, empty drawing: nothing was lost, so no window says so", async ({ page }) => {
+		await openJust(page);
+		await page.waitForTimeout(1500); // (the first autosave)
+		await page.keyboard.press("Control+Shift+n");
+		await page.waitForFunction(() => current_history_node.layers?.list.length === 2);
+		await page.evaluate(async () => { await (await import("/src/sessions.js")).keep_drawing(); });
+		await page.waitForTimeout(300);
+		await expect(page.locator(".window")).toHaveCount(0);
+		await page.reload();
+		await page.waitForFunction(() => typeof current_history_node !== "undefined" && current_history_node?.layers?.list.length === 2);
 	});
 
 	test("the eye is crossed out only where a click hides", async ({ page }) => {
