@@ -9,7 +9,7 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q140) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q149) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
@@ -19,7 +19,7 @@ Q99-Q101: `git show 929e72c:docs/QA.md`, Q102-Q104: `git show 12ac893:docs/QA.md
 Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.md`,
 Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`,
 Q127-Q131: `git show c27d56b:docs/QA.md`, Q132-Q135: `git show ec00e4e:docs/QA.md`,
-Q136-Q140: `git show bc4652b:docs/QA.md`.
+Q136-Q140: `git show bc4652b:docs/QA.md`, Q141-Q149: `git show fde5129:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -29,33 +29,12 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q141 Open windows and the theme (D-091).** In Just, open What's New and Edit > History, move both. Settings > Classic Dark -> both stand where
-they stood, in the old look. Extras > Themes > Just Light -> the same, in the new look.
+**Q156 (M) A second finger while one draws (D-093 Am. 1).** Draw a line, and without lifting the finger put a second one down and zoom -> the line stays, the
+picture zooms; Undo takes the line back. The same with a shape. A quick pinch -> nothing is left on the picture.
 
-**Q142 System in the old UI (D-092).** Classic Light, then Extras > Themes > System; switch KDE to dark -> Classic Dark. The same from Modern Light ->
-Modern Dark.
+**Q157 (D) Settings > Classic interface > "Classic - follow the system setting"** -> Classic Light or Dark, as KDE; it changes with KDE.
 
-**Q143-Q149: the phone** (D-090, D-093). USB debugging on, then `adb reverse tcp:8700 tcp:8700`, and `http://localhost:8700` in Brave on the phone. A
-look at it on the computer: F12, Ctrl+Shift+M, a phone, reload.
-
-**Q143 The layout.** First start -> Just, light or dark as the phone. Everything fits in portrait and on its side, also in Polish. Pick
-each tool -> the picture never jumps, the row over the toolbar has its options.
-
-**Q144 Drawing.** Quick strokes, dots, hatching; big brushes -> nothing is missing, no lag. Two fingers at any moment -> the picture moves and zooms
-with them, no line is left behind.
-
-**Q145 A screenshot.** Copy one, Selection > Paste (allow it once) -> crop it, circle something, write on it, Save -> it is in Downloads.
-
-**Q146 Text.** Tools > Text, tap the picture -> a box and the keyboard; the box stays in sight while you type. Font, size and color from the
-bars. A tap beside it puts the text down.
-
-**Q147 Shapes.** An arrow: move it, resize it and turn it with a finger. The chain button -> straight lines and squares. A polygon: the check mark finishes
-it, the X throws it away.
-
-**Q148 Menus and windows.** Each menu, Settings, What's new, Resize, Image properties, Edit colors -> all of it can be reached. Android's Back closes the open one,
-not the app.
-
-**Q149 Pen** (if the phone has one): draw with the hand resting on the screen -> only the pen draws.
+**Q158 (M) Back from the background (D-096).** Draw, open a few heavy apps, come back after some minutes -> the drawing is there, at most after a blink.
 
 ## Release run
 
@@ -112,7 +91,8 @@ not the app.
 
 ### Phone
 21. (M) Draw with one finger, pan and pinch with two -> no strokes from
-    gestures. Paste, crop, write a text, both ways up.
+    gestures. Paste, crop, write a text, both ways up. Each menu and window can be
+    reached; Android's Back closes the open one. With a pen only the pen draws.
 22. (M) File > Save -> the file is in Downloads. Close and reopen -> the
     drawing is back.
 
