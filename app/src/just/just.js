@@ -770,6 +770,11 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		if (!is_active || is_zooming()) {
 			return;
 		}
+		if (horizontal.scrollWidth > horizontal.clientWidth || horizontal.scrollHeight > horizontal.clientHeight) {
+			// WHY: the window has got smaller, and the padding that centered the picture keeps the area as big as
+			// it was: a small picture stood at the window's edge, or beyond it.
+			canvas_area.style.padding = `${CANVAS_MARGIN}px`;
+		}
 		const is_moved = layout_canvas();
 		// WHY always: a picture bigger than the view stays where it was in there, but the view itself
 		// moves (the toolbar hides). A selection dragged next jumped as far as the toolbar is high.

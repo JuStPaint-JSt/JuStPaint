@@ -4,7 +4,7 @@
 /* exported stroke_size, transparency */
 /* global stroke_size:writable, transparency:writable */
 import { test, expect } from "./fixtures.js";
-import { clickOnCanvas, dragOnCanvas, openApp } from "./helpers.js";
+import { clickOnCanvas, dragOnCanvas, openApp, openJust } from "./helpers.js";
 
 /** Keeps a whole copy of the picture next to every state, as the truth. */
 const keepTruth = (page) => page.evaluate(() => {
@@ -230,4 +230,20 @@ test("undo with an unfinished polygon goes to the state before, and later states
 	expect((await checkTruth(page)).wrong).toEqual([]);
 	expect(await page.evaluate(() => main_ctx.getImageData(main_canvas.width / 2, main_canvas.height / 2, 1, 1).data[0])).toBeGreaterThan(245);
 	expect(drawn).toBeGreaterThan(0);
+});
+
+test("a step from before the picture was made transparent is an opaque one again (found by the monkey)", async ({ page }) => {
+	await openJust(page);
+	const result = await page.evaluate(async () => {
+		const f = await import("/src/functions.js");
+		f.undoable({ name: "Rectangle" }, () => { main_ctx.fillRect(10, 10, 50, 50); });
+		transparency = true;
+		f.apply_transparency();
+		f.undoable({ name: "Rectangle" }, () => { main_ctx.clearRect(100, 10, 50, 50); });
+		const now = transparency;
+		f.undo();
+		f.undo();
+		return [now, transparency];
+	});
+	expect(result).toEqual([true, false]);
 });
