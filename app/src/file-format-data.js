@@ -49,6 +49,11 @@ add_image_format("image/x-bmp-8bpp", "256 Color Bitmap (*.bmp;*.dib)");
 add_image_format("image/bmp", "24-bit Bitmap (*.bmp;*.dib)");
 // add_image_format("image/x-bmp-32bpp", "32-bit Transparent Bitmap (*.bmp;*.dib)");
 
+/** Not a picture: Windows 11 Paint's file with layers (D-098). @type {ImageFileFormat[]} */
+const project_formats = [];
+const PROJECT_FORMAT = "application/x-paint";
+add_image_format(PROJECT_FORMAT, "Paint project (*.paint)", project_formats);
+
 // For the Open dialog, show more general format categories, like "Bitmap Files", maybe "Icon Files", etc.
 // @TODO: probably need to do this differently for showOpenFilePicker...
 /*
@@ -125,4 +130,4 @@ palette_formats.sort((a, b) =>
 	0
 );
 
-export { image_formats, palette_formats };
+export { PROJECT_FORMAT, image_formats, palette_formats, project_formats };

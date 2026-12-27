@@ -7,6 +7,7 @@
 // and behavior: docs/JUST-INVENTORY.md. Stage C: menu row, toolbar, sliders,
 // status bar, canvas area, Settings page.
 import { get_color_slots, get_empty_color } from "../color-slots.js";
+import { PROJECT_FORMAT } from "../file-format-data.js";
 import { crop_to_selection, deselect, file_save, file_save_as, image_invert_colors, get_tool_by_id, is_latest_news_unseen, redo, resize_canvas_from_sides, select_tool, set_canvas_layout_hook, set_dialog_hooks, set_magnification, show_news, undo, update_canvas_rect, update_helper_layer, view_bitmap } from "../functions.js";
 import { $G } from "../helpers.js";
 import { set_selection_hooks } from "../OnCanvasSelection.js";
@@ -1116,6 +1117,13 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				return layers_panel.handle_key(event);
 			}
 			load_layers().then((panel) => { panel.handle_key(event); });
+			return true;
+		}
+		// Ctrl+Shift+S: Save as project (D-098; Save As in the Win98 UI).
+		if (ctrl && event.shiftKey && !event.altKey && letter === "S") {
+			if (!event.repeat) {
+				file_save_as(undefined, undefined, PROJECT_FORMAT);
+			}
 			return true;
 		}
 		// Ctrl+Shift+I: Invert color (Windows 11; upstream's Ctrl+I, D-037 D5).

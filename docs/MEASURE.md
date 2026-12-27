@@ -44,6 +44,8 @@ folders as `name=folder` and run them in turn. An older version:
 | `save-png.mjs` | saving a photo as PNG: until the file is there, and how long the app stands still |
 | `layers.mjs` | the frames of a stroke, the wait after it and the change to another layer, by the number of layers |
 | `phone.mjs` | frame times while two fingers zoom and move a picture and one draws, on a slowed-down phone |
+| `animation-ends.mjs` | whether every way in and out begins and ends as the page looks at rest (what differs jumps) |
+| `project.mjs` | saving and opening a big Paint project: how long, and how long the window stands still |
 | `film-start.mjs` | every frame painted during a start (flashes) |
 | `start-coverage.mjs` | what a start downloads and how much of it runs |
 | `compare-libs.mjs` | `app/lib/` against `vendor/` (D-050) |
@@ -466,3 +468,11 @@ A picture of 3000 x 2000, every layer painted on, the processor 4 times slower (
 Layers (D-094, D-095) and the keys (D-097), nothing of it used: start 286 -> 289 ms (7 rounds, 276-453 and 271-296), all processes 339 -> 338 MB, heap
 3.1 -> 3.2 MB. On a processor 4 times slower zooming and dragging the whole picture stay at 16.7 ms a frame. On disk 2,047,527 -> about 2,114,000 B.
 A virtual machine was idle beside it.
+
+### 3.16 2026-12-27: Paint projects (D-098) and the animations' ends (D-095 Am. 3), development machine
+
+Nothing of it used, against 3.0.0 (7 rounds, medians): start 291 -> 287 ms, all processes 348 -> 346 MB, heap 3.2 MB both; the project code loads with the
+first project. A project of 4000 x 3000 with 5 layers full of grain, 90 MB (`project.mjs`): saved in 2.5 s, opened in 0.8 s; the window stands still for 10 and
+130 ms at most. 1920 x 1080 with 3 layers, 9 MB: 0.23 s and 0.11 s. The layers panel coming and going costs what it did (`animation-trace.mjs`, processor
+4 times slower: 106 -> 105 ms of work on the page for both ways, no late frame): the glitch was a wrong place, not extra work. A virtual machine was
+idle beside it.

@@ -138,7 +138,7 @@ test("a tap on a row with a submenu opens it and chooses nothing in it", async (
 	await open(page);
 	const [download] = [page.waitForEvent("download", { timeout: 1500 }).then(() => "saved", () => "nothing")];
 	await page.locator(".just-menu-row .menu-button").first().tap();
-	await page.locator(".menu-popup:visible .menu-item", { hasText: "Save as" }).tap();
+	await page.locator(".menu-popup:visible .menu-item[aria-label=\"Save as\"]").tap();
 	await expect(page.locator(".menu-popup:visible .menu-item", { hasText: "BMP picture" })).toBeVisible();
 	await page.waitForTimeout(700); // (and it stays)
 	await expect(page.locator(".menu-popup:visible .menu-item", { hasText: "BMP picture" })).toBeVisible();

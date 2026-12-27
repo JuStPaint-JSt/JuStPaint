@@ -105,8 +105,9 @@ In this order (D-029, D-037, D-041):
   updates" in Project News (D-088).
 - **To be thought about again:** Undo that survives a restart (D-079 Am. 1; a prototype exists).
 - **v2.5 - Just on a phone** (done, D-090).
-- **v3 - layers** (done; D-094, D-095): the panel of Windows 11 Paint, and its keys (D-097). Next: `.paint` files, which open in both.
-- **v3.1 - Remove background:** a small local algorithm, no AI (D-062).
+- **v3 - layers** (done; D-094, D-095): the panel of Windows 11 Paint, and its keys (D-097).
+- **v3.1 - Paint projects** (done, D-098): `.paint` files with all layers, which open in both.
+- **v3.2 - Remove background:** a small local algorithm, no AI (D-062).
 - **Publishing:** at the end, or when the owner says so (`RELEASE.md`).
 - **Home server** deploy, and moving the owner's autosaves off the old Lite.
 

@@ -3050,3 +3050,23 @@ gets an "Amendment" under it; numbers are never reused.
 - Not done: the letters over the toolbar after Alt, and Tab through a selection's handles (both bigger; the owner decides). Paint moves the mouse pointer with
   the arrows, which a page cannot. The steps of zoom keys and buttons stay ours (Paint: 10 points; the owner found them too slow, D-061).
 - Date: 2026-12-27.
+
+## D-098 Paint project files (.paint), 3.1
+- Context: Windows 11 Paint keeps layers in `.paint` files; until now a drawing with layers left JuStPaint only as one picture. The format was read from
+  files made in the VM: a HEIF with one deflated picture for each layer. The owner's OK: 2026-12-27. Remove background becomes 3.2.
+- Checked in the VM (Paint 11.2609.441.0): all 48 of its files read pixel by pixel; it opens ours (1 to 12 layers, half see-through, 5000 x 4000), and gives
+  them back the same after an edit, but for the rounding of half see-through colors by 1.
+- Decision:
+  1. **File > Save as project (Ctrl+Shift+S)**, where Paint has it. In a drawing from a project Ctrl+S and F12 save a project, too (checked: so does Paint).
+     "Save as flattened image?" has Paint's third button, "Save as project file".
+  2. **Opened** with File > Open, dropped on the window, or "Open with" (`file_handlers`; an installed app learns that with its update). Known by what is in
+     the file, not by its name.
+  3. **Which layers were hidden, and which was active: a note of our own** in the file (a `uuid` box). Paint has no place for it: it skips the note, shows
+     every layer, and leaves the note out when it saves, so the note never is out of date. (The other option: nothing, exactly as Paint. Owner: the note.)
+  4. **The Win98 UI** opens a project as one picture and saves none: it has no layers.
+  5. No library: the browser packs and unpacks (`CompressionStream`), three layers at once in Workers, so the window does not stand still. The code
+     (`paint-codec.js`) loads with the first project.
+- Limits against hostile files: every size is checked before anything is unpacked, a layer stops at the size it claims, at most 1000 layers and
+  4 GB of pixels (empty layers do not count). The same is checked before saving: what is saved opens again.
+- Not done: on a phone File > Open shows the gallery (D-090), which has no projects; "Import to canvas" takes pictures only.
+- Date: 2026-12-27.

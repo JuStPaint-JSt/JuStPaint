@@ -10,12 +10,12 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
 import { get_color_slots, get_empty_color, select_color_slot } from "./color-slots.js";
-import { image_formats } from "./file-format-data.js";
+import { PROJECT_FORMAT, image_formats, project_formats } from "./file-format-data.js";
 import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, start_in_field, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_plain_outline, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, is_opaque, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
-import { change_every_layer, get_layers, layers_or_one, set_picture, whole_canvas, with_active } from "./layers.js";
+import { change_every_layer, get_layers, is_empty, layers_or_one, set_picture, whole_canvas, with_active } from "./layers.js";
 import { showMessageBox } from "./msgbox.js";
-import { box_of, draw_snapshot, extend_snapshot, take_snapshot, union, whole_picture } from "./picture-snapshots.js";
+import { box_of, draw_snapshot, empty_picture, extend_snapshot, take_snapshot, union, whole_picture } from "./picture-snapshots.js";
 import { localStore } from "./storage.js";
 import { get_ui_family } from "./theme.js";
 import { TOOL_CURVE, TOOL_FREE_FORM_SELECT, TOOL_POLYGON, TOOL_SELECT, TOOL_TEXT, tools } from "./tools.js";
@@ -843,6 +843,9 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 		current_history_node.icon = get_help_folder_icon("p_open.png");
 		// While this state is current, the autosave stores the file itself.
 		current_history_node.source_png = info.source_is_png ? info.source_blob : null;
+		if (info.layers && get_ui_family() === "just") {
+			restore_layers(info.layers);
+		}
 
 		if (canvas_modified_while_loading || !from_session_load) {
 			// normally we don't want to autosave if we're loading a session,
@@ -860,6 +863,15 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 		}
 		if (info.source_file_handle) {
 			system_file_handle = info.source_file_handle;
+		}
+		if (info.layers && get_ui_family() === "win98") {
+			// (A project saved from here would have lost its layers.)
+			system_file_handle = null;
+			file_name = file_name.replace(/\.paint$/i, "");
+			file_format = "image/png";
+			if (info.layers.list.length > 1) {
+				showMessageBox({ message: localize("The classic interface has no layers, so this is a copy with all of them in one picture. The file was not changed.") });
+			}
 		}
 		saved = true;
 		update_title();
@@ -1031,11 +1043,11 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	}
 	// store and use file handle at this point in time, to avoid race conditions
 	const save_file_handle = system_file_handle;
-	if (!save_file_handle || file_name.match(/\.svg$/i)) {
+	if (!save_file_handle || file_name.match(/\.svg$/i) || (file_format === PROJECT_FORMAT && get_ui_family() === "win98")) {
 		return file_save_as(maybe_saved_callback, update_from_saved);
 	}
 	const is_unchanged = watch_picture();
-	write_image_file(whole_canvas(), file_format, async (blob) => {
+	get_file_blob(file_format).then(async (blob) => {
 		// An error may be shown by `systemHooks.writeBlobToHandle`,
 		// or it may be unknown whether the save will succeed,
 		// so for now: true means definite success, false means failure or cancelation, and undefined means it's unknown.
@@ -1072,21 +1084,30 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 		late_text.then(() => { file_save_as(maybe_saved_callback, update_from_saved, format_id); });
 		return;
 	}
-	if (get_layers() && told_about_flattening !== root_history_node && is_kept === undefined) {
+	if (format_id === PROJECT_FORMAT && get_ui_family() === "win98") {
+		format_id = "image/png"; // (D-098: it saves none)
+	}
+	const is_project = format_id === PROJECT_FORMAT;
+	const layers = get_layers()?.list ?? [];
+	const is_flattening = !is_project && (layers.length > 1 || layers[0]?.hidden) && told_about_flattening !== root_history_node; // (a layer alone loses nothing)
+	if (is_flattening && is_kept === undefined) {
 		import("./sessions.js").then(({ keep_drawing }) => keep_drawing()).then((is_kept) => { file_save_as(maybe_saved_callback, update_from_saved, format_id, is_kept); });
 		return;
 	}
-	if (get_layers() && told_about_flattening !== root_history_node) {
+	if (is_flattening) {
 		// (As Windows 11 Paint; here once for each drawing, D-095.)
 		showMessageBox({
 			title: localize("Save as flattened image?"),
 			message: `${localize("The file will have all layers in one picture.")} ${is_kept ? localize("The drawing with its layers stays here: File > Manage storage.") : localize("The drawing with its layers could not be stored here: they are gone when you close it.")}`,
 			buttons: [
-				{ label: localize("Continue"), value: "continue", default: true },
+				{ label: localize("Save as project file"), value: "project", default: true },
+				{ label: localize("Continue"), value: "continue" },
 				{ label: localize("Cancel"), value: "cancel" },
 			],
 		}).then((answer) => {
-			if (answer === "continue") {
+			if (answer === "project") {
+				file_save_as(maybe_saved_callback, update_from_saved, PROJECT_FORMAT);
+			} else if (answer === "continue") {
 				told_about_flattening = root_history_node;
 				file_save_as(maybe_saved_callback, update_from_saved, format_id);
 			}
@@ -1097,13 +1118,13 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 	let root;
 	systemHooks.showSaveFileDialog({
 		dialogTitle: localize("Save As"),
-		formats: image_formats,
+		formats: is_project ? project_formats : image_formats,
 		defaultFileName: file_name,
 		defaultFileFormatID: format_id,
 		getBlob: (new_file_type) => {
 			is_unchanged = watch_picture();
 			root = root_history_node;
-			return get_image_blob(whole_canvas(), new_file_type);
+			return get_file_blob(new_file_type);
 		},
 		savedCallbackUnreliable: ({ newFileName, newFileFormatID, newFileHandle, newBlob }) => {
 			if (root_history_node !== root) {
@@ -1883,7 +1904,8 @@ function open_flattened_copy(is_kept) {
 		return;
 	}
 	const image = make_canvas(whole_canvas());
-	const [name, format, was_saved] = [file_name, file_format, saved];
+	const is_project = file_format === PROJECT_FORMAT;
+	const [name, format, was_saved] = [is_project ? file_name.replace(/\.paint$/i, "") : file_name, is_project ? "image/png" : file_format, saved];
 	open_from_image_info(/** @type {ImageInfo} */ (/** @type {unknown} */ ({ image, file_format: format })), () => {
 		file_name = name;
 		saved = was_saved;
@@ -3725,7 +3747,7 @@ function save_as_prompt({
 			const extensions_for_type = selected_format.extensions;
 			const primary_extension_for_type = extensions_for_type[0];
 			// This way of removing the file extension doesn't scale very well! But I don't want to delete text the user wanted like in case of a version number...
-			const without_extension = file_name.replace(/\.(\w{1,3}|apng|jpeg|jfif|tiff|webp|psppalette|sketchpalette|gimp|colors|scss|sass|less|styl|html|theme|themepack)$/i, "");
+			const without_extension = file_name.replace(/\.(\w{1,3}|apng|jpeg|jfif|tiff|webp|paint|psppalette|sketchpalette|gimp|colors|scss|sass|less|styl|html|theme|themepack)$/i, "");
 			const extension_present = without_extension !== file_name;
 			const extension = file_name.slice(without_extension.length + 1).toLowerCase(); // without dot
 			if (
@@ -3840,6 +3862,45 @@ function write_image_file(canvas, mime_type, blob_callback) {
 function get_image_blob(canvas, mime_type) {
 	return new Promise((resolve) => { write_image_file(canvas, mime_type, resolve); });
 }
+
+/**
+ * The drawing with all its layers, for a Paint project (D-098).
+ * @returns {Promise<Blob>} After an error, which is shown, it stays pending.
+ */
+async function get_project_blob() {
+	const { list, active, background } = layers_or_one();
+	const { width, height } = main_canvas;
+	// WHY: the Workers end with the window, and the file would never come (as in png-codec.js).
+	const ask_first = (/** @type {Event} */ event) => { event.preventDefault(); };
+	window.addEventListener("beforeunload", ask_first);
+	try {
+		const { make_project } = await import("./paint-codec.js");
+		return await make_project({
+			width,
+			height,
+			active,
+			background,
+			list: list.map(({ picture, hidden }) => ({
+				hidden,
+				get_image: is_empty(picture) ? null : async () => {
+					const canvas = make_canvas(1, 1);
+					draw_snapshot(canvas.ctx, picture);
+					const image = await createImageBitmap(canvas);
+					free_canvas(canvas);
+					return image;
+				},
+			})),
+		});
+	} catch (error) {
+		show_error_message(error instanceof RangeError ?
+			`${localize("Failed to save document.")}\n${localize("The drawing has too many layers, or too big ones, for a project file.")}` : localize("Failed to save document."), error);
+		return new Promise(() => { });
+	} finally {
+		window.removeEventListener("beforeunload", ask_first);
+	}
+}
+/** What a file of this kind gets. @param {string} format_id */
+const get_file_blob = (format_id) => (format_id === PROJECT_FORMAT ? get_project_blob() : get_image_blob(whole_canvas(), format_id));
 
 /**
  * A canvas bigger than this stays empty (Chromium: 16384 x 16384 pixels, 65535
@@ -3967,6 +4028,7 @@ function read_image_file(blob, callback) {
 			// Helpers:
 			// "GIF".split("").map(c=>"0x"+c.charCodeAt(0).toString("16")).join(", ")
 			// [0x47, 0x49, 0x46].map(c=>String.fromCharCode(c)).join("")
+			const ascii = (/** @type {string} */ letters) => Array.from(letters, (c) => c.charCodeAt(0));
 			const magics = {
 				png: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
 				bmp: [0x42, 0x4D], // "BM" in ASCII
@@ -3978,6 +4040,7 @@ function read_image_file(blob, callback) {
 				ico: [0x00, 0x00, 0x01, 0x00],
 				cur: [0x00, 0x00, 0x02, 0x00],
 				icns: [0x69, 0x63, 0x6e, 0x73], // "icns" in ASCII
+				paint: [null, null, null, null, ...ascii("ftypmif1"), null, null, null, null, ...ascii("mif1gcmi")], // (only "mif1" can be an AVIF or HEIC, too)
 			};
 			const file_bytes = new Uint8Array(arrayBuffer);
 			let detected_type_id;
@@ -4040,6 +4103,22 @@ function read_image_file(blob, callback) {
 
 				file_format = "image/tiff";
 				reply(null, { file_format, monochrome, palette, image_data, source_blob: blob });
+			} else if (detected_type_id === "paint") {
+				const { open_project } = await import("./paint-codec.js");
+				const { width, height, background, active, list } = await open_project(arrayBuffer, check_picture_size);
+				const image = make_canvas(width, height); // (for all that wants one picture)
+				if (!background.hidden) {
+					image.ctx.fillStyle = background.color;
+					image.ctx.fillRect(0, 0, width, height);
+				}
+				for (const { image: layer, hidden } of list) {
+					if (layer && !hidden) {
+						image.ctx.drawImage(layer, 0, 0);
+					}
+				}
+				file_format = PROJECT_FORMAT;
+				const layers = { active, background, list: list.map(({ image, hidden }) => ({ hidden, picture: image ? whole_picture(image) : empty_picture(width, height) })) };
+				reply(null, { file_format, monochrome, palette, image, layers, opaque: !background.hidden, source_blob: blob });
 			} else {
 				file_format = {
 					webp: "image/webp",
@@ -4107,7 +4186,7 @@ function read_image_file(blob, callback) {
  * brought the noise of its fingerprinting protection into the picture with every save (D-035).
  * @param {string} format
  */
-const keeps_all_pixels = (format) => ["image/png", "image/tiff"].includes(format) || (format === "image/bmp" && !transparency);
+const keeps_all_pixels = (format) => ["image/png", "image/tiff", PROJECT_FORMAT].includes(format) || (format === "image/bmp" && !transparency);
 
 /**
  * Updates the canvas to reflect reductions in color when saving to certain file formats.

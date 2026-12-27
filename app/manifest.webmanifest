@@ -78,7 +78,8 @@
 				"image/gif": [".gif"],
 				"image/bmp": [".bmp", ".dib"],
 				"image/webp": [".webp"],
-				"image/tiff": [".tif", ".tiff"]
+				"image/tiff": [".tif", ".tiff"],
+				"application/x-paint": [".paint"]
 			},
 			"launch_type": "multiple-clients"
 		}

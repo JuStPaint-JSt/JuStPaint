@@ -1,6 +1,6 @@
 // Malformed-file fuzzing (Phase 5 audit, security). Dev-only.
 // Builds valid seed files in the page (PNG, JPEG, WEBP, BMP 1/4/8/24-bit,
-// TIFF, palettes), then feeds the decoders truncated, byte-flipped and
+// TIFF, palettes; and a project of Windows 11 Paint), then feeds the decoders truncated, byte-flipped and
 // header-bombed copies. A broken file must end in a normal error (or a
 // decoded image), never in a hang, a tab crash or an uncaught exception.
 // The PRNG seed is fixed, but Brave farbles canvas readback, so the seed
@@ -9,6 +9,7 @@
 // Opt-in (~20 s): `FUZZ=1 npx playwright test fuzz`.
 // Debug env: FUZZ_VERBOSE=1 (every case), FUZZ_ONLY=<text> (filter),
 // FUZZ_DUMP=<file> (seed files as JSON), FUZZ_DUMP_HANGS=<dir> (hang inputs).
+import { readFileSync } from "node:fs";
 import { test, expect } from "./fixtures.js";
 import { openApp } from "./helpers.js";
 
@@ -175,7 +176,7 @@ function runCase(page, kind, name, bytes) {
 	return Promise.race([work, hang]);
 }
 
-const SEEDS = ["png", "jpeg", "webp", "bmp24", "bmp8", "bmp4", "bmp1", "tiff", "gpl", "jasc.pal", "riff.pal"];
+const SEEDS = ["png", "jpeg", "webp", "bmp24", "bmp8", "bmp4", "bmp1", "tiff", "paint", "gpl", "jasc.pal", "riff.pal"];
 
 test.skip(!process.env.FUZZ, "opt-in: set FUZZ=1");
 
@@ -200,6 +201,7 @@ for (const name of SEEDS) {
 		watch(page);
 		await openApp(page);
 		const seeds = await makeSeeds(page);
+		seeds.paint = [...readFileSync(new URL("./files/paint-three-layers.paint", import.meta.url))];
 		if (process.env.FUZZ_DUMP) (await import("node:fs")).writeFileSync(process.env.FUZZ_DUMP, JSON.stringify(seeds));
 		const seed = seeds[name];
 		const random = mulberry32([...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0x15A1));

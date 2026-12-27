@@ -52,7 +52,7 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 | Recent > file list | - | ours: the last 10 drawings from the autosave, with small pictures (D-079) | `just-recent.js`; browser: no lasting access to files in Brave |
 | Save | Ctrl+S | map | `file_save` |
 | Save as > PNG / JPEG / BMP / GIF picture, Other format | F12 | map | `file_save_as` with a preset format; Other format = the full dialog |
-| Save as project | Ctrl+Shift+S | omit | Microsoft's .paint format; a layered project format is a v3 question |
+| Save as project | Ctrl+Shift+S | done (D-098) | `file_save_as` with the format of a project; its window has one type, "Microsoft Paint Project File (*.paint)" |
 | Print > Print / Page setup / Print preview | Ctrl+P | map | upstream Print, Page Setup, Print Preview |
 | Share | - | omit | |
 | Set as desktop background > Fill / Tile / Centre | - | omit | browser cannot |
@@ -134,7 +134,7 @@ selection.
 
 - **File and view:** Ctrl+N, O, S, P; F12 Save as; Alt+F4; Ctrl+E Image properties; Ctrl+W Resize and skew; Ctrl+R Rulers; Ctrl+G Gridlines; F11 Full screen
   (any key leaves it); Ctrl+PageUp / PageDown and Ctrl+"+" / "-" on the main keyboard zoom; Ctrl+0 100 %, Ctrl+1 Fit; Page Up / Down, Home / End, Ctrl+Home /
-  End move the view. Ctrl+Shift+S is Save as project there, Save as in ours until `.paint` comes.
+  End move the view. Ctrl+Shift+S is Save as project; F12 in a project, too.
 - **Tools:** P, B, T, E, and S (again: Rectangle / Free-form), I and Z (again: the tool before). Ctrl+"+" / "-" on the numpad: the size, or twice / half
   the selection.
 - **Edit:** Ctrl+Z, Y, X, C, V, A, Ctrl+Insert, Shift+Insert, Shift+Delete. Cut and Copy with nothing selected: the whole picture (the active layer).
@@ -206,5 +206,6 @@ Read from exact pixels: "Save as project" keeps every layer. Sizes at 100 %.
 - **Moving by hand:** the tile follows the pointer, the others fade to half and shrink to 78 px and make room; the list scrolls at its edges.
 - **Saving:** Save as asks "Save as flattened image?" (Save as project file, Continue, Cancel); Ctrl+S on a named PNG does not. The layers stay.
 - An opened opaque picture is one opaque layer over white; of a PNG with transparency the background is hidden. A new canvas is an empty layer over white.
-- Thumbnails change a moment after the stroke. **.paint** is a HEIF file with one deflated BGRA picture for each layer (`captures/vm/steps/paint-file.mjs` reads it).
+- Thumbnails change a moment after the stroke. **.paint** is a HEIF file with one deflated BGRA picture for each layer (`captures/vm/steps/paint-file.mjs` reads it; ours: `app/src/paint-codec.js`). It has no
+  place for hidden layers and the active one: opened, all show and the top one is active. The panel stays closed.
 - Not copied: open text that vanishes when a layer is chosen, thumbnails that go stale, a JPEG that turns black without its background.

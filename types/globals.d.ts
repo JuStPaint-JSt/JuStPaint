@@ -755,10 +755,12 @@ interface ImageInfo {
 	file_format: string,
 	monochrome: boolean,
 	palette?: string[],
-	image?: HTMLImageElement | ImageBitmap, // exclusive with image_data; ImageBitmap for PNG (D-034)
+	image?: HTMLImageElement | ImageBitmap | PixelCanvas, // exclusive with image_data; ImageBitmap for PNG (D-034)
 	image_data?: ImageData, // exclusive with image
 	source_blob: Blob,
 	source_file_handle?: UserFileHandle,
+	/** of a Paint project (D-098); `image` has all of them that are not hidden */
+	layers?: import("../app/src/layers.js").Layers,
 	/** the file format has no alpha, so has_any_transparency can be skipped (D-035) */
 	opaque?: boolean,
 	/** source_blob is a PNG that decodes to exactly these pixels (D-035) */

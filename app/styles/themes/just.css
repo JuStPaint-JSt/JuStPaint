@@ -2178,6 +2178,7 @@ input:invalid {
 }
 .message-box .window-content > button {
 	flex: 1;
+	min-width: max-content !important; /* (or a long label is cut off) */
 	height: var(--just-control) !important;
 	margin: 0 !important;
 }

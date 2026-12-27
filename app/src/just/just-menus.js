@@ -1,8 +1,9 @@
 // @ts-check
-/* global MENU_DIVIDER, localize, selection, show_thumbnail */
+/* global MENU_DIVIDER, file_format, localize, selection, show_thumbnail */
 // The Just menu bar (D-036): File, Edit, View of Windows 11 Paint
 // (docs/JUST-INVENTORY.md section 2), on the os-gui MenuBar and the same
 // actions as the Win98 menus; the keys are in just.js (D-037).
+import { PROJECT_FORMAT } from "../file-format-data.js";
 import { are_you_sure, choose_file_to_paste, crop_to_selection, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, get_canvas_to_copy, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, invert_selection, select_all, show_document_history, toggle_thumbnail, view_bitmap } from "../functions.js";
 import { TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
@@ -97,10 +98,15 @@ const english_menus = (view) => ({
 				save_as_format("&GIF picture", "image/gif"),
 				{
 					label: "&Other format",
-					...shortcut("Ctrl+Shift+S"),
-					action: () => { file_save_as(); },
+					...shortcut("F12"),
+					action: () => { file_save_as(undefined, undefined, file_format === PROJECT_FORMAT ? "image/png" : file_format); },
 				},
 			],
+		},
+		{
+			label: "Save as pro&ject",
+			...shortcut("Ctrl+Shift+S"),
+			action: () => { file_save_as(undefined, undefined, PROJECT_FORMAT); },
 		},
 		MENU_DIVIDER,
 		{
@@ -352,6 +358,7 @@ const MENU_ICONS = {
 	"Recent": "recent",
 	"Save": "save",
 	"Save as": "save-as",
+	"Save as project": "save-as",
 	"Print": "print",
 	"Manage storage": "storage",
 	"Image properties": "image-properties",

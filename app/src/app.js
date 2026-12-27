@@ -256,7 +256,7 @@ window.systemHooks = {
 	setWallpaperCentered: (canvas) => {
 		systemHooks.showSaveFileDialog({
 			dialogTitle: localize("Save As"),
-			defaultFileName: `${file_name.replace(/\.(bmp|dib|a?png|gif|jpe?g|jpe|jfif|tiff?|webp|raw)$/i, "")} wallpaper.png`,
+			defaultFileName: `${file_name.replace(/\.(bmp|dib|a?png|gif|jpe?g|jpe|jfif|tiff?|webp|raw|paint)$/i, "")} wallpaper.png`,
 			defaultFileFormatID: "image/png",
 			formats: image_formats,
 			getBlob: (new_file_type) => get_image_blob(canvas, new_file_type),

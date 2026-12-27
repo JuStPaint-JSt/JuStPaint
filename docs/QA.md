@@ -9,7 +9,7 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q155) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q160) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
@@ -19,7 +19,8 @@ Q99-Q101: `git show 929e72c:docs/QA.md`, Q102-Q104: `git show 12ac893:docs/QA.md
 Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.md`,
 Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`,
 Q127-Q131: `git show c27d56b:docs/QA.md`, Q132-Q135: `git show ec00e4e:docs/QA.md`,
-Q136-Q140: `git show bc4652b:docs/QA.md`, Q141-Q149: `git show fde5129:docs/QA.md`, Q150-Q155: `git show e295bcd:docs/QA.md`.
+Q136-Q140: `git show bc4652b:docs/QA.md`, Q141-Q149: `git show fde5129:docs/QA.md`, Q150-Q155: `git show e295bcd:docs/QA.md`,
+Q156-Q160: `git show 58c164f:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -29,25 +30,22 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q156 (M) A second finger while one draws (D-093 Am. 1).** Draw a line, and without lifting the finger put a second one down and zoom -> the line stays, the
-picture zooms; Undo takes the line back. The same with a shape. A quick pinch -> nothing is left on the picture.
+**Q161 (D) What leaves, leaves smoothly (D-095 Am. 3).** Open and close the Layers panel, slowly and quickly, with a picture smaller and one bigger than the
+window -> it slides out to the right over the picture, nothing flashes at the edge. Close History with some steps in it -> its small pictures stay to
+the end. Settings > About > Take the tour, Escape -> the dark behind it fades. Ctrl+H twice -> the yellow bar comes down and goes up.
 
-**Q157 (D) Settings > Classic interface > "Classic - follow the system setting"** -> Classic Light or Dark, as KDE; it changes with KDE.
+**Q162 (D) Paint projects (D-098).** Draw on three layers, hide one, choose the middle one.
+1. Ctrl+Shift+S -> "Save As" with the type "Paint project (*.paint)" -> a `.paint` file.
+2. Ctrl+N, then File > Open, or drop the file on the window -> all layers, the same one hidden, the middle one active. Draw, Ctrl+S -> a project again, and no
+   question about flattening.
+3. The file in Windows 11 Paint (VM) -> the same layers, all of them shown. Draw there, save, open it here -> what was drawn is there.
+4. File > Save as > PNG picture -> the question, with "Save as project file" first.
+5. A photo of your own on two layers -> saved and opened in a few seconds, and the window goes on working meanwhile.
 
-**Q159 (D) The Layers panel moves (D-095 Am. 1).** Open and close it, also quickly one after the other -> it comes from the right edge, the picture glides
-aside and back, nothing jumps. "+", Move up, a tile dragged -> the tiles glide. Settings > Animations off -> all of it at once. The eye: crossed out
-where a click hides, open where it shows.
+**Q163 (D) "Open with" (D-098).** After the installed app has updated itself (it can ask, or need a day): a right click on a `.paint` file in Dolphin ->
+Open with -> JuStPaint -> its layers. (Before that it is not on the list.)
 
-**Q160 (D) The keys of Windows 11 Paint, in Just (D-097).** The list: `JUST-INVENTORY.md` 6. The ones that feel new:
-1. S, S, I, I, Z, Z -> Select, the other selection, and there and back with the Color picker and the Magnifier.
-2. Select a part, drag it, press Escape -> it is back where it was. Ctrl+Y -> it is there again. Space -> it stays. The same with a pasted picture and a text.
-3. A selection: Alt+arrows -> bigger, smaller. A corner with Shift -> the proportions stay.
-4. Pencil with Shift -> a straight line, level, upright or slanting.
-5. Ctrl+"+" and "-" by the letters -> zoom; on the numpad -> the brush's size.
-6. Nothing selected, Ctrl+C, then Ctrl+V in another program -> the whole picture.
-7. In a text: Ctrl+E, Ctrl+Shift+">", Ctrl+S -> centered, bigger, saved with the text on the picture.
-
-**Q158 (M) Back from the background (D-096).** Draw, open a few heavy apps, come back after some minutes -> the drawing is there, at most after a blink.
+**Q164 (D) A new, empty drawing, Ctrl+Shift+N, wait two seconds** -> no "Recover Document". (It came up in 3.0.0.)
 
 ## Release run
 
