@@ -12,7 +12,7 @@ import { chromium } from "@playwright/test";
 
 const BRAVE = "/usr/bin/brave-origin";
 /** The real GPU, as in a normal window: without it memory and frames say little. */
-const GPU = ["--ignore-gpu-blocklist", "--enable-gpu", "--use-angle=gl-egl", "--enable-gpu-rasterization"];
+export const GPU = ["--ignore-gpu-blocklist", "--enable-gpu", "--use-angle=gl-egl", "--enable-gpu-rasterization"];
 
 /** Splits argv into `name=folder` variants and `--key=value` options. */
 export function read_args(defaults = {}) {

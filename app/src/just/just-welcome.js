@@ -24,21 +24,25 @@ function make_link(label, href) {
 	return link;
 }
 
-/** Start with nothing cached, on one computer (docs/MEASURE.md, 3.2a; Intel i5-8250U, 2026-12-24). */
-const START_MS = { "JuStPaint": 304, "JS Paint 1.1.0": 543 };
+/** A start with the browser running, and with none running, on one computer (docs/MEASURE.md, 3.19; Intel i5-8250U, 2026-12-28). */
+const START_MS = { "JuStPaint": [92, 487], "JS Paint 1.1.0": [308, 898] };
 
 /**
  * Bars that shoot out from the left, each as long and as slow as its number.
- * @param {Record<string, number>} values
+ * @param {Record<string, number[]>} values a second number makes the bar longer, in a lighter color
  * @param {(value: number) => string} format
  */
 function make_bars(values, format) {
-	const most = Math.max(...Object.values(values));
-	return el("div", "just-welcome-bars", Object.entries(values).flatMap(([name, value], i) => {
-		const bar = el("div", `just-welcome-bar${i ? "" : " ours"}`);
-		bar.style.setProperty("--share", String(value / most));
-		return [el("span", "", [localize(name)]), bar, el("span", "just-welcome-value", [format(value)])];
-	}));
+	const most = Math.max(...Object.values(values).flat());
+	return el("div", "just-welcome-bars", Object.entries(values).flatMap(([name, numbers], i) => [
+		el("span", "", [localize(name)]),
+		el("div", "just-welcome-track", numbers.map((value, part) => {
+			const bar = el("div", `just-welcome-bar${i ? "" : " ours"}${part ? " more" : ""}`);
+			bar.style.setProperty("--share", String(value / most));
+			return bar;
+		}).reverse()),
+		el("span", "just-welcome-value", numbers.map((value, part) => el("span", part ? "more" : "", [format(value)]))),
+	]));
 }
 
 const COLORS = ["#e81224", "#f7630c", "#ffb900", "#16c60c", "#0078d7", "#886ce4", "#e3008c"];
@@ -56,7 +60,7 @@ const PAGES = [
 		},
 		more: (/** @type {() => void} */ close) => [
 			button({ label: "Just Paint!", class_name: "just-accent-button just-welcome-go", action: close }),
-			el("p", "just-welcome-note", [localize("Time to start, on the same computer:")]),
+			el("p", "just-welcome-note", [localize("Time to start, on the same computer (lighter: when the browser has to start first):")]),
 			make_bars(START_MS, (value) => `${value} ms`),
 			el("div", "just-welcome-links", LINKS.map(([label, href]) => make_link(label, href))),
 		],
@@ -142,7 +146,7 @@ const PAGES = [
 	{
 		title: "Tiny, and yours",
 		text: "About 2 MB, offline, updates itself. No account, no telemetry: the browser itself blocks every other connection.",
-		make: () => [make_bars({ "JuStPaint": 2, "JS Paint (desktop)": 84, "Windows 11 Paint": 436 }, (value) => `${value} MB`)],
+		make: () => [make_bars({ "JuStPaint": [2], "JS Paint (desktop)": [84], "Windows 11 Paint": [436] }, (value) => `${value} MB`)],
 	},
 	{
 		title: "Why I made this",

@@ -511,3 +511,16 @@ in turns, median (min-max).
   from the start of the program until the app is painted, 7 starts; 0.21 s of it our page. The very first opening, with nothing stored: 0.9 s. Not measured there: with
   Brave closed.
 - The stopwatch has to run inside the VM. Screenshots taken from the host stop the whole machine for each picture, and gave 4 to 9 s.
+
+### 3.19 2026-12-28: the start with and without a running browser, next to JS Paint 1.1.0
+
+`closed-start.mjs`, 9 rounds in turns, median (min-max), on mains: until the app is painted and its tools are there. Both apps were opened before, so
+JuStPaint comes from the Service Worker and JS Paint from the browser's cache; its requests to other sites are cut off, which helps it.
+
+| | Browser running: the page | No browser running: from the start of the program |
+|---|---|---|
+| JS Paint 1.1.0 | 308 (280-344) ms | 898 (769-925) ms |
+| JuStPaint 3.2.0, Just | 92 (80-104) ms | 487 (454-504) ms |
+
+- Without a window, so a real start takes a little longer: with a window in an open browser 0.32 s passed from the start of the program (3.18), 0.21 s of it the page.
+- The browser's files were in memory; right after the computer was turned on it takes longer. To be compared only inside this table.

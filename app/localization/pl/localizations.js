@@ -390,7 +390,7 @@ loaded_localizations("pl", {
 	"Take the tour": "Zobacz, co umie",
 	"Next": "Dalej",
 	"The definitive Paint experience - 100% FOSS, Optimized, No Spyware. Just Paint!": "Paint taki, jaki ma być - 100% FOSS, zoptymalizowany, bez szpiegowania. Po prostu Paint!",
-	"Time to start, on the same computer:": "Czas startu na tym samym komputerze:",
+	"Time to start, on the same computer (lighter: when the browser has to start first):": "Czas startu na tym samym komputerze (jaśniej: gdy najpierw musi wstać przeglądarka):",
 	"Made by": "Autor:",
 	"Your colors stay": "Twoje kolory zostają",
 	"The colors you make in Edit colors are still there after you close the app.": "Kolory z okna Edytuj kolory są tam nadal po zamknięciu aplikacji.",

@@ -38,6 +38,9 @@ test("shown once, at the first start in Just; Just Paint! closes it and one can 
 		["WiN", "https://github.com/WszystkoiNic", "noopener noreferrer"],
 	]);
 	await expect(welcome(page).locator(".just-welcome-made-by")).toHaveText("Made by WiN");
+	// The bars (D-104): the longer, lighter one lies under the other.
+	const bars = () => welcome(page).locator(".just-welcome-track").evaluateAll((tracks) => tracks.map((track) => [...track.children].map((bar) => [bar.classList.contains("more"), Math.round(bar.getBoundingClientRect().width / track.clientWidth * 100)])));
+	await expect.poll(bars).toEqual([[[true, 54], [false, 10]], [[true, 100], [false, 34]]]);
 	await go.click();
 	await expect(page.locator("dialog.just-welcome")).toHaveCount(0);
 	await dragOnCanvas(page);

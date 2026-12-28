@@ -158,7 +158,11 @@
 	font-size: 13px;
 	text-align: left;
 }
+.just-welcome-track {
+	display: grid;
+}
 .just-welcome-bar {
+	grid-area: 1 / 1;
 	height: 10px;
 	border-radius: 5px;
 	background: var(--just-text-disabled);
@@ -167,6 +171,13 @@
 }
 .just-welcome-bar.ours {
 	background: var(--just-accent);
+}
+.just-welcome-bar.more {
+	opacity: 0.35;
+}
+.just-welcome-value .more {
+	margin-left: 8px;
+	color: var(--just-text-secondary);
 }
 .just-welcome-value {
 	font-variant-numeric: tabular-nums;

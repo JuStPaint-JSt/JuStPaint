@@ -3165,3 +3165,11 @@ gets an "Amendment" under it; numbers are never reused.
 - Decision: GitHub Sponsors now: it is where the project lives, and the page exists. One address in three places: About (Win98), Settings > About, and the
   first page of the welcome window, there on the left (Donate, GitHub, Privacy Policy). A second way to pay (Ko-fi for PayPal) can come later, when somebody asks for it.
 - Date: 2026-12-28.
+
+## D-104 The start in the welcome window: two parts of a bar
+- Context (owner, 2026-12-28): the number that counts is the start with the browser running already, as it is for most people most of the time. The
+  bar should show that one, and go on in a lighter color to the start with no browser running. Until now: a start with nothing cached (304 against 543 ms).
+- Decision: both numbers for both apps, taken by one script with one clock (`scripts/bench/closed-start.mjs`, `MEASURE.md` 3.19): JuStPaint 92 and 487 ms,
+  JS Paint 1.1.0 308 and 898 ms. **Not the 131 ms of 3.17:** that script has more of its own in the page, and JS Paint was never measured with it.
+- The line over the bars says what the lighter part is.
+- Date: 2026-12-28.
