@@ -1286,6 +1286,8 @@ test("an unreadable source file does not put the next document into the old sess
 	await openApp(page);
 	const row = [0, ...Array(40).fill([10, 200, 30]).flat()];
 	const png = makePng(40, 30, 2, zlib.deflateRawSync(Buffer.from(Array(30).fill(row).flat())));
+	const old_key = await page.evaluate(() => `image#${location.hash.replace(/^#local:/, "")}`);
+	// (File > New at once: once it is autosaved, the drawing is not stored again.)
 	await page.evaluate(async (base64) => {
 		const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 		const { open_from_image_info, read_image_file } = await import("/src/functions.js");
@@ -1293,11 +1295,6 @@ test("an unreadable source file does not put the next document into the old sess
 			if (error) reject(error); else resolve(info);
 		}));
 		await new Promise((resolve, reject) => open_from_image_info(info, resolve, reject, true));
-	}, png.toString("base64"));
-	await expect.poll(() => readAutosave(page)).toBe(bytesId(png));
-	const old_key = await page.evaluate(() => `image#${location.hash.replace(/^#local:/, "")}`);
-
-	await page.evaluate(async () => {
 		// Like a File whose file changed on disk: the read fails a bit later.
 		/* eslint-disable-next-line no-undef */
 		current_history_node.source_png.arrayBuffer = () => new Promise((_resolve, reject) => setTimeout(() => {
@@ -1305,11 +1302,9 @@ test("an unreadable source file does not put the next document into the old sess
 			reject(new DOMException("The file changed.", "NotReadableError"));
 		}, 50));
 		(await import("/src/functions.js")).file_new();
-	});
+	}, png.toString("base64"));
 	expect(await page.evaluate(() => `image#${location.hash.replace(/^#local:/, "")}`)).not.toBe(old_key);
-	// All writes share one chain, so the new session's first autosave comes
-	// after the old session's last one.
-	await waitForAutosave(page);
+	await expect.poll(() => page.evaluate(async (key) => Boolean(await (await import("/src/storage.js")).autosave_store.get(key)), old_key)).toBe(true);
 	expect(await page.evaluate(() => window.__source_read_failed)).toBe(true);
 
 	const stored = await page.evaluate(async (key) => {

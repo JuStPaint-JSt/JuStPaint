@@ -179,12 +179,36 @@ const autosave_store = {
 	 * @param {Blob} image - a PNG
 	 * @param {AutosavedFile} [file]
 	 * @param {StoredLayers} [layers]
-	 * @returns {Promise<void>}
+	 * @returns {Promise<number>} its `saved`
 	 */
 	set: async (key, image, file, layers) => {
 		/** @type {Autosave} */
 		const autosave = { image, saved: Date.now(), ...(file && { file }), ...(layers && { layers }) };
 		await autosave_transaction("readwrite", (store) => { store.put(autosave, key); });
+		return autosave.saved;
+	},
+	/**
+	 * For a drawing whose picture is stored already: what its file is called now, and that it was here now.
+	 * @param {string} key
+	 * @param {number} stored_at `saved` of the autosave that has the picture. Another one is newer (a second
+	 *   window with the same drawing) and stays as it is, and one that was removed does not come back.
+	 * @param {AutosavedFile} [file]
+	 * @returns {Promise<number>} its `saved`
+	 */
+	update: async (key, stored_at, file) => {
+		await autosave_transaction("readwrite", (store) => {
+			const request = store.get(key);
+			request.onsuccess = () => {
+				/** @type {Autosave | undefined} */
+				const autosave = request.result;
+				if (autosave?.saved === stored_at) {
+					stored_at = Date.now();
+					delete autosave.file;
+					store.put({ ...autosave, saved: stored_at, ...(file && { file }) }, key);
+				}
+			};
+		});
+		return stored_at;
 	},
 	/**
 	 * @param {string} key

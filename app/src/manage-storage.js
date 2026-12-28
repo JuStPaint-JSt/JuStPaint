@@ -97,7 +97,7 @@ function manage_storage() {
 			$tr.prev().find(".remove-button").focus();
 			$tr.next().find(".remove-button").focus();
 
-			autosave_store.remove(k).then(() => { $G.triggerHandler("storage-freed"); }, (error) => {
+			autosave_store.remove(k).then(() => { $G.triggerHandler("storage-freed", [k]); }, (error) => {
 				window.console?.log("Could not remove the autosave:", error);
 			});
 			$tr.remove();

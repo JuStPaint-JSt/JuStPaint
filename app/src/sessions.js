@@ -561,7 +561,7 @@ class LocalSession {
 				.then(() => blob_promise)
 				.then(async (blob) => {
 					if (blob) {
-						await autosave_store.set(ls_key, blob, file, await layers_promise);
+						stored_at = await autosave_store.set(ls_key, blob, file, await layers_promise);
 						write_failed = false;
 						written = being_stored;
 					}
@@ -613,6 +613,8 @@ class LocalSession {
 		let stored = get_shown();
 		/** The same, once it really is in the storage. */
 		let written = stored;
+		/** `saved` of the autosave that has `written`; 0: none that is known. */
+		let stored_at = 0;
 		/** Whether the last attempt failed (e.g. a full disk). */
 		let write_failed = false;
 		const is_stored = (as = stored) => get_shown().every((part, i) => part === as[i]);
@@ -632,6 +634,20 @@ class LocalSession {
 		// For other windows: this drawing is open here, until the session or the window ends.
 		const until_the_end = /** @type {Promise<void>} */ (new Promise((resolve) => { this.unlock = resolve; }));
 		navigator.locks?.request(lock_name(session_id), () => until_the_end).catch(() => { });
+		/**
+		 * The storage has all of the picture: only what its file is called, and that it was here now.
+		 * WHY: a drawing that was left, or opened again, was copied, packed and written once more (a photo: about a
+		 * second on an old computer), and the next one from File > Recent waited for that. (Only for these two: any
+		 * other save has to look whether the canvas is still there, see handle_data_loss().)
+		 */
+		const update_stored = () => {
+			const file = get_file();
+			last_write = last_write.then(() => autosave_store.update(ls_key, stored_at, file)).then((saved_at) => {
+				stored_at = saved_at;
+			}, (error) => {
+				log("The autosave keeps its old name and time:", error);
+			});
+		};
 		// save image to storage
 		this.save_image_to_storage_immediately = () => {
 			if (!has_canvas || canvas_is_lost || is_untouched()) {
@@ -653,6 +669,10 @@ class LocalSession {
 			}
 			if (saving && !ended) {
 				save_again = true;
+				return;
+			}
+			if (ended && !saving && stored_at && is_stored(written)) {
+				update_stored();
 				return;
 			}
 			log(`Saving image to storage: ${ls_key}`);
@@ -755,6 +775,7 @@ class LocalSession {
 			note();
 			if (has_canvas && !canvas_is_lost && !is_untouched() && !is_stored(written) && !($recovery_window && !$recovery_window.closed)) {
 				hand_over(ls_key, get_file());
+				stored_at = 0; // (if the page stays after all: the Service Worker's is another one)
 			}
 		};
 		window.addEventListener("pagehide", this.save_on_close);
@@ -803,6 +824,7 @@ class LocalSession {
 							}
 							has_canvas = true;
 							stored = written = get_shown();
+							stored_at = autosave.saved;
 							const unsaved_name = read_unsaved().get(session_id);
 							if (file) {
 								is_drawing = true;
@@ -816,8 +838,9 @@ class LocalSession {
 							saved = unsaved_name === undefined && file?.saved !== false;
 							update_title();
 							if (session_id === reopened_id) {
-								// Now it is the last one that was open. (Its PNG is stored again as it is.)
-								this.save_image_to_storage_soon();
+								// Now it is the last one that was open.
+								note();
+								update_stored();
 							}
 						}, null, true, true);
 					}
@@ -842,7 +865,10 @@ class LocalSession {
 			given_up = false;
 			this.save_image_to_storage_soon();
 		});
-		$G.on("storage-freed.session-hook", () => {
+		$G.on("storage-freed.session-hook", (_event, key) => {
+			if (key === ls_key) {
+				stored_at = 0; // (removed in Manage Storage: left, it is stored again as a whole)
+			}
 			if (write_failed) {
 				this.save_image_to_storage_soon();
 			}
