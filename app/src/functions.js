@@ -754,13 +754,11 @@ function get_uris(text) {
 	return uris;
 }
 /**
- * Load an image from a local URI: a data: URI (autosave, in-app copy/paste)
- * or a blob: URI of this origin.
- * For basic image loading, see `load_image_simple` instead.
- * WHY: upstream also downloaded http(s) URLs, falling back to CORS proxies and
- * the Wayback Machine. That was removed (D-013): any other URI is rejected
- * before a request is made.
- * @param {string} uri
+ * Load an image from a local URI: a data: URI (in-app copy/paste) or a blob:
+ * URI of this origin.
+ * WHY only these: upstream also downloaded http(s) URLs, falling back to CORS
+ * proxies and the Wayback Machine. That was removed (D-013).
+ * @param {string} uri one of get_uris(), which lets no other through
  * @returns {Promise<ImageInfo>}
  * @throws {Error & { code?: string }}
  */
@@ -769,12 +767,6 @@ async function load_image_from_uri(uri) {
 		const error = new Error("can't load blob: URI from another domain");
 		// @ts-ignore
 		error.code = "cross-origin-blob-uri";
-		throw error;
-	}
-	if (!uri.match(/^(blob|data):/i)) {
-		const error = new Error("only data: and blob: URIs can be loaded");
-		// @ts-ignore
-		error.code = "unsupported-uri";
 		throw error;
 	}
 	const response = await fetch(uri);
@@ -805,8 +797,7 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 		cancel();
 
 		if (!into_existing_session) {
-			$G.triggerHandler("session-update"); // autosave old session
-			new_local_session();
+			new_local_session(); // (stores the drawing that is left)
 		}
 
 		reset_document();
@@ -953,8 +944,7 @@ function file_new() {
 		deselect();
 		cancel();
 
-		$G.triggerHandler("session-update"); // autosave old session
-		new_local_session();
+		new_local_session(); // (stores the drawing that is left)
 
 		reset_document();
 		$G.triggerHandler("view-reset");
