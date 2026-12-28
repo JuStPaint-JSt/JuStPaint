@@ -34,6 +34,7 @@ folders as `name=folder` and run them in turn. An older version:
 | Script | Measures |
 |---|---|
 | `start.mjs` | start time, JS heap, memory of all browser processes |
+| `warm-start.mjs` | the start of an installed copy, from the Service Worker's cache |
 | `undo-memory.mjs` | memory after 50 strokes on 3072x2048, GPU buffers included |
 | `frames.mjs` | frame times and page layouts on a CPU slowed down 4x |
 | `big-picture.mjs` | frame times by picture size, up to 24 million pixels |
