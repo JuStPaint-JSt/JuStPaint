@@ -507,4 +507,7 @@ in turns, median (min-max).
 | 1.40 (1.32-1.88) s; 1.26 (1.23-1.72) s beside the third column | 1.77 (1.58-2.24) s | 3.01 (2.54-3.04) s | 1.53 (1.47-1.66) s |
 
 - **Most of it is the browser:** Edge alone with an empty page takes longer than all of Paint.
+- **On the development laptop** (i5-8250U, CachyOS, Brave Origin 159 already open with the owner's tabs, a window of the app's own, files from the cache): 0.32 (0.28-0.49) s
+  from the start of the program until the app is painted, 7 starts; 0.21 s of it our page. The very first opening, with nothing stored: 0.9 s. Not measured there: with
+  Brave closed.
 - The stopwatch has to run inside the VM. Screenshots taken from the host stop the whole machine for each picture, and gave 4 to 9 s.
