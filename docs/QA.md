@@ -32,6 +32,13 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 **Q175 (D) Extras > Donate (D-103 Am. 1).** Classic interface > Extras -> 💵 Donate, the last item -> your page on GitHub Sponsors in a new tab.
 
+**Q176 (D, M) Remove background (D-105).** Just, the button under Crop (phone: Image > Remove background).
+1. Open a logo or an icon on white -> one click: a checkerboard behind it, no white rim; white pages and eyes in it stay. Ctrl+Z -> all back.
+2. Text tool: write "Bobo 86" in a big font on a white picture, click the button -> the insides of the letters are see-through, too.
+3. A photo of a thing on a plain table or wall, best with a soft shadow -> the thing stays, the shadow goes. A busy photo -> a message, or a bad result: Undo.
+4. Select a part first -> only the selection. Right click > Remove background -> the same.
+5. A photo of your phone (12 MP) on the i7 laptop -> how long does it take? (Here 1 to 1.5 s; the window waits meanwhile.)
+
 ## Release run
 
 ### Installed app

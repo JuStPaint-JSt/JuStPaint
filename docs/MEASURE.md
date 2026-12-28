@@ -524,3 +524,23 @@ JuStPaint comes from the Service Worker and JS Paint from the browser's cache; i
 
 - Without a window, so a real start takes a little longer: with a window in an open browser 0.32 s passed from the start of the program (3.18), 0.21 s of it the page.
 - The browser's files were in memory; right after the computer was turned on it takes longer. To be compared only inside this table.
+
+### 3.20 2026-12-28: Remove background (D-105), development machine
+
+Pictures with real transparency (icons, logos, emoji, letters in 69 fonts) laid on a background, so that the right answer is known; the scripts are in
+`captures/remove-background/`.
+
+| Mean error of the opacity, 131 pictures | White | JPEG | Gray | Shadow | Gradient | Photo | Heavy noise |
+|---|---|---|---|---|---|---|---|
+| A fixed tolerance of 12 % | 3.6 % | 3.9 % | 4.7 % | 7.7 % | 5.0 % | 7.1 % | 10.4 % |
+| Chosen from the rim | 2.1 % | 1.8 % | 2.4 % | 2.2 % | 0.9 % | 4.2 % | 6.0 % |
+
+- **Closed parts in the background's color:** the inside of letters goes in 97.4 % of 2685, of line icons in 81 % of 569. White parts of emoji, icons and logos stay in 97 to
+  99 % of 1950. Holes in drawings of several colors mostly stay white (34 % of the emoji's 690 go): a drawing keeps its white when in doubt.
+- **Time** (`final.mjs time`; to find it, and to cut it out):
+
+| | A drawing | A page full of text | A photo |
+|---|---|---|---|
+| 1920x1080 | 0.23 + 0.03 s | 0.45 + 0.04 s | 0.20 + 0.02 s |
+| 4000x3000 | 1.5 + 0.1 s | 3.1 + 0.2 s | 1.1 + 0.1 s |
+| 6000x4000 | 2.9 + 0.3 s | 6.0 + 0.6 s | 2.2 + 0.3 s |

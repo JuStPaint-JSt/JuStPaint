@@ -243,6 +243,8 @@ loaded_localizations("pl", {
 	"Transparent selection": "Przezroczyste zaznaczenie",
 	"Delete": "Usuń",
 	"Crop": "Przytnij",
+	"Remove background": "Usuń tło",
+	"There is no plain background to remove here.": "Nie ma tu jednolitego tła do usunięcia.",
 	"Rotate": "Obróć",
 	"Rotate right 90°": "Obróć w prawo o 90°",
 	"Rotate left 90°": "Obróć w lewo o 90°",

@@ -2285,6 +2285,7 @@ function meld_selection_into_canvas(going_to_history_node) {
 }
 /** While the last letters of a text that was put down are not on the picture yet: a file waits for them. @type {Promise<void> | null} */
 let late_text = null;
+const get_late_text = () => late_text;
 /**
  * @param {boolean} [going_to_history_node]
  */
@@ -4142,7 +4143,7 @@ export {
 	latest_news_version,
 	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, can_be_written, check_project, clear, copy_picture, crop_to_selection, delete_selection, delete_what_was_cut, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
-	file_info, file_save_as, get_canvas_to_copy, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
+	file_info, file_save_as, get_canvas_to_copy, get_image_blob, get_late_text, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, on_every_layer, open_flattened_copy, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, take_back, toggle_grid,
 	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
 	update_magnified_canvas_size, update_title, view_bitmap, write_image_file

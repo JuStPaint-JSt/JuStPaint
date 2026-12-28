@@ -68,6 +68,7 @@ const ICONS = {
 	"invert-selection": { body: squares([0, 3]) },
 	"delete": "delete",
 	"crop": "crop",
+	"remove-background": "video_background_effect",
 	"rotate": { body: under("blue", "M16 10.41V16H5.82z") + fluent("rotate_right") },
 	"rotate-left": "rotate_left",
 	"rotate-180": { body: '<path d="M3.5 3.5 8.5 16.5V7z"/>' + lines("M16.5 16.5 11.5 3.5V13z") },

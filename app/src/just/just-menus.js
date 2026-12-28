@@ -9,6 +9,7 @@ import { TAU } from "../helpers.js";
 import { flip_horizontal, flip_vertical, rotate } from "../image-manipulation.js";
 import { manage_storage } from "../manage-storage.js";
 import { shortcut, window_shortcut } from "../menus.js";
+import { use_part } from "./just-ui.js";
 import { zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 
@@ -270,11 +271,11 @@ const FLIP_ITEMS = [
 	{ label: "Flip vertical", icon: "flip", action: () => { flip_vertical(); } },
 	{ label: "Flip horizontal", icon: "flip-horizontal", action: () => { flip_horizontal(); } },
 ];
+const remove_background = () => { use_part(() => import("./just-remove-background.js"), (part) => { part.remove_background(); }); }; // (D-105)
 
 /**
  * The canvas's context menu (D-037 D6), as in Windows 11 Paint
- * (`captures/reference/just/context-menu.png`) without its AI items (Remove
- * background, Generative erase).
+ * (`captures/reference/just/context-menu.png`) without its AI item (Generative erase).
  * @param {() => void} copy_visible_layers
  * @returns {OSGUIMenuFragment[]}
  */
@@ -325,6 +326,10 @@ const make_canvas_menu = (copy_visible_layers) => in_user_language([
 		action: () => { delete_selection(); },
 	},
 	MENU_DIVIDER,
+	{
+		label: "Remove background",
+		action: remove_background,
+	},
 	{
 		label: "Rotate",
 		submenu: ROTATE_ITEMS,
@@ -377,6 +382,7 @@ const MENU_ICONS = {
 	"Select all": "select-all",
 	"Invert selection": "invert-selection",
 	"Delete": "delete",
+	"Remove background": "remove-background",
 	"Rotate": "rotate",
 	"Flip": "flip",
 	"Resize": "resize",
@@ -384,4 +390,4 @@ const MENU_ICONS = {
 	...Object.fromEntries([...ROTATE_ITEMS, ...FLIP_ITEMS].map(({ label, icon }) => [label, icon])),
 };
 
-export { FLIP_ITEMS, MENU_ICONS, ROTATE_ITEMS, make_canvas_menu, make_just_menus };
+export { FLIP_ITEMS, MENU_ICONS, ROTATE_ITEMS, make_canvas_menu, make_just_menus, remove_background };

@@ -63,6 +63,7 @@ const OWN_ICONS = {
 	"Invert Selection": "invert-selection",
 	"Turn Selection": "rotate",
 	"Clear Image": "delete",
+	"Remove background": "remove-background",
 	"Resize Canvas": "canvas-size",
 	"Enlarge Canvas For Paste": "canvas-size",
 	...Object.fromEntries(["New layer", "Duplicate layer", "Merge down", "Move layer", "Delete layer", "Hide layer", "Show layer", "Hide background", "Show background", "Background color"].map((name) => [name, "layers"])),
@@ -198,6 +199,7 @@ function show_history(place) {
 	$history?.close();
 	const own_icons = by_name(OWN_ICONS);
 	const own_names = by_name(OWN_NAMES);
+	const of_selection = ` (${localize("Selection")})`;
 
 	const list = el("div", "just-history-list");
 	list.tabIndex = 0;
@@ -240,7 +242,7 @@ function show_history(place) {
 	/** @param {HistoryNode} step */
 	const make_row = (step) => {
 		const [file_name] = [step.icon].flat();
-		const icon_id = own_icons.get(step.name) ?? ICONS[file_name?.split(".")[0]] ?? "history";
+		const icon_id = own_icons.get(step.name.replace(of_selection, "")) ?? ICONS[file_name?.split(".")[0]] ?? "history";
 		const label = localize(own_names.get(step.name) ?? (step.name || "Unknown"));
 		const row = el("div", "just-history-step", [
 			el("div", "just-history-thumbnail", [icon(icon_id)]),

@@ -378,6 +378,10 @@ body {
 	grid-auto-flow: column;
 	gap: 4px;
 }
+/* While the picture is worked on (D-105). */
+.just-busy, .just-busy * {
+	cursor: wait !important;
+}
 .just-image-grid {
 	grid-template-columns: var(--just-control) auto;
 }

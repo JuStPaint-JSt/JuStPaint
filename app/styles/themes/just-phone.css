@@ -355,9 +355,6 @@
 .just-phone .just-image-grid {
 	display: contents;
 }
-.just-phone .just-image-grid > span {
-	display: none;
-}
 .just-phone .just-shapes-gallery {
 	flex: 1 1 100%;
 	height: auto;

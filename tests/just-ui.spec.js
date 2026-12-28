@@ -1661,7 +1661,7 @@ test("canvas context menu and Ctrl+Shift+I (D-037 D6)", async ({ page }) => {
 	});
 	await openJust(page);
 	const popup = page.locator(".menu-popup:visible");
-	const labels = ["Cut", "Copy", "Paste", "Copy visible layers", "Crop", "Select all", "Invert selection", "Delete", "Rotate", "Flip", "Resize", "Invert color"];
+	const labels = ["Cut", "Copy", "Paste", "Copy visible layers", "Crop", "Select all", "Invert selection", "Delete", "Remove background", "Rotate", "Flip", "Resize", "Invert color"];
 	// The pencil draws with color 2 on a right click.
 	let box = await page.locator(".main-canvas").boundingBox();
 	await page.mouse.move(box.x + 20, box.y + 20);

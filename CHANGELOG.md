@@ -7,6 +7,9 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 ## Unreleased
 
 ### Added
+- **Just: Remove background** (D-105), under Crop and in the canvas's menu, as in Windows 11 Paint but without AI: one click, and the plain background of the
+  selection or the layer is transparent, with a soft edge. It decides by itself how much to take, and what is a hole (the inside of an "o") and what a white
+  part of the drawing (a page, an eye).
 - Donate leads to GitHub Sponsors: in About, in Settings, on the first page of the welcome window and, as in JS Paint, in the Extras menu.
 
 ### Changed

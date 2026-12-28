@@ -8,7 +8,7 @@ import { crop_to_selection, delete_selection, get_tool_by_id, image_stretch_and_
 import { $G } from "../helpers.js";
 import { app_window_query, window_shortcut } from "../menus.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT, TEXTURED_BRUSHES } from "../tools.js";
-import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
+import { FLIP_ITEMS, ROTATE_ITEMS, remove_background } from "./just-menus.js";
 import { has_open_shape, stop_trying, try_on } from "./just-open-shape.js";
 import { shape_textures } from "./just-ribbon.js";
 import { load_shape_textures, path_shapes, prepare_fills } from "./just-shapes.js";
@@ -386,6 +386,7 @@ function build_toolbar(set_text_color, toggle_layers) {
 	// #region Image
 	const crop = button({ icon: "crop", tooltip: "Crop", action: () => { crop_to_selection(); } });
 	on_update(() => { crop.disabled = !selection; });
+	const cut_out = button({ icon: "remove-background", tooltip: "Remove background", action: remove_background });
 	const rotate_flyout = make_flyout();
 	rotate_flyout.append(...ROTATE_ITEMS.map((item) => flyout_item(item)));
 	const rotate_button = dropdown("rotate", "Rotate", rotate_flyout);
@@ -402,8 +403,8 @@ function build_toolbar(set_text_color, toggle_layers) {
 	show_resize_key();
 	app_window_query.addEventListener("change", show_resize_key);
 	const image_group = make_group("Image", "resize", [
-		// Column by column: Crop over the empty place of Remove background (omitted, D-036).
-		el("div", "just-grid just-image-grid", [crop, el("span"), rotate_button, flip_button]),
+		// Column by column.
+		el("div", "just-grid just-image-grid", [crop, cut_out, rotate_button, flip_button]),
 		resize,
 	]);
 	// #endregion

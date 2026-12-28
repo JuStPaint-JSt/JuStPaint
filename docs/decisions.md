@@ -3174,3 +3174,27 @@ gets an "Amendment" under it; numbers are never reused.
   JS Paint 1.1.0 308 and 898 ms. **Not the 131 ms of 3.17:** that script has more of its own in the page, and JS Paint was never measured with it.
 - The line over the bars says what the lighter part is.
 - Date: 2026-12-28.
+
+## D-105 Remove background: one click that decides by itself (3.3)
+- Context: D-062 wanted a small algorithm without a model. The plan had (A) one click as in Windows 11 Paint, which left the white inside of letters, or
+  (B) a flyout with Tolerance and "Also inside closed shapes", which took the white page out of an icon. The owner (2026-12-28): A, if the algorithm looks at the
+  picture first and chooses both by itself.
+- Decision: **A, no options.** Under Crop, in the canvas's menu over Rotate, on a phone beside Crop. The selection, or without one the active layer; one Undo step.
+  Only in Just (D-031). Loaded with the first click.
+- **How:** the most frequent color of the rim is the background, with what it goes over to (a gradient) and what is on all four sides (a checkered pattern); not any
+  frequent color, or a person whom the lower edge cuts off loses the body. A fill goes inwards from there, and the background's color goes along with it, so that a
+  gradient or a soft shadow goes too; the pixels between background and object become partly transparent and get the object's own color.
+- **Tolerance:** from how uneven the rim is. Even (a drawing, a screenshot): 3.5 % and a color that follows fast; noisy (a photo): up to 12 % and slowly. Measured on 131
+  pictures with a known answer on seven backgrounds: 18 to 58 % of the errors of a fixed 12 % (`MEASURE.md` 3.20).
+- **Closed parts, each for itself:** another color than white or black in there is background. White or black: is the shape around it of one ink (a letter, a line
+  icon, a ring)? A hole. Of more colors (a drawing)? It stays, but for loose ones like glasses. One ink, but a wide sheet with a thin outline (a sign, a table, a house
+  drawn with the pencil), or a mark on a solid badge? It stays, with all that is on it. Thresholds from 6000 closed parts of letters in 69 fonts, emoji and icons.
+- **See-through already:** what is transparent from the edge on is not looked at. A piece of any other shape than a box (turned, or a pasted lasso) needs one color
+  nearly all around, and more of it than a drawing's outline has. Twice in a row does nothing: the color around an object that was cut out is its own.
+- Rejected: one switch for the whole picture (a page with an "o" beside it needs both); its own rule for shadows (no better than the fast color).
+- **In the window's thread, with a wait cursor** (as D-063: a Worker gives the result later and needs the picture locked): 1920x1080 0.2 to 0.5 s, 12 megapixels
+  1.1 to 1.5 s, a page full of small text of that size 3 s (i5-8250U, `MEASURE.md` 3.20).
+- Known limits: hair, a busy photo, an object in the background's color without an outline, a pale thing that its own shadow touches, the handle of a mug in one
+  color, an (R) in a circle (built like a sign). Select that part and click again.
+- Pixels that were read are not written back (D-035): the background is cut out with a mask, only the rim gets new colors.
+- Date: 2026-12-28.

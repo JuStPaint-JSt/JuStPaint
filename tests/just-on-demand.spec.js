@@ -19,7 +19,7 @@ test("a start does not ask for the code of the windows; the first use does, once
 	page.on("request", (request) => { asked.push(new URL(request.url()).pathname.split("/").pop()); });
 	await openJust(page);
 	await page.waitForTimeout(500);
-	for (const name of ["just-dialogs.js", "just-edit-colors.js", "just-welcome.js", "just-history.js", "just-layers.js", "just-news.js", "just-recent.js", "just-text-editor.js"]) {
+	for (const name of ["just-dialogs.js", "just-edit-colors.js", "just-welcome.js", "just-history.js", "just-layers.js", "just-news.js", "just-recent.js", "just-remove-background.js", "just-text-editor.js"]) {
 		expect(asked, name).not.toContain(name);
 	}
 	for (const [title, , open] of [...WINDOWS, ...WINDOWS]) {
@@ -109,11 +109,11 @@ test("the canvas's menu is made with its first opening, icons and all; the first
 	const canvas = page.locator(".main-canvas");
 	await canvas.click({ button: "right", position: { x: 100, y: 80 } });
 	const items = page.locator(".just-context-menu:visible .menu-item");
-	await expect(items).toHaveCount(12);
+	await expect(items).toHaveCount(13);
 	const { x, y } = await canvas.boundingBox();
 	const place = await page.locator(".just-context-menu:visible").boundingBox();
 	expect([place.x - x - 100, place.y - y - 80].map(Math.abs).every((far) => far <= 2)).toBe(true);
-	expect(await frame.evaluate(({ icons }) => icons)).toEqual(Array(12).fill(true));
+	expect(await frame.evaluate(({ icons }) => icons)).toEqual(Array(13).fill(true));
 	await items.filter({ hasText: "Select all" }).click();
 	await expect(page.locator(".selection")).toBeVisible();
 	await expect(items).toHaveCount(0);

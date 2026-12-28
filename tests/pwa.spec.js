@@ -101,7 +101,10 @@ for (const family of ["win98", "just"]) {
 			await expect(page.locator("dialog")).toHaveCount(0);
 			await page.keyboard.press("Escape");
 			await page.keyboard.press("Shift+F10");
-			await expect(page.locator(".just-context-menu:visible .menu-item")).toHaveCount(12);
+			await expect(page.locator(".just-context-menu:visible .menu-item")).toHaveCount(13);
+			await page.keyboard.press("Escape");
+			await page.getByRole("button", { name: "Remove background" }).click();
+			await expect(page.locator(".message-box")).toContainText("no plain background"); // (an empty picture)
 			await page.keyboard.press("Escape");
 		}
 		// The other family's code, never used before, loads offline too.
