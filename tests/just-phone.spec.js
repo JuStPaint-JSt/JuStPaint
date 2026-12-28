@@ -420,6 +420,133 @@ test("Text: a tap opens a box, a tap beside it puts the text down and no more", 
 	expect(await ink(page)).toBeGreaterThan(20);
 });
 
+/**
+ * An open text box in the middle of the picture, 120 px wide and 80 high on the screen, with a word in it. Fingers
+ * here are in CSS px, for the browser itself to find what they press.
+ */
+const open_text_box = async (page) => {
+	await open(page);
+	await pick(page, "Tools", "Text");
+	const { x, y } = await page.locator(".main-canvas").boundingBox();
+	const cdp = await page.context().newCDPSession(page);
+	const send = (type, ...points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([px, py], id) => ({ x: px, y: py, id })) });
+	const drag = async (from, to, hold = 0) => {
+		await send("touchStart", from);
+		await page.waitForTimeout(hold);
+		for (let i = 1; i <= 5; i++) {
+			await send("touchMove", [from[0] + (to[0] - from[0]) * i / 5, from[1] + (to[1] - from[1]) * i / 5]);
+		}
+		await send("touchEnd");
+		await page.waitForTimeout(50);
+	};
+	await drag([x + 90, y + 150], [x + 210, y + 230]);
+	await expect(page.locator("div.textbox-editor")).toBeFocused();
+	await page.keyboard.type("Hello");
+	const box = async () => {
+		const { x: left, y: top, width, height } = await page.locator(".textbox").boundingBox();
+		return { left, top, width, height, right: left + width, bottom: top + height };
+	};
+	return { send, drag, box };
+};
+
+test("a finger takes hold of a text box beside its frame, on it and in the text; a tap sets the caret", async ({ page }) => {
+	const { send, drag, box } = await open_text_box(page);
+	/** Where it is moved to, and that it is only moved. */
+	const moves = async (name, from, hold) => {
+		const before = await box();
+		await drag(from(before), from(before).map((at) => at + 30), hold);
+		const after = await box();
+		expect(Math.abs(after.left - before.left - 30), name).toBeLessThan(3);
+		expect(Math.abs(after.top - before.top - 30), name).toBeLessThan(3);
+		expect([after.width, after.height], name).toEqual([before.width, before.height]);
+		await drag([after.right - 40, after.bottom - 30], [after.right - 70, after.bottom - 60]); // and back
+	};
+	// (What the browser may do with a touch itself: in the text a long press opens its own menu.)
+	await page.evaluate(() => {
+		window.addEventListener("touchstart", (event) => { document.documentElement.dataset.touch = event.defaultPrevented ? "ours" : "the browser's"; });
+	});
+	const touch = page.locator("html");
+	// WHY: the browser gives what is up to 10 px beside a text field (16 for a big thumb) to the field.
+	await moves("beside the frame", ({ left, top }) => [left + 34, top - 6]);
+	await drag([(await box()).left + 34, (await box()).top - 6], [(await box()).left + 34, (await box()).top - 6], 600);
+	await expect(touch).toHaveAttribute("data-touch", "ours");
+	await moves("in the text", ({ left, top }) => [left + 30, top + 30]);
+	await expect(touch).toHaveAttribute("data-touch", "the browser's");
+	await moves("in the text, after a while", ({ left, top }) => [left + 30, top + 30], 250);
+	/** The corner at the right and bottom, and a handle at the side. */
+	const resizes = async (name, from, [dx, dy]) => {
+		const before = await box();
+		const start = from(before);
+		await drag(start, [start[0] + dx, start[1] + dy]);
+		const after = await box();
+		expect([Math.round(after.left), Math.round(after.top)], name).toEqual([Math.round(before.left), Math.round(before.top)]);
+		expect(Math.sign(Math.round((after.width - before.width) / 10)), name).toBe(Math.sign(dx));
+		expect(Math.sign(Math.round((after.height - before.height) / 10)), name).toBe(Math.sign(dy));
+	};
+	await resizes("beside the corner", ({ right, bottom }) => [right + 5, bottom + 5], [30, 30]);
+	await resizes("inside the corner", ({ right, bottom }) => [right - 4, bottom - 4], [-30, -30]);
+	await resizes("beside the side", ({ right, top, height }) => [right + 6, top + height / 2], [30, 0]);
+	expect(await page.evaluate(() => [document.activeElement.textContent, getSelection().isCollapsed, undos.length])).toEqual(["Hello", true, 0]);
+	// A tap, also over a handle that reaches into the box.
+	const { left, top } = await box();
+	for (const at of [[left + 3, top + 5], [left + 22, top + 14]]) {
+		await page.keyboard.press("End");
+		await send("touchStart", at);
+		await send("touchEnd");
+		await expect.poll(() => page.evaluate(() => getSelection().anchorOffset), String(at)).toBeLessThan(5);
+	}
+	expect(await page.evaluate(() => textbox.$editor[0] === document.activeElement)).toBe(true);
+	// The tap after a quick drag in the text counts.
+	await drag([left + 30, top + 30], [left + 60, top + 60]);
+	const bold = page.locator('.just-text-bar [aria-label="Bold"]');
+	await bold.tap();
+	await expect(bold).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a finger that holds a word goes on selecting; a second finger moves the view, not the text box", async ({ page }) => {
+	const { send, drag, box } = await open_text_box(page);
+	const before = await box();
+	const middle = [before.left + 30, before.top + 14];
+	// (Android selects the word itself.)
+	await send("touchStart", middle);
+	await page.evaluate(() => getSelection().selectAllChildren(textbox.$editor[0]));
+	await page.waitForTimeout(450);
+	await send("touchMove", [middle[0] + 40, middle[1] + 40]);
+	await send("touchEnd");
+	expect(await box()).toEqual(before);
+	expect(await page.evaluate(() => String(getSelection()))).toBe("Hello");
+	// What is selected already does not keep the box in its place.
+	await drag(middle, [middle[0] + 20, middle[1] + 20]);
+	expect((await box()).left).toBeGreaterThan(before.left + 15);
+
+	const state = () => page.evaluate(() => [textbox?.x, textbox?.y, textbox?.$editor[0].textContent, undos.length]);
+	const [was, zoom] = [await state(), await page.evaluate(() => magnification)];
+	const { left, top } = await box();
+	const [a, b] = [[left + 30, top + 40], [left + 110, top + 40]];
+	await send("touchStart", a);
+	await page.waitForTimeout(200);
+	await send("touchStart", a, b);
+	for (let i = 1; i <= 5; i++) {
+		await send("touchMove", [a[0] - i * 8, a[1]], [b[0] + i * 8, b[1]]);
+		await page.waitForTimeout(20);
+	}
+	await send("touchEnd");
+	await expect.poll(() => page.evaluate(() => magnification)).toBeGreaterThan(zoom * 1.3);
+	expect(await state()).toEqual(was);
+	// One that comes while the box is dragged: the box stays where it is by then.
+	await page.evaluate(async () => { (await import("/src/just/just-zoom.js")).reset_zoom(); });
+	const now = await box();
+	const from = [now.left + 30, now.top + 40];
+	await send("touchStart", from);
+	await send("touchMove", [from[0] + 25, from[1]]);
+	const moved = await state();
+	await send("touchStart", [from[0] + 25, from[1]], [from[0] + 100, from[1]]);
+	await send("touchMove", [from[0] + 10, from[1]], [from[0] + 120, from[1]]);
+	await send("touchEnd");
+	expect(moved[0]).toBeGreaterThan(was[0]);
+	expect(await state()).toEqual(moved);
+});
+
 test("Polygon: finished or thrown away with a button, or closed near its start", async ({ page }) => {
 	await open(page);
 	const fingers = await make_fingers(page);

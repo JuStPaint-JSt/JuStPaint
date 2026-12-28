@@ -20,8 +20,10 @@ const ACCIDENT = 500;
 const ACCIDENT_MOVED = 250;
 /** Tools that leave nothing on the picture: a second finger always takes them back. */
 const DRAWS_NOTHING = [TOOL_TEXT, TOOL_MAGNIFIER, TOOL_PICK_COLOR];
+/** A finger that lies still for so long (ms) selects the word under it: Android's own gesture. */
+const LONG_PRESS = 400;
 
-/** The first finger's press and moves, kept from the engine. @type {{ events: PointerEvent[], timer: number } | null} */
+/** The first finger's press and moves, kept from the engine, and what it pressed. @type {{ events: PointerEvent[], target: Element, timer: number } | null} */
 let waiting = null;
 /** The finger the engine knows of: it draws or drags, since that press (the time of the event: a slow phone gets to it late). @type {{ last: PointerEvent, press: PointerEvent, has_moved: boolean, was_saved: boolean } | null} */
 let drawing = null;
@@ -43,6 +45,15 @@ const measure = () => {
 /** Whether a finger is further from where it was pressed than one that lies still. @param {PointerEvent} press @param {PointerEvent} event */
 const is_far = (press, event) => Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) >= SLOP;
 
+/**
+ * What is really under a finger. WHY not event.target: Chromium gives a press up to 16 px beside a text field to
+ * the field ("touch adjustment"). The frame and the handles of a text box lie there, and were hardly ever hit.
+ * @param {PointerEvent | Touch} finger
+ */
+const under = ({ clientX, clientY, target }) => document.elementFromPoint(clientX, clientY) ?? /** @type {Element} */ (target);
+/** The text of an open box, if that is what was pressed. @param {Element} target */
+const text_of = (target) => target.closest(".textbox-editor");
+
 /** The fingers move the picture no more. */
 function let_go() {
 	end_pinch(); // (else the next one would begin with how this one stood)
@@ -55,13 +66,18 @@ function stop_waiting() {
 }
 /** Gives the engine what the first finger did. */
 function play_back() {
-	const { events } = waiting;
+	const { events, target } = waiting;
 	stop_waiting();
 	const [press, last] = [events[0], events.at(-1)];
+	const text = text_of(target);
+	const is_selecting = last.timeStamp - press.timeStamp > LONG_PRESS && !getSelection().isCollapsed;
+	// In the text a tap sets the caret, but a drag moves the box, or resizes it: its handles reach in under the text.
+	const dragged = text && is_far(press, last) && !is_selecting &&
+		(document.elementsFromPoint(press.clientX, press.clientY).find((element) => element.matches(".grab-region")) ?? text.parentElement);
 	drawing = { last, press, has_moved: is_far(press, last), was_saved: saved };
 	is_playing_back = true;
 	for (const event of events) {
-		press.target.dispatchEvent(new PointerEvent(event.type, /** @type {PointerEventInit} */ (event)));
+		(dragged || target).dispatchEvent(new PointerEvent(event.type, /** @type {PointerEventInit} */ (event)));
 	}
 	is_playing_back = false;
 }
@@ -148,7 +164,9 @@ function on_down(event) {
 	}
 	const first = waiting?.events.at(-1) ?? drawing?.last;
 	if (!first && !fingers.size) {
-		waiting = { events: [event], timer: window.setTimeout(play_back, WAIT) };
+		const target = under(event);
+		// (In the text only a move or the release tells what the finger wants.)
+		waiting = { events: [event], target, timer: text_of(target) ? 0 : window.setTimeout(play_back, WAIT) };
 		return;
 	}
 	if (waiting) {
@@ -234,7 +252,12 @@ window.addEventListener("pointercancel", on_up, true);
 // WHY: the browser makes gestures of its own out of touches. After a quick stroke it waited for a "fling" to
 // end and threw the next tap away, e.g. on the toolbar. (Text needs them: they set its caret.)
 $canvas_area[0].addEventListener("touchstart", (event) => {
-	if (event.cancelable && get_ui_family() === "just" && !(/** @type {Element} */ (event.target).closest(".textbox-editor"))) {
+	if (event.cancelable && get_ui_family() === "just" && !text_of(under(event.changedTouches[0]))) {
+		event.preventDefault();
+	}
+}, { passive: false });
+$canvas_area[0].addEventListener("touchmove", (event) => {
+	if (event.cancelable && (drawing || fingers.size)) { // (it began in the text and was no tap)
 		event.preventDefault();
 	}
 }, { passive: false });
