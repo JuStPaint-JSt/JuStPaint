@@ -202,6 +202,7 @@ loaded_localizations("pl", {
 	"Manages storage of previously created or opened pictures.": "Zarządza zapamiętanymi obrazami, wcześniej utworzonymi lub otwartymi.",
 	"Project News": "Nowości w projekcie",
 	"Shows news about JuStPaint.": "Pokazuje nowości w programie JuStPaint.",
+	"Supports the project.": "Wspiera projekt.",
 	"Privacy": "Prywatność",
 	"This copy of JuStPaint runs on GitHub Pages. While you are online, every launch checks for updates, so GitHub (Microsoft) sees your IP address.": "Ta kopia programu JuStPaint działa na GitHub Pages. Gdy masz połączenie z internetem, każde uruchomienie sprawdza aktualizacje, więc GitHub (Microsoft) widzi Twój adres IP.",
 	"The app sends nothing else: your images stay on this device. To avoid GitHub, host your own copy (see the README).": "Program nie wysyła nic więcej: Twoje obrazy zostają na tym urządzeniu. Aby ominąć GitHub, uruchom własną kopię (opis w README).",

@@ -3165,6 +3165,7 @@ gets an "Amendment" under it; numbers are never reused.
 - Decision: GitHub Sponsors now: it is where the project lives, and the page exists. One address in three places: About (Win98), Settings > About, and the
   first page of the welcome window, there on the left (Donate, GitHub, Privacy Policy). A second way to pay (Ko-fi for PayPal) can come later, when somebody asks for it.
 - Date: 2026-12-28.
+- **Amendment 1 (owner, 2026-12-28):** also Extras > 💵 Donate, the last item, where JS Paint has it.
 
 ## D-104 The start in the welcome window: two parts of a bar
 - Context (owner, 2026-12-28): the number that counts is the start with the browser running already, as it is for most people most of the time. The

@@ -559,6 +559,12 @@ const menus = {
 			action: () => { show_news(); },
 			description: localize("Shows news about JuStPaint."),
 		},
+		{
+			emoji_icon: "💵",
+			label: localize("Donate"),
+			action: () => { window.open("https://github.com/sponsors/WszystkoiNic", "_blank", "noopener,noreferrer"); }, // (D-103)
+			description: localize("Supports the project."),
+		},
 	],
 };
 

@@ -7,7 +7,7 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 ## Unreleased
 
 ### Added
-- Donate leads to GitHub Sponsors: in About, in Settings and on the first page of the welcome window.
+- Donate leads to GitHub Sponsors: in About, in Settings, on the first page of the welcome window and, as in JS Paint, in the Extras menu.
 
 ### Changed
 - **Just:** the bars in the welcome window show the start with the browser running and, in a lighter color, with none running.

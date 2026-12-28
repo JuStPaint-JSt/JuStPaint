@@ -18,7 +18,7 @@ const MENUS = {
 	"Image": ["Flip/Rotate", "Stretch/Skew", "Invert Colors", "Attributes...", "Clear Image", "Draw Opaque"],
 	"Colors": ["Edit Colors...", "Get Colors", "Save Colors"],
 	"Help": ["About Paint"],
-	"Extras": ["History", "Themes >", "Language >", "Manage Storage", "Project News"],
+	"Extras": ["History", "Themes >", "Language >", "Manage Storage", "Project News", "Donate"],
 	"Extras > Themes": ["System", "Classic Light", "Classic Dark", "Modern Light", "Modern Dark", "Just Light", "Just Dark"],
 	"Extras > Language": ["English", "Polski"],
 };
@@ -345,6 +345,16 @@ test("Project News: every release; NEW shows the latest until News is opened (D-
 	await menu(page, "Extras", "Project News");
 	await expect(indicator).toHaveCount(0);
 	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("3.2.0");
+});
+
+test("Extras > Donate opens GitHub Sponsors, only on a click (D-103)", async ({ page }) => {
+	await openApp(page);
+	await page.evaluate(() => {
+		window.__opened = [];
+		window.open = (...args) => { window.__opened.push(args); return null; };
+	});
+	await menu(page, "Extras", "Donate");
+	expect(await page.evaluate(() => window.__opened)).toEqual([["https://github.com/sponsors/WszystkoiNic", "_blank", "noopener,noreferrer"]]);
 });
 
 test("manifest and page carry the JuStPaint name (D-017)", async ({ page }) => {
@@ -945,7 +955,7 @@ test("Polish: JS Paint strings translated, Alt+letter works (D-024)", async ({ p
 	const extras = page.locator(".menu-button[aria-expanded=true]");
 	await expect(extras).toHaveText("Dodatki (X)");
 	const popup = page.locator(`[id="${await extras.getAttribute("aria-controls")}"]`);
-	expect(stripState(await menuLabels(popup))).toEqual(["Historia", "Motywy >", "Język (L) >", "Zarządzaj pamięcią", "Nowości w projekcie"]);
+	expect(stripState(await menuLabels(popup))).toEqual(["Historia", "Motywy >", "Język (L) >", "Zarządzaj pamięcią", "Nowości w projekcie", "Wesprzyj"]);
 	await page.keyboard.press("t");
 	const themes = page.locator(`[id="${await popup.locator('.menu-item[aria-label="Motywy"]').getAttribute("aria-controls")}"]`);
 	await expect(themes).toBeVisible();
