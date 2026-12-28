@@ -111,6 +111,20 @@ export function canvasSample(page, step = 4) {
 	}, step);
 }
 
+/** Keeps the whole picture in the page, for changeOfPicture(): sending a million numbers out took 10 s a time. */
+export function keepPicture(page) {
+	return page.evaluate(() => { window.kept_picture = main_canvas.getContext("2d").getImageData(0, 0, main_canvas.width, main_canvas.height); });
+}
+/** Largest difference of a channel since keepPicture() (Infinity if the size differs). */
+export function changeOfPicture(page) {
+	return page.evaluate(() => {
+		const { width, height, data } = window.kept_picture;
+		if (width !== main_canvas.width || height !== main_canvas.height) { return Infinity; }
+		const now = main_canvas.getContext("2d").getImageData(0, 0, width, height).data;
+		return data.reduce((max, value, i) => Math.max(max, Math.abs(value - now[i])), 0);
+	});
+}
+
 /** Largest per-channel difference between two samples (Infinity if sizes differ). */
 export function maxDifference(a, b) {
 	if (a.length !== b.length || a[0] !== b[0] || a[1] !== b[1]) return Infinity;

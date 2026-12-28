@@ -2,7 +2,7 @@
 // App globals, read inside page.evaluate():
 /* global airbrush_size:writable, brush_shape:writable, brush_size:writable, main_canvas, main_ctx, monochrome:writable, eraser_size:writable, pencil_size:writable, selected_colors, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
-import { canvasSample, maxDifference, openApp, openJust } from "./helpers.js";
+import { changeOfPicture, keepPicture, openApp, openJust } from "./helpers.js";
 
 /** Picks the Brush. */
 const pick_brush = (page, shape, size, color = "#ff0000") => page.evaluate(async ([shape, size, color]) => {
@@ -282,7 +282,7 @@ test("a stroke looks the same while it is drawn and after, and Undo takes all of
 	const box = await page.locator(".main-canvas").boundingBox();
 	// (Without the dot beside the Size slider, which goes away after a moment.)
 	const shot = () => page.screenshot({ clip: { x: box.x, y: box.y, width: 320, height: 260 } });
-	const before = await canvasSample(page, 1);
+	await keepPicture(page);
 	for (const [color, opacity] of [["#ff0000", 100], ["rgba(0, 80, 255, 0.5)", 100], ["#ff0000", 30], ["rgba(0, 80, 255, 0.5)", 30]]) {
 		await pick_brush(page, "circle", 24, color);
 		await page.locator('.just-slider[aria-label="Opacity"]').fill(String(opacity));
@@ -304,7 +304,7 @@ test("a stroke looks the same while it is drawn and after, and Undo takes all of
 		}, [drawing.toString("base64"), (await shot()).toString("base64")]);
 		expect(difference, `${color} ${opacity}`).toBeLessThan(6);
 		await page.keyboard.press("Control+z");
-		expect(maxDifference(before, await canvasSample(page, 1)), color).toBeLessThan(4);
+		expect(await changeOfPicture(page), color).toBeLessThan(4);
 	}
 });
 
@@ -407,7 +407,7 @@ test("Opacity: each tool keeps its own; at 0 % nothing is drawn, and there is no
 		await expect(opacity).toHaveAttribute("data-tooltip", `Opacity: ${value}%`);
 	}
 	// 0 %, with the eraser and a see-through color too: they would take away what is there.
-	const before = await canvasSample(page, 1);
+	await keepPicture(page);
 	const steps = await page.evaluate(() => undos.length);
 	for (const [id, color] of [["TOOL_BRUSH", "#ff0000"], ["TOOL_BRUSH", "rgba(0, 0, 255, 0.5)"], ["TOOL_ERASER", "#ff0000"]]) {
 		await pick(id);
@@ -415,7 +415,7 @@ test("Opacity: each tool keeps its own; at 0 % nothing is drawn, and there is no
 		await opacity.fill("0");
 		await stroke(page, [[60, 60], [150, 110], [300, 200]]);
 	}
-	expect(maxDifference(before, await canvasSample(page, 1))).toBeLessThan(4);
+	expect(await changeOfPicture(page)).toBeLessThan(4);
 	expect(await page.evaluate(() => undos.length)).toBe(steps);
 	await opacity.fill("100");
 	await stroke(page, [[60, 60], [150, 110]]);
