@@ -320,13 +320,13 @@ const tools = [{
 				this.y_max - this.y_min,
 				contents_within_polygon,
 			);
-			selection.cut_out_background();
 			// (Windows 11 Paint shows the drawn path inside the box.)
 			selection.set_outline({
 				points: this.points.map(({ x, y }) => ({ x: x - this.x_min, y: y - this.y_min })),
 				width: this.x_max - this.x_min,
 				height: this.y_max - this.y_min,
 			});
+			selection.cut_out_background();
 		}, () => box_of(selection));
 	},
 	cancel() {

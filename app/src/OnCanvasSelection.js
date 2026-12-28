@@ -5,7 +5,7 @@ import { OnCanvasObject } from "./OnCanvasObject.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
 import { $G, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
-import { replace_colors_with_swatch } from "./image-manipulation.js";
+import { draw_polygon, replace_colors_with_swatch } from "./image-manipulation.js";
 import { touch_layer } from "./layers.js";
 import { box_of, note_change } from "./picture-snapshots.js";
 import { get_ui_family } from "./theme.js";
@@ -204,13 +204,19 @@ class OnCanvasSelection extends OnCanvasObject {
 	}
 	/** Takes the selection's shape out of the picture. */
 	cut_out_background() {
-		// WHY a mask made from the selection, not the picture's pixels read and
-		// written back: those would bring Brave's noise into the picture (D-063),
-		// and after anything was drawn on a big picture even a small read of it
-		// takes as long as all of it.
+		// WHY a mask, not the picture's pixels read and written back: those would bring Brave's
+		// noise into the picture (D-063), and after anything was drawn on a big picture even a
+		// small read of it takes as long as all of it.
+		main_ctx.save();
 		main_ctx.globalCompositeOperation = "destination-out";
-		main_ctx.drawImage(shape_of(this.source_canvas), this.x, this.y);
-		main_ctx.globalCompositeOperation = "source-over";
+		if (this.outline) {
+			// (A free-form one, not changed yet: nothing has to be read at all.)
+			main_ctx.fillStyle = "black";
+			draw_polygon(main_ctx, this.outline.points.map(({ x, y }) => ({ x: x + this.x, y: y + this.y })), false, true);
+		} else {
+			main_ctx.drawImage(shape_of(this.source_canvas), this.x, this.y);
+		}
+		main_ctx.restore();
 		this.fill_hole();
 	}
 	/** What stays in the picture where the selection was. */
