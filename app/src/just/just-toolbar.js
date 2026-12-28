@@ -2,8 +2,7 @@
 /* global brush_shape:writable, brush_size:writable, return_to_tools:writable, stroke_size:writable, tool_transparent_mode:writable */
 /* global localize, selected_colors, selected_tool, selection */
 // The Just toolbar (D-036, docs/JUST-INVENTORY.md section 3): the groups of
-// Windows 11 Paint, wired to the engine. Features the engine lacks are
-// dummies ("Coming soon!").
+// Windows 11 Paint, wired to the engine.
 import { get_color_slots, select_color_slot, set_color_slots_selectable } from "../color-slots.js";
 import { crop_to_selection, delete_selection, get_tool_by_id, image_stretch_and_skew, invert_selection, select_all, select_tool } from "../functions.js";
 import { $G } from "../helpers.js";

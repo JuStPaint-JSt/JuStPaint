@@ -10,9 +10,6 @@ const ICONS = "images/just/icons.svg";
 /** For dates and times: the app's language, as it is used where the user lives (15:00 or 3 PM). */
 const LOCALE = navigator.languages.find((code) => code.split("-")[0] === get_language()) ?? get_language();
 
-/** Shown by every dummy button and menu item (D-036). */
-const COMING_SOON = localize("Coming soon!");
-
 const ANIMATIONS_KEY = "jspaint just animations";
 
 /**
@@ -240,8 +237,7 @@ function hide_tooltip() {
 // WHY delegated: one listener set covers every control, also ones built
 // later (flyout items); mouse only - touch gets the tooltip of dummies on tap.
 document.addEventListener("pointerover", (event) => {
-	// Menus show their tooltips themselves (just.js, "info" events).
-	if (event.pointerType !== "mouse" || !(event.target instanceof Element) || event.target.closest(".menu-popup")) {
+	if (event.pointerType !== "mouse" || !(event.target instanceof Element)) {
 		return;
 	}
 	const target = /** @type {HTMLElement | null} */ (event.target.closest(".jspaint-just [data-tooltip], .just-flyout [data-tooltip], .just-earlier [data-tooltip]"));
@@ -307,15 +303,13 @@ const is_control = (target) => target instanceof Element && Boolean(target.close
  * on hover and on click or tap.
  * @template {HTMLElement} T
  * @param {T} element
- * @param {string} [name] what it is, before "Coming soon!"
+ * @param {string} name what it is, before "Coming soon!"
  * @returns {T}
  */
-function make_dummy(element, name = element.dataset.tooltip ?? element.getAttribute("aria-label") ?? "") {
+function make_dummy(element, name) {
 	element.classList.add("just-dummy");
-	element.dataset.tooltip = name ? `${localize(name)} - ${COMING_SOON}` : COMING_SOON;
-	element.addEventListener("click", (event) => {
-		event.preventDefault();
-		event.stopPropagation();
+	element.dataset.tooltip = `${localize(name)} - ${localize("Coming soon!")}`;
+	element.addEventListener("click", () => {
 		clearTimeout(tooltip_timer);
 		show_tooltip(element);
 	});
@@ -496,4 +490,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { COMING_SOON, LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option, when_still };
+export { LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option, when_still };

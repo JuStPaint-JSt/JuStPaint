@@ -396,7 +396,6 @@ function make_layers_panel({ horizontal, app, canvas_area, on_toggle }) {
 
 	return {
 		toggle: () => { show(Boolean(panel.hidden)); },
-		update,
 		/** @param {boolean} on the Just UI is there */
 		set_active(on) {
 			panel.classList.toggle("ui-family-hidden", !on);
