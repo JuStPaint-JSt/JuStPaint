@@ -321,7 +321,19 @@ Every version so far: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Why I made this
 
-[TODO]
+I have used Linux for 7 years, and all that time I had no Paint. The alternatives worked differently, were heavy, or had not been updated for years. The one I found and kept was JS Paint: open source, tiny, the Paint of Windows 98 with improvements. A year ago I made a lite version of it by deleting files until something broke. JuStPaint is the proper one.
+
+Everybody knows Paint. It should be there for everybody, on every system: free, light, open, with no store, no AI and no sign-in button.
+
+## About me
+
+Hi, I'm WiN. I have been poking around in phones and computers pretty much since I was born, opening every menu and trying every option. I never had the good hardware. My main laptop came with a 2nd generation Core i3; it is about 15 years old, and I still have it, with a better processor, a new network card and a PTM thermal pad. When your devices are always the slow ones, you learn to get everything out of them. So I optimize things until they fly, because not only the newest hardware should run well.
+
+I have been on Linux since 2019, first Mint, now CachyOS. I set up my first Raspberry Pi about 8 years ago, and today I host my own cloud and DNS at home. My first public project was [OptiGreat](https://github.com/WszystkoiNic/OptiGreat) (2021), a Windows optimizer that I wrote by hand in Batch. If I use something, I have to know how it works.
+
+**Why free and open source?** Because too much ends up closed and behind a paywall, and we only get further when we share what we know. I had this problem and there was no solution, so I made one. Charging others for it would not feel right. If it is worth something to you and you [donate](https://github.com/sponsors/WszystkoiNic), I am really grateful, and it keeps me going.
+
+**How it is made:** Claude Code writes the code. The ideas, the design, the decisions and the testing are mine. The app itself has no AI in it.
 
 ## Built with
 

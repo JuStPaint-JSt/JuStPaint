@@ -1351,6 +1351,9 @@ gets an "Amendment" under it; numbers are never reused.
 - Amendment 5 (2026-12-24, owner): the About window's title is **"About JuStPaint"**, as the
   heading in Just's Settings already says, in both interfaces (it is one window). The Windows 98
   menu item stays "About Paint", as D-025 left it.
+- Amendment 6 (2026-12-28, owner): the README gets "Why I made this" and "About me", from the owner's own words. "About me" says
+  openly that Claude Code writes the code and that the ideas, the design, the decisions and the testing are the owner's: a second
+  place beside "Built with". Commits and pull requests still carry no attribution. What runs on the home server stays unnamed (Amendment 2).
 
 ## D-039 Keys in windows, Settings and text fields
 - Context: owner's bug report (2026-12-20): in the Just UI, Ctrl+"+" and
