@@ -214,3 +214,20 @@ test("a round brush has the same pixels on its small canvas as on upstream's, tw
 	});
 	expect(wrong).toEqual([]);
 });
+
+test("Invert color with transparency: every color and alpha as channel by channel", async ({ page }) => {
+	await openApp(page);
+	await prepare(page);
+	const wrong = await page.evaluate(() => {
+		const { im, make_random } = window.lab;
+		const random = make_random(11);
+		// (Not on real canvases: those round the colors of see-through pixels, and Brave adds its noise.)
+		const picture = new ImageData(Uint8ClampedArray.from({ length: 4 * 70 * 50 }, () => Math.floor(random() * 256)), 70, 50);
+		const expected = picture.data.map((value, i) => (i % 4 === 3 ? value : 255 - value));
+		let written = null;
+		const canvas = document.createElement("canvas"); // (empty: not opaque)
+		im.invert_rgb({ canvas, getImageData: () => picture }, { putImageData: (image_data) => { written = image_data.data; } });
+		return written.filter((value, i) => value !== expected[i]).length;
+	});
+	expect(wrong).toBe(0);
+});
