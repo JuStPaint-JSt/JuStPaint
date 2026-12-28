@@ -576,6 +576,36 @@ test.describe("nothing is lost", () => {
 		expect(await colors(page, PLACES.slice(0, 3))).toEqual([RED, BLUE, BLUE]);
 	});
 
+	const recover = (page) => page.locator(".window", { hasText: "Recover Document" });
+	const change_empty = {
+		"another size": (page) => page.evaluate(() => { window.f.resize_canvas_and_save_dimensions(300, 200); }),
+		"Merge down": async (page) => {
+			await page.locator(".just-layers-button").click();
+			await page.locator(".just-layer[role=option]").first().click({ button: "right" });
+			await page.locator(".just-layer-menu .just-flyout-item", { hasText: "Merge down" }).click();
+		},
+		"Select all": (page) => page.keyboard.press("Control+a"),
+	};
+	for (const [name, change] of Object.entries(change_empty)) {
+		test(`layers with nothing on them yet, and ${name}: nothing was lost, and the autosave goes on`, async ({ page }) => {
+			await openJust(page);
+			await page.evaluate(async () => { window.f = await import("/src/functions.js"); });
+			await page.keyboard.press("Control+Shift+n");
+			await page.waitForFunction(() => current_history_node.layers?.list.length === 2);
+			await change(page); // (before the layer is stored: the last autosave can be the white picture)
+			await expect.poll(async () => (await stored(page))?.layers?.every((layer) => layer === "empty"), { timeout: 8000 }).toBe(true);
+			await page.waitForTimeout(300);
+			await expect(recover(page)).toHaveCount(0);
+			// What is drawn now is stored; when all of it goes, that is a loss again.
+			await page.evaluate(() => { window.f.deselect(); window.f.undoable({ name: "Rectangle" }, () => { main_ctx.fillRect(5, 5, 30, 30); }); });
+			await expect.poll(async () => (await stored(page)).layers.includes("image"), { timeout: 8000 }).toBe(true);
+			const before = await stored(page);
+			await page.evaluate(() => { window.f.undoable({ name: "Lost" }, () => { main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height); }); });
+			await expect(recover(page)).toBeVisible({ timeout: 8000 });
+			expect(await stored(page)).toEqual(before);
+		});
+	}
+
 	test("what a transparent selection leaves out is stored too, and survives a bigger picture that is pasted", async ({ page }) => {
 		await two_layers(page);
 		const select_with_option = () => page.evaluate(() => {

@@ -226,6 +226,22 @@ async function encode_layers() {
 	}
 	return { ...layers, list };
 }
+/** Steps of the history whose layers had something on them when they were stored. @type {WeakSet<HistoryNode>} */
+const had_something = new WeakSet();
+/**
+ * Whether all layers can be blank with nothing lost: on the way to this step there was one where nothing had ever been
+ * drawn on them, and nothing was stored since. WHY not this step alone: a new size, Merge down or a selection makes a
+ * picture of an empty layer, too, as blank as one that was lost ("Recover Document").
+ * @param {HistoryNode} step
+ */
+function may_be_empty(step) {
+	for (let at = step; at && !had_something.has(at); at = at.parent) {
+		if (at.layers?.list.every(({ picture }) => is_empty(picture))) {
+			return true;
+		}
+	}
+	return false;
+}
 /** The same for a window that closes: what is not encoded yet goes as it is (see hand_over). */
 function layers_to_hand_over() {
 	const layers = get_layers();
@@ -421,8 +437,8 @@ function hand_over(key, file) {
 	}
 	const picture = picture_as_shown(false);
 	const { width, height } = picture;
-	// (With layers the whole may be blank, all hidden: they tell, unless all of them are new.)
-	const message = { key, threshold: get_layers() ? -1 : match_threshold, file, may_be_empty: get_layers()?.list.every(({ picture }) => is_empty(picture)) };
+	// (With layers the whole may be blank, all hidden: they tell, unless nothing was ever on them.)
+	const message = { key, threshold: get_layers() ? -1 : match_threshold, file, may_be_empty: Boolean(get_layers()) && may_be_empty(current_history_node) };
 	try {
 		// WHY an ImageBitmap: reading the pixels of a big picture takes longer than the half second the
 		// browser gives a page that closes, and the drawing came back without its last stroke.
@@ -640,6 +656,7 @@ class LocalSession {
 				note();
 			}
 			const layers = get_layers();
+			const step = current_history_node;
 			const layers_promise = encode_layers();
 			layers_promise.catch(() => { }); // (write_snapshot() hears of it)
 			const blob_promise = source_png ?
@@ -653,9 +670,15 @@ class LocalSession {
 					if (ended) {
 						return blob;
 					}
-					// (With layers the whole may be blank, all hidden: they tell, unless all of them are new.)
-					const has_data = layers ? layers.list.every(({ picture }) => is_empty(picture)) || (await layers_promise).list.some(({ image }) => image) : Boolean(blob);
-					return handle_data_loss(has_data) ? null : blob;
+					// (With layers the whole may be blank, all hidden: they tell, unless nothing was ever on them.)
+					let has_data = Boolean(blob);
+					if (layers) {
+						has_data = (await layers_promise).list.some(({ image }) => image);
+						if (has_data) {
+							had_something.add(step);
+						}
+					}
+					return handle_data_loss(has_data || (layers && may_be_empty(step))) ? null : blob;
 				});
 			saving = true; // (after all that could throw: it would stay, and nothing would be saved again)
 			write_snapshot(blob_promise, layers_promise).then(() => {
