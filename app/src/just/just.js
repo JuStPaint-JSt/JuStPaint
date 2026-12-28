@@ -233,14 +233,14 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	});
 	const menu_bar = MenuBar(just_menus);
 	menu_bar.setKeyboardScope(); // until set_active(true)
+	const icon_by_label = new Map(Object.entries(MENU_ICONS).map(([label, id]) => [localize(label), id]));
 	/**
 	 * Puts icons where a menu's check marks are, as Windows 11 Paint.
 	 * @param {Element | null} popup
 	 */
 	const add_menu_icons = (popup) => {
-		const by_label = new Map(Object.entries(MENU_ICONS).map(([label, id]) => [localize(label), id]));
 		for (const item of popup?.querySelectorAll(".menu-item") ?? []) {
-			const id = by_label.get(item.getAttribute("aria-label") ?? "");
+			const id = icon_by_label.get(item.getAttribute("aria-label") ?? "");
 			if (id) {
 				item.classList.add("just-menu-item-icon");
 				item.querySelector(".menu-item-checkbox-area")?.append(icon(id));
@@ -281,38 +281,46 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	});
 
 	// #region Canvas context menu (D-037 D6)
-	// WHY a menu bar of its own: os-gui has no context menus, but its menu
-	// bar's popups bring submenus (Rotate, Flip) and keyboard use. Its only
-	// button is an invisible point (CSS) placed where the menu should open.
-	const context_menu = { Canvas: make_canvas_menu(copy_visible_layers) };
-	const context_menu_bar = MenuBar(context_menu);
-	follow_window_shortcuts(context_menu_bar, context_menu);
-	context_menu_bar.setKeyboardScope(); // no Alt keys of its own
-	const context_anchor = context_menu_bar.element;
-	context_anchor.classList.add("jspaint-just", "just-context-anchor");
-	context_anchor.setAttribute("aria-hidden", "true");
-	document.body.append(context_anchor);
-	// When the menu closes, os-gui gives the focus back to the menu button
-	// (Escape) or leaves it in the hidden popup (an item chosen with nothing
-	// focused before): either would keep the keys from the canvas.
-	const context_button = /** @type {HTMLElement} */ (context_anchor.querySelector(".menu-button"));
-	const context_popup = /** @type {HTMLElement} */ (document.getElementById(context_button.getAttribute("aria-controls") ?? ""));
-	// Icons, as Windows 11 Paint's (os-gui menus have none: they go in the
-	// empty checkbox column), in the menu and its Rotate and Flip submenus.
-	for (const popup of [context_popup, ...[...context_popup.querySelectorAll(".menu-item[aria-controls]")].map((item) => document.getElementById(item.getAttribute("aria-controls") ?? ""))]) {
-		popup?.classList.add("just-context-menu");
-		add_menu_icons(popup);
-	}
-	context_button.addEventListener("focus", () => {
-		if (context_button.getAttribute("aria-expanded") !== "true") {
-			context_button.blur();
+	/**
+	 * Made when it is first opened (D-048): 18 rows with an icon, and what a menu bar listens to.
+	 * WHY a menu bar of its own: os-gui has no context menus, but its menu
+	 * bar's popups bring submenus (Rotate, Flip) and keyboard use. Its only
+	 * button is an invisible point (CSS) placed where the menu should open.
+	 */
+	const make_context_menu = () => {
+		const menus = { Canvas: make_canvas_menu(copy_visible_layers) };
+		const bar = MenuBar(menus);
+		follow_window_shortcuts(bar, menus);
+		bar.setKeyboardScope(); // no Alt keys of its own
+		const anchor = bar.element;
+		anchor.classList.add("jspaint-just", "just-context-anchor");
+		anchor.setAttribute("aria-hidden", "true");
+		document.body.append(anchor);
+		// When the menu closes, os-gui gives the focus back to the menu button
+		// (Escape) or leaves it in the hidden popup (an item chosen with nothing
+		// focused before): either would keep the keys from the canvas.
+		const menu_button = /** @type {HTMLElement} */ (anchor.querySelector(".menu-button"));
+		const popup = /** @type {HTMLElement} */ (document.getElementById(menu_button.getAttribute("aria-controls") ?? ""));
+		// Icons, as Windows 11 Paint's (os-gui menus have none: they go in the
+		// empty checkbox column), in the menu and its Rotate and Flip submenus.
+		for (const each of [popup, ...[...popup.querySelectorAll(".menu-item[aria-controls]")].map((item) => document.getElementById(item.getAttribute("aria-controls") ?? ""))]) {
+			each?.classList.add("just-context-menu");
+			add_menu_icons(each);
 		}
-	});
-	context_button.addEventListener("release", () => {
-		if (document.activeElement instanceof HTMLElement && context_popup.contains(document.activeElement)) {
-			document.activeElement.blur();
-		}
-	});
+		menu_button.addEventListener("focus", () => {
+			if (menu_button.getAttribute("aria-expanded") !== "true") {
+				menu_button.blur();
+			}
+		});
+		menu_button.addEventListener("release", () => {
+			if (document.activeElement instanceof HTMLElement && popup.contains(document.activeElement)) {
+				document.activeElement.blur();
+			}
+		});
+		return { anchor, menu_button, popup };
+	};
+	/** @type {ReturnType<typeof make_context_menu> | undefined} */
+	let context_menu;
 	/**
 	 * @param {number} x client px
 	 * @param {number} y
@@ -321,24 +329,26 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const open_context_menu = (x, y, from_keyboard) => {
 		menu_bar.closeMenus();
 		close_flyout();
+		context_menu ??= make_context_menu();
+		const { anchor, menu_button, popup } = context_menu;
 		// WHY: open already, it closed with this same click, and is still on its
 		// way out: shown again before it is gone, it would not slide in (D-056).
-		for (const animation of context_popup.getAnimations()) {
+		for (const animation of popup.getAnimations()) {
 			animation.finish();
 		}
-		context_popup.getBoundingClientRect(); // (the page notices that it is gone)
-		context_anchor.style.left = `${x}px`;
-		context_anchor.style.top = `${y}px`;
-		context_button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+		popup.getBoundingClientRect(); // (the page notices that it is gone)
+		anchor.style.left = `${x}px`;
+		anchor.style.top = `${y}px`;
+		menu_button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
 		// (os-gui keeps it within the window's width only.) Too low: it opens
 		// upwards from the point, as a native menu; failing that, it moves up.
-		const rect = context_popup.getBoundingClientRect();
+		const rect = popup.getBoundingClientRect();
 		if (rect.bottom > innerHeight) {
 			const top = y - rect.height >= 0 ? y - rect.height : Math.max(0, innerHeight - rect.height);
-			context_popup.style.top = `${top + window.scrollY}px`;
+			popup.style.top = `${top + window.scrollY}px`;
 		}
 		if (from_keyboard) {
-			context_popup.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true }));
+			popup.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true }));
 		}
 	};
 	/** Where the last press was: the Magnifier zooms around it. @type {PointerEvent | undefined} */

@@ -83,3 +83,53 @@ test("a change to the Classic UI closes an open window", async ({ page }) => {
 	await expect(page.locator(".tool.selected")).toBeVisible();
 	await expect(page.locator("dialog")).toHaveCount(0);
 });
+
+/** Follows a part from before it is there: whether all its icons are drawn in the first frame that shows it. */
+const watch_first_frame = (page, selector) => page.evaluateHandle((selector) => {
+	/** @type {{ icons: boolean[] | null }} */
+	const seen = { icons: null };
+	const look = () => {
+		const part = [...document.querySelectorAll(selector)].find((element) => element.getClientRects().length);
+		if (!part) {
+			requestAnimationFrame(look);
+			return;
+		}
+		seen.icons = [...part.querySelectorAll("use")].map((use) => use.getBBox().width > 0);
+	};
+	look();
+	return seen;
+}, selector);
+
+test("the canvas's menu is made with its first opening, icons and all; the first click in it counts", async ({ page }) => {
+	await openJust(page);
+	await page.keyboard.press("s"); // (Select)
+	const anchor = page.locator(".just-context-anchor");
+	await expect(anchor).toHaveCount(0);
+	const frame = await watch_first_frame(page, ".just-context-menu");
+	const canvas = page.locator(".main-canvas");
+	await canvas.click({ button: "right", position: { x: 100, y: 80 } });
+	const items = page.locator(".just-context-menu:visible .menu-item");
+	await expect(items).toHaveCount(12);
+	const { x, y } = await canvas.boundingBox();
+	const place = await page.locator(".just-context-menu:visible").boundingBox();
+	expect([place.x - x - 100, place.y - y - 80].map(Math.abs).every((far) => far <= 2)).toBe(true);
+	expect(await frame.evaluate(({ icons }) => icons)).toEqual(Array(12).fill(true));
+	await items.filter({ hasText: "Select all" }).click();
+	await expect(page.locator(".selection")).toBeVisible();
+	await expect(items).toHaveCount(0);
+	// The next one is the same menu; Rotate has its icons too.
+	await page.mouse.click(x + 60, y + 60, { button: "right" }); // (on the selection)
+	await page.locator(".just-context-menu:visible .menu-item[aria-label='Rotate']").click();
+	await expect(page.locator(".just-context-menu:visible", { hasText: "Rotate 180°" }).locator(".menu-item .just-icon")).toHaveCount(4);
+	await expect(anchor).toHaveCount(1);
+});
+
+test("Shift+F10 opens the canvas's menu the first time too, and Escape gives the keys back", async ({ page }) => {
+	await openJust(page);
+	await page.keyboard.press("Shift+F10");
+	await expect(page.locator(".just-context-menu:visible .menu-item.highlight")).toHaveAttribute("aria-label", "Cut");
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".just-context-menu:visible")).toHaveCount(0);
+	await page.keyboard.press("e");
+	await expect(page.locator('.just-tools-grid [data-tooltip^="Eraser"]')).toHaveAttribute("aria-pressed", "true");
+});
