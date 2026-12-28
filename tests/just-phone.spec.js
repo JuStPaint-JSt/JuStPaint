@@ -871,3 +871,10 @@ test("the browser counts the height again once the keyboard of the address bar i
 	await page.waitForTimeout(500);
 	expect(await counted()).toHaveLength(4);
 });
+
+test("printing shows the picture and nothing of the phone's toolbar", async ({ page }) => {
+	await open(page);
+	await page.emulateMedia({ media: "print" });
+	expect(await page.evaluate(() => [...document.querySelectorAll("body *")].filter((element) => element.childElementCount === 0 && element.textContent.trim() && element.getClientRects().length).map((element) => element.textContent))).toEqual([]);
+	await expect(page.locator(".main-canvas")).toBeVisible();
+});
