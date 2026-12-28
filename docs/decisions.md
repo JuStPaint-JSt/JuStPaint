@@ -2926,7 +2926,7 @@ gets an "Amendment" under it; numbers are never reused.
      Crop, Cut, Copy, Paste, Delete and Select all for a selection; the text bar; else the zoom.
   4. **Lists open as sheets** over the toolbar, as wide as the screen, in rows of 48 px. A sheet closes after a choice. The button of a group shows
      the tool in use, that of Colors both colors.
-  5. Not on a phone: Layers (a dummy), the status bar, "Automatically hide toolbar", Thumbnail, Exit, the keys beside the menu items. What's new is in
+  5. Not on a phone: Layers (a dummy then; in the toolbar since D-101), the status bar, "Automatically hide toolbar", Thumbnail, Exit, the keys beside the menu items. What's new is in
      Settings, with its dot on the gear.
   6. **Pinching zooms smoothly** around the fingers, as a touchpad does. Before: steps of 1.5.
   7. The screen keyboard makes the app smaller instead of covering it, so an open text box stays in sight.
