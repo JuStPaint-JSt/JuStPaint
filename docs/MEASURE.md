@@ -34,7 +34,7 @@ folders as `name=folder` and run them in turn. An older version:
 | Script | Measures |
 |---|---|
 | `start.mjs` | start time, JS heap, memory of all browser processes |
-| `warm-start.mjs` | the start of an installed copy, from the Service Worker's cache |
+| `warm-start.mjs` | the start of an installed copy, from the Service Worker's cache; give it a second copy of the same folder to see the noise |
 | `undo-memory.mjs` | memory after 50 strokes on 3072x2048, GPU buffers included |
 | `frames.mjs` | frame times and page layouts on a CPU slowed down 4x |
 | `big-picture.mjs` | frame times by picture size, up to 24 million pixels |
@@ -281,8 +281,8 @@ strokes (`undo-memory.mjs`, a single run, the page's process + GPU buffers): JS 
 
 (Since D-048 the Win98 code loads only with a Win98 theme, too.)
 
-(\*) `menus.js` (27.6 KB) is partly shared: the Just UI uses its
-`follow_window_shortcuts`. Both sets are in every installed copy, so the
+(\*) `menus.js` (27.6 KB) was partly shared: the Just UI uses its
+`follow_window_shortcuts`. (Since 2026-12-28 the menus are in `win98-menus.js`.) Both sets are in every installed copy, so the
 Just UI does not make the installed app smaller.
 
 ### 3.4 2026-12-22: the zoom animation (D-053)
@@ -477,3 +477,34 @@ first project. A project of 4000 x 3000 with 5 layers full of grain, 90 MB (`pro
 130 ms at most. 1920 x 1080 with 3 layers, 9 MB: 0.23 s and 0.11 s. The layers panel coming and going costs what it did (`animation-trace.mjs`, processor
 4 times slower: 106 -> 105 ms of work on the page for both ways, no late frame): the glitch was a wrong place, not extra work. A virtual machine was
 idle beside it.
+
+### 3.17 2026-12-28: the audit (dead code, duplicates, waste) against 3.1.0
+
+The same machine. Side by side, in turns; median (min-max). The first four lines on battery (the processor at 800 MHz, about a sixth of its speed), the start of the
+installed copy also on mains.
+
+| Just | 3.1.0 | after the audit |
+|---|---|---|
+| Start, nothing stored yet (`start.mjs`) | 1403 (1344-1461) ms | 1280 (1169-1294) ms |
+| Memory of all processes after it | 316 (312-316) MB | 305 (303-305) MB |
+| Saving a photo of 3000x2000 as PNG (`save-png.mjs`) | 5.0 s, 1.43 MB | 2.9 s, 0.29 MB (a generated photo; real ones get 13 to 33 % smaller) |
+| GPU buffers after 50 strokes on 3072x2048 (`undo-memory.mjs`, one run) | 490 MB | 341 MB |
+| Installed copy until the toolbar is there (`warm-start.mjs`, 25 starts, on mains) | 141 (127-150) ms | 131 (126-155) ms |
+| Files at the start, `app/` on disk | 65, 2,144,326 B | 59, 2,192,594 B, of it 117 KB pictures of What's new (2,280,193 B before the audit) |
+
+- **A twin of the present version as the yardstick:** two copies of the same files differed by 1 ms in `warm-start.mjs`. By that the windows of Just that are loaded and made on
+  demand give 8 of the 10 ms (kept). The start in the Win98 UI is the same as before.
+- Measured and dropped: characters above U+00FF written as escapes, so that a script takes one byte per character in memory (nothing beyond 2 ms, no memory); static
+  routes of the Service Worker for all files (193 -> 187 ms, inside the spread).
+
+### 3.18 2026-12-28: the start in the Windows 11 VM
+
+Paint 11.2609, Edge 159, the app installed from this build, offline; 4 vCPU, no graphics card. From the start of the program until the window looks as it stays, 5 rounds
+in turns, median (min-max).
+
+| Windows 11 Paint | JuStPaint, an Edge window open | JuStPaint, no Edge running | Edge alone, an empty page |
+|---|---|---|---|
+| 1.40 (1.32-1.88) s; 1.26 (1.23-1.72) s beside the third column | 1.77 (1.58-2.24) s | 3.01 (2.54-3.04) s | 1.53 (1.47-1.66) s |
+
+- **Most of it is the browser:** Edge alone with an empty page takes longer than all of Paint.
+- The stopwatch has to run inside the VM. Screenshots taken from the host stop the whole machine for each picture, and gave 4 to 9 s.
