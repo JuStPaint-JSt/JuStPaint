@@ -6,6 +6,8 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+## 3.1.0 - 2026-12-28
+
 ### Added
 - **Just opens and saves Paint projects, `.paint` files with all layers** (D-098), and Windows 11 Paint opens ours. File > Save as project (Ctrl+Shift+S);
   "Save as flattened image?" offers it, too. Unlike Paint, a project saved here remembers which layers were hidden and which one was active. The Classic
@@ -15,6 +17,7 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - **Just:** Ctrl+Shift+S is Save as project, as in Windows 11 Paint; F12 is Save as.
 
 ### Fixed
+- **Just:** Ctrl+S in a picture opened with "Open with" asks before it saves layers as one picture, as Save as does. It said nothing.
 - **Just:** a layer added to a new, empty drawing brought up "Recover Document", though nothing was lost.
 - **Just:** the layers leave over the picture, to the right, as they came. They went under it: gone at once, then a strip of them at the window's edge.
 - **Just:** closing goes smoothly in three more places: History keeps its small pictures until it is gone, the dimming behind the tour fades, and "Active

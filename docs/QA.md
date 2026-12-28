@@ -9,7 +9,7 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q160) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q164) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
@@ -20,7 +20,7 @@ Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.m
 Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`,
 Q127-Q131: `git show c27d56b:docs/QA.md`, Q132-Q135: `git show ec00e4e:docs/QA.md`,
 Q136-Q140: `git show bc4652b:docs/QA.md`, Q141-Q149: `git show fde5129:docs/QA.md`, Q150-Q155: `git show e295bcd:docs/QA.md`,
-Q156-Q160: `git show 58c164f:docs/QA.md`.
+Q156-Q160: `git show 58c164f:docs/QA.md`, Q161-Q164: `git show 61dcd2a:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -30,22 +30,7 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q161 (D) What leaves, leaves smoothly (D-095 Am. 3).** Open and close the Layers panel, slowly and quickly, with a picture smaller and one bigger than the
-window -> it slides out to the right over the picture, nothing flashes at the edge. Close History with some steps in it -> its small pictures stay to
-the end. Settings > About > Take the tour, Escape -> the dark behind it fades. Ctrl+H twice -> the yellow bar comes down and goes up.
-
-**Q162 (D) Paint projects (D-098).** Draw on three layers, hide one, choose the middle one.
-1. Ctrl+Shift+S -> "Save As" with the type "Paint project (*.paint)" -> a `.paint` file.
-2. Ctrl+N, then File > Open, or drop the file on the window -> all layers, the same one hidden, the middle one active. Draw, Ctrl+S -> a project again, and no
-   question about flattening.
-3. The file in Windows 11 Paint (VM) -> the same layers, all of them shown. Draw there, save, open it here -> what was drawn is there.
-4. File > Save as > PNG picture -> the question, with "Save as project file" first.
-5. A photo of your own on two layers -> saved and opened in a few seconds, and the window goes on working meanwhile.
-
-**Q163 (D) "Open with" (D-098).** After the installed app has updated itself (it can ask, or need a day): a right click on a `.paint` file in Dolphin ->
-Open with -> JuStPaint -> its layers. (Before that it is not on the list.)
-
-**Q164 (D) A new, empty drawing, Ctrl+Shift+N, wait two seconds** -> no "Recover Document". (It came up in 3.0.0.)
+(Nothing.)
 
 ## Release run
 
