@@ -93,6 +93,16 @@ for (const family of ["win98", "just"]) {
 				await page.keyboard.press("Escape");
 				await expect(page.locator("dialog")).toHaveCount(0);
 			}
+			await page.locator(".just-open-settings").click();
+			await page.locator(".just-settings-about").getByRole("button", { name: "Take the tour" }).click();
+			await expect(page.locator("dialog.just-welcome")).toBeVisible();
+			expect((await page.locator(".just-welcome-logo").boundingBox()).height).toBeLessThan(120); // (its styles are there: the file is 512 px high)
+			await page.keyboard.press("Escape");
+			await expect(page.locator("dialog")).toHaveCount(0);
+			await page.keyboard.press("Escape");
+			await page.keyboard.press("Shift+F10");
+			await expect(page.locator(".just-context-menu:visible .menu-item")).toHaveCount(12);
+			await page.keyboard.press("Escape");
 		}
 		// The other family's code, never used before, loads offline too.
 		await page.evaluate((theme) => import("/src/theme.js").then((m) => { m.set_theme(theme); }), family === "just" ? "classic.css" : "just-light.css");

@@ -183,3 +183,25 @@ test("the lists of zooms and of text sizes are made with their first opening, on
 	await expect(rows("just-size-flyout")).toHaveCount(20);
 	await expect(page.locator(".just-size-flyout [aria-checked='true']")).toHaveText("48");
 });
+
+test.describe("on a phone", () => {
+	test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
+
+	test("the first tap on Edit colors, on Resize and on the gear opens it", async ({ page }) => {
+		await page.goto("/");
+		await expect(page.locator("html.just-phone .just-phone-options")).toBeVisible();
+		for (const [group, name, title] of [["colors", "Edit colors", "Edit colors"], ["image", "Resize and skew", "Resize and Skew"]]) {
+			await page.locator(`.just-group-${group} .just-group-collapsed`).tap();
+			await page.locator(`.just-group-flyout [aria-label="${name}"]`).tap();
+			await expect(dialog(page).locator("h2")).toHaveText(title);
+			await expect(page.locator(".just-group-flyout:not([hidden])")).toHaveCount(0); // (the sheet went away)
+			await dialog(page).getByRole("button", { name: "Cancel" }).tap();
+			await expect(page.locator("dialog")).toHaveCount(0);
+		}
+		// (The megaphone is in the header of Settings from the start.)
+		await expect(page.locator('.just-settings-header [data-tooltip="What\'s new"]')).toHaveCount(1);
+		await page.locator(".just-open-settings").tap();
+		await expect(page.locator(".just-settings").getByText("App theme")).toBeVisible();
+		await expect(page.locator('.just-settings-header [data-tooltip="What\'s new"]')).toBeVisible();
+	});
+});
