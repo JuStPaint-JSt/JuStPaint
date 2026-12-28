@@ -72,7 +72,6 @@ export function build() {
 		}
 		const css = from.endsWith(".css");
 		if (css) {
-			source = source.replace(/^\s*-o-border-image:[^;]*;$/gm, ""); // (Opera 12)
 			source = source.replace(/url\("data:image\/svg\+xml,([^"]*)"\)/g, (_all, svg) => `url("data:image/svg+xml,${tighten_svg(svg)}")`);
 		}
 		// (CSS: whitespace only, so that the rules stay the same one by one.)
