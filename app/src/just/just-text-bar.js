@@ -231,11 +231,13 @@ function build_text_bar(on_steps) {
 			set_style({ size: fit_size(value) }, visit);
 		}
 	}, (typed) => /^\d+$/.test(typed) && fit_size(Number(typed)) === Number(typed));
-	for (const value of SIZES) {
-		const item = flyout_item({ label: String(value), action: () => { set_style({ size: value }); back_to_text(); } });
-		item.dataset.value = String(value);
-		size.flyout.append(item);
-	}
+	size.box.addEventListener("click", () => { // (on its way down to the arrow, which opens the list, D-048)
+		for (const value of SIZES) {
+			const item = flyout_item({ label: String(value), action: () => { set_style({ size: value }); back_to_text(); } });
+			item.dataset.value = String(value);
+			size.flyout.append(item);
+		}
+	}, { capture: true, once: true });
 	// #endregion
 
 	// #region Styles and alignment

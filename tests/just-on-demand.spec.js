@@ -156,3 +156,30 @@ test("Settings is made with its first opening, icons and all, and shows what is 
 	await expect(settings.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
 	await expect(settings.locator(".just-settings-columns")).toHaveCount(1);
 });
+
+test("the lists of zooms and of text sizes are made with their first opening, once", async ({ page }) => {
+	await openJust(page);
+	const rows = (list) => page.locator(`.${list}:visible .just-flyout-item`);
+	await page.locator(".just-zoom-more").click();
+	await expect(rows("just-zoom-flyout")).toHaveCount(16);
+	await rows("just-zoom-flyout").filter({ hasText: /^200%$/ }).click();
+	await expect(page.locator(".just-zoom-input")).toHaveValue("200%");
+	await page.locator(".just-zoom-more").click();
+	await expect(rows("just-zoom-flyout")).toHaveCount(16);
+	await page.keyboard.press("Escape");
+
+	await page.keyboard.press("t");
+	const arrow = page.locator(".just-size .just-combo-more");
+	await arrow.focus();
+	await page.keyboard.press("Enter"); // (the first opening, from the keyboard)
+	await expect(rows("just-size-flyout")).toHaveCount(20);
+	await expect(page.locator(".just-size-flyout [aria-checked='true']")).toHaveText("12");
+	await expect(rows("just-size-flyout").first()).toBeFocused();
+	await page.keyboard.press("Escape");
+	await arrow.click();
+	await rows("just-size-flyout").filter({ hasText: /^48$/ }).click();
+	await expect(page.locator(".just-size input")).toHaveValue("48");
+	await arrow.click();
+	await expect(rows("just-size-flyout")).toHaveCount(20);
+	await expect(page.locator(".just-size-flyout [aria-checked='true']")).toHaveText("48");
+});

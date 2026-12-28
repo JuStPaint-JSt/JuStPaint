@@ -680,10 +680,10 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		}
 	}, true);
 	const zoom_flyout = make_flyout("just-zoom-flyout");
-	for (const step of [...ZOOM_STEPS].reverse()) {
-		zoom_flyout.append(flyout_item({ label: percent(step), action: () => { zoom_to(step); } }));
-	}
 	const zoom_more = button({ icon: "chevron-down", tooltip: "Zoom presets", class_name: "just-zoom-more" });
+	zoom_more.addEventListener("click", () => { // (before the list opens, D-048)
+		zoom_flyout.append(...[...ZOOM_STEPS].reverse().map((step) => flyout_item({ label: percent(step), action: () => { zoom_to(step); } })));
+	}, { once: true });
 	attach_flyout(zoom_more, zoom_flyout);
 	// Linear over the whole range, as in Windows 11 Paint (measured from the
 	// inventory screenshots at 82.5 % and 800 %).
