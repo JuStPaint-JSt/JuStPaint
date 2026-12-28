@@ -209,6 +209,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	/** File > Recent (D-079), loaded when the menu first opens. @type {typeof import("./just-recent.js")} */
 	let recent;
 	let has_recent = false;
+	const toggle_layers = () => { load_layers().then((panel) => { panel.toggle(); }); };
+	const copy_visible_layers = () => { load_layers().then((panel) => { panel.copy_visible(); }); };
 	const just_menus = make_just_menus({
 		status_bar: {
 			toggle: () => { status_bar.hidden = !status_bar.hidden; },
@@ -225,8 +227,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			make_items: () => recent.make_recent_items(),
 		},
 		on_phone: Boolean(phone),
-		layers: () => { load_layers().then((panel) => { panel.toggle(); }); },
-		copy_visible_layers: () => { load_layers().then((panel) => { panel.copy_visible(); }); },
+		layers: toggle_layers,
+		copy_visible_layers,
 	});
 	const menu_bar = MenuBar(just_menus);
 	menu_bar.setKeyboardScope(); // until set_active(true)
@@ -274,7 +276,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	// WHY a menu bar of its own: os-gui has no context menus, but its menu
 	// bar's popups bring submenus (Rotate, Flip) and keyboard use. Its only
 	// button is an invisible point (CSS) placed where the menu should open.
-	const context_menu = { Canvas: make_canvas_menu(() => { load_layers().then((panel) => { panel.copy_visible(); }); }) };
+	const context_menu = { Canvas: make_canvas_menu(copy_visible_layers) };
 	const context_menu_bar = MenuBar(context_menu);
 	follow_window_shortcuts(context_menu_bar, context_menu);
 	context_menu_bar.setKeyboardScope(); // no Alt keys of its own
@@ -416,7 +418,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 	const text_bar = build_text_bar(update_history_buttons);
 	// #endregion
 
-	const { toolbar, update: update_toolbar, set_active: set_toolbar_active } = build_toolbar(text_bar.set_color, () => { load_layers().then((panel) => { panel.toggle(); }); });
+	const { toolbar, update: update_toolbar, set_active: set_toolbar_active } = build_toolbar(text_bar.set_color, toggle_layers);
 	// The focus and the selection stay in an open text box (D-045), as with its bar;
 	// a folded group and the lists are outside of the toolbar.
 	document.addEventListener("mousedown", (event) => {

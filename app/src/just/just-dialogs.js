@@ -12,7 +12,7 @@ import { apply_transparency, can_be_picture, change_layers, deselect, file_info,
 import { TAU, start_in_field } from "../helpers.js";
 import { get_layers } from "../layers.js";
 import { stretch_and_skew } from "../image-manipulation.js";
-import { button, el, icon, leave } from "./just-ui.js";
+import { button, el, leave } from "./just-ui.js";
 
 /** Windows 11 Paint's resolution: Image Properties says "96 DPI". */
 const DPI = 96;
@@ -208,12 +208,14 @@ function show_image_properties() {
 	};
 	width.addEventListener("input", () => { width_px = Number(typed_in(width)) * UNITS[current_unit]; });
 	height.addEventListener("input", () => { height_px = Number(typed_in(height)) * UNITS[current_unit]; });
-	const default_button = el("button", "just-button just-standard", [localize("Default")]);
-	default_button.type = "button";
-	default_button.addEventListener("click", () => {
-		width_px = default_canvas_width;
-		height_px = default_canvas_height;
-		show_size_in_unit();
+	const default_button = button({
+		label: "Default",
+		class_name: "just-standard",
+		action: () => {
+			width_px = default_canvas_width;
+			height_px = default_canvas_height;
+			show_size_in_unit();
+		},
 	});
 	const units = radios("just-units", [["in", "Inches"], ["cm", "Centimeters"], ["px", "Pixels"]], current_unit);
 	units.addEventListener("change", () => {
@@ -260,16 +262,17 @@ function show_resize_and_skew() {
 	let keep_ratio = true;
 	const [horizontal_label, horizontal] = field("Horizontal", "100");
 	const [vertical_label, vertical] = field("Vertical", "100");
-	const lock = el("button", "just-button just-lock", [icon("link")]);
-	lock.type = "button";
-	lock.dataset.tooltip = localize("Maintain aspect ratio");
-	lock.setAttribute("aria-label", lock.dataset.tooltip);
+	const lock = button({
+		icon: "link",
+		tooltip: "Maintain aspect ratio",
+		class_name: "just-lock",
+		action: () => {
+			keep_ratio = !keep_ratio;
+			show_lock();
+		},
+	});
 	const show_lock = () => { lock.setAttribute("aria-pressed", String(keep_ratio)); };
 	show_lock();
-	lock.addEventListener("click", () => {
-		keep_ratio = !keep_ratio;
-		show_lock();
-	});
 	/** The other field follows, in the picture's proportions. */
 	const follow = (from, to, to_size_per_from_size) => {
 		if (!keep_ratio) {

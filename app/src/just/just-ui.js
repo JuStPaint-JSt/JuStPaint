@@ -191,6 +191,22 @@ function el(tag, class_name, children = []) {
 	return element;
 }
 
+/**
+ * The styles of a part that is rarely shown.
+ * @param {string} href
+ * @returns {Promise<HTMLLinkElement>} once they are there, or failed: it works without them too
+ */
+async function load_styles(href) {
+	const link = el("link");
+	link.rel = "stylesheet";
+	link.href = href;
+	await new Promise((done) => {
+		link.onload = link.onerror = done;
+		document.head.append(link);
+	});
+	return link;
+}
+
 // #region Tooltips
 // One shared tooltip box, like Windows 11 Paint: dark, rounded, shown after a
 // short hover. "data-tooltip" holds the text.
@@ -490,4 +506,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option, when_still };
+export { LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, load_styles, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option, when_still };

@@ -3,7 +3,7 @@
 // The first time in Just: a welcome window, and a tour for who wants it (D-076). Every page is
 // one thing, shown by a small moving picture made of our own icons and shapes: no videos, no
 // pictures to download. Loaded only when it is shown, its styles too.
-import { button, el, icon, leave, make_unsaved_card, svg_el } from "./just-ui.js";
+import { button, el, icon, leave, load_styles, make_unsaved_card, svg_el } from "./just-ui.js";
 
 /** Under the first page. Donate comes in with its address (D-038, D-076). */
 const LINKS = [
@@ -152,10 +152,7 @@ const PAGES = [
 ];
 
 /** @param {string[]} [notice] what has to be said on the first page (pwa.js: GitHub Pages) */
-function show_welcome(notice = []) {
-	const css = el("link");
-	css.rel = "stylesheet";
-	css.href = "styles/themes/just-welcome.css";
+async function show_welcome(notice = []) {
 	let page = 0;
 	const picture = el("div", "just-welcome-picture");
 	const words = el("div", "just-welcome-words");
@@ -216,14 +213,11 @@ function show_welcome(notice = []) {
 			css.remove();
 		});
 	});
-	css.onload = () => {
-		document.body.append(dialog);
-		show(0);
-		dialog.showModal();
-		/** @type {HTMLElement} */ (words.querySelector(".just-welcome-go")).focus();
-	};
-	document.head.append(css);
-	return { show };
+	const css = await load_styles("styles/themes/just-welcome.css");
+	document.body.append(dialog);
+	show(0);
+	dialog.showModal();
+	/** @type {HTMLElement} */ (words.querySelector(".just-welcome-go")).focus();
 }
 
 export { show_welcome };

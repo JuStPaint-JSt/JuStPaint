@@ -5,7 +5,7 @@
 // updates, and a button that looks for one (D-088). Loaded with the first news window, its styles too.
 import { latest_news_version } from "../functions.js";
 import { check_for_updates, get_update_state } from "../pwa.js";
-import { button, el } from "./just-ui.js";
+import { button, el, load_styles, when_still } from "./just-ui.js";
 
 /** What it says, and the small picture before it (images/just/). */
 const STATES = {
@@ -29,16 +29,6 @@ function picture(name, class_name = "") {
 
 /** @type {Promise<unknown> | null} */
 let styles = null;
-const load_styles = () => {
-	styles ??= new Promise((done) => {
-		const css = el("link");
-		css.rel = "stylesheet";
-		css.href = "styles/themes/just-news.css";
-		css.onload = css.onerror = done;
-		document.head.append(css);
-	});
-	return styles;
-};
 
 /**
  * The list of the versions; the chosen one is shown, the others are not (just-news.css).
@@ -67,7 +57,7 @@ function make_versions(news) {
 		if (before) {
 			// As in Paint the cards slide sideways: the old one leaves as the new one comes.
 			before.classList.replace("just-news-shown", "just-news-gone");
-			Promise.allSettled(before.getAnimations().map(({ finished }) => finished)).then(() => {
+			when_still(before).then(() => {
 				if (news.querySelector(".just-news-shown") !== before) {
 					before.classList.remove("just-news-gone");
 				}
@@ -139,7 +129,8 @@ function make_update_box(state) {
  * @param {HTMLElement} news the versions' texts: from now on one of them is shown
  */
 async function make_news_side(news) {
-	const [state] = await Promise.all([get_update_state(), load_styles()]);
+	styles ??= load_styles("styles/themes/just-news.css");
+	const [state] = await Promise.all([get_update_state(), styles]);
 	return el("div", "just-news-side", [
 		el("h1", "", [localize("What's new")]),
 		make_versions(news),

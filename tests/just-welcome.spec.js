@@ -182,3 +182,14 @@ test("all of it is in Polish", async ({ page }) => {
 	const same = texts[0].filter((text, i) => text === texts[1][i] && !/^(JuStPaint|JS Paint.*|Windows 11 Paint|GitHub|WiN|Just Paint!|[\d< ]+(ms|MB))$/.test(text));
 	expect(same).toEqual([]);
 });
+
+test("without its styles the window opens all the same", async ({ page, guard }) => {
+	guard.allowErrors.push(/just-welcome\.css|Failed to load resource/);
+	await openJust(page);
+	await page.route("**/just-welcome.css", (route) => route.abort());
+	await page.locator(".just-open-settings").click();
+	await page.locator(".just-settings-about").getByRole("button", { name: "Take the tour" }).click();
+	await expect(welcome(page)).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(page.locator("dialog.just-welcome")).toHaveCount(0);
+});
