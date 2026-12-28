@@ -1130,7 +1130,11 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 		formats: is_project ? project_formats : image_formats,
 		defaultFileName: file_name,
 		defaultFileFormatID: format_id,
-		getBlob: (new_file_type) => {
+		getBlob: async (new_file_type) => {
+			// WHY again: the picture is free while the window is there. What was selected or typed meanwhile was missing
+			// in the file (a selection leaves a hole), and the drawing counted as saved.
+			deselect();
+			await late_text;
 			is_unchanged = watch_picture();
 			root = root_history_node;
 			return get_file_blob(new_file_type);

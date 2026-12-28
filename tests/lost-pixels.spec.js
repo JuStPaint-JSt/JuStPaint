@@ -1,6 +1,7 @@
 // Ways to lose a drawing, or a part of it, without a word: found by the audit before 2.1.
 /* global current_history_node, file_name, main_canvas, main_ctx, saved, selected_colors, selection, tool_transparent_mode:writable, transparency:writable */
 /* exported tool_transparent_mode, transparency */
+import { readFileSync } from "node:fs";
 import { test, expect } from "./fixtures.js";
 import { openApp, openJust } from "./helpers.js";
 
@@ -261,6 +262,40 @@ for (const [name, open] of both) {
 		});
 		await page.waitForTimeout(500);
 		expect(await page.evaluate(() => [current_history_node.name, saved, main_ctx.getImageData(5, 5, 1, 1).data[1] < 5])).toEqual(["Meanwhile", false, true]);
+	});
+
+	test(`${name}: what is opened on the picture while Save As is there is in the file`, async ({ page }) => {
+		await open(page);
+		/** Saves with something done to the picture meanwhile; how many pixels of the file are red and black. */
+		const save = async (tool, meanwhile) => {
+			await prepare(page, tool);
+			await page.evaluate(async () => { (await import("/src/functions.js")).file_save_as(); });
+			await expect(page.locator(".save-as")).toBeVisible();
+			await meanwhile();
+			// (By key: in the Win98 UI the Fonts window can lie over the button.)
+			const [download] = await Promise.all([page.waitForEvent("download"), page.locator(".save-as button", { hasText: "Save" }).press("Enter")]);
+			await page.waitForFunction(() => saved);
+			const bytes = readFileSync(await download.path()).toString("base64");
+			return page.evaluate(async (bytes) => {
+				const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${bytes}`)).blob());
+				const ctx = new OffscreenCanvas(picture.width, picture.height).getContext("2d");
+				ctx.drawImage(picture, 0, 0);
+				const { data } = ctx.getImageData(0, 0, picture.width, picture.height);
+				let [red, black] = [0, 0];
+				for (let i = 0; i < data.length; i += 4) {
+					red += Number(data[i] > 250 && data[i + 1] < 5);
+					black += Number(data[i] < 5 && data[i + 1] < 5);
+				}
+				return { red, black };
+			}, bytes);
+		};
+		expect.soft((await save("TOOL_SELECT", () => drag(page, [[70, 60], [120, 100]]))).red, "a selection").toBe(60 * 40); // (a hole is white, or Color 2: that red)
+		expect.soft((await save("TOOL_TEXT", async () => {
+			await page.evaluate(() => { selected_colors.background = "#ffffff"; });
+			await drag(page, [[20, 130], [200, 180]]);
+			await page.keyboard.type("MMMM");
+		})).black, "a text").toBeGreaterThan(50);
+		expect.soft((await save("TOOL_RECTANGLE", () => drag(page, [[20, 20], [60, 60]]))).black, "a shape").toBeGreaterThan(100);
 	});
 
 	test(`${name}: another drawing opened while a file is being written: the file keeps its name, and the drawing is not taken for saved`, async ({ page }) => {
