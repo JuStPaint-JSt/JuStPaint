@@ -147,6 +147,18 @@ test("every text in the code that can be translated has a Polish translation", (
 	expect(missing).toEqual([]);
 });
 
+test("the code asks for every Polish text", () => {
+	let polish = {};
+	runInNewContext(readFileSync("app/localization/pl/localizations.js", "utf8"), { loaded_localizations: (_language, texts) => { polish = texts; } });
+	const code = readdirSync("app/src", { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".js"))
+		.map((name) => readFileSync(`app/src/${name}`, "utf8").replace(/^\s*(\/\/|\*).*$/gm, "")).join("\n").replaceAll("&", "");
+	const texts = Object.keys(polish);
+	const built = ["Opacity: %1", "Tolerance: %1"]; // (just.js)
+	expect(texts.filter((text) => !code.includes(JSON.stringify(text.replaceAll("&", ""))) && !built.includes(text))).toEqual([]);
+	// localize() looks for the text without "&" first: one with it would be never read.
+	expect(texts.filter((text) => text.includes("&") && text.replaceAll("&", "") in polish)).toEqual([]);
+});
+
 test("the question before a file is overwritten is in the chosen language", async ({ page }) => {
 	await page.addInitScript(() => { localStorage["jspaint language"] = "pl"; });
 	await openApp(page);
