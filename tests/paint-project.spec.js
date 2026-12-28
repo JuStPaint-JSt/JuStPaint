@@ -245,6 +245,20 @@ test("\"Save as flattened image?\" offers a project; the File menu has it, and o
 	await box.locator("button", { hasText: "Continue" }).click();
 	await expect(page.locator(".save-as option").first()).toHaveText("PNG (*.png)");
 	await expect(page.locator(".save-as .file-name")).toHaveValue("Untitled.png");
+	await page.locator(".save-as button", { hasText: "Cancel" }).click();
+	// Ctrl+S in a picture that came with "Open with" asks, too: it wrote a flat file without a word.
+	await page.evaluate(async () => {
+		const { empty_picture } = await import("/src/picture-snapshots.js");
+		const f = await import("/src/functions.js");
+		f.open_from_file(new File([await new Promise((done) => { main_canvas.toBlob(done); })], "with-handle.png", { type: "image/png" }), /** @type {any} */ ({ name: "with-handle.png" }));
+		while (file_name !== "with-handle.png") {
+			await new Promise((done) => { setTimeout(done, 50); });
+		}
+		f.change_layers("New layer", ({ list, active, background }) => ({ background, active: active + 1, list: [...list, { hidden: false, picture: empty_picture(120, 90) }] }));
+	});
+	await page.keyboard.press("Control+s");
+	await expect(box).toContainText("The file will have all layers in one picture.");
+	await box.locator("button", { hasText: "Cancel" }).click();
 });
 
 test("the Win98 UI opens a project as one picture, and saves no project", async ({ page }) => {
@@ -320,8 +334,21 @@ test("a damaged or hostile project ends in a message, soon", async ({ page }) =>
 		for (let i = 0; i < 900; i++) {
 			repeated.set([0, 1], at + 9 * i);
 		}
-		return [outcome(await many(1000)), outcome(await many(1001)), outcome(repeated.buffer)];
-	})).toEqual([[false, true], [true, true], [true, true]]);
+		// Lists of 1000 parts in boxes of 14 bytes: each goes on in the boxes after it (the audit before 3.1.0).
+		const box = (type, ...parts) => {
+			const size = 8 + parts.reduce((sum, part) => sum + part.length, 0);
+			const bytes = new Uint8Array(size);
+			new DataView(bytes.buffer).setUint32(0, size);
+			bytes.set(new TextEncoder().encode(type), 4);
+			parts.reduce((at, part) => { bytes.set(part, at); return at + part.length; }, 8);
+			return bytes;
+		};
+		let id = 0;
+		const list = () => { id++; return box("dimg", [id >> 24, id >> 16, id >> 8, id].map((v) => v & 255), [1000 >> 8, 1000 & 255]); };
+		const lists = Array.from({ length: 20 }, () => box("iref", [1, 0, 0, 0], ...Array.from({ length: 1900 }, list)));
+		const endless = box("meta", [0, 0, 0, 0], ...lists, box("free", new Uint8Array(5000)));
+		return [outcome(await many(1000)), outcome(await many(1001)), outcome(repeated.buffer), outcome(endless.buffer)];
+	})).toEqual([[false, true], [true, true], [true, true], [true, true]]);
 	// The same bytes for every layer: a file of a few MB would take hours.
 	expect(await page.evaluate(async (bytes) => {
 		const { read_file } = await import("/src/paint-codec.js");

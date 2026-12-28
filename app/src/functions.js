@@ -1043,7 +1043,7 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	}
 	// store and use file handle at this point in time, to avoid race conditions
 	const save_file_handle = system_file_handle;
-	if (!save_file_handle || file_name.match(/\.svg$/i) || (file_format === PROJECT_FORMAT && get_ui_family() === "win98")) {
+	if (!save_file_handle || file_name.match(/\.svg$/i) || (file_format === PROJECT_FORMAT && get_ui_family() === "win98") || is_first_flattening(file_format)) {
 		return file_save_as(maybe_saved_callback, update_from_saved);
 	}
 	const is_unchanged = watch_picture();
@@ -1072,6 +1072,11 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 
 /** The drawing whose user knows by now that a file has no layers. @type {HistoryNode | null} */
 let told_about_flattening = null;
+/** Whether a file of this format would be this drawing's first one without its layers. @param {string} format_id */
+function is_first_flattening(format_id) {
+	const layers = get_layers()?.list ?? [];
+	return format_id !== PROJECT_FORMAT && (layers.length > 1 || layers[0]?.hidden) && told_about_flattening !== root_history_node; // (a layer alone loses nothing)
+}
 /**
  * @param {() => void} [maybe_saved_callback]
  * @param {boolean} [update_from_saved]
@@ -1088,8 +1093,7 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 		format_id = "image/png"; // (D-098: it saves none)
 	}
 	const is_project = format_id === PROJECT_FORMAT;
-	const layers = get_layers()?.list ?? [];
-	const is_flattening = !is_project && (layers.length > 1 || layers[0]?.hidden) && told_about_flattening !== root_history_node; // (a layer alone loses nothing)
+	const is_flattening = is_first_flattening(format_id);
 	if (is_flattening && is_kept === undefined) {
 		import("./sessions.js").then(({ keep_drawing }) => keep_drawing()).then((is_kept) => { file_save_as(maybe_saved_callback, update_from_saved, format_id, is_kept); });
 		return;

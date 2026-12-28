@@ -42,10 +42,15 @@ function* boxes(view, from, to) {
 		at += size;
 	}
 }
-/** Reads numbers one after the other. @param {DataView} view @param {number} at */
-const reader = (view, at) => ({
+/**
+ * Reads numbers one after the other. WHY it stops at the end of its box: many small ones, each with a long list
+ * that goes on in the next ones, would take minutes.
+ * @param {DataView} view @param {number} at @param {number} end
+ */
+const reader = (view, at, end) => ({
 	/** @param {number} bytes */
 	number(bytes) {
+		check(at + bytes <= end);
 		let value = 0;
 		for (let i = 0; i < bytes; i++) {
 			value = value * 256 + view.getUint8(at++);
@@ -68,7 +73,7 @@ function read_note(json, count) {
 	const plain = { active: count - 1, hidden: [] }; // (as Paint opens it)
 	try {
 		const { active, hidden } = JSON.parse(json);
-		return Number.isInteger(active) && active >= 0 && active < count && Array.isArray(hidden) ? { active, hidden } : plain;
+		return Number.isInteger(active) && active >= 0 && active < count && Array.isArray(hidden) && hidden.length <= count ? { active, hidden } : plain;
 	} catch {
 		return plain;
 	}
@@ -99,7 +104,7 @@ function read_file(file, check_size) {
 	const meta = top.find(({ type }) => type === "meta");
 	check(meta);
 	for (const { type, start, end } of boxes(view, meta.start + 4, meta.end)) {
-		const read = reader(view, start);
+		const read = reader(view, start, end);
 		const version = view.getUint8(start);
 		if (type === "pitm") {
 			read.skip(4);
@@ -109,7 +114,7 @@ function read_file(file, check_size) {
 		} else if (type === "iinf") {
 			for (const entry of boxes(view, start + (version ? 8 : 6), end)) {
 				const wide = view.getUint8(entry.start) > 2;
-				const id = reader(view, entry.start + 4).number(wide ? 4 : 2);
+				const id = reader(view, entry.start + 4, entry.end).number(wide ? 4 : 2);
 				item(id).type = text.decode(new Uint8Array(file, entry.start + (wide ? 10 : 8), 4));
 			}
 		} else if (type === "iloc") {
@@ -136,7 +141,7 @@ function read_file(file, check_size) {
 			const wide = version ? 4 : 2;
 			for (const reference of boxes(view, start + 4, end)) {
 				if (reference.type === "dimg") {
-					const list = reader(view, reference.start);
+					const list = reader(view, reference.start, reference.end);
 					const { parts } = item(list.number(wide));
 					let left = list.number(2);
 					check(!parts.length && left <= MAX_LAYERS);
@@ -150,7 +155,7 @@ function read_file(file, check_size) {
 				if (box.type === "ipco") {
 					properties = [...boxes(view, box.start, box.end)];
 				} else if (box.type === "ipma") {
-					const list = reader(view, box.start + 4);
+					const list = reader(view, box.start + 4, box.end);
 					const is_wide = view.getUint8(box.start + 3) & 1;
 					let count = list.number(4);
 					check(count <= 2 * MAX_LAYERS);
@@ -198,7 +203,7 @@ function read_file(file, check_size) {
 		const [how, channels, zip] = ["uncC", "cmpd", "cmpC"].map((type) => property(id, type));
 		check(how && channels);
 		// Four channels of 8 bits, pixel by pixel, in one of two orders: Paint writes blue, green, red, alpha.
-		const read = reader(view, how.start + 8);
+		const read = reader(view, how.start + 8, how.end);
 		check(read.number(4) === 4);
 		const order = Array.from({ length: 4 }, () => {
 			const index = read.number(2);
@@ -220,7 +225,7 @@ function read_file(file, check_size) {
 	const { parts } = item(primary);
 	check(parts.length && new Set(parts).size === parts.length);
 	const overlay = data_of(primary);
-	const read = reader(new DataView(overlay.buffer, overlay.byteOffset, overlay.length), 1);
+	const read = reader(new DataView(overlay.buffer, overlay.byteOffset, overlay.length), 1, overlay.length);
 	const wide = read.number(1) & 1 ? 4 : 2;
 	const [red, green, blue, alpha] = [1, 2, 3, 4].map(() => read.number(2) >> 8);
 	read.skip(2 * wide);

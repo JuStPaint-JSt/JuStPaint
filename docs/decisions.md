@@ -3070,3 +3070,5 @@ gets an "Amendment" under it; numbers are never reused.
   4 GB of pixels (empty layers do not count). The same is checked before saving: what is saved opens again.
 - Not done: on a phone File > Open shows the gallery (D-090), which has no projects; "Import to canvas" takes pictures only.
 - Date: 2026-12-27.
+- **Amendment 1 (2026-12-28), from the audit and the review before 3.1.0:** a list in the file ends with its box (a file of 280 KB, whose lists went on in
+  the boxes after them, took 1.6 s of the main thread, one of a few MB minutes). Ctrl+S in a picture with a file handle ("Open with") asks about flattening, too.
