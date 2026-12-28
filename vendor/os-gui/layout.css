@@ -1,3 +1,4 @@
+/* JuStPaint: without the rules for minimized and maximized windows and for iframes, which it never has. */
 .menus,
 .menu-popup,
 .os-window,
@@ -43,21 +44,6 @@ body > .window-titlebar {
 
 .os-window .window-titlebar .icon {
 	vertical-align: bottom;
-}
-
-.os-window.maximized .handle,
-.os-window.minimized-without-taskbar .handle {
-	display: none; /* prevent resizing when window is minimized */
-}
-
-.os-window.minimized-without-taskbar .menus {
-	display: none; /* hide menubar when window is minimized */
-}
-
-
-/* Fix dragging things (like windows) over iframes */
-.dragging iframe {
-	pointer-events: none;
 }
 
 .menus {

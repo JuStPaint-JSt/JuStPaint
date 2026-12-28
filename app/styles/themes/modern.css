@@ -160,12 +160,6 @@ body {
 	   charset can be decoded as windows-1252, which showed an A with tilde and a dash here (Fonts window). */
 	content: "\D7";
 }
-.window-minimize-button::after {
-	content: "-";
-}
-.window-maximize-button::after {
-	content: "+";
-}
 
 .menus {
 	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.26);
