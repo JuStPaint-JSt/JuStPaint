@@ -37,6 +37,8 @@ const FILES = {
  */
 function strip_anypalette(source) {
 	const UNUSED = new Set([1, 2, 3, 5, 6, 8, 9, ...Array.from({ length: 18 }, (_, i) => 11 + i), 32, 35]);
+	/** Their packages, named in the header of the bundle (and no longer in THIRD-PARTY-NOTICES.txt). */
+	const PACKAGES = ["base64-js", "browser-resolve", "buffer", "events", "ieee754", "inherits", "process", "readable-stream", "safe-buffer", "stream-browserify", "string_decoder", "util-deprecate"];
 	/** What is left of those that others still `require`. */
 	const STUBS = { 3: "exports.Buffer=undefined;", 32: "", 35: "" };
 	const HEAD = ":[function(require,module,exports){\n";
@@ -46,7 +48,8 @@ function strip_anypalette(source) {
 	if (start < 0 || modules.length !== 57) {
 		throw new Error(`anypalette: not the bundle this script knows (${modules.length} modules)`);
 	}
-	return source.slice(0, start) + modules.flatMap(({ id, from }, i) => {
+	const top = PACKAGES.reduce((header, name) => header.replace(new RegExp(`^ \\* ${name}:\\n(?: \\*   .*\\n)+ \\*\\n`, "m"), ""), source.slice(0, start));
+	return top + modules.flatMap(({ id, from }, i) => {
 		const end = between[i];
 		if (UNUSED.has(id)) {
 			return id in STUBS ? [`${id}${HEAD}${STUBS[id]}\n},{}]`] : [];
