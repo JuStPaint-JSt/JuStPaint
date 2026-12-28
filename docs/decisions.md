@@ -3113,3 +3113,24 @@ gets an "Amendment" under it; numbers are never reused.
   on and off again makes the browser count anew, but only after the keyboard of the address bar has gone (0.3 s after the last `resize`: 6 of 6 starts).
   Did nothing: `viewport-fit=cover` and back. Rejected: 15 px of empty room for everybody.
 - Date: 2026-12-28.
+
+## D-102 Ctrl+S writes into the opened file
+- Context (owner, 2026-12-28): Ctrl+S should overwrite the file, as Windows 11 Paint does, not download a new copy. Upstream's code for that has been off since
+  1.0.0 (D-010, D-033).
+- What browsers allow (tried 2026-12-28):
+
+  | | File > Open | Save as | A file from the file manager ("Open with", installed app) |
+  |---|---|---|---|
+  | Chrome, Edge | can be overwritten | the system's own window | can be overwritten |
+  | Brave 1.x as it comes | a copy, no way back to the file | a download | **can be overwritten**, the browser asks once (tried in Brave Origin 159) |
+  | Firefox, Safari | a copy | a download | - |
+
+- Decision:
+  1. **No setting and no flag: what the browser has is used**, for each drawing by itself: with a file behind it Ctrl+S writes there, without one it is Save as.
+  2. The browser asks once for each file whether the app may change it. No question of our own before that (upstream had one). Refused: Save as.
+  3. **Save as in Just is the system's window** where there is one, with the name and the formats, as in Paint; the extension in the name decides the format. Elsewhere,
+     on a phone and in the Win98 UI our own window and a download, as now (D-031).
+  4. A drawing keeps its file over a reload and in File > Recent.
+  5. The questions about layers (D-095) and about formats that lose something come before the file is touched. The browser writes into a copy and swaps it at the end: a
+     failure leaves the old file whole.
+- Date: 2026-12-28.
