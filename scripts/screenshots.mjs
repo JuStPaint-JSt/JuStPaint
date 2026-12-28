@@ -108,6 +108,8 @@ async function drawDemo(page) {
 			await page.mouse.move(...at(...point), { steps });
 		}
 		await page.mouse.up();
+		// (In Just a line stays open: the next one, begun at its end, would only move that end.)
+		await page.evaluate(async () => { (await import("/src/functions.js")).deselect(); });
 	};
 	const click = async (x, y) => {
 		await page.mouse.click(...at(x, y));

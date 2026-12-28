@@ -82,7 +82,8 @@ Open **<https://justpaint-jst.github.io/JuStPaint/>**, then:
 
 Tested regularly in Brave on Linux and Android; other Chromium browsers
 should work the same. On Linux the installed app is also in the file
-manager's **Open With** menu for PNG, JPEG, GIF, BMP, WebP and TIFF files.
+manager's **Open With** menu for PNG, JPEG, GIF, BMP, WebP, TIFF and `.paint`
+files.
 
 ### Your own copy
 
@@ -106,11 +107,19 @@ versions quickly.
 - **Paint's tools:** free-form and rectangle select, eraser, fill, pick
   color, magnifier, pencil, brush, airbrush, text, line, curve, rectangle,
   polygon, ellipse, rounded rectangle.
+- **Layers** (Just): add, hide, copy, merge and move them, over a background in
+  any color or none.
+- **Brushes and shapes of Windows 11 Paint** (Just): soft edges, crayon, oil,
+  watercolor and more, with opacity. A new shape stays open to changes until you
+  click elsewhere; shapes, selections and text can be turned.
 - **Image menu:** flip and rotate (any angle), stretch and skew, invert
   colors, attributes, clear image.
 - **Files:** opens PNG, JPEG, GIF, BMP, WebP and TIFF; saves PNG, JPEG,
   BMP (monochrome to 24-bit), WebP and TIFF. Paste a screenshot with
-  Ctrl+V, or drag and drop a file.
+  Ctrl+V, or drag and drop a file. **Ctrl+S** writes into the file you opened,
+  where the browser allows it ([where](#saving-over-the-original-file)).
+- **Paint projects** (Just): opens and saves `.paint` files with all layers, also
+  those of Windows 11 Paint.
 - **Text** (Just): fonts, sizes, colors and styles mixed in one text box.
 - **Colors:** Edit Colors, and Get Colors / Save Colors for palette files. In
   Just: a spectrum, hex, RGB and HSV.
@@ -126,10 +135,29 @@ versions quickly.
 - **Print** prints only the picture.
 - **Keyboard:** the installed app uses the real Windows 98 shortcuts
   (Ctrl+N, Ctrl+W, Ctrl+PgUp...); in a browser tab, which keeps those keys
-  for itself, the menus show the alternatives.
+  for itself, the menus show the alternatives. Just has the shortcuts of Windows 11
+  Paint.
 - **Languages:** English and Polish.
 
-### Two settings for Brave
+### Saving over the original file
+
+**File > Save** (Ctrl+S) writes into the file you opened. The browser asks once
+whether the app may change it.
+
+| Where | Files that Save writes into |
+|---|---|
+| Chrome, Edge | Every file you opened or saved with **Save as** in Just, dropped on the window, or opened with "Open with" |
+| Brave | Files opened with "Open with" in the installed app |
+| Phones, Firefox, Safari | None: Save downloads a new copy, like any website |
+
+A file with more in it than one picture (a TIFF with pages, an animation, a
+camera's raw file) is never written over: Save makes a new one.
+
+Where Save downloads a copy, turn on the browser's **Ask where to save each file
+before downloading** (Settings > Downloads) to pick the folder and name each time,
+and to overwrite the original.
+
+### A setting for Brave
 
 **Fingerprinting protection** changes a few pixels each time a page reads a
 picture back from a canvas. In a paint app that adds faint noise on every
@@ -137,11 +165,6 @@ autosave and save, and makes big images slower. JuStPaint checks for it at
 every start (on your device: a small gray square, drawn in memory and read
 back) and shows a message with the way to allow the app's site in Brave
 Shields. A PNG you only open and look at stays exact.
-
-**Saving over the original file:** **File > Save** downloads a file, like
-any website. Turn on Brave settings > Downloads > **Ask where to save each
-file before downloading** to pick the folder and name each time, and to
-overwrite the original. (Chrome and Edge have the same setting.)
 
 ## Two interfaces
 
@@ -153,8 +176,6 @@ slider also sets the thickness of lines and shapes, 1-248 px.
 **On a phone** the same tools are in other places: the toolbar at the bottom, for
 the thumb, with a row of options over it, and lists that open over both. One finger
 draws, two move and zoom the picture.
-
-Not there yet: layers. Their button says "Coming soon!" ([roadmap](#roadmap)).
 
 **The Windows 98 style interface** of JS Paint has its complete menus, Tool Box and
 Color Box.
@@ -176,12 +197,13 @@ You can change it at any time, also in the middle of a picture.
 
 Better to know before you start:
 
-- **No layers yet** (planned for v3).
+- **Layers only in Just.** The Windows 98 style interface opens a project as one
+  picture.
 - **No sync, no cloud.** Your pictures and autosaves stay in one browser on
   one device. Moving them means saving files.
 - **Tested only in Chromium browsers.** Firefox cannot install it as an app.
-- **File > Save does not overwrite the original** unless you change a
-  browser setting ([how](#two-settings-for-brave)).
+- **File > Save cannot overwrite every file in every browser**
+  ([where it can](#saving-over-the-original-file)).
 - **Removed from JS Paint 1.1.0:** multi-user (Firebase), Imgur upload, Load
   From URL, Render History As GIF, PDF import, Help Topics, speech
   recognition, head tracker, dwell clicker, the Winter, Occult and
@@ -230,7 +252,7 @@ issue. Anything else: [issues](https://github.com/JuStPaint-JSt/JuStPaint/issues
 | Telemetry and network | None: only the site it was installed from (app files, update check) | "Doesn't track you"; Imgur upload, multi-user (Firebase), image search and image fetching go through third-party services [^jsp] | Its AI features use Microsoft cloud services for safety checks [^ms-ai] |
 | Account needed | No | No | Microsoft account sign-in for the Copilot+ PC features [^ms-ai] |
 | Generative AI | None | None | On Copilot+ PCs: Cocreator, Sticker generator, Object Select; on Snapdragon Copilot+ PCs also Generative fill [^ms-ai] |
-| Layers | Planned (v3) | No | Yes [^ms-layers] |
+| Layers | Yes | No | Yes [^ms-layers] |
 | License | GPL-3.0-or-later, open source | MIT, open source | Proprietary, from the [Microsoft Store](https://apps.microsoft.com/detail/9pcfs5b6t72h) |
 
 [^jsp]: JS Paint [privacy policy](https://jspaint.app/privacy.html).
@@ -254,10 +276,10 @@ Brave; JuStPaint 2.0.0):
 | Memory after 50 strokes on a 3072x2048 picture, graphics memory included | 2.4 GB | 0.7 GB | 0.5 GB |
 | Received at start (no compression) | 4.1 MB in 113 requests, plus 23 to other sites (blocked) | 1.0 MB in 63 requests | 0.8 MB in 57 requests |
 
-Next to Windows 11 Paint, in a virtual machine (2026-12-24, JuStPaint installed in
-Edge): Paint's package takes 436 MB, JuStPaint about 2 MB. But Paint starts about
-0.3 s sooner (1.9 against 2.2 s, with Edge starting too) and needs less memory:
-JuStPaint brings no engine of its own, it uses the browser's.
+Next to Windows 11 Paint, in a virtual machine (2026-12-28, JuStPaint installed in
+Edge): Paint's package takes 436 MB, JuStPaint about 2 MB. But Paint starts sooner
+(1.4 s against 1.8 s with an Edge window open, 3.0 s when Edge has to start too) and
+needs less memory: JuStPaint brings no engine of its own, it uses the browser's.
 
 ## FAQ
 
@@ -266,8 +288,8 @@ address, on this device only. **File > Manage Storage** lists every
 autosave, newest first.
 
 **How do I back up a picture, or move it to another device?** Save it as a
-file: **File > Save**. For an older autosave: **File > Manage Storage**,
-**Open** it, then save.
+file: **File > Save as**, or **Save as project** to keep the layers. For an older
+autosave: **File > Manage Storage**, **Open** it, then save.
 
 **What is in File > Recent?** The last ten drawings that were open here, as
 you left them: the app's own copies, so they open even if the file is gone.
@@ -291,7 +313,7 @@ opened for a while.
 In this order, no dates: each version comes when it is done and tested
 ([`docs/SPEC.md`](docs/SPEC.md)).
 
-- **v3 - layers.**
+- **v3.3 - Remove background:** a small algorithm of our own, without AI.
 
 Every version so far: [`CHANGELOG.md`](CHANGELOG.md).
 
