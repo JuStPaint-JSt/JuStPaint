@@ -65,7 +65,9 @@ it is sent anywhere.
 
 - Autosaves: a copy of every image you open, paste or draw (pasted
   screenshots too), as a PNG with its name and the time it was saved,
-  also for File > Recent (Settings turns that one off). Like JS Paint,
+  and, where the browser gives one, a link to the file it came from
+  (never its path), so that Save can write into it. Also for File >
+  Recent (Settings turns that one off). Like JS Paint,
   the app keeps them so you can return to your work. They are kept until
   you delete them.
 - Settings: theme, language, canvas size, view options, and which
