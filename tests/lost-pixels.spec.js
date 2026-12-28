@@ -1,5 +1,5 @@
 // Ways to lose a drawing, or a part of it, without a word: found by the audit before 2.1.
-/* global current_history_node, main_canvas, main_ctx, saved, selected_colors, selection, tool_transparent_mode:writable, transparency:writable */
+/* global current_history_node, file_name, main_canvas, main_ctx, saved, selected_colors, selection, tool_transparent_mode:writable, transparency:writable */
 /* exported tool_transparent_mode, transparency */
 import { test, expect } from "./fixtures.js";
 import { openApp, openJust } from "./helpers.js";
@@ -261,6 +261,35 @@ for (const [name, open] of both) {
 		});
 		await page.waitForTimeout(500);
 		expect(await page.evaluate(() => [current_history_node.name, saved, main_ctx.getImageData(5, 5, 1, 1).data[1] < 5])).toEqual(["Meanwhile", false, true]);
+	});
+
+	test(`${name}: another drawing opened while a file is being written: the file keeps its name, and the drawing is not taken for saved`, async ({ page }) => {
+		await open(page);
+		const [download, after] = await Promise.all([page.waitForEvent("download"), page.evaluate(async () => {
+			const f = await import("/src/functions.js");
+			const opened = (name) => new Promise((done) => {
+				main_canvas.toBlob((blob) => {
+					// (As with "Open with": Save asks for no name.)
+					f.open_from_file(new File([blob], name, { type: "image/png" }), /** @type {any} */ ({ name }));
+					const look = setInterval(() => {
+						if (file_name === name) {
+							clearInterval(look);
+							done();
+						}
+					}, 20);
+				});
+			});
+			await opened("first.png");
+			let went_on = false;
+			f.file_save(() => { went_on = true; });
+			f.file_new();
+			f.undoable({ name: "Dot" }, () => { main_ctx.fillRect(9, 9, 9, 9); });
+			await new Promise((done) => { setTimeout(done, 2500); });
+			return { name: file_name.toLowerCase(), saved, size: f.file_info.size, went_on };
+		})]);
+		expect(download.suggestedFilename()).toBe("first.png");
+		// (What was to come after the save, e.g. another picture, would take the place of this drawing.)
+		expect(after).toEqual({ name: "untitled", saved: false, size: null, went_on: false });
 	});
 
 	test(`${name}: a transparent selection that is put down where it was changes nothing`, async ({ page }) => {

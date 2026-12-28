@@ -329,7 +329,8 @@ interface OpenFileDialogOptions {
 interface SystemHooks {
 	showSaveFileDialog(options: SaveFileDialogOptions): Promise<void>;
 	showOpenFileDialog(options: OpenFileDialogOptions): Promise<{ file: Blob; fileHandle?: UserFileHandle; }>;
-	writeBlobToHandle(fileHandle: UserFileHandle, blob: Blob): Promise<boolean | undefined>;
+	/** `name`: for a download, where the handle cannot be written to */
+	writeBlobToHandle(fileHandle: UserFileHandle, blob: Blob, name: string): Promise<boolean | undefined>;
 	setWallpaperTiled(canvas: HTMLCanvasElement): void;
 	setWallpaperCentered(canvas: HTMLCanvasElement): void;
 }

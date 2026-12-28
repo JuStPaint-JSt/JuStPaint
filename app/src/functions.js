@@ -1046,12 +1046,17 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	if (!save_file_handle || file_name.match(/\.svg$/i) || (file_format === PROJECT_FORMAT && get_ui_family() === "win98") || is_first_flattening(file_format)) {
 		return file_save_as(maybe_saved_callback, update_from_saved);
 	}
+	// (The name, too: packing a big project takes seconds, and another drawing can be open by then.)
+	const [name, root] = [file_name, root_history_node];
 	const is_unchanged = watch_picture();
 	get_file_blob(file_format).then(async (blob) => {
 		// An error may be shown by `systemHooks.writeBlobToHandle`,
 		// or it may be unknown whether the save will succeed,
 		// so for now: true means definite success, false means failure or cancelation, and undefined means it's unknown.
-		const success = await systemHooks.writeBlobToHandle(save_file_handle, blob);
+		const success = await systemHooks.writeBlobToHandle(save_file_handle, blob, name);
+		if (root_history_node !== root) {
+			return; // (as in file_save_as(): the rest is about the drawing that was saved)
+		}
 		// When using a file download, where it's unknown whether the save will succeed,
 		// we don't want to mark the file as saved, as it would prevent the user from retrying the save.
 		// So only mark the file as saved if it's definite.

@@ -209,7 +209,7 @@ window.systemHooks = {
 			});
 		}
 	},
-	writeBlobToHandle: async (save_file_handle, blob) => {
+	writeBlobToHandle: async (save_file_handle, blob, name) => {
 		if (save_file_handle && save_file_handle.createWritable && enable_fs_access_api) {
 			const acknowledged = await confirm_overwrite_capability();
 			if (!acknowledged) {
@@ -234,13 +234,13 @@ window.systemHooks = {
 				if (error.name === "SecurityError") {
 					// not in a user gesture ("User activation is required to request permissions.")
 					await load_script("lib/FileSaver.js");
-					saveAs(blob, file_name);
+					saveAs(blob, name);
 					return undefined;
 				}
 			}
 		} else {
 			await load_script("lib/FileSaver.js");
-			saveAs(blob, file_name);
+			saveAs(blob, name);
 			// hopefully if the page reloads/closes the save dialog/download will persist and succeed?
 			return undefined;
 		}
