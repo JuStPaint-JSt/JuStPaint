@@ -284,6 +284,19 @@ test("no open shape, a finger, the keyboard: nothing is tried on, nor loaded", a
 	await expect(page.locator(".just-canvas-preview")).toHaveCount(0);
 });
 
+test("with Color 2 selected after drawing, its color is tried on, and the click keeps what was seen", async ({ page }) => {
+	await open_with_shape(page);
+	await page.locator('.just-toolbar [data-tooltip="Color 2"]').click(); // (the outline has it from now on, D-072 Am. 2)
+	await expect.poll(() => color_at(page, 130, 59.5)).toBe(BLUE);
+	await swatch(page, "Green").hover();
+	await expect.poll(() => color_at(page, 130, 59.5)).toBe(GREEN);
+	await page.locator(".just-edit-colors").hover();
+	await expect.poll(() => color_at(page, 130, 59.5)).toBe(BLUE);
+	await swatch(page, "Green").click();
+	await expect.poll(() => color_at(page, 130, 59.5)).toBe(GREEN);
+	expect(await page.evaluate(() => [selected_colors.foreground, undos.length])).toEqual(["#000000", 1]);
+});
+
 test("an open text keeps its color while the pointer is over another one", async ({ page }) => {
 	await openJust(page);
 	await page.locator('.just-toolbar [data-tooltip^="Text"]').last().click();
