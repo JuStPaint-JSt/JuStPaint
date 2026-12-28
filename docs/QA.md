@@ -39,7 +39,8 @@ without a click, then over the colors of the toolbar -> the shape shows each at 
 that -> one step. On the old laptop, too, with a big shape: no lag. Next to Paint in the VM -> the same.
 
 **Q167 (M) Text with a finger (D-101).** Text, draw a box, type. Drag it by the frame and by the middle of the text -> it moves; the handles -> it gets
-smaller and bigger, on the first try. A tap in the text -> the caret goes there. Hold on a word -> it is selected. Two fingers -> the picture zooms. The gear
+smaller and bigger, on the first try. A tap in the text -> the caret goes there. Hold on a word -> it is selected; lift the finger, then hold inside the box for a second and drag -> the box
+moves. Two fingers -> the picture zooms. The gear
 with a text box open -> nothing stands over Settings; back -> the text is still open.
 
 (Checked by script on the owner's phone, 2026-12-28, all but the two fingers.)
