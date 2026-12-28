@@ -6,6 +6,9 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### Added
+- Donate leads to GitHub Sponsors: in About, in Settings and on the first page of the welcome window.
+
 ## 3.2.0 - 2026-12-28
 
 ### Added

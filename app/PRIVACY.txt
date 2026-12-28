@@ -1,7 +1,7 @@
 JuStPaint - Privacy Policy
 ==========================
 
-Last updated: 2026-12-26
+Last updated: 2026-12-28
 
 Short version: JuStPaint collects nothing. Your images and settings stay
 in your browser, on your device. The app talks only to the server it was
@@ -89,7 +89,7 @@ the browser does not delete your autosaves when disk space runs low.
 5. Links
 
 Links in About (the author's page, the GitHub repository, Feedback,
-JS Paint) open only when you click them, in your browser, without
+Donate, JS Paint) open only when you click them, in your browser, without
 telling the site where you came from. What those sites collect is up to
 them.
 

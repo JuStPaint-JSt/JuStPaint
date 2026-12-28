@@ -34,6 +34,8 @@ keeps the version the Service Worker holds until every tab of it is closed
 PNG: right click in Dolphin > Open With > JuStPaint -> a message that Save makes a new file. Draw, Ctrl+S -> our "Save as" window, the old file is as it was.
 An ordinary PNG -> no message, Ctrl+S writes into it.
 
+**Q174 (D, M) Donate (D-103).** Settings > Take the tour -> at the bottom Donate, GitHub, Privacy Policy. Donate there, in Settings and in Help > About Paint (Classic) -> your page on GitHub Sponsors.
+
 ## Release run
 
 ### Installed app

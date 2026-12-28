@@ -3155,3 +3155,13 @@ gets an "Amendment" under it; numbers are never reused.
   - Save as while Ctrl+S still writes: the drawing goes with the later one. An answer in a message about one drawing does nothing to another one.
   - Point 5 is not true for a file **replaced in the system's window**: Chromium empties it when it is chosen. What we know beforehand (a project over its
     limits) is checked before the window opens.
+
+## D-103 Donate goes to GitHub Sponsors
+- Context: Donate has been "coming soon" since D-038. The owner (2026-12-28) has a page on GitHub Sponsors that is ready, and leaves the choice between it and
+  a page for tips (Ko-fi, buycoffee.to, Patronite) to us.
+- Options (checked 2026-12-28): **GitHub Sponsors (chosen):** takes no fee from sponsors with a personal account, once or monthly; a card only (no PayPal since
+  2023, no BLIK), and an account on GitHub. Ko-fi: PayPal and cards, no account, no fee on tips; Przelewy24 with a Polish account, BLIK not confirmed.
+  buycoffee.to: BLIK and Polish transfers, 10 % of a single tip, paid out in Poland only.
+- Decision: GitHub Sponsors now: it is where the project lives, and the page exists. One address in three places: About (Win98), Settings > About, and the
+  first page of the welcome window, there on the left (Donate, GitHub, Privacy Policy). A second way to pay (Ko-fi for PayPal) can come later, when somebody asks for it.
+- Date: 2026-12-28.

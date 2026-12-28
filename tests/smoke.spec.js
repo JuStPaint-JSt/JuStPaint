@@ -290,7 +290,6 @@ test("About: JuStPaint branding, external links without referrer, local document
 	await expect(about).toContainText("JSt - JS Paint without the Pain. Just Paint!");
 	await expect(about).not.toContainText("on every system"); // (D-069 Am. 1)
 	await expect(about).toContainText("Made by WiN");
-	await expect(about).toContainText("Donate - coming soon");
 	await expect(about).toContainText("HUGE and special thanks to Isaiah Odhner for his amazing work on JS Paint!");
 	// External links open only on a click, in a new tab, and leak no referrer.
 	const external = about.locator('a[href^="http"], a[href^="mailto:"], a[href^="//"]');
@@ -299,14 +298,14 @@ test("About: JuStPaint branding, external links without referrer, local document
 		"https://github.com/JuStPaint-JSt/JuStPaint",
 		"https://github.com/JuStPaint-JSt/JuStPaint/issues",
 		"https://github.com/WszystkoiNic",
+		"https://github.com/sponsors/WszystkoiNic",
 		"https://isaiahodhner.io/",
 	]);
 	for (const link of await external.all()) {
 		await expect(link).toHaveAttribute("rel", "noopener noreferrer");
 		await expect(link).toHaveAttribute("target", "_blank");
 	}
-	// Donate has no link until the owner picks a platform (D-038).
-	await expect(about.locator("a", { hasText: "Donate" })).toHaveCount(0);
+	await expect(about.locator("a", { hasText: "Donate" })).toHaveAttribute("href", "https://github.com/sponsors/WszystkoiNic"); // (D-103)
 	const documents = [["MIT License", "Isaiah Odhner"], ["GPL-3.0", "GNU GENERAL PUBLIC LICENSE"], ["Libraries", "Photopea"], ["Privacy Policy", "JuStPaint - Privacy Policy"]];
 	for (const [label, text] of documents) {
 		const href = await about.locator(`a:text("${label}")`).evaluate((a) => a.href);

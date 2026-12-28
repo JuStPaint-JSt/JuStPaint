@@ -290,7 +290,7 @@ function hide_tooltip() {
 }
 
 // WHY delegated: one listener set covers every control, also ones built
-// later (flyout items); mouse only - touch gets the tooltip of dummies on tap.
+// later (flyout items); mouse only.
 document.addEventListener("pointerover", (event) => {
 	if (event.pointerType !== "mouse" || !(event.target instanceof Element)) {
 		return;
@@ -304,12 +304,7 @@ document.addEventListener("pointerover", (event) => {
 		tooltip_timer = window.setTimeout(() => show_tooltip(target), 500);
 	}
 });
-document.addEventListener("pointerdown", (event) => {
-	// A dummy keeps its "Coming soon!" tooltip on click (D-036).
-	if (!(event.target instanceof Element && event.target.closest(".just-dummy"))) {
-		hide_tooltip();
-	}
-}, true);
+document.addEventListener("pointerdown", hide_tooltip, true);
 document.addEventListener("pointerleave", hide_tooltip);
 window.addEventListener("blur", hide_tooltip);
 // #endregion
@@ -352,24 +347,6 @@ function button({ icon: icon_id, label, tooltip: name, shortcut, class_name = ""
 
 /** What takes Space itself, or is typed in. @param {EventTarget | null} target */
 const is_control = (target) => target instanceof Element && Boolean(target.closest("button, a, input, select, textarea, summary, [contenteditable], [role=slider], [role=listbox], .menus, .menu-popup, .just-flyout, .window"));
-
-/**
- * Marks a control as a dummy (D-036): it does nothing but say "Coming soon!",
- * on hover and on click or tap.
- * @template {HTMLElement} T
- * @param {T} element
- * @param {string} name what it is, before "Coming soon!"
- * @returns {T}
- */
-function make_dummy(element, name) {
-	element.classList.add("just-dummy");
-	element.dataset.tooltip = `${localize(name)} - ${localize("Coming soon!")}`;
-	element.addEventListener("click", () => {
-		clearTimeout(tooltip_timer);
-		show_tooltip(element);
-	});
-	return element;
-}
 
 // #region Flyouts
 /** @type {{ flyout: HTMLElement, anchor: HTMLElement, on_close?: () => void } | null} */
@@ -545,4 +522,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, load_styles, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, radios, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, use_part, write_option, when_still };
+export { LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, load_styles, make_flyout, make_toggle_card, make_unsaved_card, radios, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, use_part, write_option, when_still };

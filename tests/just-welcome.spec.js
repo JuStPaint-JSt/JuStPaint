@@ -29,9 +29,10 @@ test("shown once, at the first start in Just; Just Paint! closes it and one can 
 	const go = welcome(page).getByRole("button", { name: "Just Paint!" });
 	await expect(go).toHaveCount(1);
 	await expect(go).toBeFocused();
-	// Links: outside only on a click, without a referrer; Donate only with an address.
+	// Links: outside only on a click, without a referrer; Donate on the left (D-103).
 	const links = await welcome(page).locator("a").evaluateAll((all) => all.map((a) => [a.textContent, a.getAttribute("href"), a.rel]));
 	expect(links).toEqual([
+		["Donate", "https://github.com/sponsors/WszystkoiNic", "noopener noreferrer"],
 		["GitHub", "https://github.com/JuStPaint-JSt/JuStPaint", "noopener noreferrer"],
 		["Privacy Policy", "PRIVACY.txt", "noopener noreferrer"],
 		["WiN", "https://github.com/WszystkoiNic", "noopener noreferrer"],

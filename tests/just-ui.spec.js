@@ -1,5 +1,5 @@
 // The Just UI chrome (D-036 stage C): toolbar, sliders, status bar, menus
-// and Settings wired to the engine; dummies only say "Coming soon!".
+// and Settings wired to the engine.
 // App globals, read inside page.evaluate():
 /* global $G, $canvas_area, main_ctx, text_tool_font, textbox, tool_transparent_mode, airbrush_size:writable, brush_shape:writable, default_canvas_height, default_canvas_width, transparency:writable, brush_size:writable, eraser_size:writable, get_tool_by_id, magnification, main_canvas, showMessageBox, pencil_size:writable, pointer:writable, pointer_previous:writable, selected_colors, selected_tool, selection, stroke_size:writable, undos */
 import { test, expect } from "./fixtures.js";
@@ -121,9 +121,8 @@ test("the canvas is centered in the canvas area", async ({ page }) => {
 	expect(Math.abs(left - right)).toBeLessThan(4);
 });
 
-test("no dummies are left in the toolbar and the menus (D-036)", async ({ page }) => {
+test("an entry of a menu shows no tooltip", async ({ page }) => {
 	await openJust(page);
-	await expect(toolbar(page).locator(".just-dummy")).toHaveCount(0); // (since D-095: Layers was the last one)
 	await page.keyboard.press("Alt+E");
 	await page.locator(".menu-popup:visible .menu-item[aria-label='Copy visible layers']").hover();
 	await page.waitForTimeout(200);
@@ -182,15 +181,16 @@ test("Settings > About: credits, local documents, Donate, Send feedback (D-038)"
 		window.__opened = [];
 		window.open = (...args) => { window.__opened.push(args); return null; };
 	});
-	// Donate is a dummy left of Send feedback: no link, only "Coming soon!".
+	// Donate (D-103), left of Send feedback.
 	const donate = about.locator("button", { hasText: "Donate" });
 	const feedback = about.locator("button", { hasText: "Send feedback" });
 	expect((await donate.boundingBox()).x).toBeLessThan((await feedback.boundingBox()).x);
 	await donate.click();
-	await expect(page.locator(".just-tooltip", { hasText: "Donate - Coming soon!" })).toBeVisible();
-	expect(await page.evaluate(() => window.__opened)).toEqual([]);
 	await feedback.click();
-	expect(await page.evaluate(() => window.__opened)).toEqual([["https://github.com/JuStPaint-JSt/JuStPaint/issues", "_blank", "noopener,noreferrer"]]);
+	expect(await page.evaluate(() => window.__opened)).toEqual([
+		["https://github.com/sponsors/WszystkoiNic", "_blank", "noopener,noreferrer"],
+		["https://github.com/JuStPaint-JSt/JuStPaint/issues", "_blank", "noopener,noreferrer"],
+	]);
 });
 
 test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) => {

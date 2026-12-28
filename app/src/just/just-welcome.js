@@ -5,9 +5,9 @@
 // pictures to download. Loaded only when it is shown, its styles too.
 import { button, el, icon, leave, load_styles, make_unsaved_card, svg_el } from "./just-ui.js";
 
-/** Under the first page. Donate comes in with its address (D-038, D-076). */
+/** Under the first page. */
 const LINKS = [
-	["Donate", ""],
+	["Donate", "https://github.com/sponsors/WszystkoiNic"], // (D-103)
 	["GitHub", "https://github.com/JuStPaint-JSt/JuStPaint"],
 	["Privacy Policy", "PRIVACY.txt"],
 ];
@@ -58,7 +58,7 @@ const PAGES = [
 			button({ label: "Just Paint!", class_name: "just-accent-button just-welcome-go", action: close }),
 			el("p", "just-welcome-note", [localize("Time to start, on the same computer:")]),
 			make_bars(START_MS, (value) => `${value} ms`),
-			el("div", "just-welcome-links", LINKS.filter(([, href]) => href).map(([label, href]) => make_link(label, href))),
+			el("div", "just-welcome-links", LINKS.map(([label, href]) => make_link(label, href))),
 		],
 	},
 	{

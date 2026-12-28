@@ -26,7 +26,7 @@ import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar, pick_select_tool } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
 import { forget_original, make_not_turnable, make_turnable, resize_selection, stretch_selection } from "./just-turn-selection.js";
-import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, radios, read_option, set_animations, set_animations_active, set_icon, show_tooltip, use_part, write_option } from "./just-ui.js";
+import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_flyout, make_toggle_card, make_unsaved_card, radios, read_option, set_animations, set_animations_active, set_icon, show_tooltip, use_part, write_option } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The phone layout (D-090), loaded only on a phone. */
@@ -900,6 +900,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		};
 		// D-038: "Send feedback" opens the repository's issues, without a referrer.
 		const FEEDBACK_URL = "https://github.com/JuStPaint-JSt/JuStPaint/issues";
+		const DONATE_URL = "https://github.com/sponsors/WszystkoiNic"; // (D-103)
 		settings.append(el("div", "just-settings-columns", [
 			el("div", "just-settings-column", [
 				el("h2", "", [localize("Appearance")]),
@@ -937,9 +938,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					doc_link("JS Paint License", "LICENSE.txt"),
 					doc_link("Third-Party Software Acknowledgements", "THIRD-PARTY-NOTICES.txt"),
 				]),
-				// Donate is a dummy until the owner picks a platform (D-038).
 				el("div", "just-settings-buttons", [
-					make_dummy(button({ label: "Donate", class_name: "just-standard" }), "Donate"),
+					button({ label: "Donate", class_name: "just-standard", action: () => { window.open(DONATE_URL, "_blank", "noopener,noreferrer"); } }),
 					button({ label: "Send feedback", class_name: "just-standard", action: () => { window.open(FEEDBACK_URL, "_blank", "noopener,noreferrer"); } }),
 					button({ label: "Take the tour", class_name: "just-standard", action: () => { use_part(() => import("./just-welcome.js"), ({ show_welcome }) => { show_welcome(); }); } }),
 				]),

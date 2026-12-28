@@ -229,7 +229,6 @@ loaded_localizations("pl", {
 	"Just Dark": "Just ciemny",
 	"Makes JuStPaint look and work like Paint from Windows 11, with dark colors.": "Sprawia, że JuStPaint wygląda i działa jak Paint z Windows 11, w ciemnych kolorach.",
 	// The Just UI (D-068): the words of Polish Paint, as far as they are known.
-	"Coming soon!": "Wkrótce!",
 	"%1 options": "%1 - opcje",
 	"%1 list": "%1 - lista",
 	"%1 bytes": "%1 B",
