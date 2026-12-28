@@ -16,6 +16,10 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   what was new in it. The arrow keys go through them; on a phone they are a row to swipe. "Check for updates" is under the list.
 - Project News: the versions have their names, and dates are DD.MM.YYYY.
 - **Just:** an open shape follows the selected color, as in Windows 11 Paint: with Color 2 selected its outline has that one, and the fill has Color 1.
+- PNG files are packed by the browser itself: photos get up to a third smaller, and it is less work for the processor.
+- File > New, Open and Recent no longer pack a big picture again that is stored already.
+- Manage Storage no longer fills up with empty pictures, one for each start.
+- The installed app is smaller, though it has more in it.
 
 ### Fixed
 - **Just on a phone:** a text box can be moved and resized with a finger (D-101): drag it anywhere, also in the text. A tap there sets the caret, a long
@@ -27,6 +31,11 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
   waited until it was closed.
 - A picture saved with Ctrl+S got the name of another drawing if that was opened before the file was ready.
 - What was selected or typed while Save As was open was missing in the file; a selection left a hole.
+- **Just:** History shows a fitting icon, not a clock, for the newer shapes, Stretch, Skew, Rotate, Clear Selection, Save As and changes to a selection.
+- **Just:** with Animations off the arrow of an open list in Settings no longer turns.
+- A drawing open in two windows no longer loses its newer version when the other window leaves it.
+- A phone printed the names of its toolbar under the picture.
+- A submenu could open in the corner after Escape had closed its menu.
 - A drawing with layers saved as one picture stayed in memory, with all its history, after another one was opened.
 
 ## 3.1.0 - 2026-12-28

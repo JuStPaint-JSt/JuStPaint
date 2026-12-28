@@ -50,6 +50,11 @@ with a text box open -> nothing stands over Settings; back -> the text is still 
 **Q170 (M) The address bar.** Brave with the address bar at the bottom: type the address (not a link) -> after half a second the names under the icons of
 the toolbar are whole. (Six of six starts by script.)
 
+**Q171 (D) After the big clean-up:** everything as before. A few minutes in every theme: menus, Edit colors, Resize, Settings, a right click with Select
+(each opens at the first click, whole). In Just a Heart, rotate the picture, Ctrl+A, stretch, History -> fitting icons, no clock. Save a photo and a see-through drawing
+as PNG, open both -> the same. Start, draw nothing, 3 seconds, File > Manage storage -> no new entry. Open a big photo, File > New, File > Recent -> it is there and opens
+as it was. Polish: go through the menus and Attributes -> no English.
+
 **Q169 (D) While "Save as" is open** select a part of the picture behind it, then Save -> the file is whole. A new drawing with two empty layers, a new
 size by a handle -> no "Recover Document".
 
