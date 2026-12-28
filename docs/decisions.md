@@ -2862,6 +2862,9 @@ gets an "Amendment" under it; numbers are never reused.
 - Measured: standing still 466 -> 7 ms, on a slow processor 1407 -> 26 ms. The file is there as soon as before.
 - BMP and TIFF stay as they are: 0.1 to 0.2 s, and half of that is reading the picture.
 - Date: 2026-12-26.
+- Amendment 1 (2026-12-28, the audit): **the same pixels, no longer the same bytes.** UPNG.js still finds the palette and the alpha, but the browser's own deflate
+  packs (`CompressionStream`) instead of pako in JavaScript, with the PNG filter that packs best. Photos get 13 to 33 % smaller, flat drawings 5 to 7 %, gray ones 3 % bigger;
+  the one bad case is a picture of up to 256 colors dithered all over (65 KB instead of 15). Without `CompressionStream`: pako, as before.
 
 ## D-087 A text box turns, as in Windows 11 Paint
 - Context (owner, 2026-12-26): the round handle that shapes and selections have (D-081) is missing over a text box. Recorded in the

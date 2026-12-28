@@ -12,7 +12,7 @@ the app, because that is what an installed copy stores on the device.
 | Size | Method |
 |---|---|
 | On disk | `du -sb app` and `find app -type f \| wc -l` |
-| Installed (precache) | the sum of the files in the `PRECACHE` list of `app/sw.js`: all of `app/` except `sw.js` itself |
+| Installed (precache) | the sum of the files in the `PRECACHE` list of `app/sw.js`: all of `app/` except `sw.js` itself and the picture of the browser's install window |
 | Download | the live GitHub Pages copy, a fresh browser profile, DevTools > Network with "Disable cache" off, first visit, wait until the Service Worker has installed; the sum of the transferred (compressed) bytes, `sw.js` included |
 
 2.0.0 (2026-12-24): on disk 1,862,122 B in 187 files (the picture of the install window: 34 KB).
