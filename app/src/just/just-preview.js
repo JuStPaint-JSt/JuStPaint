@@ -119,7 +119,7 @@ const objects_box = () => objects().reduce((box, object) => union(box, box_of(ob
 function preview_extent() {
 	let extent = trial?.box ?? null;
 	for (const tool of selected_tools) {
-		if (tool.mask_reach && pointer && (pointer_active || pointer_over_canvas)) {
+		if (tool.mask_reach && pointer && (pointer_active || (pointer_over_canvas && tool.shows_at_pointer))) {
 			extent = union(extent, box_around([pointer], tool.mask_reach()));
 		}
 		const points = SHAPE_TOOLS.includes(tool.id) && (tool.shape_points.length ? tool.shape_points : tool.points);

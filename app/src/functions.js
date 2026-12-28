@@ -172,6 +172,8 @@ function update_helper_layer_immediately() {
 		info_for_updating_pointer.devicePixelRatio = devicePixelRatio;
 		pointer = to_canvas_coords(info_for_updating_pointer);
 	}
+	// (Also where nothing is drawn below: the picture's context has the colors of the tool from the first move on.)
+	update_fill_and_stroke_colors_and_lineWidth(selected_tool);
 
 	if (canvas_view?.is_shown() && !get_tools_to_preview().some((tool) => tool.drawPreviewAboveGrid || (tool.drawPreviewUnderGrid && !left_to_view(tool)))) {
 		// The view shows everything itself. WHY the layer goes: drawing and
@@ -187,6 +189,12 @@ function update_helper_layer_immediately() {
 	canvas_view?.render();
 }
 
+/** (The Just family has gridlines of its own, at every zoom: D-037 D7.) */
+const is_grid_visible = () => show_grid && magnification >= 4 && (window.devicePixelRatio * magnification) >= 4 && get_ui_family() !== "just";
+/** Whether the tool can show something on the picture now. @param {Tool} tool */
+const shows_something = (tool) => pointer_active || Boolean(tool.shows_at_pointer || tool.mask_canvas || tool.shape_canvas || (tool.draw_points && tool.points.length));
+/** Whether there was nothing to draw on the helper layer the last time. */
+let helper_layer_is_empty = false;
 function draw_helper_layer() {
 	const scale = magnification * window.devicePixelRatio;
 
@@ -222,6 +230,13 @@ function draw_helper_layer() {
 	helper_layer.y = viewport_y;
 	helper_layer.position();
 
+	// WHY: the pointer over the picture asks for a frame at every move, and with most tools there is nothing to show until
+	// a button is pressed. An empty layer that is cleared again is drawn anew on the whole screen.
+	const is_empty = !selection && !textbox && !is_grid_visible() && !get_tools_to_preview().some(shows_something);
+	if (is_empty && helper_layer_is_empty) {
+		return;
+	}
+	helper_layer_is_empty = is_empty;
 	render_canvas_view(helper_layer.canvas, scale, viewport_x, viewport_y, true);
 }
 
@@ -331,10 +346,7 @@ function draw_tool_previews(ctx, x, y) {
  * @param {boolean} is_helper_layer
  */
 function render_canvas_view(hcanvas, scale, viewport_x, viewport_y, is_helper_layer) {
-	update_fill_and_stroke_colors_and_lineWidth(selected_tool);
-
-	// (The Just family has gridlines of its own, at every zoom: D-037 D7.)
-	const grid_visible = show_grid && magnification >= 4 && (window.devicePixelRatio * magnification) >= 4 && is_helper_layer && get_ui_family() !== "just";
+	const grid_visible = is_helper_layer && is_grid_visible();
 
 	const hctx = hcanvas.ctx;
 

@@ -522,6 +522,8 @@ interface Tool {
 	cursor: Parameters<typeof make_css_cursor>,
 	/** Indicates that the brush operation should be previewed on the canvas at the cursor location. */
 	dynamic_preview_cursor?: boolean,
+	/** Shows something at the pointer before a button is pressed. */
+	shows_at_pointer?: boolean,
 	/** Used by Brush tool: its edges are soft in the Just UI (D-070). */
 	soft_edges?: boolean,
 	/** The lowest size in the Just UI, if not 1 px (D-070). */

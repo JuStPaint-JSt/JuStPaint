@@ -439,6 +439,7 @@ const tools = [{
 	help_icon: "p_erase.gif",
 	description: localize("Erases a portion of the picture, using the selected eraser shape."),
 	cursor: ["precise", [16, 16], "crosshair"],
+	shows_at_pointer: true,
 
 	get_rect(x, y) {
 		const rect_x = Math.ceil(x - eraser_size / 2);
@@ -603,6 +604,9 @@ const tools = [{
 	get deselect() {
 		return !magnifier_zoom; // (one click and back; not when each click is a step)
 	},
+	get shows_at_pointer() {
+		return !magnifier_zoom; // (where upstream's zoom would jump)
+	},
 
 	getProspectiveMagnification: () => (
 		magnification === 1 ? return_to_magnification : 1
@@ -706,6 +710,7 @@ const tools = [{
 	description: localize("Draws using a brush with the selected shape and size."),
 	cursor: ["precise-dotted", [16, 16], "crosshair"],
 	dynamic_preview_cursor: true,
+	shows_at_pointer: true,
 	soft_edges: true,
 	get_brush() {
 		// (Those with a texture are soft_brush's alone: D-078.)

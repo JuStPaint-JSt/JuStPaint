@@ -1,7 +1,7 @@
 // The quick ways to draw (audit of 2026-12-28) against the plain ones, which are kept here as the truth, over random
 // input. Compared on the graphics card, enlarged 128 times: pixels that are read have Brave's noise in them (D-035).
 /* global current_history_node, main_canvas, main_ctx, pointer:writable, pointer_previous:writable, pointer_start:writable, selected_colors, selection */
-/* global stroke_size:writable, tool_transparent_mode:writable, transparency:writable, undos, update_fill_and_stroke_colors_and_lineWidth */
+/* global get_tool_by_id, stroke_size:writable, tool_transparent_mode:writable, transparency:writable, undos, update_fill_and_stroke_colors_and_lineWidth */
 /* exported pointer, pointer_previous, pointer_start, stroke_size, tool_transparent_mode, transparency */
 import { test, expect } from "./fixtures.js";
 import { openApp, openJust } from "./helpers.js";
@@ -374,5 +374,64 @@ for (const layered of [false, true]) {
 		await page.mouse.up();
 		// (It was three canvases of another size in nearly every frame; now and then the next step is needed.)
 		expect(resized).toBeLessThanOrEqual(12);
+	});
+}
+
+for (const [family, open, zoom] of /** @type {const} */ ([["Win98", openApp, 1], ["Just", openJust, 1], ["Just", openJust, 0.5]])) {
+	test(`${family} at ${zoom * 100} %: the pointer over the picture draws nothing with a tool that shows nothing`, async ({ page }) => {
+		await open(page);
+		await page.evaluate(async (zoom) => {
+			const { select_tool, set_magnification } = await import("/src/functions.js");
+			set_magnification(zoom);
+			window.draws = 0;
+			const { prototype } = CanvasRenderingContext2D;
+			for (const name of ["clearRect", "fillRect", "strokeRect", "drawImage", "fill", "stroke", "putImageData"]) {
+				const original = prototype[name];
+				prototype[name] = function (...args) {
+					window.draws++;
+					return original.apply(this, args);
+				};
+			}
+			window.pick = (id) => { select_tool(get_tool_by_id(id)); };
+			/** Whether anything lies over the picture. */
+			window.is_covered = () => {
+				const canvas = document.querySelector(".helper-layer canvas");
+				return Boolean(canvas) && canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 2);
+			};
+		}, zoom);
+		const { x, y } = await page.locator(".main-canvas").boundingBox();
+		const frames = () => page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))); }));
+		const hover = async (from) => {
+			for (let i = 0; i < 5; i++) {
+				await page.mouse.move(x + from + i * 9, y + 60 + i * 5);
+				await frames();
+			}
+		};
+		const drawn = {};
+		for (const id of ["TOOL_BRUSH", "TOOL_PENCIL", "TOOL_ERASER", "TOOL_AIRBRUSH", "TOOL_FILL", "TOOL_PICK_COLOR", "TOOL_SELECT", "TOOL_FREE_FORM_SELECT", "TOOL_TEXT", "TOOL_LINE", "TOOL_CURVE", "TOOL_POLYGON", "TOOL_ELLIPSE"]) {
+			await page.evaluate((id) => { window.pick(id); }, id);
+			await hover(50); // (what the tool before has shown goes away)
+			await page.evaluate(() => { window.draws = 0; });
+			await hover(60);
+			drawn[id] = await page.evaluate(() => window.draws > 0);
+			if (zoom === 1) { // (else the picture's own preview shows it: just-preview.js)
+				expect(await page.evaluate(() => window.is_covered()), id).toBe(drawn[id]);
+			}
+		}
+		expect(Object.keys(drawn).filter((id) => drawn[id])).toEqual(["TOOL_BRUSH", "TOOL_ERASER"]);
+		if (zoom === 1) {
+			// While something is drawn it shows, and the layer is empty again after that.
+			for (const id of ["TOOL_PENCIL", "TOOL_ELLIPSE"]) {
+				await page.evaluate((id) => { window.pick(id); }, id);
+				await page.mouse.move(x + 40, y + 40);
+				await page.mouse.down();
+				await page.mouse.move(x + 90, y + 80);
+				await frames();
+				expect(await page.evaluate(() => window.is_covered()), id).toBe(true);
+				await page.mouse.up();
+				await frames();
+				expect(await page.evaluate(() => window.is_covered()), id).toBe(false);
+			}
+		}
 	});
 }
