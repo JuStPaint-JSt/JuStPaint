@@ -106,10 +106,6 @@ html:not([data-ui-ready]) .jspaint {
 .window:not(.squish) {
 	white-space: nowrap;
 }
-.component-area {
-	-webkit-user-select: none;
-	user-select: none;
-}
 .status-area,
 .component-area {
 	display: flex;
@@ -181,7 +177,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 }*/
 
 .status-area {
-	display: flex;
 	overflow: hidden;
 	white-space: nowrap;
 	cursor: default;
@@ -197,15 +192,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	flex: 0 0 114px;
 	min-width: 0px;
 	padding-left: 3px;
-}
-
-.menu-button {
-	/* @TODO: make this part of os-gui */
-	white-space: nowrap;
-}
-.menus {
-	/* @TODO: make this part of os-gui; note that Explorer does overflow differently though */
-	flex-wrap: wrap;
 }
 
 .component-area {
@@ -588,16 +574,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	align-items: center;
 }
 
-/* @TODO: part of os-gui */
-.os-window {
-	display: flex;
-	flex-direction: column;
-}
-/* @TODO: part of os-gui */
-.os-window .window-content {
-	flex: 1;
-}
-
 .storage-manager table {
 	max-height: 400px;
 	overflow: auto;
@@ -652,11 +628,8 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	text-decoration: underline;
 }
 
-/* TODO: reduce scope of this rule, and remove exception(s) to it */
-::before, ::after {
-	pointer-events: none;
-}
-/* Quick fix for clicking directly on the radio button in themes which use styles from 98.css */
+/* Quick fix for clicking directly on the radio button in themes which use styles from 98.css
+   (os-gui's layout.css has pointer-events: none for every ::before and ::after) */
 input[type="radio"] + label::before {
 	pointer-events: all;
 }
@@ -697,10 +670,6 @@ input[type="radio"] + label::before {
 	margin-right: 0;
 	width: 100px;
 	min-height: 2.2rem;
-}
-#close-about-paint {
-	float: right;
-	margin-bottom: 10px;
 }
 
 #news {

@@ -1,13 +1,4 @@
 
-html, body, .jspaint {
-	width: 100%;
-	height: 100%;
-	margin: 0;
-	padding: 0;
-	border: 0;
-	overflow: hidden;
-}
-
 /* WHY no page margin: Chromium prints its header and footer (date, title,
    address, page number) in the page margin, and leaves them out when there
    is none. Paint prints only the picture (D-037, Q43). The picture keeps a
