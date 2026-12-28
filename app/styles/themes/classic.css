@@ -400,7 +400,7 @@ Can't use option:hover, or option::after, or select::after, among other things.
 /* @XXX: using inset-deep to mean "thematic" */
 select.inset-deep {
 	/* taken from 98.css: https://jdan.github.io/98.css/ */
-	/* padding-right and background-position are in layout.css for RTL support (@TODO: RTL theme CSS too) */
+	/* padding-right and background-position are in layout.css */
 	appearance: none;
 	-webkit-appearance: none;
 	-moz-appearance: none;

@@ -28,8 +28,6 @@ html:not([data-ui-ready]) .jspaint {
 	visibility: hidden;
 }
 .jspaint {
-	direction: ltr;
-	
 	box-sizing: border-box; /* for iPad fullscreen workaround, which adds padding to .jspaint; without this it hides the status bar */
 
 	/* prevent selection, especially for Safari on iOS/iPad, which likes to select random (nearest, kind of?) elements when long-pressing */
@@ -111,10 +109,6 @@ html:not([data-ui-ready]) .jspaint {
 .component-area {
 	-webkit-user-select: none;
 	user-select: none;
-}
-.tool-window .window-titlebar {
-	direction: ltr;
-	text-align: start;
 }
 .status-area,
 .component-area {
@@ -463,7 +457,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	position: relative;
 	overflow: auto;
 	padding: 3px;
-	direction: ltr;
 }
 .main-canvas {
 	position: absolute;
@@ -515,16 +508,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	display: flex;
 	flex-flow: row;
 }
-.window:not(.edit-colors-window) .window-content > form {
-	direction: ltr;
-}
-
-.stretch-and-skew .window-content,
-.flip-and-rotate .window-content,
-.convert-to-black-and-white .window-content,
-.component-window .window-content {
-	direction: ltr;
-}
 
 .dialog-window:not(.edit-colors-window) .window-content {
 	padding: 10px;
@@ -552,16 +535,11 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	width: fit-content;
 }
 
-/* Fix label ordering for RTL layout (display inline labels can get super out of order with the checkboxes/inputs - very confusing!) */
 .window:not(.edit-colors-window) .window-content label {
 	display: inline-flex;
 	flex-direction: row;
-	direction: ltr;
 }
 
-.attributes-window .window-content {
-	direction: ltr;
-}
 .attributes-window table {
 	margin-bottom: 5px;
 }
@@ -645,9 +623,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	margin-left: 15px;
 }
 
-.history-window .window-content {
-	direction: ltr;
-}
 .history-view {
 	width: 500px;
 	height: 500px;
@@ -655,7 +630,6 @@ the Just theme shows it (MS Paint 98 shows the box alone). */
 	max-height: calc(100vh - 100px);
 	overflow: auto;
 	position: relative; /* needed for offsetTop to work relative to the top of the list (rather than the window) */
-	direction: ltr;
 }
 .history-entry {
 	cursor: pointer;
