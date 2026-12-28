@@ -881,7 +881,7 @@ function open_from_file(file, source_file_handle) {
 	// We do this for image files in read_image_file, and palette files in AnyPalette.js.
 
 	if (file instanceof File && file.name.match(/\.theme(pack)?$/i)) {
-		file.text().then(load_theme_from_text, (error) => {
+		Promise.all([file.text(), load_script("lib/os-gui/parse-theme.js")]).then(([text]) => { load_theme_from_text(text); }, (error) => {
 			show_error_message(localize("Paint cannot open this file."), error);
 		});
 		return;

@@ -232,10 +232,16 @@ test("a Windows .theme file gives the window and the menus its colors", async ({
 		const style = getComputedStyle(element);
 		return ["--ButtonFace", "--Menu", "--MenuText"].map((name) => style.getPropertyValue(name));
 	}));
+	// (Its reader loads with the first such file, and a menu that was open before follows, too.)
+	expect(await page.evaluate(() => "parseThemeFileString" in window)).toBe(false);
+	await page.locator(".menu-button").first().click();
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Escape");
 	await page.evaluate(() => import("/src/functions.js").then(({ open_from_file }) => {
 		open_from_file(new File(["[Control Panel\\Colors]\r\nButtonFace=10 120 130\r\nMenu=20 90 80\r\nMenuText=250 240 5\r\n"], "Sea.theme"));
 	}));
 	await expect.poll(async () => (await colors())[0]).toEqual(["rgb(10, 120, 130)", "rgb(20, 90, 80)", "rgb(250, 240, 5)"]);
+	expect((await colors())[1]).toEqual((await colors())[0]);
 	await page.locator(".menu-button").first().click();
 	expect(await colors()).toEqual([["rgb(10, 120, 130)", "rgb(20, 90, 80)", "rgb(250, 240, 5)"], ["rgb(10, 120, 130)", "rgb(20, 90, 80)", "rgb(250, 240, 5)"]]);
 });

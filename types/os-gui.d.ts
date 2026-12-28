@@ -521,27 +521,6 @@ function applyCSSProperties(cssProperties: CSSProps, options?: { element?: HTMLE
  */
 function renderThemeGraphics(cssProperties: CSSProps): Record<string, string>;
 
-/**
- * Exports a CSS file for a theme. Assumes that the theme graphics are already rendered.
- * Includes a "generated file" comment.
- */
-function makeThemeCSSFile(cssProperties: CSSProps): string;
-
-/**
- * Initializes an SVG filter that can be used to make icons appear disabled.
- * It may not work with all icons, since it uses the black parts of the image to form a shape.
- * 
- * @example Usage from CSS:
- * ```css
- * button:disabled .icon {
- * 	filter: saturate(0%) opacity(50%); /* fallback until SVG filter is initialized *\/
- * 	filter: url("#os-gui-black-to-inset-filter");
- * }
- * ```
- */
-
-function makeBlackToInsetFilter();
-
 
 // ESM when? maybe next major version
 const MenuBar: MenuBarConstructor;
@@ -556,8 +535,6 @@ interface Window {
 	parseThemeFileString: typeof parseThemeFileString;
 	applyCSSProperties: typeof applyCSSProperties;
 	renderThemeGraphics: typeof renderThemeGraphics;
-	makeThemeCSSFile: typeof makeThemeCSSFile;
-	makeBlackToInsetFilter: typeof makeBlackToInsetFilter;
 	// Provided by user (used by the library if present)
 	get_direction?: () => "ltr" | "rtl";
 	debugKeepMenusOpen?: boolean;
