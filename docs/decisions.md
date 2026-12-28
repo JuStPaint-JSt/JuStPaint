@@ -3137,3 +3137,9 @@ gets an "Amendment" under it; numbers are never reused.
   5. The questions about layers (D-095) and about formats that lose something come before the file is touched. The browser writes into a copy and swaps it at the end: a
      failure leaves the old file whole.
 - Date: 2026-12-28.
+- Amendment 1 (2026-12-28, while it was built):
+  - **One question of ours after all: when the file has changed since it was opened** (another program or window, or an older copy from File > Recent): Save as, Overwrite
+    or Cancel. Paint overwrites. What was saved there since would be gone without a word; it never comes otherwise.
+  - A file that is gone, is read-only or may not be changed: said so, with Save as beside it. A format the browser cannot write (GIF, SVG, an icon): Save as, PNG first.
+  - In the system's window bitmaps are always 24-bit: it does not tell which kind was chosen, only the name.
+  - Tried with real files in Brave Origin 159, installed: asked once ("Save changes"), and not again, also after a reload.

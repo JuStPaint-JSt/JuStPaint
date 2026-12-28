@@ -10,6 +10,9 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - **Just: the open shape shows what the pointer rests on** (D-100), as in Windows 11 Paint: an outline, a fill, a size or a color, at once and without a
   click. Off it again, the shape is as it was.
 - **Just on a phone:** Layers is the seventh button of the toolbar.
+- **Save writes into the file you opened** (D-102) and no longer downloads a new copy: in the installed app for files opened with "Open with", in Chrome and Edge also
+  after File > Open, Save as or a drop. The browser asks once whether the app may change the file. If the file was changed elsewhere meanwhile, the app asks first.
+- **Just:** Open and Save as are the system's own windows in Chrome and Edge.
 
 ### Changed
 - **Just: What's new is the window of Windows 11 Paint** (D-099): all versions on the left with their dates, on the right the chosen one with a picture of
@@ -30,6 +33,7 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 - **Just:** "Recover Document" came up in a new drawing with layers after a new size, Merge down or Select all, though nothing was lost, and the autosave
   waited until it was closed.
 - A picture saved with Ctrl+S got the name of another drawing if that was opened before the file was ready.
+- After Save as and a reload a drawing was "Untitled" and not saved; it keeps its name.
 - What was selected or typed while Save As was open was missing in the file; a selection left a hole.
 - **Just:** History shows a fitting icon, not a clock, for the newer shapes, Stretch, Skew, Rotate, Clear Selection, Save As and changes to a selection.
 - **Just:** with Animations off the arrow of an open list in Settings no longer turns.

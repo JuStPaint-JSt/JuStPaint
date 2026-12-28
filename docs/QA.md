@@ -55,6 +55,15 @@ the toolbar are whole. (Six of six starts by script.)
 as PNG, open both -> the same. Start, draw nothing, 3 seconds, File > Manage storage -> no new entry. Open a big photo, File > New, File > Recent -> it is there and opens
 as it was. Polish: go through the menus and Attributes -> no English.
 
+**Q172 (D) Ctrl+S writes into the file (D-102), Brave, the installed app** (after it has updated itself).
+1. Dolphin: a right click on a PNG > Open With > JuStPaint, draw, Ctrl+S -> the browser asks, "Save changes" -> the file has changed, nothing was downloaded.
+2. Draw, Ctrl+S -> no question. Reload (or File > Recent), draw, Ctrl+S -> the same file.
+3. Change that file in another program, then draw and Ctrl+S here -> "changed elsewhere", with Save as and Overwrite.
+4. Rename the file in Dolphin, then Ctrl+S -> "moved or deleted", with Save as.
+5. File > Open, draw, Ctrl+S -> our window and a download, as before (Brave gives no file there).
+6. Edge in the VM, Just: File > Open, draw, Ctrl+S -> asked once, the file has changed. F12 -> the Windows window; the name x.jpg -> a JPEG, and Ctrl+S goes on there;
+   Escape -> nothing. Classic theme: our own window, as before.
+
 **Q169 (D) While "Save as" is open** select a part of the picture behind it, then Save -> the file is whole. A new drawing with two empty layers, a new
 size by a handle -> no "Recover Document".
 
@@ -115,7 +124,7 @@ size by a handle -> no "Recover Document".
 21. (M) Draw with one finger, pan and pinch with two -> no strokes from
     gestures. Paste, crop, write a text, both ways up. Each menu and window can be
     reached; Android's Back closes the open one. With a pen only the pen draws.
-22. (M) File > Save -> the file is in Downloads. Close and reopen -> the
+22. (M) File > Save -> the file is in Downloads (a phone has no other way). Close and reopen -> the
     drawing is back.
 
 ### Language
