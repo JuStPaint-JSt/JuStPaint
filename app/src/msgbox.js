@@ -72,8 +72,6 @@ function showMessageBox({
 			title,
 			resizable: false,
 			innerWidth: 400,
-			maximizeButton: false,
-			minimizeButton: false,
 		}, windowOptions));
 		$window.addClass("message-box"); // for just.css (D-052)
 		$message =

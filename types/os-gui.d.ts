@@ -33,26 +33,6 @@ interface OSGUIWindow {
 	blur(): void;
 
 	/**
-	 * Minimizes the window. If `$window.task.$task` is defined it will use that as a target for minimizing, otherwise the window will minimize to the bottom of the screen.
-	 */
-	minimize(): void;
-
-	/**
-	 * Restores the window from minimized state.
-	 */
-	private unminimize(): void;
-
-	/**
-	 * Maximizes the window. While maximized, the window will use `position: fixed`, so it will not scroll with the page.
-	 */
-	maximize(): void;
-
-	/**
-	 * Restores the window from minimized or maximized state. If the window is not minimized or maximized, this method does nothing.
-	 */
-	restore(): void;
-
-	/**
 	 * Centers the window in the page.
 	 * You should call this after the contents of the window is fully rendered, or you've set a fixed size for the window.
 	 * If you have images in the window, wait for them to load before showing and centering the window, or define a fixed size for the images.
@@ -84,11 +64,6 @@ interface OSGUIWindow {
 	// setDimensions(dimensions: ({ innerWidth?: number } | { outerWidth?: number }) & ({ innerHeight?: number } | { outerHeight?: number })): void;
 
 	/**
-	 * Changes the icon(s) of the window. `icons` is in the same format as `options.icons`.
-	 */
-	setIcons(icons: OSGUIIcons): void;
-
-	/**
 	 * Sets the size of the window's title bar icon, picking the closest size that's available.
 	 */
 	setTitlebarIconSize(size: number): void;
@@ -105,18 +80,6 @@ interface OSGUIWindow {
 	getIconAtSize(size: number): Node | null;
 
 	/**
-	 * Appends the menu bar to the window, and sets the keyboard scope for the menu bar's hotkeys to the window.
-	 * Can be called with `null` to remove the menu bar.
-	 */
-	setMenuBar(menuBar: MenuBar | null): void;
-
-	/**
-	 * The minimize target (taskbar button) represents the window when minimized, and is used for animating minimize and restore.
-	 * If `minimizeTargetElement` is `null`, the window will minimize to the bottom of the screen (the default).
-	 */
-	setMinimizeTarget(minimizeTargetElement: HTMLElement | null): void;
-
-	/**
 	 * Creates a button in the window's content area.
 	 * It automatically closes the window when clicked. There's no (good) way to prevent this, as it's intended only for dialogs.
 	 * If you need any other behavior, just create a `<button>` and add it to the window's content area.
@@ -130,11 +93,6 @@ interface OSGUIWindow {
 	 * This is used internally when you set `options.parentWindow` when creating a window.
 	 */
 	private addChildWindow(childWindow: OSGUI$Window): void;
-
-	/**
-	 * Flying titlebar animation.
-	 */
-	private animateTitlebar(from: DOMRect, to: DOMRect, callback: () => void): void;
 
 	/**
 	 * Calls the listener when the window is (visually?) focused.
@@ -187,18 +145,6 @@ interface OSGUIWindow {
 	$x: JQuery<HTMLButtonElement>;
 
 	/**
-	 * *jQuery object.*  
-	 * The minimize button.
-	 */
-	$minimize: JQuery<HTMLButtonElement>;
-
-	/**
-	 * *jQuery object.*  
-	 * The maximize button.
-	 */
-	$maximize: JQuery<HTMLButtonElement>;
-
-	/**
 	 * The DOM element that represents the window.
 	 */
 	element: HTMLElement;
@@ -217,31 +163,6 @@ interface OSGUIWindow {
 	 * The titlebar icon.
 	 */
 	private $icon: JQuery<Node>;
-
-	/**
-	 * @deprecated The titlebar icon name/ID.
-	 */
-	private icon_name: string;
-
-	/**
-	 * @deprecated Returns the titlebar icon name/ID.
-	 */
-	getIconName(): string;
-
-	/**
-	 * @deprecated Sets the titlebar icon name/ID.
-	 */
-	setIconByID(id: string): void;
-
-	/**
-	 * @deprecated Taskbar item.
-	 */
-	task: {
-		updateIcon(): void;
-		updateTitle(): void;
-	};
-
-	private _minimize_slot_index: number;
 }
 
 /**
@@ -250,24 +171,6 @@ interface OSGUIWindow {
  * This was a bad design decision.
  */
 type OSGUI$Window = JQuery<HTMLElement & { $window: OSGUI$Window }> & OSGUIWindow;
-
-/**
- * A window with a form, for some kinds of dialogs.
- */
-interface OSGUIFormWindow extends OSGUIWindow {
-	$form: JQuery<HTMLFormElement>;
-	$main: JQuery<HTMLDivElement>;
-	$buttons: JQuery<HTMLDivElement>;
-	/** @override This version of $Button() prevents the form from submitting and the window from closing. */
-	$Button(text: string, action: () => void): JQuery<HTMLButtonElement>;
-}
-
-/**
- * A jQuery object extended with OS-GUI.js form form window methods and properties.
- * 
- * This was a bad design decision.
- */
-type OSGUI$FormWindow = JQuery<HTMLElement & { $window: OSGUI$FormWindow }> & OSGUIFormWindow;
 
 /**
  * Creates a new window.
@@ -279,14 +182,8 @@ interface $WindowConstructor {
 	(options?: OSGUIWindowOptions): OSGUI$Window;
 
 	DEBUG_FOCUS?: boolean;
-	OVERRIDE_TRANSITION_DURATION?: number;
 	Z_INDEX: number;
 }
-
-/**
- * Creates a new form window.
- */
-function $FormWindow(title: string): OSGUI$FormWindow;
 
 interface OSGUIWindowOptions {
 
@@ -296,17 +193,11 @@ interface OSGUIWindowOptions {
 	/** Specifies the icon of the window at different sizes. Pass an object with keys that are sizes in pixels (or "any"), and values that are the URL of an image, or an object with `srcset` if you want support different pixel densities, or a DOM node if you want full control (e.g. to use an `<svg>` or a font icon or an emoji). */
 	icons?: OSGUIIcons;
 
-	/** If `true`, the window will be a tool window, which means it will not have a minimize or maximize button, and it will be shown as always focused by default. It will also have a smaller close button in the default styles. */
+	/** If `true`, the window will be a tool window, which means it will be shown as always focused by default. It will also have a smaller close button in the default styles. */
 	toolWindow?: boolean;
 
 	/** If specified, the window will be a child of this window. For tool windows, the focus state will be shared with the parent window. */
 	parentWindow?: OSGUI$Window;
-
-	/** If set to `false`, the window will not have a maximize button. You cannot enable this if `toolWindow` is `true`. */
-	maximizeButton?: boolean;
-
-	/** If set to `false`, the window will not have a minimize button. You cannot enable this if `toolWindow` is `true`. */
-	minimizeButton?: boolean;
 
 	/** If set to `false`, the window will not have a close button. */
 	closeButton?: boolean;
@@ -527,7 +418,6 @@ const MenuBar: MenuBarConstructor;
 const $Window: $WindowConstructor;
 interface Window {
 	$Window: $WindowConstructor;
-	$FormWindow: typeof $FormWindow;
 	MenuBar: MenuBarConstructor;
 	$MenuBar: typeof $MenuBar;
 	MENU_DIVIDER: typeof MENU_DIVIDER;

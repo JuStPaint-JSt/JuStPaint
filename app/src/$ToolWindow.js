@@ -42,8 +42,6 @@ function $DialogWindow(title) {
 	const $w = /** @type {OSGUI$Window & I$DialogWindow} */ (make_window_supporting_scale({
 		title,
 		resizable: false,
-		maximizeButton: false,
-		minimizeButton: false,
 		// helpButton: @TODO
 	}));
 	$w.addClass("dialog-window");

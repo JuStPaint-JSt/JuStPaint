@@ -101,9 +101,6 @@ var $G = $(window);
 
 $Window.Z_INDEX = 5;
 
-/** @type {(OSGUI$Window | null)[]} */
-var minimize_slots = []; // for if there's no taskbar
-
 // @TODO: make this a class,
 // instead of a weird pseudo-class
 /**
@@ -132,23 +129,6 @@ function $Window(options = {}) {
 	$w.$titlebar = $(E("div")).addClass("window-titlebar").appendTo($w);
 	$w.$title_area = $(E("div")).addClass("window-title-area").appendTo($w.$titlebar);
 	$w.$title = $(E("span")).addClass("window-title").appendTo($w.$title_area);
-	if (options.toolWindow) {
-		options.minimizeButton = false;
-		options.maximizeButton = false;
-	}
-	if (options.minimizeButton !== false) {
-		$w.$minimize = $(E("button")).addClass("window-minimize-button window-action-minimize window-button").appendTo($w.$titlebar);
-		$w.$minimize.attr("aria-label", "Minimize window"); // @TODO: for taskbarless minimized windows, "restore"
-		$w.$minimize.append("<span class='window-button-icon'></span>");
-	}
-	if (options.maximizeButton !== false) {
-		$w.$maximize = $(E("button")).addClass("window-maximize-button window-action-maximize window-button").appendTo($w.$titlebar);
-		$w.$maximize.attr("aria-label", "Maximize or restore window"); // @TODO: specific text for the state
-		if (!options.resizable) {
-			$w.$maximize.prop("disabled", true);
-		}
-		$w.$maximize.append("<span class='window-button-icon'></span>");
-	}
 	if (options.closeButton !== false) {
 		$w.$x = $(E("button")).addClass("window-close-button window-action-close window-button").appendTo($w.$titlebar);
 		$w.$x.attr("aria-label", "Close window");
@@ -171,21 +151,6 @@ function $Window(options = {}) {
 	}
 
 	var $component = options.$component;
-	if (typeof options.icon === "object" && "tagName" in options.icon) {
-		options.icons = { any: options.icon };
-	} else if (options.icon) {
-		// old terrible API using globals that you have to define
-		console.warn("DEPRECATED: use options.icons instead of options.icon, e.g. new $Window({icons: {16: 'app-16x16.png', any: 'app-icon.svg'}})");
-		// @ts-ignore
-		if (typeof $Icon !== "undefined" && typeof TITLEBAR_ICON_SIZE !== "undefined") {
-			// @ts-ignore
-			$w.icon_name = options.icon;
-			// @ts-ignore
-			$w.$icon = $Icon(options.icon, TITLEBAR_ICON_SIZE).prependTo($w.$titlebar);
-		} else {
-			throw new Error("Use {icon: img_element} or {icons: {16: url_or_img_element}} options");
-		}
-	}
 	$w.icons = options.icons || {};
 	let iconSize = 16;
 	$w.setTitlebarIconSize = function (target_icon_size) {
@@ -249,28 +214,6 @@ function $Window(options = {}) {
 	};
 	// @TODO: automatically update icon size based on theme (with a CSS variable)
 	$w.setTitlebarIconSize(iconSize);
-
-	$w.getIconName = () => {
-		console.warn("DEPRECATED: use $w.icons object instead of $w.icon_name");
-		return $w.icon_name;
-	};
-	$w.setIconByID = (icon_name) => {
-		console.warn("DEPRECATED: use $w.setIcons(icons) instead of $w.setIconByID(icon_name)");
-		var old_$icon = $w.$icon;
-		// @ts-ignore
-		$w.$icon = $Icon(icon_name, TITLEBAR_ICON_SIZE);
-		old_$icon.replaceWith($w.$icon);
-		$w.icon_name = icon_name;
-		$w.task?.updateIcon();
-		$w.trigger("icon-change");
-		return $w;
-	};
-	$w.setIcons = (icons) => {
-		$w.icons = icons;
-		$w.setTitlebarIconSize(iconSize);
-		$w.task?.updateIcon();
-		// icon-change already sent by setTitlebarIconSize
-	};
 
 	if ($component) {
 		$w.addClass("component-window");
@@ -640,265 +583,8 @@ function $Window(options = {}) {
 
 	$w.css("touch-action", "none");
 
-	/** @type {HTMLElement | null | undefined} */
-	let minimize_target_el = null; // taskbar button (optional)
-	$w.setMinimizeTarget = function (new_taskbar_button_el) {
-		minimize_target_el = new_taskbar_button_el;
-	};
-
-	/** @type {{$task: JQuery<HTMLElement>} | undefined} */
-	let task;
-	Object.defineProperty($w, "task", {
-		get() {
-			return task;
-		},
-		set(new_task) {
-			console.warn("DEPRECATED: use $w.setMinimizeTarget(taskbar_button_el) instead of setting $window.task object");
-			task = new_task;
-		},
-	});
-
-	/** @type {{ position: string; left: string; top: string; width: string; height: string; }} */
-	let before_minimize;
-	$w.minimize = () => {
-		minimize_target_el = minimize_target_el || task?.$task[0];
-		if (animating_titlebar) {
-			when_done_animating_titlebar.push($w.minimize);
-			return;
-		}
-		if ($w.is(":visible")) {
-			if (minimize_target_el && !$w.hasClass("minimized-without-taskbar")) {
-				const before_rect = $w.$titlebar[0].getBoundingClientRect();
-				const after_rect = minimize_target_el.getBoundingClientRect();
-				$w.animateTitlebar(before_rect, after_rect, () => {
-					$w.hide();
-					$w.blur();
-				});
-			} else {
-				// no taskbar
-
-				// @TODO: make this metrically similar to what Windows 98 does
-				// @TODO: DRY! This is copied heavily from maximize()
-				// @TODO: after minimize (without taskbar) and maximize, restore should restore original position before minimize
-				// OR should it not maximize but restore the unmaximized state? I think I tested it but I forget.
-
-				const to_width = 150;
-				const spacing = 10;
-				if ($w.hasClass("minimized-without-taskbar")) {
-					// unminimizing
-					minimize_slots[$w._minimize_slot_index] = null;
-				} else {
-					// minimizing
-					let i = 0;
-					while (minimize_slots[i]) {
-						i++;
-					}
-					$w._minimize_slot_index = i;
-					minimize_slots[i] = $w;
-				}
-				const to_x = $w._minimize_slot_index * (to_width + spacing) + 10;
-				const titlebar_height = $w.$titlebar.outerHeight() ?? 0;
-				/** @type {{ position: string; left: string; top: string; width: string; height: string; }} */
-				let before_unminimize;
-				const instantly_minimize = () => {
-					before_minimize = {
-						position: $w.css("position"),
-						left: $w.css("left"),
-						top: $w.css("top"),
-						width: $w.css("width"),
-						height: $w.css("height"),
-					};
-
-					$w.addClass("minimized-without-taskbar");
-					if ($w.hasClass("maximized")) {
-						$w.removeClass("maximized");
-						$w.addClass("was-maximized");
-						$w.$maximize.removeClass("window-action-restore");
-						$w.$maximize.addClass("window-action-maximize");
-					}
-					$w.$minimize.removeClass("window-action-minimize");
-					$w.$minimize.addClass("window-action-restore");
-					if (before_unminimize) {
-						$w.css({
-							position: before_unminimize.position,
-							left: before_unminimize.left,
-							top: before_unminimize.top,
-							width: before_unminimize.width,
-							height: before_unminimize.height,
-						});
-					} else {
-						$w.css({
-							position: "fixed",
-							top: `calc(100% - ${titlebar_height + 5}px)`,
-							left: `${to_x}px`,
-							width: `${to_width}px`,
-							height: `${titlebar_height}px`,
-						});
-					}
-				};
-				const instantly_unminimize = () => {
-					before_unminimize = {
-						position: $w.css("position"),
-						left: $w.css("left"),
-						top: $w.css("top"),
-						width: $w.css("width"),
-						height: $w.css("height"),
-					};
-
-					$w.removeClass("minimized-without-taskbar");
-					if ($w.hasClass("was-maximized")) {
-						$w.removeClass("was-maximized");
-						$w.addClass("maximized");
-						$w.$maximize.removeClass("window-action-maximize");
-						$w.$maximize.addClass("window-action-restore");
-					}
-					$w.$minimize.removeClass("window-action-restore");
-					$w.$minimize.addClass("window-action-minimize");
-					$w.css({ width: "", height: "" });
-					if (before_minimize) {
-						$w.css({
-							position: before_minimize.position,
-							left: before_minimize.left,
-							top: before_minimize.top,
-							width: before_minimize.width,
-							height: before_minimize.height,
-						});
-					}
-				};
-
-				const before_rect = $w.$titlebar[0].getBoundingClientRect();
-				let after_rect;
-				$w.css("transform", "");
-				if ($w.hasClass("minimized-without-taskbar")) {
-					instantly_unminimize();
-					after_rect = $w.$titlebar[0].getBoundingClientRect();
-					instantly_minimize();
-				} else {
-					instantly_minimize();
-					after_rect = $w.$titlebar[0].getBoundingClientRect();
-					instantly_unminimize();
-				}
-				$w.animateTitlebar(before_rect, after_rect, () => {
-					if ($w.hasClass("minimized-without-taskbar")) {
-						instantly_unminimize();
-					} else {
-						instantly_minimize();
-						$w.blur();
-					}
-				});
-			}
-		}
-	};
-	$w.unminimize = () => {
-		if (animating_titlebar) {
-			when_done_animating_titlebar.push($w.unminimize);
-			return;
-		}
-		if ($w.hasClass("minimized-without-taskbar")) {
-			$w.minimize(); // handles unminimization from this state
-			return;
-		}
-		if ($w.is(":hidden")) {
-			const before_rect = minimize_target_el.getBoundingClientRect();
-			$w.show();
-			const after_rect = $w.$titlebar[0].getBoundingClientRect();
-			$w.hide();
-			$w.animateTitlebar(before_rect, after_rect, () => {
-				$w.show();
-				$w.bringToFront();
-				$w.focus();
-			});
-		}
-	};
-
-	/** @type {{ position: string; left: string; top: string; width: string; height: string; }} */
-	let before_maximize;
-	$w.maximize = () => {
-		if (!options.resizable) {
-			return;
-		}
-		if (animating_titlebar) {
-			when_done_animating_titlebar.push($w.maximize);
-			return;
-		}
-		if ($w.hasClass("minimized-without-taskbar")) {
-			$w.minimize();
-			return;
-		}
-
-		const instantly_maximize = () => {
-			before_maximize = {
-				position: $w.css("position"),
-				left: $w.css("left"),
-				top: $w.css("top"),
-				width: $w.css("width"),
-				height: $w.css("height"),
-			};
-
-			$w.addClass("maximized");
-			const $taskbar = $(".taskbar");
-			const scrollbar_width = window.innerWidth - $(window).width();
-			const scrollbar_height = window.innerHeight - $(window).height();
-			const taskbar_height = $taskbar.length ? $taskbar.outerHeight() + 1 : 0;
-			$w.css({
-				position: "fixed",
-				top: 0,
-				left: 0,
-				width: `calc(100vw - ${scrollbar_width}px)`,
-				height: `calc(100vh - ${scrollbar_height}px - ${taskbar_height}px)`,
-			});
-		};
-		const instantly_unmaximize = () => {
-			$w.removeClass("maximized");
-			$w.css({ width: "", height: "" });
-			if (before_maximize) {
-				$w.css({
-					position: before_maximize.position,
-					left: before_maximize.left,
-					top: before_maximize.top,
-					width: before_maximize.width,
-					height: before_maximize.height,
-				});
-			}
-		};
-
-		const before_rect = $w.$titlebar[0].getBoundingClientRect();
-		let after_rect;
-		$w.css("transform", "");
-		const restoring = $w.hasClass("maximized");
-		if (restoring) {
-			instantly_unmaximize();
-			after_rect = $w.$titlebar[0].getBoundingClientRect();
-			instantly_maximize();
-		} else {
-			instantly_maximize();
-			after_rect = $w.$titlebar[0].getBoundingClientRect();
-			instantly_unmaximize();
-		}
-		$w.animateTitlebar(before_rect, after_rect, () => {
-			if (restoring) {
-				instantly_unmaximize(); // finalize in some way
-				$w.$maximize.removeClass("window-action-restore");
-				$w.$maximize.addClass("window-action-maximize");
-			} else {
-				instantly_maximize(); // finalize in some way
-				$w.$maximize.removeClass("window-action-maximize");
-				$w.$maximize.addClass("window-action-restore");
-			}
-		});
-	};
-	$w.restore = () => {
-		if ($w.is(".minimized-without-taskbar, .minimized")) {
-			$w.unminimize();
-		} else if ($w.is(".maximized")) {
-			$w.maximize(); // toggles maximization
-		}
-	};
 	// must not pass event to functions by accident; also methods may not be defined yet
-	$w.$minimize?.on("click", (e) => { $w.minimize(); });
-	$w.$maximize?.on("click", (e) => { $w.maximize(); });
 	$w.$x?.on("click", (e) => { $w.close(); });
-	$w.$title_area.on("dblclick", (e) => { $w.maximize(); });
 
 	$w.css({
 		position: "absolute",
@@ -1407,9 +1093,6 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 		if ($(e.target).closest("button").length) {
 			return;
 		}
-		if ($w.hasClass("maximized")) {
-			return;
-		}
 		const customEvent = $.Event("window-drag-start");
 		$w.trigger(customEvent);
 		if (customEvent.isDefaultPrevented()) {
@@ -1643,9 +1326,6 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 		if (typeof title !== "undefined") {
 			$w.$title.text(title);
 			$w.trigger("title-change");
-			if ($w.task) {
-				$w.task.updateTitle();
-			}
 			return $w;
 		} else {
 			return $w.$title.text();
@@ -1654,54 +1334,6 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 
 	$w.getTitle = () => {
 		return $w.title();
-	};
-	let animating_titlebar = false;
-	/**
-	 * queue of functions to call when done animating,
-	 * so maximize() / minimize() / restore() eventually gives the same result as if there was no animation
-	 * @type {(() => void)[]}
-	 */
-	let when_done_animating_titlebar = [];
-	$w.animateTitlebar = (from, to, callback = () => { }) => {
-		// flying titlebar animation
-		animating_titlebar = true;
-		const $eye_leader = $w.$titlebar.clone(true);
-		$eye_leader.find("button").remove();
-		$eye_leader.appendTo("body");
-		const duration_ms = $Window.OVERRIDE_TRANSITION_DURATION ?? 200; // TODO: how long?
-		const duration_str = `${duration_ms}ms`;
-		$eye_leader.css({
-			transition: `left ${duration_str} linear, top ${duration_str} linear, width ${duration_str} linear, height ${duration_str} linear`,
-			position: "fixed",
-			zIndex: 10000000,
-			pointerEvents: "none",
-			left: from.left,
-			top: from.top,
-			width: from.width,
-			height: from.height,
-		});
-		setTimeout(() => {
-			$eye_leader.css({
-				left: to.left,
-				top: to.top,
-				width: to.width,
-				height: to.height,
-			});
-		}, 5);
-		let handled_transition_completion = false;
-		const handle_transition_completion = () => {
-			if (handled_transition_completion) {
-				return; // ignore multiple calls (an idempotency pattern)
-			} else {
-				handled_transition_completion = true;
-			}
-			animating_titlebar = false;
-			$eye_leader.remove();
-			callback();
-			when_done_animating_titlebar.shift()?.(); // relies on animating_titlebar = false;
-		};
-		$eye_leader.on("transitionend transitioncancel", handle_transition_completion);
-		setTimeout(handle_transition_completion, duration_ms * 1.2);
 	};
 	/** @param {boolean} [force] */
 	$w.close = (force) => {
@@ -1719,7 +1351,6 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 			$component.detach();
 		}
 		$w.closed = true;
-		minimize_slots[$w._minimize_slot_index] = null;
 
 		$event_target.triggerHandler("closed");
 		$w.trigger("closed");
@@ -1752,23 +1383,6 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 	};
 	$w.closed = false;
 
-	/** @type {MenuBar | null} */
-	let current_menu_bar;
-	// @TODO: should this be like setMenus(menu_definitions)?
-	// It seems like setMenuBar(menu_bar) might be prone to bugs
-	// trying to set the same menu bar on multiple windows.
-	$w.setMenuBar = (menu_bar) => {
-		// $w.find(".menus").remove(); // ugly, if only because of the class name haha
-		if (current_menu_bar) {
-			current_menu_bar.element.remove();
-		}
-		if (menu_bar) {
-			$w.$titlebar.after(menu_bar.element);
-			menu_bar.setKeyboardScope($w[0]);
-			current_menu_bar = menu_bar;
-		}
-	};
-
 	if (options.title) {
 		$w.title(options.title);
 	}
@@ -1782,39 +1396,6 @@ You can also disable this warning by passing {iframes: {ignoreCrossOrigin: true}
 	return $w;
 }
 
-/**
- * @param {string} title
- * @returns {OSGUI$FormWindow}
- */
-function $FormWindow(title) {
-	var $w = /** @type {OSGUI$FormWindow} */($Window());
-
-	$w.title(title);
-	$w.$form = $(E("form")).appendTo($w.$content);
-	$w.$main = $(E("div")).appendTo($w.$form);
-	$w.$buttons = $(E("div")).appendTo($w.$form).addClass("button-group");
-
-	$w.$Button = (label, action) => {
-		var $b = $(E("button")).appendTo($w.$buttons).text(label);
-		$b.on("click", (e) => {
-			// prevent the form from submitting
-			// @TODO: instead, prevent the form's submit event
-			e.preventDefault();
-
-			action();
-		});
-
-		$b.on("pointerdown", () => {
-			$b.focus();
-		});
-
-		return $b;
-	};
-
-	return $w;
-}
-
 exports.$Window = $Window;
-exports.$FormWindow = $FormWindow;
 
 })(window);

@@ -48,7 +48,6 @@ export default [
 				// "MENU_DIVIDER": "readonly",
 				// os-gui's $Window.js
 				// "$Window": "readonly",
-				// "$FormWindow": "readonly",
 				// os-gui's parse-theme.js has more
 			},
 		},

@@ -291,7 +291,7 @@ function show_history(place) {
 		}
 	});
 
-	const $w = $history = $Window({ title: localize("History"), resizable: false, maximizeButton: false, minimizeButton: false });
+	const $w = $history = $Window({ title: localize("History"), resizable: false });
 	$w.addClass("just-history");
 	$w.$content.append(count, list, earlier);
 	const on_update = () => { update(); };

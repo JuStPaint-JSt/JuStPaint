@@ -627,7 +627,6 @@ function toggle_thumbnail() {
 			$thumbnail_window.$content.append(thumbnail_canvas);
 			$thumbnail_window.$content.addClass("inset-deep");
 			$thumbnail_window.$content.css({ marginTop: "1px" }); // @TODO: should this (or equivalent on titlebar) be for all windows?
-			$thumbnail_window.maximize = () => { }; // @TODO: disable maximize with an option
 			new ResizeObserver(([entry]) => {
 				const { inlineSize: width, blockSize: height } = entry.devicePixelContentBoxSize[0];
 				if (width && height) { // (0 x 0 while the window is hidden, which drawImage refuses)
@@ -1465,8 +1464,6 @@ function show_about_paint() {
 	$about_paint_window = $Window({
 		title: localize("About JuStPaint"),
 		resizable: false,
-		maximizeButton: false,
-		minimizeButton: false,
 	});
 	$about_paint_window.addClass("about-paint squish");
 
@@ -1521,8 +1518,6 @@ async function show_news() {
 	}
 	$news_window = $Window({
 		title: localize(side ? "What's new" : "Project News"),
-		maximizeButton: false,
-		minimizeButton: false,
 		resizable: false,
 	});
 	$news_window.addClass("news-window squish");
@@ -2043,8 +2038,6 @@ async function show_document_history(place) {
 	const $w = $document_history_window = $Window({
 		title: localize("Document History"),
 		resizable: false,
-		maximizeButton: false,
-		minimizeButton: false,
 	});
 	// $w.prependTo("body").css({position: ""});
 	$w.addClass("history-window squish");
