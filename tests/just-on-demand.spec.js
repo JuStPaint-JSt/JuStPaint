@@ -133,3 +133,26 @@ test("Shift+F10 opens the canvas's menu the first time too, and Escape gives the
 	await page.keyboard.press("e");
 	await expect(page.locator('.just-tools-grid [data-tooltip^="Eraser"]')).toHaveAttribute("aria-pressed", "true");
 });
+
+test("Settings is made with its first opening, icons and all, and shows what is chosen", async ({ page }) => {
+	await openJust(page, "just-dark.css");
+	const settings = page.locator(".just-settings");
+	await expect(settings.locator("input")).toHaveCount(0);
+	const frame = await watch_first_frame(page, ".just-settings-columns");
+	const seen = await page.evaluate(() => new Promise((resolve) => {
+		/** @type {HTMLElement} */ (document.querySelector(".just-open-settings")).click();
+		resolve([...document.querySelectorAll(".just-settings h2")].length); // (at once: no empty page in between)
+	}));
+	expect(seen).toBe(4);
+	await expect.poll(() => frame.evaluate(({ icons }) => icons?.every(Boolean) && icons.length)).toBe(7);
+	await expect(settings.getByRole("radio", { name: "Dark", exact: true })).toBeChecked();
+	await expect(settings.locator("input[value='en']")).toBeChecked();
+	// Once: opened again it has the same controls, and what was changed meanwhile.
+	await page.locator('.just-settings [data-tooltip="Back"]').click();
+	await expect(settings).toBeHidden();
+	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("just-light.css"); });
+	await expect(page.locator("#theme-link")).toHaveAttribute("href", /just-light/);
+	await page.locator(".just-open-settings").click();
+	await expect(settings.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
+	await expect(settings.locator(".just-settings-columns")).toHaveCount(1);
+});

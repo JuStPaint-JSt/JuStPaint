@@ -845,61 +845,62 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		box.addEventListener("change", (event) => { on_choice(/** @type {HTMLInputElement} */ (event.target).value); });
 		return box;
 	};
-	const app_theme = el("details", "just-card just-expander", [
-		el("summary", "", [icon("brush"), el("span", "", [localize("App theme")]), icon("chevron-down")]),
-		live_radios("just-app-theme", [
-			["just-light.css", "Light"],
-			["just-dark.css", "Dark"],
-			[JUST_SYSTEM_THEME, "Use system setting"],
-		]),
-	]);
-	app_theme.open = true;
-	// (The Win98 UI has it in Extras.) The language changes with a reload, which asks
-	// first: until then the one in use stays marked.
-	const language = el("details", "just-card just-expander", [
-		el("summary", "", [icon("language"), el("span", "", [localize("Language")]), icon("chevron-down")]),
-		live_radios("just-language", available_languages.map((code) => [code, get_language_endonym(code)]), (code) => {
-			show_choices();
-			set_language(code);
-		}),
-	]);
-	const show_choices = () => {
-		for (const input of settings.querySelectorAll("input")) {
-			if (input.type === "radio") {
-				input.checked = [get_theme_choice(), get_language()].includes(input.value);
+	settings.append(el("div", "just-settings-header", [
+		button({ icon: "back", tooltip: "Back", action: (event) => { show_settings(false, event.detail === 0); } }),
+		el("h1", "", [localize("Settings")]),
+	]));
+	/** The page under its header, made when it is first opened (D-048). (The phone's layout puts a button into the header: that is there from the start.) */
+	const make_settings = () => {
+		const app_theme = el("details", "just-card just-expander", [
+			el("summary", "", [icon("brush"), el("span", "", [localize("App theme")]), icon("chevron-down")]),
+			live_radios("just-app-theme", [
+				["just-light.css", "Light"],
+				["just-dark.css", "Dark"],
+				[JUST_SYSTEM_THEME, "Use system setting"],
+			]),
+		]);
+		app_theme.open = true;
+		// (The Win98 UI has it in Extras.) The language changes with a reload, which asks
+		// first: until then the one in use stays marked.
+		const language = el("details", "just-card just-expander", [
+			el("summary", "", [icon("language"), el("span", "", [localize("Language")]), icon("chevron-down")]),
+			live_radios("just-language", available_languages.map((code) => [code, get_language_endonym(code)]), (code) => {
+				show_choices();
+				set_language(code);
+			}),
+		]);
+		const show_choices = () => {
+			for (const input of settings.querySelectorAll("input")) {
+				if (input.type === "radio") {
+					input.checked = [get_theme_choice(), get_language()].includes(input.value);
+				}
 			}
-		}
-	};
-	// The choices are kept per browser (D-037, D-074 Am. 2).
-	const animation_card = make_toggle_card("animation", "Animations", "Smooth transitions in the app", animations_on, set_animations);
-	const recent_card = make_toggle_card("history", "Remember recent drawings", "For File > Recent and History; off empties the list", remembers_recent, (on) => {
-		set_remembers_recent(on);
-		if (!on) {
-			recent?.forget_recent();
-		}
-	});
-	const unsaved_card = make_unsaved_card();
-	// "Version 1.7.0" in the Win98 About -> "JuStPaint 1.7.0", as Windows 11's "Paint 11...".
-	const version = (document.getElementById("jspaint-version")?.textContent ?? "").replace(/^Version /, "JuStPaint ");
-	/**
-	 * A local document (license, policy) in a new tab; it works offline.
-	 * @param {string} label
-	 * @param {string} href
-	 */
-	const doc_link = (label, href) => {
-		const a = el("a", "just-link", [localize(label)]);
-		a.href = href;
-		a.target = "_blank";
-		return a;
-	};
-	// D-038: "Send feedback" opens the repository's issues, without a referrer.
-	const FEEDBACK_URL = "https://github.com/JuStPaint-JSt/JuStPaint/issues";
-	settings.append(
-		el("div", "just-settings-header", [
-			button({ icon: "back", tooltip: "Back", action: (event) => { show_settings(false, event.detail === 0); } }),
-			el("h1", "", [localize("Settings")]),
-		]),
-		el("div", "just-settings-columns", [
+		};
+		// The choices are kept per browser (D-037, D-074 Am. 2).
+		const animation_card = make_toggle_card("animation", "Animations", "Smooth transitions in the app", animations_on, set_animations);
+		const recent_card = make_toggle_card("history", "Remember recent drawings", "For File > Recent and History; off empties the list", remembers_recent, (on) => {
+			set_remembers_recent(on);
+			if (!on) {
+				recent?.forget_recent();
+			}
+		});
+		const unsaved_card = make_unsaved_card();
+		// "Version 1.7.0" in the Win98 About -> "JuStPaint 1.7.0", as Windows 11's "Paint 11...".
+		const version = (document.getElementById("jspaint-version")?.textContent ?? "").replace(/^Version /, "JuStPaint ");
+		/**
+		 * A local document (license, policy) in a new tab; it works offline.
+		 * @param {string} label
+		 * @param {string} href
+		 */
+		const doc_link = (label, href) => {
+			const a = el("a", "just-link", [localize(label)]);
+			a.href = href;
+			a.target = "_blank";
+			return a;
+		};
+		// D-038: "Send feedback" opens the repository's issues, without a referrer.
+		const FEEDBACK_URL = "https://github.com/JuStPaint-JSt/JuStPaint/issues";
+		settings.append(el("div", "just-settings-columns", [
 			el("div", "just-settings-column", [
 				el("h2", "", [localize("Appearance")]),
 				app_theme,
@@ -943,8 +944,15 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					button({ label: "Take the tour", class_name: "just-standard", action: () => { use_part(() => import("./just-welcome.js"), ({ show_welcome }) => { show_welcome(); }); } }),
 				]),
 			]),
-		]),
-	);
+		]));
+		return () => {
+			show_choices();
+			animation_card.show();
+			unsaved_card.show();
+		};
+	};
+	/** Shows what is chosen now. @type {(() => void) | undefined} */
+	let show_settings_now;
 	/**
 	 * @param {boolean} show
 	 * @param {boolean} [move_focus] for keyboard users
@@ -965,9 +973,8 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		}
 		app.classList.toggle("just-settings-open", show);
 		if (show) {
-			show_choices();
-			animation_card.show();
-			unsaved_card.show();
+			show_settings_now ??= make_settings();
+			show_settings_now();
 			if (move_focus) {
 				settings.querySelector("button")?.focus();
 			}
