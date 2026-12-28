@@ -2086,7 +2086,7 @@ async function show_document_history(place) {
 			const image = new Image();
 			image.src = `help/${file_name}`;
 			if (length > 1) { // (a half of each)
-				Object.assign(image.style, { width: "8px", height: "16px", objectFit: "none", objectPosition: i ? "right" : "left" });
+				Object.assign(image.style, { width: "8px", height: "16px", objectFit: "none", objectPosition: `${-8 * i}px 0` });
 			}
 			return image;
 		}));

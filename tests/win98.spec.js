@@ -305,3 +305,26 @@ test("a selection does not jump after View > Tool Box or Color Box", async ({ pa
 		expect(await place(), key).toEqual([at, at]);
 	}
 });
+
+// Selecting a free-form shape and then with Ctrl a rectangle is one step with two icons: the left half of one, the right half of the other.
+test("History: a step of two tools shows a half of each icon, where one icon would be", async ({ page }) => {
+	await openApp(page);
+	const name = "Two tools";
+	await page.evaluate(async (name) => {
+		const { show_document_history, undoable } = await import("/src/functions.js");
+		undoable({ name, icon: ["p_free.gif", "p_sel.gif"] });
+		await show_document_history();
+	}, name);
+	const icons = page.locator(".history-entry", { hasText: name }).locator(".history-entry-icon-area");
+	await expect.poll(() => icons.locator("img").evaluateAll((images) => images.map(({ naturalWidth }) => naturalWidth))).toEqual([15, 15]);
+	const shown = await icons.screenshot();
+	// As upstream drew it: on a canvas of 16 x 16.
+	await icons.evaluate((area) => {
+		const canvas = document.createElement("canvas");
+		canvas.width = canvas.height = 16;
+		const ctx = canvas.getContext("2d");
+		area.querySelectorAll("img").forEach((image, i) => { ctx.drawImage(image, i * 8, 0, 8, 16, i * 8, 0, 8, 16); });
+		area.replaceChildren(canvas);
+	});
+	expect(shown.equals(await icons.screenshot())).toBe(true);
+});
