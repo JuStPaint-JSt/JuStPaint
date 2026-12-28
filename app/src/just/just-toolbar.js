@@ -11,6 +11,7 @@ import { app_window_query, window_shortcut } from "../menus.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT, TEXTURED_BRUSHES } from "../tools.js";
 import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
+import { has_open_shape, stop_trying, try_on } from "./just-open-shape.js";
 import { shape_textures } from "./just-ribbon.js";
 import { load_shape_textures, path_shapes } from "./just-shapes.js";
 import { animations_on, attach_flyout, button, el, flyout_item, icon, make_flyout, set_icon, svg_el, toggle_flyout } from "./just-ui.js";
@@ -250,6 +251,35 @@ function build_toolbar(set_text_color, toggle_layers) {
 		on_update(() => { item.setAttribute("aria-checked", String(is_chosen())); });
 		return item;
 	};
+	/** What the pointer is over, of the controls below. @type {HTMLElement | null} */
+	let over = null;
+	const leave = () => {
+		over = null;
+		stop_trying();
+	};
+	/**
+	 * While the pointer is over it, the open shape shows what a click would do (as in Windows 11 Paint, where the
+	 * keyboard's focus does not).
+	 * @template {HTMLElement} T
+	 * @param {T} control
+	 * @param {() => void} put_on the click does the same, then tells everybody
+	 * @param {boolean} [has_texture]
+	 */
+	const tries_on = (control, put_on, has_texture = false) => {
+		control.addEventListener("pointerenter", async ({ pointerType }) => {
+			if (pointerType === "touch" || !has_open_shape()) { return; } // (a finger is over it only when it taps)
+			over = control;
+			if (has_texture) {
+				await load_shape_textures();
+				if (over !== control) { return; }
+			}
+			try_on(put_on);
+		});
+		control.addEventListener("pointerleave", leave);
+		return control;
+	};
+	// (A list that goes away tells sooner than the pointer does.)
+	document.addEventListener("just-flyout-close", leave);
 
 	// #region Selection
 	const selection_flyout = make_flyout();
@@ -401,6 +431,11 @@ function build_toolbar(set_text_color, toggle_layers) {
 			Object.assign(tool.$options, style); // (also a line and a curve: they have an outline, no fill)
 		}
 	};
+	/** @param {"stroke" | "fill"} part @param {boolean} on @param {string} texture */
+	const put_on_style = (part, on, texture) => {
+		shape_textures[part] = texture;
+		give_all_shapes({ [part]: on });
+	};
 	/** The last choice of each, for one that waits for its texture. */
 	const chosen = { stroke: {}, fill: {} };
 	/**
@@ -414,8 +449,7 @@ function build_toolbar(set_text_color, toggle_layers) {
 			await load_shape_textures();
 			if (chosen[part] !== choice) { return; } // (another one was picked meanwhile)
 		}
-		shape_textures[part] = texture;
-		give_all_shapes({ [part]: on });
+		put_on_style(part, on, texture);
 		$G.trigger("option-changed");
 	};
 	/**
@@ -427,13 +461,16 @@ function build_toolbar(set_text_color, toggle_layers) {
 		const flyout = make_flyout();
 		const solid_preview = el("span", "just-thickness-line");
 		solid_preview.style.height = part === "stroke" ? "4px" : "14px";
+		/** @param {string} label @param {Element} preview @param {boolean} on @param {string} [texture] */
+		const style_item = (label, preview, on, texture = "") => tries_on(
+			choice_item({ label, preview, action: () => { set_shape_style(part, on, texture); } }, () => shape_options()[part] === on && (!on || shape_textures[part] === texture)),
+			() => { put_on_style(part, on, texture); },
+			Boolean(texture),
+		);
 		flyout.append(
-			choice_item({ label: none_label, preview: el("span", "just-none-preview"), action: () => { set_shape_style(part, false); } }, () => !shape_options()[part]),
-			choice_item({ label: solid_label, preview: solid_preview, action: () => { set_shape_style(part, true); } }, () => shape_options()[part] && !shape_textures[part]),
-			...TEXTURES.map((label) => {
-				const texture = BRUSHES.find(({ name }) => name === label).shape;
-				return choice_item({ label, preview: stroke_preview(label), action: () => { set_shape_style(part, true, texture); } }, () => shape_options()[part] && shape_textures[part] === texture);
-			}),
+			style_item(none_label, el("span", "just-none-preview"), false),
+			style_item(solid_label, solid_preview, true),
+			...TEXTURES.map((label) => style_item(label, stroke_preview(label), true, BRUSHES.find(({ name }) => name === label).shape)),
 		);
 		return flyout;
 	};
@@ -444,14 +481,15 @@ function build_toolbar(set_text_color, toggle_layers) {
 	for (const size of THICKNESSES) {
 		const line = el("span", "just-thickness-line");
 		line.style.height = `${size}px`;
-		thickness_flyout.append(choice_item({
+		const put_on = () => { stroke_size = size; };
+		thickness_flyout.append(tries_on(choice_item({
 			label: `${size}px`,
 			preview: line,
 			action: () => {
-				stroke_size = size;
+				put_on();
 				$G.trigger("option-changed");
 			},
-		}, () => stroke_size === size));
+		}, () => stroke_size === size), put_on));
 	}
 	const thickness_button = dropdown("thickness", "Size", thickness_flyout, "just-big");
 
@@ -489,11 +527,13 @@ function build_toolbar(set_text_color, toggle_layers) {
 		return b;
 	};
 	/** @param {string | CanvasPattern} color @param {boolean} [right_button] */
+	const put_on_color = (color, right_button) => { selected_colors[get_color_slots(right_button).main] = color; };
+	/** @param {string | CanvasPattern} color @param {boolean} [right_button] */
 	const choose_color = (color, right_button = false) => {
 		if (!right_button) {
 			set_text_color(color);
 		}
-		selected_colors[get_color_slots(right_button).main] = color;
+		put_on_color(color, right_button);
 		$G.trigger("option-changed");
 	};
 	/**
@@ -513,7 +553,7 @@ function build_toolbar(set_text_color, toggle_layers) {
 			choose_color(color, true);
 		});
 		b.append(swatch);
-		return b;
+		return tries_on(b, () => { put_on_color(color); });
 	};
 	const swatches = el("div", "just-swatches");
 	// The third row: the colors chosen in Edit colors (D-044).

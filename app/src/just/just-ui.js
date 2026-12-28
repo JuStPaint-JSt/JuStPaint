@@ -345,6 +345,7 @@ function close_flyout(at_once = false) {
 	open_flyout = null;
 	flyout_listener?.(false);
 	flyout.hidden = true;
+	flyout.dispatchEvent(new Event("just-flyout-close", { bubbles: true }));
 	anchor.setAttribute("aria-expanded", "false");
 	anchor.classList.remove("just-open");
 	if (at_once) {

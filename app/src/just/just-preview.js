@@ -12,6 +12,8 @@
 // The scaled copy (the preview) is drawn over the canvas, which stays
 // underneath for the pointer events. Display only: the picture's pixels
 // never change. The Win98 family keeps upstream's display.
+// It is also what shows an open shape with a style that is only tried on, at
+// every zoom: the picture under it has the shape as it is.
 //
 // WHY redrawn in parts: drawing the visible picture with a stroke in progress
 // at 1:1 and downscaling it takes about 20 ms a frame for a 3072x2048
@@ -21,6 +23,7 @@ import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../fun
 import { draw_layers, get_layers, touch_layer, whole_canvas } from "../layers.js";
 import { box_around, box_of, union } from "../picture-snapshots.js";
 import { $G } from "../helpers.js";
+import { get_trial } from "./just-open-shape.js";
 import { SHAPE_TOOLS } from "./just-toolbar.js";
 
 /**
@@ -94,6 +97,8 @@ let painted = /** @type {Box | null} */ (null);
 let stroke = /** @type {Box | null} */ (null);
 /** Where the cursor and shape previews were in the last frame. */
 let last_extent = /** @type {Box | null} */ (null);
+/** The open shape with the style under the pointer, in place of the one on the picture. */
+let trial = /** @type {ReturnType<typeof get_trial>} */ (null);
 /** Whether the selection or the text box may have changed since the last frame. */
 let objects_dirty = false;
 /** Where they were in the last frame that drew them. */
@@ -112,7 +117,7 @@ const objects_box = () => objects().reduce((box, object) => union(box, box_of(ob
  * @returns {Box | null}
  */
 function preview_extent() {
-	let extent = /** @type {Box | null} */ (null);
+	let extent = trial?.box ?? null;
 	for (const tool of selected_tools) {
 		if (tool.mask_reach && pointer && (pointer_active || pointer_over_canvas)) {
 			extent = union(extent, box_around([pointer], tool.mask_reach()));
@@ -340,7 +345,7 @@ function draw_part(box, with_previews, changed = true) {
 	// apart, their edges and the letters' would blend twice.
 	// (With layers everything: what is drawn on one can lie under another.)
 	const layered = Boolean(get_layers());
-	const together = with_previews && (high || composed.length > 0 || layered);
+	const together = with_previews && (high || composed.length > 0 || layered || Boolean(trial));
 	if (!together) {
 		if (high) {
 			update_half();
@@ -360,6 +365,7 @@ function draw_part(box, with_previews, changed = true) {
 		if (layered) {
 			scratch_ctx.translate(-sx1, -sy1);
 			draw_layers(scratch_ctx, { x1: px1, y1: py1, x2: px2, y2: py2 }, (ctx) => {
+				trial?.draw_on(ctx);
 				for (const object of composed) {
 					object.draw_on(ctx);
 				}
@@ -369,6 +375,7 @@ function draw_part(box, with_previews, changed = true) {
 		} else if (together) {
 			scratch_ctx.drawImage(main_canvas, -sx1, -sy1);
 			scratch_ctx.translate(-sx1, -sy1);
+			trial?.draw_on(scratch_ctx);
 			for (const object of composed) {
 				object.draw_on(scratch_ctx);
 			}
@@ -449,11 +456,12 @@ function place_preview() {
 function refresh_canvas_view(frame) {
 	const dots = magnification * window.devicePixelRatio;
 	// WHY rounded: 80 % at a device pixel ratio of 1.25 is not exactly 1.
-	const layered = Boolean(get_layers()); // (the canvas has only the active one)
-	const use_preview = active && (layered || dots < 0.999 || Math.abs(dots - Math.round(dots)) > 0.001);
+	trial = active ? get_trial() : null;
+	const is_other = Boolean(get_layers() || trial); // (the canvas has only the active layer, and the shape as it is)
+	const use_preview = active && (is_other || dots < 0.999 || Math.abs(dots - Math.round(dots)) > 0.001);
 	// WHY the canvas hidden only below 100 %: above, fast scrolling can show a
 	// strip the preview does not cover yet; there the canvas looks the same.
-	$canvas_area[0].classList.toggle("just-view-preview", use_preview && (layered || dots < 1));
+	$canvas_area[0].classList.toggle("just-view-preview", use_preview && (is_other || dots < 1));
 	if (!use_preview) {
 		if (shown) {
 			// WHY removed, not just emptied: a canvas in the canvas area has

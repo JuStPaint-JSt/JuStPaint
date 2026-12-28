@@ -1,5 +1,5 @@
 // @ts-check
-/* global $canvas_area, $status_position, $status_size, current_history_node, magnification, main_canvas, main_ctx, selected_colors, selected_tools, shift_lock, stroke_size, update_fill_and_stroke_colors_and_lineWidth */
+/* global $canvas_area, $status_position, $status_size, current_history_node, magnification, main_canvas, main_ctx, selected_colors, selected_tools, shift_lock, stroke_size:writable, update_fill_and_stroke_colors_and_lineWidth */
 // A new shape stays open to changes until a click elsewhere, as in Windows 11 Paint (D-072):
 // a frame with handles moves and resizes it, and it takes other colors, another outline, fill
 // and size. The round handle over it turns it. A line has only a handle at each end.
@@ -11,8 +11,8 @@ import { Handles } from "../Handles.js";
 import { OnCanvasObject } from "../OnCanvasObject.js";
 import { get_color_slots, select_color_slot } from "../color-slots.js";
 import { undo, update_helper_layer } from "../functions.js";
-import { $G, to_canvas_coords, turn } from "../helpers.js";
-import { box_around, draw_part_of_snapshot, take_snapshot } from "../picture-snapshots.js";
+import { $G, free_canvas, make_canvas, to_canvas_coords, turn } from "../helpers.js";
+import { box_around, draw_part_of_snapshot, take_snapshot, union } from "../picture-snapshots.js";
 import { TOOL_LINE, tools } from "../tools.js";
 import { shape_textures } from "./just-ribbon.js";
 import { el, is_control, svg_el } from "./just-ui.js";
@@ -22,6 +22,56 @@ import { el, is_control, svg_el } from "./just-ui.js";
 
 /** @type {OpenShape | null} */
 let open_shape = null;
+
+// #region Trying on: what a click would do, shown while the pointer is over a style, a size or a color
+/** @typedef {{ put_on: () => void, canvas: PixelCanvas, box: import("../picture-snapshots.js").PictureBox, draw_on: (ctx: CanvasRenderingContext2D) => void }} Trial */
+/** What the pointer is over: puts it on, as the click does. @type {(() => void) | null} */
+let tried = null;
+/** The open shape with it, once it is drawn. @type {Trial | null} */
+let trial = null;
+/**
+ * Shows the open shape as it would look, at once, as Windows 11 Paint does.
+ * WHY only the view has it (just-preview.js), not the picture: an autosave can come at any time, and would store it.
+ * @param {() => void} put_on changes options of the shapes, their size or a color, and tells nobody
+ */
+function try_on(put_on) {
+	if (open_shape) {
+		tried = put_on;
+		update_helper_layer(); // (drawn in the next frame: of all the pointer goes over by then only the last)
+	}
+}
+function stop_trying() {
+	if (tried) {
+		tried = null;
+		free_canvas(trial?.canvas);
+		trial = null;
+		update_helper_layer();
+	}
+}
+/** For the view, in every frame. */
+function get_trial() {
+	if (!tried || open_shape.tool.shape_canvas) { // (it is not on the picture: being dragged)
+		return null;
+	}
+	if (trial?.put_on !== tried) {
+		trial = open_shape.draw_trial(tried, trial?.canvas ?? make_canvas(main_canvas.width, main_canvas.height));
+	}
+	return trial;
+}
+const has_open_shape = () => Boolean(open_shape);
+
+/** All that says how a shape looks. @returns {() => void} puts it back */
+function keep_style() {
+	const options = tools.filter((tool) => tool.shape || tool.draw_points).map(({ $options }) => ({ $options, stroke: $options.stroke, fill: $options.fill }));
+	const [textures, colors, size] = [{ ...shape_textures }, { ...selected_colors }, stroke_size];
+	return () => {
+		options.forEach(({ $options, stroke, fill }) => { Object.assign($options, { stroke, fill }); });
+		Object.assign(shape_textures, textures);
+		Object.assign(selected_colors, colors);
+		stroke_size = size;
+	};
+}
+// #endregion
 
 // #region Turning, also of a selection (just-turn-selection.js) and a text box
 /** With Shift: 15 degrees. */
@@ -248,6 +298,7 @@ class OpenShape extends OnCanvasObject {
 	}
 	/** Draws it anew, over the picture: until drop() it is not on it. */
 	draw() {
+		stop_trying();
 		if (!this.angle) {
 			// (What was resized while it was turned can stand between two pixels: upright it would be blurred.)
 			const [dx, dy] = [Math.round(this.x) - this.x, Math.round(this.y) - this.y];
@@ -263,6 +314,11 @@ class OpenShape extends OnCanvasObject {
 			touch_layer(this.box);
 			$G.triggerHandler("session-update"); // (a zoomed view shows the picture without it)
 		}
+		this.paint();
+		update_helper_layer();
+	}
+	/** Draws it on the canvas its tool has for it. */
+	paint() {
 		// Its outline keeps its color's place, whichever is selected now.
 		const { main } = get_color_slots();
 		select_color_slot(this.outline);
@@ -276,7 +332,37 @@ class OpenShape extends OnCanvasObject {
 			this.tool.draw_shape(this.points, (ctx, x, y, w, h) => { this.tool.turned_shape(ctx, x, y, w, h, this.angle); });
 		}
 		this.tool.shape_points = this.get_turned_points();
-		update_helper_layer();
+	}
+	/**
+	 * @param {() => void} put_on
+	 * @param {PixelCanvas} canvas as big as the picture
+	 * @returns {Trial}
+	 */
+	draw_trial(put_on, canvas) {
+		const { tool, node } = this;
+		// WHY put on and taken off again, not handed over: the engine, the tools and the textures each look up what
+		// they need while they draw. All of it happens at once, so nobody else sees it.
+		const put_back = keep_style();
+		let { box } = this;
+		tool.shape_canvas = canvas;
+		try {
+			put_on();
+			box = union(box, this.get_box()); // (a thicker outline reaches farther)
+			this.paint();
+		} finally {
+			put_back();
+			tool.shape_canvas = null;
+			tool.shape_points = [];
+		}
+		return {
+			put_on,
+			canvas,
+			box,
+			draw_on(ctx) {
+				draw_part_of_snapshot(ctx, node.parent.picture, box);
+				ctx.drawImage(canvas, 0, 0);
+			},
+		};
 	}
 	/** Puts it back on the picture. */
 	drop() {
@@ -315,6 +401,7 @@ class OpenShape extends OnCanvasObject {
 	}
 	/** It stays on the picture; from now on only Undo helps. */
 	close() {
+		stop_trying();
 		this.drop();
 		$G.off(".open-shape");
 		$canvas_area[0].removeEventListener("pointerdown", close_from_outside, true);
@@ -404,4 +491,4 @@ for (const tool of tools) {
 	}
 }
 
-export { ARROWS, close_open_shape, follow_turning, handle_open_shape_key, keep_shape_open, make_text_turnable, make_turning_handle, stretch };
+export { ARROWS, close_open_shape, follow_turning, get_trial, handle_open_shape_key, has_open_shape, keep_shape_open, make_text_turnable, make_turning_handle, stop_trying, stretch, try_on };

@@ -171,7 +171,7 @@ function parts_of(snapshot) {
 	return parts;
 }
 
-/** @param {PixelContext} ctx @param {PictureSnapshot} part */
+/** @param {CanvasRenderingContext2D} ctx @param {PictureSnapshot} part */
 function draw_part(ctx, { image, x, y, base, width, height }) {
 	ctx.clearRect(x, y, base ? image.width : width, base ? image.height : height); // (empty_picture is bigger than its image)
 	ctx.drawImage(image, x, y);
@@ -199,7 +199,7 @@ function draw_snapshot(ctx, snapshot) {
 
 /**
  * Makes a part of the canvas show a state of the same size again.
- * @param {PixelContext} ctx
+ * @param {CanvasRenderingContext2D} ctx
  * @param {PictureSnapshot} snapshot
  * @param {PictureBox} box
  */
