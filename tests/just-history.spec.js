@@ -1,5 +1,6 @@
 // Edit > History in the Just UI (D-075).
 /* global current_history_node, root_history_node, undos */
+import { readFileSync, readdirSync } from "node:fs";
 import { test, expect } from "./fixtures.js";
 import { canvasSample, dragOnCanvas, maxDifference, openJust } from "./helpers.js";
 
@@ -100,4 +101,65 @@ test("File > New empties the open History; the Win98 UI keeps its own window", a
 	await page.evaluate(async () => { (await import("/src/functions.js")).show_document_history(); });
 	await expect(page.locator(".history-window .history-entry")).toHaveCount(1);
 	await expect(page.locator(".just-history")).toHaveCount(0);
+});
+
+for (const language of ["en", "pl"]) {
+	test(`every step has the icon of its kind: also the newer shapes, and what is done to a selection (${language})`, async ({ page }) => {
+		await page.addInitScript((language) => { localStorage["jspaint language"] = language; }, language);
+		await openJust(page);
+		const icons = () => page.locator(".just-history-step > .just-icon use").evaluateAll((uses) => uses.map((use) => use.getAttribute("href").split("#")[1]));
+		await open_history(page);
+		await page.evaluate(async () => {
+			const { change_layers, clear, delete_selection, deselect, image_invert_colors, select_all, undoable } = await import("/src/functions.js");
+			const { flip_horizontal, flip_vertical, rotate, stretch_and_skew } = await import("/src/image-manipulation.js");
+			const { tools } = await import("/src/tools.js");
+			const { path_shapes } = await import("/src/just/just-shapes.js");
+			const turn = Math.PI / 2;
+			for (const { tool } of path_shapes) {
+				undoable({ name: tool.name, icon: tool.help_icon });
+			}
+			for (const { name, help_icon } of tools) {
+				undoable({ name, icon: help_icon });
+			}
+			rotate(turn);
+			rotate(-turn);
+			stretch_and_skew(0.5, 1, 0, 0);
+			stretch_and_skew(1, 1, 0.1, 0);
+			stretch_and_skew(1, 0.9, 0, 0.1);
+			flip_horizontal();
+			flip_vertical();
+			image_invert_colors();
+			select_all();
+			rotate(turn);
+			stretch_and_skew(0.5, 0.5, 0, 0);
+			flip_vertical();
+			delete_selection();
+			clear();
+			deselect();
+			change_layers("New layer", (layers) => layers);
+		});
+		expect(await icons()).toEqual([
+			"new", ...Array(17).fill("shapes"),
+			"free-form", "select", "eraser", "fill", "history", "history", "pencil", "brush", "brush", "text", ...Array(6).fill("shapes"),
+			"rotate", "rotate-left", "resize", "resize", "resize", "flip-horizontal", "flip", "invert-colors",
+			"select-all", "rotate", "resize", "flip", "delete", "delete", "layers",
+		]);
+	});
+}
+
+test("the pictures of all steps (help/) have an icon in Just, and the sprite has it", async ({ page }) => {
+	await openJust(page);
+	await open_history(page);
+	const files = readdirSync("app/help").filter((name) => !["p_blank.png", "p_eye.gif", "p_zoom.gif"].includes(name)); // (no step has the last two)
+	await page.evaluate(async (files) => {
+		const { undoable } = await import("/src/functions.js");
+		files.forEach((icon) => { undoable({ name: icon, icon }); });
+	}, files);
+	const icons = await page.locator(".just-history-step > .just-icon use").evaluateAll((uses) => uses.map((use) => use.getAttribute("href").split("#")[1]));
+	expect(icons).toHaveLength(files.length + 1);
+	const sprite = readFileSync("app/images/just/icons.svg", "utf8");
+	files.forEach((name, i) => {
+		expect(icons[i + 1], name).not.toBe("history");
+		expect(sprite, name).toContain(`id="${icons[i + 1]}"`);
+	});
 });

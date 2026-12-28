@@ -20,46 +20,67 @@ const MAX_LANES = 6;
 const THUMBNAIL = { width: 52, height: 36 };
 const TIME = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit" });
 
-/** The engine's names of steps: their icon, and their name in Just where that is another one. */
-const STEPS = {
-	"New": ["new"],
-	"Open": ["open"],
-	"Paste": ["paste"],
-	"Cut": ["cut"],
-	"Delete": ["delete"],
-	"Crop": ["crop"],
-	"Free-Form Select": ["free-form", "Free-form"],
-	"Select": ["select", "Selection"],
-	"Select All": ["select-all", "Select all"],
-	"Invert Selection": ["invert-selection", "Invert selection"],
-	"Deselect": ["select"],
-	"Smear Selection": ["select"],
-	"Move Selection": ["select"],
-	"Resize Selection": ["select"],
-	"Turn Selection": ["rotate"],
-	"Stamp Selection": ["select"],
-	"Eraser/Color Eraser": ["eraser", "Eraser"],
-	"Fill With Color": ["fill", "Fill"],
-	"Pencil": ["pencil"],
-	"Brush": ["brush"],
-	"Airbrush": ["brush"],
-	"Text": ["text"],
-	"Finish Text": ["text"],
-	"Line": ["shapes"],
-	"Curve": ["shapes"],
-	"Rectangle": ["shapes"],
-	"Polygon": ["shapes"],
-	"Ellipse": ["shapes"],
-	"Rounded Rectangle": ["shapes", "Rounded rectangle"],
-	"Invert Colors": ["invert-colors", "Invert color"],
-	"Clear Image": ["delete", "Clear"],
-	"Flip horizontal": ["flip-horizontal"],
-	"Flip vertical": ["flip"],
-	"Resize Canvas": ["canvas-size"],
-	"Enlarge Canvas For Paste": ["canvas-size"],
-	"Stretch/Skew": ["resize", "Resize and Skew"],
-	...Object.fromEntries(["New layer", "Duplicate layer", "Merge down", "Move layer", "Delete layer", "Hide layer", "Show layer", "Hide background", "Show background", "Background color"].map((name) => [name, ["layers"]])),
+/** The icon of a step, by its picture in the Win98 window (help/). WHY not by its name: that can have an angle, a shape or "(Selection)" in it. */
+const ICONS = {
+	p_airb: "brush",
+	p_brush: "brush",
+	p_color: "colors",
+	p_curve: "shapes",
+	p_cut: "cut",
+	p_delete: "delete",
+	p_erase: "eraser",
+	p_fliph: "flip-horizontal",
+	p_flipv: "flip",
+	p_free: "free-form",
+	p_invert: "invert-colors",
+	p_line: "shapes",
+	p_make_opaque: "image-properties",
+	p_monochrome: "colors",
+	p_open: "open",
+	p_oval: "shapes",
+	p_paint: "fill",
+	p_paste: "paste",
+	p_pencil: "pencil",
+	p_poly: "shapes",
+	p_rect: "shapes",
+	p_rotate_ccw: "rotate-left",
+	p_rotate_cw: "rotate",
+	p_rrect: "shapes",
+	p_save: "save",
+	p_sel: "select",
+	p_skew_h: "resize",
+	p_skew_v: "resize",
+	p_stretch_both: "resize",
+	p_stretch_h: "resize",
+	p_stretch_v: "resize",
+	p_txt: "text",
 };
+/** Steps that share their picture there, or have none, by the engine's name. */
+const OWN_ICONS = {
+	"New": "new",
+	"Crop": "crop",
+	"Select All": "select-all",
+	"Invert Selection": "invert-selection",
+	"Turn Selection": "rotate",
+	"Clear Image": "delete",
+	"Resize Canvas": "canvas-size",
+	"Enlarge Canvas For Paste": "canvas-size",
+	...Object.fromEntries(["New layer", "Duplicate layer", "Merge down", "Move layer", "Delete layer", "Hide layer", "Show layer", "Hide background", "Show background", "Background color"].map((name) => [name, "layers"])),
+};
+/** What Just calls otherwise than the engine. */
+const OWN_NAMES = {
+	"Free-Form Select": "Free-form",
+	"Select": "Selection",
+	"Select All": "Select all",
+	"Invert Selection": "Invert selection",
+	"Eraser/Color Eraser": "Eraser",
+	"Fill With Color": "Fill",
+	"Rounded Rectangle": "Rounded rectangle",
+	"Invert Colors": "Invert color",
+	"Clear Image": "Clear",
+};
+/** By the engine's name, in English or in the user's language: it localizes some of its names, others not. @param {Record<string, string>} table */
+const by_name = (table) => new Map(Object.entries(table).flatMap(([name, value]) => [name, localize(name)].map((key) => /** @type {const} */ ([key, value]))));
 
 /** @type {OSGUI$Window | null} */
 let $history = null;
@@ -175,9 +196,8 @@ function show_thumbnail(place, step, in_view) {
 /** @param {import("../functions.js").WindowPlace} [place] of the Win98 one, which it stands in for */
 function show_history(place) {
 	$history?.close();
-	const names = new Map(Object.entries(STEPS).flatMap(([name, [icon_id, label = name]]) =>
-		// (The engine localizes some of its names, others not.)
-		[name, localize(name)].map((key) => /** @type {const} */ ([key, { icon_id, label: localize(label) }]))));
+	const own_icons = by_name(OWN_ICONS);
+	const own_names = by_name(OWN_NAMES);
 
 	const list = el("div", "just-history-list");
 	list.tabIndex = 0;
@@ -219,7 +239,9 @@ function show_history(place) {
 
 	/** @param {HistoryNode} step */
 	const make_row = (step) => {
-		const { icon_id, label } = names.get(step.name) ?? { icon_id: "history", label: localize(step.name || "Unknown") };
+		const [file_name] = [step.icon].flat();
+		const icon_id = own_icons.get(step.name) ?? ICONS[file_name?.split(".")[0]] ?? "history";
+		const label = localize(own_names.get(step.name) ?? (step.name || "Unknown"));
 		const row = el("div", "just-history-step", [
 			el("div", "just-history-thumbnail", [icon(icon_id)]),
 			el("div", "just-history-text", [
