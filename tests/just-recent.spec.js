@@ -329,7 +329,7 @@ test("the File menu reads the autosaves once, also when Recent has something for
 	await open_file(page, "red.png", "#ff0000");
 	await wait_for_file(page, "red.png");
 	await page.evaluate(async (functions) => { (await import(functions)).file_new(); }, functions);
-	await waitForAutosave(page);
+	await expect.poll(() => page.evaluate(() => file_name)).not.toBe("red.png"); // (the new one is empty: nothing of it is stored)
 	const reads = await page.evaluateHandle(() => {
 		const counted = { all: 0 };
 		const { getAll } = IDBObjectStore.prototype;
