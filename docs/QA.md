@@ -30,7 +30,22 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-(Nothing.)
+**Q165 (D, M) What's new (D-099).** The megaphone -> the window of Windows 11 Paint: the versions with dates on the left, the chosen one with its
+picture on the right. Click a few, then the arrow keys -> the cards slide, each picture shows what was new in that version. Light, dark, a small window.
+Phone: Settings > the megaphone -> the versions are a row to swipe. Classic theme: Extras > Project News -> the plain list, as before.
+
+**Q166 (D) The open shape tries on what the pointer rests on (D-100).** Draw a Heart, leave it open, open Outline, Fill and Size and move over the entries
+without a click, then over the colors of the toolbar -> the shape shows each at once; off the entry, Escape -> as it was; a click keeps it. Ctrl+Z after
+that -> one step. On the old laptop, too, with a big shape: no lag. Next to Paint in the VM -> the same.
+
+**Q167 (M) Text with a finger (D-101).** Text, draw a box, type. Drag it by the frame and by the middle of the text -> it moves; the handles -> it gets
+smaller and bigger, on the first try. A tap in the text -> the caret goes there. Hold on a word -> it is selected. Two fingers -> the picture zooms. The gear
+with a text box open -> nothing stands over Settings; back -> the text is still open.
+
+**Q168 (M) Layers on the phone.** The last button at the bottom -> the panel opens; add, hide and choose a layer, close it.
+
+**Q169 (D) While "Save as" is open** select a part of the picture behind it, then Save -> the file is whole. A new drawing with two empty layers, a new
+size by a handle -> no "Recover Document".
 
 ## Release run
 

@@ -3081,7 +3081,7 @@ gets an "Amendment" under it; numbers are never reused.
 - Decision (Just only; the Win98 window stays the plain list, D-031):
   1. **Two columns** in Paint's sizes. Left: the versions with name and date, under them the update box of D-088 (which version you have, "Check for
      updates"). Right: the card of the chosen version. On a phone the versions are a row to swipe over the card.
-  2. **The entries stay in `index.html`**, one source for both interfaces. The names are those of the GitHub releases (`data-name`).
+  2. **The entries stay in `index.html`**, one source for both interfaces. The names in the headings are those of the GitHub releases.
   3. **A picture for each version** (`images/news/<version>.webp`), taken in that very version by a script (`scripts/news-shots.mjs`): an ordinary
      screenshot of the whole window, with the feature drawn or the pointer on it, and the owner's logo on the canvas where the feature is not what is
      drawn. 1.0.0 keeps About. Rejected by the owner: a colored background, tilted and cut windows, as in Paint ("AI slop"). The GitHub releases have
