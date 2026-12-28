@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { test, expect } from "./fixtures.js";
-import { openApp, openJust } from "./helpers.js";
+import { openJust } from "./helpers.js";
 
 /** Texts that are the same in both languages: names, numbers with units, keys, formats. */
 const SAME = /^(OK|RGB|HSV|Marker|JuStPaint.*|\u{1F12F}.*|English|Polski|#.*|[\d.,×x %°:/-]*(px|DPI|B|KB)?|(Ctrl|Alt|Shift)\+.*|F\d+|Delete|[A-Za-z]|.*\.\w{3,4}\)?)$/u;

@@ -29,7 +29,15 @@ async function turn_to(page, point, options) {
 		await page.mouse.up();
 	}
 }
-const loaded = (page) => expect.poll(() => page.evaluate(() => Boolean(textbox?.image) && !textbox.late_image)).toBe(true);
+/** The text is drawn, all of it. (Between two letters it is for a moment, too: only a picture that stays counts.) */
+const loaded = (page) => page.evaluate(async () => {
+	let seen = null;
+	for (let still = 0; still < 6;) {
+		await new Promise((done) => { requestAnimationFrame(done); });
+		still = textbox?.image && !textbox.late_image && textbox.image === seen ? still + 1 : 0;
+		seen = textbox?.image;
+	}
+});
 const box = (page) => page.evaluate(() => {
 	const { x, y, width, height, angle } = textbox;
 	return { x, y, width, height, degrees: Math.round(angle * 180 / Math.PI * 10) / 10, corners: textbox.get_corners() };
