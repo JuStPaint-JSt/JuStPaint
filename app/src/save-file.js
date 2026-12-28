@@ -41,6 +41,7 @@ async function save_into(handle, format_id, steps) {
 	if ((await handle.requestPermission?.({ mode: "readwrite" }) ?? "granted") !== "granted") {
 		throw new DOMException("The browser may not write to the file.", "NotAllowedError");
 	}
+	await handle.getFile(); // (one that was moved away or deleted: this fails, and writing would make a new one there)
 	await write(handle, format_id, steps);
 }
 

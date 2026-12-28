@@ -535,6 +535,7 @@ loaded_localizations("pl", {
 	"The file could not be saved.": "Nie udało się zapisać pliku.",
 	"The file was not saved: the browser has no permission to change it.": "Plik nie został zapisany: przeglądarka nie ma zgody na jego zmianę.",
 	"The file was not saved: it has been moved or deleted.": "Plik nie został zapisany: został przeniesiony lub usunięty.",
+	"The file was not saved: it or its folder is read-only.": "Plik nie został zapisany: on albo jego folder jest tylko do odczytu.",
 	"Failed to load the Just interface. Using the classic one for now.": "Nie udało się wczytać interfejsu Just. Na razie działa klasyczny.",
 	"Failed to load the interface.": "Nie udało się wczytać interfejsu.",
 	"Failed to open image from local storage.": "Nie udało się otworzyć obrazu z pamięci lokalnej.",

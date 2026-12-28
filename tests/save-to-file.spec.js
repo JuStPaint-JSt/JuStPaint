@@ -267,7 +267,7 @@ test("a write that fails leaves the old file whole; what waited for the save doe
 	for (const [method, error, text] of [
 		["write", "QuotaExceededError", "The file could not be saved."],
 		["close", "AbortError", "The file could not be saved."],
-		["close", "NotFoundError", "The file was not saved: it has been moved or deleted."],
+		["write", "NoModificationAllowedError", "The file was not saved: it or its folder is read-only."],
 	]) {
 		await page.evaluate(([method, error]) => {
 			const real = FileSystemWritableFileStream.prototype[method];
@@ -289,6 +289,25 @@ test("a write that fails leaves the old file whole; what waited for the save doe
 	await message(page).locator("button", { hasText: /^Save$/ }).click();
 	await expect.poll(() => state(page)).toMatchObject({ name: "Untitled", handle: null });
 	expect((await look(page, "red.png")).middle).toEqual(BLUE);
+});
+
+test("a file that was deleted or moved away meanwhile is not made anew: said so, and Save as is there", async ({ page, guard }) => {
+	guard.allowErrors.push(/The file was not saved/);
+	await prepare(page, { pickers: true });
+	await openJust(page);
+	await open_file(page, "red.png");
+	await paint(page);
+	await page.evaluate(async () => {
+		await (await window.t.file("red.png")).remove();
+		window.t.answer = "again.png";
+	});
+	await page.keyboard.press("Control+s");
+	await expect(message(page)).toContainText("The file was not saved: it has been moved or deleted.");
+	expect(await page.evaluate(() => window.t.names())).toEqual([]);
+	await message(page).locator("button", { hasText: "Save as" }).click();
+	await wait_until_saved(page);
+	expect(await state(page)).toMatchObject({ name: "again.png", handle: "again.png" });
+	expect((await look(page, "again.png")).middle).toEqual(BLUE);
 });
 
 test("Ctrl+S held down or pressed again while the file is being written: one after the other, with what was drawn since", async ({ page }) => {

@@ -1046,6 +1046,7 @@ function save_drawing(write, maybe_saved_callback, update_from_saved, is_known =
 		const message = {
 			NotAllowedError: localize("The file was not saved: the browser has no permission to change it."),
 			NotFoundError: localize("The file was not saved: it has been moved or deleted."),
+			NoModificationAllowedError: localize("The file was not saved: it or its folder is read-only."),
 		}[error.name];
 		show_error_message(message ?? localize("The file could not be saved."), message ? undefined : error, root_history_node === root ? [
 			{ label: localize("Save as"), value: "save as", default: true },
