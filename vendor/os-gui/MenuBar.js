@@ -853,7 +853,10 @@ function MenuBar(menus) {
 						if (open_tid) { clearTimeout(open_tid); open_tid = null; }
 						if (close_tid) { clearTimeout(close_tid); close_tid = null; }
 						open_tid = setTimeout(() => {
-							open_submenu(false);
+							// JuStPaint: not once the menu has been closed meanwhile (Escape); it came up alone, in the corner.
+							if (menu_popup_el.style.display !== "none") {
+								open_submenu(false);
+							}
 						}, 501); // @HACK: slightly longer than close timer so it doesn't close immediately
 					});
 					item_el.addEventListener("pointerleave", () => {

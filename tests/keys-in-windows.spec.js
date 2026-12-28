@@ -206,3 +206,14 @@ test("just: Escape closes Settings opened with the mouse; F11 and F12 stay the a
 	await expect(page.locator(".just-settings")).toBeHidden();
 	await expect(gear).toBeFocused();
 });
+
+test("Escape while the pointer waits on a submenu: it does not come up afterwards", async ({ page }) => {
+	await openJust(page);
+	await page.locator(".just-menu-row .menu-button").nth(2).click(); // View
+	const item = page.locator(".menu-popup:visible .menu-item[aria-haspopup='true']").first();
+	// WHY not hover(): the browser mostly tells at once that the pointer has left the closed menu. On a busy machine it came too late.
+	await item.dispatchEvent("pointerenter");
+	await page.keyboard.press("Escape");
+	await page.waitForTimeout(700); // (it opens after half a second)
+	await expect(page.locator(".menu-popup:visible")).toHaveCount(0);
+});
