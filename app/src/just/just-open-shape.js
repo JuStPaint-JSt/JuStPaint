@@ -201,6 +201,10 @@ class OpenShape extends OnCanvasObject {
 		});
 		$G.on("option-changed.open-shape", () => {
 			const style = this.get_style();
+			if (style[0] !== this.style[0]) {
+				// (As in Windows 11 Paint, whichever button it was drawn with.)
+				this.outline = /** @type {import("../color-slots.js").MainColorSlot} */ (style[0]);
+			}
 			if (style.some((value, i) => value !== this.style[i])) {
 				this.style = style;
 				const in_a_drag = Boolean(this.tool.shape_canvas);
@@ -294,7 +298,7 @@ class OpenShape extends OnCanvasObject {
 	}
 	get_style() {
 		const { stroke, fill } = this.tool.$options;
-		return [...Object.values(selected_colors), stroke_size, stroke, fill, ...Object.values(shape_textures)];
+		return [get_color_slots().main, ...Object.values(selected_colors), stroke_size, stroke, fill, ...Object.values(shape_textures)];
 	}
 	/** Draws it anew, over the picture: until drop() it is not on it. */
 	draw() {
@@ -319,7 +323,7 @@ class OpenShape extends OnCanvasObject {
 	}
 	/** Draws it on the canvas its tool has for it. */
 	paint() {
-		// Its outline keeps its color's place, whichever is selected now.
+		// Its outline has the color of the button it was drawn with, or of the place (Color 1 or 2) selected since.
 		const { main } = get_color_slots();
 		select_color_slot(this.outline);
 		update_fill_and_stroke_colors_and_lineWidth(this.tool, false);

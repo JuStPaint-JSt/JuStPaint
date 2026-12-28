@@ -6,10 +6,25 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### Added
+- **Just: the open shape shows what the pointer rests on** (D-100), as in Windows 11 Paint: an outline, a fill, a size or a color, at once and without a
+  click. Off it again, the shape is as it was.
+- **Just on a phone:** Layers is the seventh button of the toolbar.
+
 ### Changed
 - **Just: What's new is the window of Windows 11 Paint** (D-099): all versions on the left with their dates, on the right the chosen one with a picture of
   what was new in it. The arrow keys go through them; on a phone they are a row to swipe. "Check for updates" is under the list.
 - Project News: the versions have their names, and dates are DD.MM.YYYY.
+- **Just:** an open shape follows the selected color, as in Windows 11 Paint: with Color 2 selected its outline has that one, and the fill has Color 1.
+
+### Fixed
+- **Just on a phone:** a text box can be moved and resized with a finger (D-101): drag it anywhere, also in the text. A tap there sets the caret, a long
+  press selects. Most presses on its frame and handles did nothing.
+- **Just on a phone:** the text bar stood over Settings, and the hidden sliders took taps meant for them.
+- **Just:** "Recover Document" came up in a new drawing with layers after a new size, Merge down or Select all, though nothing was lost, and the autosave
+  waited until it was closed.
+- A picture saved with Ctrl+S got the name of another drawing if that was opened before the file was ready.
+- What was selected or typed while Save As was open was missing in the file; a selection left a hole.
 
 ## 3.1.0 - 2026-12-28
 

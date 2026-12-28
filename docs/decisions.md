@@ -2601,6 +2601,8 @@ gets an "Amendment" under it; numbers are never reused.
     and the corners of a Rectangle stay sharp. Not for a line. Its handles work in the turned frame
     (`Handles.js`, `get_angle`): the side across stays where it is.
   - Assumed, open to the owner's QA: Shift turns by 15 degrees.
+- Amendment 2 (2026-12-28, seen in the VM): **an open shape follows the selected color:** Color 2 selected gives it that one for its outline and Color 1 for its
+  fill, and back. Until then a shape drawn with the right button has them the other way round.
 
 ## D-077 Windows 11 Paint's other 17 shapes
 - Context: the shape grid had 6 working shapes and 17 dummies. The owner drew all 23 in the VM

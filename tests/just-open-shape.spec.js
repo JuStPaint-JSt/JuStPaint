@@ -387,11 +387,13 @@ test("it takes other colors, another outline, fill and size", async ({ page }) =
 	expect(await page.evaluate(() => stroke_size)).toBe(before + 5);
 	expect(await color_at(page, 104, 104)).toBe(RED);
 
-	// The other color selected: the outline keeps its place.
+	// The outline has the selected color, the fill the other one (Windows 11 Paint, seen in the VM on 2026-12-28).
 	await page.locator('.just-toolbar [data-tooltip="Color 2"]').click();
+	expect([await color_at(page, 104, 104), await color_at(page, 150, 130)]).toEqual([BLUE, RED]);
 	await set_colors(page, { background: "#00ff00" });
-	expect(await color_at(page, 150, 130)).toBe("0,255,0");
-	expect(await color_at(page, 104, 104)).toBe(RED);
+	expect([await color_at(page, 104, 104), await color_at(page, 150, 130)]).toEqual(["0,255,0", RED]);
+	await page.locator('.just-toolbar [data-tooltip="Color 1"]').click();
+	expect([await color_at(page, 104, 104), await color_at(page, 150, 130)]).toEqual([RED, "0,255,0"]);
 
 	expect(await picture(page)).toEqual({ box: [95, 95, 204, 164], steps: 1 });
 	expect(await history_is_right(page)).toBe(true);
