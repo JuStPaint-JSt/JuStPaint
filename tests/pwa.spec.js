@@ -46,6 +46,7 @@ test("the Service Worker precaches the whole app, the app runs offline", async (
 	expect(entries).toBe(count);
 	// The network guard (context.route) sees the worker's own requests too.
 	expect(swRequests.length).toBeGreaterThanOrEqual(count);
+	expect(swRequests.filter((url) => url.includes("main-screenshot"))).toEqual([]); // (only the install window shows it)
 
 	await context.setOffline(true);
 	await page.reload();

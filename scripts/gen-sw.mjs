@@ -12,6 +12,11 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const APP = fileURLToPath(new URL("../app/", import.meta.url));
+/**
+ * Only for the browser's install window, so for whoever has not installed the app yet: an
+ * installed copy would store it for nothing.
+ */
+const NOT_STORED = ["images/meta/main-screenshot.webp"];
 const BLOCK = /(\/\/ BEGIN GENERATED[^\n]*\n)[\s\S]*?(\/\/ END GENERATED\n)/;
 
 function listFiles(dir) {
@@ -30,6 +35,7 @@ export function generate(app = APP) {
 	const files = listFiles(app)
 		.filter((full) => full !== SW)
 		.map((full) => relative(app, full).split(sep).join("/"))
+		.filter((path) => !NOT_STORED.includes(path))
 		.sort();
 
 	const hash = createHash("sha256");
