@@ -277,10 +277,14 @@ test("File > Exit only calls window.close() (D-023 Q5)", async ({ page }) => {
 });
 
 test("About: JuStPaint branding, external links without referrer, local documents (D-017, D-038)", async ({ page }) => {
+	const icons = [];
+	page.on("request", (request) => { if (request.url().endsWith("/128x128.png")) icons.push(request.url()); });
 	await openApp(page);
+	expect(icons).toEqual([]); // (a hidden picture loads, too, unless it is lazy)
 	await menu(page, "Help", "About Paint");
 	const about = page.locator("#about-paint");
 	await expect(about).toBeVisible();
+	await expect.poll(() => about.locator("img").evaluate((/** @type {HTMLImageElement} */ img) => img.naturalWidth)).toBe(128);
 	await expect(about.locator("#jspaint-project-name")).toHaveText("JuStPaint");
 	await expect(about.locator("#jspaint-version")).toHaveText("Version 3.1.0");
 	await expect(about).toContainText("JSt - JS Paint without the Pain. Just Paint!");
