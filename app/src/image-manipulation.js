@@ -1155,22 +1155,6 @@ function draw_bezier_curve_without_pattern_support(ctx, start_x, start_y, contro
 }
 
 /**
- * Draws a quadratic curve on the canvas context, supporting patterns.
- *
- * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
- * @param {number} start_x - The x-coordinate of the starting point of the curve.
- * @param {number} start_y - The y-coordinate of the starting point of the curve.
- * @param {number} control_x - The x-coordinate of the control point of the curve.
- * @param {number} control_y - The y-coordinate of the control point of the curve.
- * @param {number} end_x - The x-coordinate of the ending point of the curve.
- * @param {number} end_y - The y-coordinate of the ending point of the curve.
- * @param {number} stroke_size - The size of the stroke used to draw the curve.
- */
-function draw_quadratic_curve(ctx, start_x, start_y, control_x, control_y, end_x, end_y, stroke_size) {
-	draw_bezier_curve(ctx, start_x, start_y, control_x, control_y, control_x, control_y, end_x, end_y, stroke_size);
-}
-
-/**
  * Draws a bezier curve on the canvas, supporting patterns.
  *
  * @param {CanvasRenderingContext2D} ctx - The rendering context of the canvas.
@@ -1464,8 +1448,6 @@ function initWebGL(canvas) {
 		show_error_message(localize("Failed to get WebGL context. You may need to refresh the web page, or restart your computer."));
 		return;
 	}
-
-	window.WEBGL_lose_context = gl.getExtension("WEBGL_lose_context");
 
 	const program = createShaderProgram();
 	positionLoc = gl.getAttribLocation(program, "position");
@@ -1779,7 +1761,7 @@ export function draw_with_swatch(ctx, x_min, y_min, x_max, y_max, swatch, callba
 export {
 	apply_image_transformation, bresenham_dense_line, bresenham_line, draw_bezier_curve, draw_ellipse, draw_fill,
 	draw_grid, draw_line, draw_noncontiguous_fill,
-	draw_quadratic_curve, draw_rounded_rectangle, flip_horizontal,
+	draw_rounded_rectangle, flip_horizontal,
 	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, is_opaque, mask_color, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, set_fill_tolerance, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
 };
 

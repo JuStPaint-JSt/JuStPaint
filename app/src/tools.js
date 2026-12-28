@@ -11,7 +11,7 @@ import { box_around, box_of, union } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, on_every_layer, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
 import { $G, debounce, E, free_canvas, get_rgba_from_color, load_script, make_canvas, make_css_cursor, read_color, read_part } from "./helpers.js";
-import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, mask_color, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
+import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, mask_color, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { get_ui_family } from "./theme.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
 
@@ -845,12 +845,9 @@ const tools = [{
 	draw_points(ctx, [start, end, bend, second_bend]) {
 		update_brush_for_drawing_lines(stroke_size);
 		ctx.strokeStyle = stroke_color;
-		if (second_bend || (bend && get_ui_family() === "just")) {
-			// (Bent once, Windows 11 Paint's curve goes as near to the pointer as with two bends in one place.)
-			second_bend ??= bend;
+		if (bend) {
+			second_bend ??= bend; // (bent once: as with two bends in one place)
 			draw_bezier_curve(ctx, start.x, start.y, bend.x, bend.y, second_bend.x, second_bend.y, end.x, end.y, stroke_size);
-		} else if (bend) {
-			draw_quadratic_curve(ctx, start.x, start.y, bend.x, bend.y, end.x, end.y, stroke_size);
 		} else {
 			draw_line(ctx, start.x, start.y, end.x, end.y, stroke_size);
 		}

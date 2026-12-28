@@ -99,14 +99,6 @@ class OnCanvasSelection extends OnCanvasObject {
 			// (width vs naturalWidth?)
 			// and at least apply_image_transformation needs it to be a canvas now (and the property name says canvas anyways)
 			this.source_canvas = make_canvas(image_source);
-			// @TODO: is this width/height code needed? probably not! wouldn't it clear the canvas anyways?
-			// but maybe we should assert in some way that the widths are the same, or resize the selection?
-			if (this.source_canvas.width !== this.width) {
-				this.source_canvas.width = this.width;
-			}
-			if (this.source_canvas.height !== this.height) {
-				this.source_canvas.height = this.height;
-			}
 			this.canvas = make_canvas(this.width, this.height);
 			free_canvas(this.update_tool_transparent_mode());
 		} else {

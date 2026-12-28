@@ -294,8 +294,6 @@ interface Window {
 	palette_formats: PaletteFileFormat[];
 	// sessions.js
 	new_local_session: () => void;
-	// image-manipulation.js
-	WEBGL_lose_context: WEBGL_lose_context | null; // just for debugging
 	// OS-GUI's MenuBar.js
 	MenuBar: typeof MenuBar;
 	// Local Font Access API
