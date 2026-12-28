@@ -17,7 +17,6 @@ const BLOCK = /\/\/ BEGIN GENERATED[\s\S]*?\/\/ END GENERATED\n/;
 const ALLOWED = {
 	"index.html": "entry point",
 	"sw.js": "registered by src/pwa.js (name is in the source, listed for clarity)",
-	"CHANGELOG.md": "served for reading, linked from the docs",
 	"GPL-3.0.txt": "license text shipped with the app (D-003)",
 	"LICENSE.txt": "license text shipped with the app (D-003)",
 	"THIRD-PARTY-NOTICES.txt": "license notices shipped with the app (D-003)",
