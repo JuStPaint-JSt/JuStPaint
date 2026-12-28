@@ -107,14 +107,12 @@ class OnCanvasSelection extends OnCanvasObject {
 			if (this.source_canvas.height !== this.height) {
 				this.source_canvas.height = this.height;
 			}
-			this.canvas = make_canvas(this.source_canvas);
-			if (tool_transparent_mode) {
-				this.update_tool_transparent_mode();
-			}
+			this.canvas = make_canvas(this.width, this.height);
+			this.update_tool_transparent_mode();
 		} else {
 			this.source_canvas = make_canvas(this.width, this.height);
 			this.source_canvas.ctx.drawImage(main_canvas, this.x, this.y, this.width, this.height, 0, 0, this.width, this.height);
-			this.canvas = make_canvas(this.source_canvas);
+			this.canvas = make_canvas(this.width, this.height); // (filled below)
 			// (A plain rectangle of the picture: no shape to look at.)
 			main_ctx.clearRect(this.x, this.y, this.width, this.height);
 			this.fill_hole();
@@ -340,7 +338,7 @@ class OnCanvasSelection extends OnCanvasObject {
 	replace_source_canvas(new_source_canvas) {
 		selection_hooks?.replaced(this);
 		this.source_canvas = new_source_canvas;
-		const new_canvas = make_canvas(new_source_canvas);
+		const new_canvas = make_canvas(new_source_canvas.width, new_source_canvas.height); // (filled below)
 		$(this.canvas).replaceWith(new_canvas);
 		this.canvas = new_canvas;
 		const center_x = this.x + this.width / 2;
