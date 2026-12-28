@@ -13,7 +13,7 @@ import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-ed
 import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
 import { has_open_shape, stop_trying, try_on } from "./just-open-shape.js";
 import { shape_textures } from "./just-ribbon.js";
-import { load_shape_textures, path_shapes } from "./just-shapes.js";
+import { load_shape_textures, path_shapes, prepare_fills } from "./just-shapes.js";
 import { animations_on, attach_flyout, button, el, flyout_item, icon, make_flyout, set_icon, svg_el, toggle_flyout } from "./just-ui.js";
 
 /**
@@ -476,6 +476,11 @@ function build_toolbar(set_text_color, toggle_layers) {
 	};
 	const outline_button = dropdown("outline", "Outline", style_flyout("stroke", "No outline", "Solid outline"));
 	const fill_button = dropdown("shape-fill", "Fill", style_flyout("fill", "No fill", "Solid fill"));
+	fill_button.addEventListener("click", (event) => {
+		if (/** @type {PointerEvent} */ (event).pointerType === "mouse" && has_open_shape()) {
+			prepare_fills();
+		}
+	});
 
 	const thickness_flyout = make_flyout("just-thickness-flyout");
 	for (const size of THICKNESSES) {

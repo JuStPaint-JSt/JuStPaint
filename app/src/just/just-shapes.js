@@ -231,6 +231,11 @@ let textures = null;
 async function load_shape_textures() {
 	textures ??= await import("./just-shape-textures.js");
 }
+/** The pointer will go over the Fill list, and show each of them on a shape. */
+async function prepare_fills() {
+	await load_shape_textures();
+	textures.make_fills_ahead();
+}
 /** What is in use. (The Win98 UI and the black and white mode have none, as with the brushes, D-078.) */
 const get_textures = () => (monochrome || !textures || get_ui_family() !== "just" ? { stroke: "", fill: "" } : shape_textures);
 
@@ -474,4 +479,4 @@ const path_shapes = Object.entries(SHAPE_PATHS).map(([name, path]) => {
 	return { name, path, tool };
 });
 
-export { load_shape_textures, path_shapes };
+export { load_shape_textures, path_shapes, prepare_fills };

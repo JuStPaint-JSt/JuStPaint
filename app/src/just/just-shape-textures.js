@@ -477,10 +477,11 @@ const FILLS = {
 };
 
 /**
- * How a fill covers the paper: FILL_SIZE x FILL_SIZE, its edges fit each other.
+ * How a fill covers the paper: FILL_SIZE x FILL_SIZE, its edges fit each other. In about a hundred steps.
  * @param {string} name of FILLS
+ * @returns {Generator<undefined, Uint8Array>}
  */
-function make_fill(name) {
+function* make_fill(name) {
 	const { height, apart, layers, length: [shortest, more], slant, least, grain, stroke } = FILLS[name];
 	const random = make_random(11);
 	const spots = grain === undefined ? null : make_spots(12, FILL_SIZE, FILL_SIZE, grain);
@@ -513,21 +514,37 @@ function make_fill(name) {
 			}
 			x += length;
 		}
+		yield;
 	}
 	return Uint8Array.from(cover, (value) => Math.round(255 * value));
 }
 
-/** @type {Record<string, Uint8Array>} */
+/** Each one made, or on its way. @type {Record<string, { fill?: Uint8Array, steps: Generator<undefined, Uint8Array> }>} */
 const fills = {};
 /**
- * WHY all of them are kept (256 KB each): making one takes 0.1 to 0.4 s, and in the list the pointer goes over
+ * WHY all of them are kept (four, 1 MB in all): making one takes 0.1 to 0.4 s, and in the list the pointer goes over
  * every one, back and forth.
  * @param {string} name of FILLS
+ * @param {() => boolean} [has_time] else it is returned unfinished: nothing
  */
-function get_fill(name) {
-	fills[name] ??= make_fill(name);
-	return fills[name];
+function get_fill(name, has_time = () => true) {
+	const made = fills[name] ??= { steps: make_fill(name) };
+	while (!made.fill && has_time()) {
+		made.fill = /** @type {Uint8Array | undefined} */ (made.steps.next().value); // (undefined but for the last step)
+	}
+	return made.fill;
+}
+/** Makes them while the browser has nothing to do, those at the top of the list first. */
+function make_fills_ahead() {
+	// WHY a frame first: while nothing moves the browser may not call an idle callback for seconds.
+	requestAnimationFrame(() => {
+		requestIdleCallback((deadline) => {
+			if (!["crayon", "oil", "natural_pencil", "watercolor"].every((name) => get_fill(name, () => deadline.timeRemaining() > 1))) {
+				make_fills_ahead();
+			}
+		});
+	});
 }
 // #endregion
 
-export { FILL_SIZE, FILLS, MARKER, OUTLINES, TILE, get_fill, make_fill, paint_outline };
+export { FILL_SIZE, FILLS, MARKER, OUTLINES, TILE, get_fill, make_fills_ahead, paint_outline };

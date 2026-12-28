@@ -230,7 +230,7 @@ test("however many entries the pointer crosses: one drawing in a frame, of the l
 	expect(await color_at(page, 130, 60)).toBe("170,170,255"); // (Lavender, the last one)
 });
 
-test("each fill with a texture is made once", async ({ page }) => {
+test("each fill with a texture is made once, ahead of the pointer", async ({ page }) => {
 	await open_with_shape(page);
 	await page.evaluate(() => {
 		const from = Uint8Array.from;
@@ -242,6 +242,7 @@ test("each fill with a texture is made once", async ({ page }) => {
 		};
 	});
 	await list_button(page, "Fill").click();
+	await expect.poll(() => page.evaluate(() => window.made)).toBe(4);
 	for (const name of ["Crayon", "Oil brush", "Natural pencil", "Watercolor brush", "Crayon", "Oil brush"]) {
 		await entry(page, name).hover();
 		await expect.poll(async () => mean(await view(page, [80, 80, 100, 60])), name).toBeLessThan(250);
@@ -259,6 +260,10 @@ test("no open shape, a finger, the keyboard: nothing is tried on, nor loaded", a
 	await entry(page, "Crayon").hover();
 	await swatch(page, "Green").hover();
 	expect(await color_at(page, 130, 60)).toBe(BLACK);
+	await page.keyboard.press("Escape");
+	await list_button(page, "Fill").click();
+	await entry(page, "Crayon").hover();
+	expect(await color_at(page, 130, 110)).toBe(WHITE);
 	expect(await page.evaluate(() => window.drawings)).toBe(0);
 	expect(loaded.filter((url) => url.includes("textures"))).toEqual([]);
 	await page.keyboard.press("Escape");
