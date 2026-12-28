@@ -9,7 +9,7 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q164) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q172) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
@@ -20,7 +20,7 @@ Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.m
 Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`,
 Q127-Q131: `git show c27d56b:docs/QA.md`, Q132-Q135: `git show ec00e4e:docs/QA.md`,
 Q136-Q140: `git show bc4652b:docs/QA.md`, Q141-Q149: `git show fde5129:docs/QA.md`, Q150-Q155: `git show e295bcd:docs/QA.md`,
-Q156-Q160: `git show 58c164f:docs/QA.md`, Q161-Q164: `git show 61dcd2a:docs/QA.md`.
+Q156-Q160: `git show 58c164f:docs/QA.md`, Q161-Q164: `git show 61dcd2a:docs/QA.md`, Q165-Q172: `git show 1950d8f:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -30,42 +30,9 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q165 (D, M) What's new (D-099).** The megaphone -> the window of Windows 11 Paint: the versions with dates on the left, the chosen one with its
-picture on the right. Click a few, then the arrow keys -> the cards slide, each picture shows what was new in that version. Light, dark, a small window.
-Phone: Settings > the megaphone -> the versions are a row to swipe. Classic theme: Extras > Project News -> the plain list, as before.
-
-**Q166 (D) The open shape tries on what the pointer rests on (D-100).** Color 2 red, then Color 1 selected again. Draw a Heart, leave it open, open Outline, Fill and Size and move over the entries
-without a click, then over the colors of the toolbar -> the shape shows each at once; off the entry, Escape -> as it was; a click keeps it. Ctrl+Z after
-that -> one step. On the old laptop, too, with a big shape: no lag. Next to Paint in the VM -> the same.
-
-**Q167 (M) Text with a finger (D-101).** Text, draw a box, type. Drag it by the frame and by the middle of the text -> it moves; the handles -> it gets
-smaller and bigger, on the first try. A tap in the text -> the caret goes there. Hold on a word -> it is selected; lift the finger, then hold inside the box for a second and drag -> the box
-moves. Two fingers -> the picture zooms. The gear
-with a text box open -> nothing stands over Settings; back -> the text is still open.
-
-(Checked by script on the owner's phone, 2026-12-28, all but the two fingers.)
-
-**Q168 (M) Layers on the phone.** The last button at the bottom -> the panel opens; add, hide and choose a layer, close it.
-
-**Q170 (M) The address bar.** Brave with the address bar at the bottom: type the address (not a link) -> after half a second the names under the icons of
-the toolbar are whole. (Six of six starts by script.)
-
-**Q171 (D) After the big clean-up:** everything as before. A few minutes in every theme: menus, Edit colors, Resize, Settings, a right click with Select
-(each opens at the first click, whole). In Just a Heart, rotate the picture, Ctrl+A, stretch, History -> fitting icons, no clock. Save a photo and a see-through drawing
-as PNG, open both -> the same. Start, draw nothing, 3 seconds, File > Manage storage -> no new entry. Open a big photo, File > New, File > Recent -> it is there and opens
-as it was. Polish: go through the menus and Attributes -> no English.
-
-**Q172 (D) Ctrl+S writes into the file (D-102), Brave, the installed app** (after it has updated itself).
-1. Dolphin: a right click on a PNG > Open With > JuStPaint, draw, Ctrl+S -> the browser asks, "Save changes" -> the file has changed, nothing was downloaded.
-2. Draw, Ctrl+S -> no question. Reload (or File > Recent), draw, Ctrl+S -> the same file.
-3. Change that file in another program, then draw and Ctrl+S here -> "changed elsewhere", with Save as and Overwrite.
-4. Rename the file in Dolphin, then Ctrl+S -> "moved or deleted", with Save as.
-5. File > Open, draw, Ctrl+S -> our window and a download, as before (Brave gives no file there).
-6. Edge in the VM, Just: File > Open, draw, Ctrl+S -> asked once, the file has changed. F12 -> the Windows window; the name x.jpg -> a JPEG, and Ctrl+S goes on there;
-   Escape -> nothing. Classic theme: our own window, as before.
-
-**Q169 (D) While "Save as" is open** select a part of the picture behind it, then Save -> the file is whole. A new drawing with two empty layers, a new
-size by a handle -> no "Recover Document".
+**Q173 (D) A file with more in it than one picture (D-102 Am. 2; came in at the end of 3.2.0, after your round).** A TIFF with several pages, or an animated
+PNG: right click in Dolphin > Open With > JuStPaint -> a message that Save makes a new file. Draw, Ctrl+S -> our "Save as" window, the old file is as it was.
+An ordinary PNG -> no message, Ctrl+S writes into it.
 
 ## Release run
 

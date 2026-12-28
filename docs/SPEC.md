@@ -107,7 +107,9 @@ In this order (D-029, D-037, D-041):
 - **v2.5 - Just on a phone** (done, D-090).
 - **v3 - layers** (done; D-094, D-095): the panel of Windows 11 Paint, and its keys (D-097).
 - **v3.1 - Paint projects** (done, D-098): `.paint` files with all layers, which open in both.
-- **v3.2 - Remove background:** a small local algorithm, no AI (D-062).
+- **v3.2 - small things after layers** (done): What's new with pictures (D-099), an open shape tries styles on (D-100), text and layers on
+  a phone (D-101), Ctrl+S into the opened file (D-102).
+- **v3.3 - Remove background:** a small local algorithm, no AI (D-062).
 - **Publishing:** at the end, or when the owner says so (`RELEASE.md`).
 - **Home server** deploy, and moving the owner's autosaves off the old Lite.
 

@@ -154,6 +154,22 @@ const point_at = async (page, target, along = 0.5) => {
  * @type {Record<string, (page: import("@playwright/test").Page, open: (theme?: string, phone?: boolean) => Promise<import("@playwright/test").Page>, dark: boolean) => Promise<void | import("@playwright/test").Page[]>>}
  */
 const SCENES = {
+	"3.2.0": async (page) => {
+		await resize(page, 760, 400);
+		await page.evaluate(() => { globalThis.stroke_size = 5; });
+		const shape = async (name, box, color, fill) => {
+			await tip(page, name).click();
+			await colors(page, "#04203f", color);
+			await choose(page, "Fill", fill);
+			await drag(page, box);
+		};
+		await shape("Five-point star", [[615, 30], [740, 155]], "#ffc62e", "Crayon");
+		await shape("Lightning", [[620, 225], [735, 365]], "#56b6f7", "Marker");
+		await shape("Heart", [[45, 45], [355, 355]], "#ff4c6b", "Solid fill");
+		await page.locator('.just-shape-styles [data-tooltip="Fill"]').click();
+		await point_at(page, page.locator(".just-flyout:visible .just-flyout-item", { hasText: "Watercolor brush" }).first(), 0.6);
+		await page.waitForTimeout(600);
+	},
 	"3.1.0": async (page) => {
 		await logo_in_layers(page);
 		await zoom(page, 0.75);

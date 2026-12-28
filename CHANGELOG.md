@@ -6,12 +6,15 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+## 3.2.0 - 2026-12-28
+
 ### Added
 - **Just: the open shape shows what the pointer rests on** (D-100), as in Windows 11 Paint: an outline, a fill, a size or a color, at once and without a
   click. Off it again, the shape is as it was.
 - **Just on a phone:** Layers is the seventh button of the toolbar.
 - **Save writes into the file you opened** (D-102) and no longer downloads a new copy: in the installed app for files opened with "Open with", in Chrome and Edge also
   after File > Open, Save as or a drop. The browser asks once whether the app may change the file. If the file was changed elsewhere meanwhile, the app asks first.
+  A file with more in it than one picture (a TIFF with pages, an animated PNG or WebP, a camera's raw file) is never written over: Save makes a new one.
 - **Just:** Open and Save as are the system's own windows in Chrome and Edge.
 
 ### Changed
@@ -456,7 +459,7 @@ behavior (D-031).
 - Image > Attributes accepted 0 or an empty size and quietly made the
   picture 1 pixel; it now asks for a positive integer.
 
-## 1.0.0 - 2026-12-11
+## 1.0.0 - 2026-12-10
 
 First version: JS Paint 1.1.0, stripped down and made offline.
 

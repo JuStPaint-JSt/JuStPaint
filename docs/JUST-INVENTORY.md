@@ -82,7 +82,7 @@ Sources: `VM` = owner's screenshots (file name given) or owner's check;
 
 ### Canvas context menu (`11-context-menu*`)
 Cut, Copy, Paste, Copy visible layers (dummy), Crop (Ctrl+Shift+X), Select
-all (Ctrl+A), Invert selection, Delete (Delete), Remove background (v3.1),
+all (Ctrl+A), Invert selection, Delete (Delete), Remove background (v3.3),
 Generative erase (omit), Rotate >, Flip >, Resize (Ctrl+W), Invert colour
 (Ctrl+Shift+I). Crop/Invert selection/Delete are disabled without a
 selection.
@@ -102,7 +102,7 @@ selection.
 | Group | Items (VM) | Status | Engine |
 |---|---|---|---|
 | Selection (`5-selection`) | split button; menu: Rectangle, Free-form, Select all (Ctrl+A), Invert selection, Transparent selection (toggle), Delete (Delete) | map; Invert selection: new | select tools, `tool_transparent_mode` |
-| Image (`5-rotate`, `5-flip`) | Crop; Rotate > Rotate right 90°, Rotate left 90°, Rotate 180°, Rotate customised; Remove background; Flip > Flip vertical, Flip horizontal; Resize and skew (large button) | map; Crop: new; Remove background: v3.1, without AI (D-062) | Rotate customised = upstream rotate by angle |
+| Image (`5-rotate`, `5-flip`) | Crop; Rotate > Rotate right 90°, Rotate left 90°, Rotate 180°, Rotate customised; Remove background; Flip > Flip vertical, Flip horizontal; Resize and skew (large button) | map; Crop: new; Remove background: v3.3, without AI (D-062) | Rotate customised = upstream rotate by angle |
 | Tools (`6-text-tool`) | Pencil (P), Fill (B), Text, Eraser, Colour picker, Magnifier | map | Row 1: Pencil, Fill, Text; row 2: Eraser, Color picker, Magnifier (D-059). Eraser: left white (the canvas), right the selected color into the other (D-065). Magnifier: there 10 points per click, 25 from 200 %, 50 from 600 %, right button out (D-056); JSt: 10, 20 ... 50, 75, 100 ... 600, 650 ... 1000 % (D-061) |
 | Brushes (`5-brushes-L/D`) | Brush, Calligraphy brush, Calligraphy pen, Airbrush, Oil brush, Crayon, Marker, Natural pencil, Watercolour brush (each with a stroke preview) | map; each with a size and an Opacity of its own | soft edges: `src/just/just-brush.js` (D-070); the five with a texture: `src/just/just-ribbon.js` (D-078) |
 | Shapes (`5-shapes*`) | scrolling gallery, 23: Line, Curve, Oval, Rectangle, Rounded rectangle, Polygon, Triangle, Right triangle, Diamond, Pentagon, Hexagon, Right/Left/Up/Down arrow, 4-, 5-, 6-point star, Rounded rectangular callout, Oval callout, Cloud callout, Heart, Lightning | map | first 6: the engine's; other 17: `src/just/just-shapes.js`, outlines measured from the VM (D-077); all 23 drawn as there, at every thickness (D-080 Am. 2) |

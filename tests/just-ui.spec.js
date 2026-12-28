@@ -205,7 +205,7 @@ test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) =
 	await news.click();
 	await expect(page.locator(".window:visible .window-title", { hasText: "What's new" })).toHaveCount(1);
 	await expect(news).not.toHaveClass(/just-news-unseen/);
-	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("3.1.0");
+	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("3.2.0");
 	await page.reload();
 	await page.waitForFunction(() => document.querySelector(".just-toolbar"));
 	await expect(news).not.toHaveClass(/just-news-unseen/);
@@ -223,27 +223,27 @@ test("What's new in Just: the versions, and the chosen one with its picture; non
 	const choices = page.locator(".just-news-versions input");
 	const shown = page.locator(".news-entry:visible");
 	await expect(choices).toHaveCount(await page.locator(".news-entry").count());
-	await expect(page.locator(".just-news-versions label").first()).toHaveText(/^3\.1\.0 - Layers to Go\s*28\.12\.2026$/);
+	await expect(page.locator(".just-news-versions label").first()).toHaveText(/^3\.2\.0 - Point, Click, Save\s*28\.12\.2026$/);
 	await expect(shown).toHaveCount(1);
-	await expect(shown.locator("h1")).toHaveText("Version 3.1.0 - Layers to Go");
-	expect(pictures).toEqual(["3.1.0.webp"]);
+	await expect(shown.locator("h1")).toHaveText("Version 3.2.0 - Point, Click, Save");
+	expect(pictures).toEqual(["3.2.0.webp"]);
 	// The list has the focus: the arrow keys go through the versions, and the picture gets none of them.
 	await page.keyboard.press("ArrowDown");
 	await expect(shown).toHaveCount(1);
-	await expect(shown.locator("h1")).toHaveText(/^Version 3\.0\.0/);
-	expect(pictures).toEqual(["3.1.0.webp", "3.0.0.webp"]);
+	await expect(shown.locator("h1")).toHaveText(/^Version 3\.1\.0/);
+	expect(pictures).toEqual(["3.2.0.webp", "3.1.0.webp"]);
 	// Quickly over all of them, and back: one is left, and every version has its picture.
 	for (let i = await choices.count(); i > 2; i--) {
 		await page.keyboard.press("ArrowDown");
 	}
 	await expect(shown).toHaveCount(1);
-	await expect(shown.locator("h1")).toHaveText("Version 1.0.0 - First version");
+	await expect(shown.locator("h1")).toHaveText("Version 1.0.0 - Just Paint!");
 	const broken = () => page.locator(".just-news-picture").evaluateAll((images) => images.filter((image) => !image.complete || !image.naturalWidth).length);
 	await expect.poll(broken).toBe(0);
 	await expect(page.locator(".just-news-picture")).toHaveCount(await choices.count());
 	// Clicked again it stands where it is; opened again it is the newest one.
 	await show_news();
-	await expect(shown.locator("h1")).toHaveText("Version 1.0.0 - First version");
+	await expect(shown.locator("h1")).toHaveText("Version 1.0.0 - Just Paint!");
 	for (const size of [{ width: 1366, height: 600 }, { width: 420, height: 700 }]) {
 		await close_news();
 		await page.setViewportSize(size);
@@ -254,7 +254,7 @@ test("What's new in Just: the versions, and the chosen one with its picture; non
 		}, `fits ${size.width} x ${size.height}`).toBe(true);
 		await expect(page.getByRole("button", { name: "Check for updates" })).toBeInViewport({ ratio: 1 });
 		await expect(page.locator(".just-news-versions label").first()).toBeInViewport({ ratio: 1 });
-		await expect(shown.locator("h1")).toHaveText("Version 3.1.0 - Layers to Go");
+		await expect(shown.locator("h1")).toHaveText("Version 3.2.0 - Point, Click, Save");
 	}
 	// With the news open, over to the Win98 UI: its window is plain, also the next one.
 	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
