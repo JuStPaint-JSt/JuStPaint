@@ -103,3 +103,43 @@ test("saving a PNG goes on without the browser's deflate, and when the Worker fa
 	expect(size).toEqual([40, 30]);
 	expect(as_before).toBe(true);
 });
+
+test("the Worker saves a big picture with soft and transparent parts, without pako", async ({ page }) => {
+	const libraries = [];
+	page.on("request", (request) => { if (/UPNG|pako/.test(request.url())) libraries.push(request.url().split("/").pop()); });
+	await openApp(page);
+	const [color_type, worst] = await page.evaluate(async () => {
+		const { encode_png } = await import("/src/png-codec.js");
+		const { make_canvas } = await import("/src/helpers.js");
+		const canvas = make_canvas(1200, 900);
+		const { ctx } = canvas;
+		const gradient = ctx.createLinearGradient(0, 0, 1200, 0);
+		gradient.addColorStop(0, "#f00");
+		gradient.addColorStop(1, "#08f");
+		ctx.fillStyle = gradient;
+		ctx.fillRect(0, 0, 1200, 500);
+		ctx.globalAlpha = 0.5;
+		ctx.arc(600, 600, 250, 0, 7);
+		ctx.fill();
+		const file = await encode_png(canvas);
+		const image = await createImageBitmap(new Blob([file]));
+		// What differs, over white and over black (within the noise Brave adds to what is read, D-035).
+		let worst = 0;
+		for (const color of ["white", "black"]) {
+			const [a, b] = [canvas, image].map((picture) => {
+				const copy = make_canvas(1200, 900);
+				copy.ctx.fillStyle = color;
+				copy.ctx.fillRect(0, 0, 1200, 900);
+				copy.ctx.drawImage(picture, 0, 0);
+				return copy.ctx.getImageData(0, 0, 1200, 900).data;
+			});
+			for (let i = 0; i < a.length; i++) {
+				worst = Math.max(worst, Math.abs(a[i] - b[i]));
+			}
+		}
+		return [new Uint8Array(file)[25], worst];
+	});
+	expect(color_type).toBe(6); // (RGBA)
+	expect(worst).toBeLessThanOrEqual(4);
+	expect(libraries).toEqual(["UPNG.js"]);
+});
