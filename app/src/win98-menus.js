@@ -406,7 +406,7 @@ const menus = {
 					} else {
 						palette = new_palette.map((color) => color.toString());
 						$colorbox.rebuild_palette();
-						window.console?.log(`Loaded palette: ${palette.map(() => "%c\u2588").join("")}`, ...palette.map((color) => `color: ${color};`));
+						window.console?.log(`Loaded palette: ${palette.map(() => "%c█").join("")}`, ...palette.map((color) => `color: ${color};`));
 					}
 				});
 			},
@@ -455,7 +455,7 @@ const menus = {
 	],
 	[localize("E&xtras")]: [
 		{
-			emoji_icon: "\u231A", // watch
+			emoji_icon: "⌚",
 			label: localize("&History"),
 			...shortcut("Ctrl+Shift+Y"),
 			action: () => { show_document_history(); },
@@ -470,11 +470,11 @@ const menus = {
 		// 	description: localize("Configures JS Paint."),
 		// }
 		{
-			emoji_icon: "\u{1F484}", // lipstick
+			emoji_icon: "💄",
 			label: localize("&Themes"),
 			submenu: [
 				{
-					emoji_icon: "\u{1F313}", // first quarter moon symbol
+					emoji_icon: "🌓",
 					label: localize("&System"),
 					action: () => {
 						set_system_theme();
@@ -483,7 +483,7 @@ const menus = {
 					description: localize("Follows the system light or dark setting, in the look you use now: Classic or Modern."),
 				},
 				{
-					emoji_icon: "\u2B1C", // white large square
+					emoji_icon: "⬜",
 					label: localize("&Classic Light"),
 					action: () => {
 						set_theme("classic.css");
@@ -492,7 +492,7 @@ const menus = {
 					description: localize("Makes JuStPaint look like MS Paint from Windows 98."),
 				},
 				{
-					emoji_icon: "\u2B1B", // black large square
+					emoji_icon: "⬛",
 					label: localize("Classic &Dark"),
 					action: () => {
 						set_theme("dark.css");
@@ -501,7 +501,7 @@ const menus = {
 					description: localize("Makes JuStPaint look like MS Paint from Windows 98, with a dark color scheme."),
 				},
 				{
-					emoji_icon: "\u26AA", // medium white circle
+					emoji_icon: "⚪",
 					label: localize("&Modern Light"),
 					action: () => {
 						set_theme("modern.css");
@@ -510,7 +510,7 @@ const menus = {
 					description: localize("Gives JuStPaint a more modern look, with light colors."),
 				},
 				{
-					emoji_icon: "\u26AB", // medium black circle
+					emoji_icon: "⚫",
 					label: localize("Mod&ern Dark"),
 					action: () => {
 						set_theme("modern-dark.css");
@@ -519,7 +519,7 @@ const menus = {
 					description: localize("Gives JuStPaint a more modern look, with dark colors."),
 				},
 				{
-					emoji_icon: "\u{1F506}", // high brightness symbol
+					emoji_icon: "🔆",
 					label: localize("&Just Light"),
 					action: () => {
 						set_theme("just-light.css");
@@ -528,7 +528,7 @@ const menus = {
 					description: localize("Makes JuStPaint look and work like Paint from Windows 11, with light colors."),
 				},
 				{
-					emoji_icon: "\u{1F311}", // new moon symbol
+					emoji_icon: "🌑",
 					label: localize("J&ust Dark"),
 					action: () => {
 						set_theme("just-dark.css");
@@ -539,7 +539,7 @@ const menus = {
 			],
 		},
 		{
-			emoji_icon: "\u{1F30D}", // earth globe europe-africa
+			emoji_icon: "🌍",
 			label: localize("&Language"),
 			submenu: available_languages.map((available_language) => (
 				{
@@ -555,14 +555,14 @@ const menus = {
 		},
 		MENU_DIVIDER,
 		{
-			emoji_icon: "\u{1F5C3}\uFE0F", // card file box
+			emoji_icon: "🗃️",
 			label: localize("Manage Storage"),
 			action: () => { manage_storage(); },
 			description: localize("Manages storage of previously created or opened pictures."),
 		},
 		MENU_DIVIDER,
 		{
-			emoji_icon: "\u{1F4E2}", // public address loudspeaker
+			emoji_icon: "📢",
 			label: localize("Project News"),
 			action: () => { show_news(); },
 			description: localize("Shows news about JuStPaint."),

@@ -408,7 +408,7 @@ const tools = [{
 				contents_canvas.ctx.drawImage(rect_canvas, 0, 0);
 
 				undoable({
-					name: `${localize("Free-Form Select")}\u2295${localize("Select")}`,
+					name: `${localize("Free-Form Select")}⊕${localize("Select")}`,
 					icon: [get_tool_by_id(TOOL_FREE_FORM_SELECT).help_icon, get_tool_by_id(TOOL_SELECT).help_icon],
 					soft: true,
 				}, () => {

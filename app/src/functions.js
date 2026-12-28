@@ -902,7 +902,7 @@ function open_from_file(file, source_file_handle) {
 					}
 					palette = new_palette.map((color) => color.toString());
 					$G.triggerHandler("palette-changed");
-					window.console?.log(`Loaded palette: ${palette.map(() => "%c\u2588").join("")}`, ...palette.map((color) => `color: ${color};`));
+					window.console?.log(`Loaded palette: ${palette.map(() => "%c█").join("")}`, ...palette.map((color) => `color: ${color};`));
 				});
 			}, (as_palette_error) => {
 				show_file_format_errors({ as_image_error, as_palette_error });
@@ -923,7 +923,7 @@ function apply_palette_info(info) {
 	}
 
 	if (info.palette) {
-		window.console?.log(`Loaded palette from image file: ${info.palette.map(() => "%c\u2588").join("")}`, ...info.palette.map((color) => `color: ${color};`));
+		window.console?.log(`Loaded palette from image file: ${info.palette.map(() => "%c█").join("")}`, ...info.palette.map((color) => `color: ${color};`));
 		palette = info.palette;
 		selected_colors.foreground = palette[0];
 		selected_colors.background = palette.length === 14 * 2 ? palette[14] : palette[1]; // first in second row for default sized palette, else second color (debatable behavior; should it find a dark and a light color?)
@@ -2462,7 +2462,7 @@ function invert_selection() {
 	});
 }
 
-const ctrlOrCmd = /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform) ? "\u2318" : "Ctrl";
+const ctrlOrCmd = /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform) ? "⌘" : "Ctrl";
 const recommendationForClipboardAccess = `Please use the keyboard: ${ctrlOrCmd}+C to copy, ${ctrlOrCmd}+X to cut, ${ctrlOrCmd}+V to paste. If keyboard is not an option, try using Chrome version 76 or higher.`;
 /**
  * @param {string} commandId
@@ -2765,7 +2765,7 @@ function view_bitmap() {
 		// This relies on the keydown handler handling event.defaultPrevented (or isDefaultPrevented() if it's using jQuery)
 		event.preventDefault();
 		// Note: in mspaint, Esc is the only key that DOESN'T close the bitmap view,
-		// but it also doesn't do anything else - other than changing the cursor. Stupid.
+		// but it also doesn't do anything else — other than changing the cursor. Stupid.
 		cleanup_bitmap_view();
 	}
 	function onMouseDown(_event) {
