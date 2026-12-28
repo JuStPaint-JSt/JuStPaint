@@ -45,6 +45,26 @@ function touch_layer(box) {
 	}
 }
 
+/** A scratch canvas is a multiple of this wide and high (px), and may be one more than it has to be. */
+const ROOM = 128;
+/**
+ * Makes a scratch canvas big enough, with a clear part of that size at its top left. (Beside it can be something
+ * from before.) WHY in steps: the part that is drawn anew is a little bigger or smaller in every frame of a stroke,
+ * and each other size was another piece of the graphics card's memory.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} width
+ * @param {number} height
+ */
+function make_room(ctx, width, height) {
+	const { canvas } = ctx;
+	const fits = (/** @type {number} */ has, /** @type {number} */ needs) => has >= needs && has < needs + 2 * ROOM;
+	if (fits(canvas.width, width) && fits(canvas.height, height)) {
+		ctx.clearRect(0, 0, width, height);
+	} else {
+		canvas.width = Math.ceil(width / ROOM) * ROOM;
+		canvas.height = Math.ceil(height / ROOM) * ROOM;
+	}
+}
 /**
  * Draws a part of all layers that are not hidden, the lowest first, over the background.
  * @param {CanvasRenderingContext2D} ctx its origin is the picture's
@@ -76,14 +96,9 @@ function draw_layers(ctx, { x1, y1, x2, y2 }, draw_over_active) {
 			return;
 		}
 		// WHY apart: a snapshot in parts clears what it draws over, and so does the eraser.
-		// (Exactly as big as the box: the tools' previews do as much as fits on it.)
+		// (Hardly bigger than the box: the tools' previews do as much as fits on it.)
 		alone ??= make_canvas(1, 1);
-		if (alone.width !== width || alone.height !== height) {
-			alone.width = width;
-			alone.height = height;
-		} else {
-			alone.ctx.clearRect(0, 0, width, height);
-		}
+		make_room(alone.ctx, width, height);
 		alone.ctx.save();
 		alone.ctx.translate(-x1, -y1);
 		if (i === active) {
@@ -195,4 +210,4 @@ const layers_or_one = () => get_layers() ?? {
 	background: { color: "#ffffff", hidden: transparency },
 };
 
-export { change_every_layer, draw_layers, get_layers, is_empty, layers_or_one, set_picture, touch_layer, whole_canvas, with_active };
+export { change_every_layer, draw_layers, get_layers, is_empty, layers_or_one, make_room, set_picture, touch_layer, whole_canvas, with_active };

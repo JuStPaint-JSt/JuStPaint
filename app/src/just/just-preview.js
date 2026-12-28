@@ -20,7 +20,7 @@
 // picture on an Intel UHD 620; redrawing only what changed (the new part of
 // the stroke, the cursor) takes about 0.3 ms.
 import { draw_tool_previews, set_canvas_view, update_helper_layer } from "../functions.js";
-import { draw_layers, get_layers, touch_layer, whole_canvas } from "../layers.js";
+import { draw_layers, get_layers, make_room, touch_layer, whole_canvas } from "../layers.js";
 import { box_around, box_of, union } from "../picture-snapshots.js";
 import { $G } from "../helpers.js";
 import { get_trial } from "./just-open-shape.js";
@@ -355,13 +355,7 @@ function draw_part(box, with_previews, changed = true) {
 	if (with_previews) {
 		const width = sx2 - sx1;
 		const height = sy2 - sy1;
-		if (scratch.width !== width || scratch.height !== height) {
-			// (Resizing clears the canvas.)
-			scratch.width = width;
-			scratch.height = height;
-		} else {
-			scratch_ctx.clearRect(0, 0, width, height);
-		}
+		make_room(scratch_ctx, width, height);
 		if (layered) {
 			scratch_ctx.translate(-sx1, -sy1);
 			draw_layers(scratch_ctx, { x1: px1, y1: py1, x2: px2, y2: py2 }, (ctx) => {
@@ -385,10 +379,9 @@ function draw_part(box, with_previews, changed = true) {
 			draw_tool_previews(scratch_ctx, sx1, sy1);
 		}
 		if (high) {
-			// (width and height are multiples of `step`; this clears it too.)
-			scratch_half.width = width / 2;
-			scratch_half.height = height / 2;
-			scratch_half_ctx.drawImage(scratch, 0, 0, width / 2, height / 2);
+			// (width and height are multiples of `step`.)
+			make_room(scratch_half_ctx, width / 2, height / 2);
+			scratch_half_ctx.drawImage(scratch, 0, 0, width, height, 0, 0, width / 2, height / 2);
 			if (sx2 > px2 || sy2 > py2) {
 				repeat_edge(scratch_half_ctx, scratch, px2 - sx1, py2 - sy1);
 			}

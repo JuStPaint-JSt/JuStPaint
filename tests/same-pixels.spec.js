@@ -329,3 +329,50 @@ for (const [family, open] of both) {
 		expect(shapes).toBe(family === "Just" ? 21 : 4);
 	});
 }
+
+for (const layered of [false, true]) {
+	test(`a stroke below 100 % uses the same scratch canvases from frame to frame${layered ? ", with layers" : ""}`, async ({ page }) => {
+		// Counts the canvases that get another size, and with it other memory.
+		await page.addInitScript(() => {
+			window.resized = 0;
+			for (const side of ["width", "height"]) {
+				const { get, set } = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, side);
+				Object.defineProperty(HTMLCanvasElement.prototype, side, {
+					get,
+					set(value) {
+						window.resized += Number(this.isConnected || this.width * this.height > 1);
+						set.call(this, value);
+					},
+				});
+			}
+		});
+		await openJust(page);
+		await page.evaluate(async (layered) => {
+			const { change_layers, get_tool_by_id, resize_canvas_without_saving_dimensions, select_tool, set_magnification } = await import("/src/functions.js");
+			const { empty_picture } = await import("/src/picture-snapshots.js");
+			resize_canvas_without_saving_dimensions(3000, 2000);
+			if (layered) {
+				change_layers("New layer", (layers) => ({ ...layers, list: [...layers.list, { picture: empty_picture(3000, 2000), hidden: false }], active: 1 }));
+			}
+			set_magnification(0.3);
+			select_tool(get_tool_by_id("TOOL_BRUSH"));
+		}, layered);
+		const { x, y } = await page.locator(".main-canvas").boundingBox();
+		const move = async (i) => {
+			await page.mouse.move(x + 100 + i * 9, y + 200 + Math.round(60 * Math.sin(i / 5)));
+			await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+		};
+		await move(0);
+		await page.mouse.down();
+		await move(1);
+		await move(2);
+		await page.evaluate(() => { window.resized = 0; });
+		for (let i = 3; i < 33; i++) {
+			await move(i);
+		}
+		const resized = await page.evaluate(() => window.resized);
+		await page.mouse.up();
+		// (It was three canvases of another size in nearly every frame; now and then the next step is needed.)
+		expect(resized).toBeLessThanOrEqual(12);
+	});
+}
