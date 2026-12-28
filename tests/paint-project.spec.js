@@ -248,12 +248,13 @@ test("\"Save as flattened image?\" offers a project; the File menu has it, and o
 	await page.locator(".save-as button", { hasText: "Cancel" }).click();
 	// Ctrl+S in a picture that came with "Open with" asks, too: it wrote a flat file without a word.
 	await page.evaluate(async () => {
-		const { empty_picture } = await import("/src/picture-snapshots.js");
 		const f = await import("/src/functions.js");
 		f.open_from_file(new File([await new Promise((done) => { main_canvas.toBlob(done); })], "with-handle.png", { type: "image/png" }), /** @type {any} */ ({ name: "with-handle.png" }));
-		while (file_name !== "with-handle.png") {
-			await new Promise((done) => { setTimeout(done, 50); });
-		}
+	});
+	await page.waitForFunction(() => file_name === "with-handle.png");
+	await page.evaluate(async () => {
+		const { empty_picture } = await import("/src/picture-snapshots.js");
+		const f = await import("/src/functions.js");
 		f.change_layers("New layer", ({ list, active, background }) => ({ background, active: active + 1, list: [...list, { hidden: false, picture: empty_picture(120, 90) }] }));
 	});
 	await page.keyboard.press("Control+s");
