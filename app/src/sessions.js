@@ -1,6 +1,6 @@
 // @ts-check
 /* global file_format:writable, file_name:writable, saved:writable */
-/* global current_history_node, localize, main_canvas, pointer_active, redos, selection, text_tool_font, textbox, undos */
+/* global current_history_node, localize, main_canvas, pointer_active, redos, root_history_node, selection, text_tool_font, textbox, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { are_you_sure, cancel, deselect, open_from_image_info, read_image_file, redo, restore_layers, show_error_message, undo, update_title } from "./functions.js";
@@ -530,16 +530,21 @@ class LocalSession {
 		const is_fresh = session_id === fresh_id;
 		fresh_id = ""; // (left and opened again, it is loaded as any other)
 		let has_canvas = is_fresh;
-		/** Whether anybody drew on it or opened something: else it is no drawing to come back to. */
+		const has_name = () => ![localize("untitled"), localize("Untitled")].includes(file_name); // (see reset_file)
+		/** Whether anybody drew on it or opened something: else it is no drawing to come back to. Once it was, it stays one. */
 		let is_drawing = false;
+		const check_drawing = () => (is_drawing ||= undos.length > 0 || !saved || Boolean(textbox?.editor.text) || has_name());
+		/**
+		 * A new canvas nobody drew on. WHY nothing is stored of it: each start left one in Manage Storage for good,
+		 * and woke the Worker for it (8 MB) while the app was still starting.
+		 */
+		const is_untouched = () => !check_drawing() && root_history_node.name === localize("New");
 		/** What the autosave says about the drawing besides the picture (D-079). */
 		const get_file = () => {
-			const has_name = ![localize("untitled"), localize("Untitled")].includes(file_name); // (see reset_file)
-			is_drawing ||= undos.length > 0 || !saved || Boolean(textbox?.editor.text) || has_name;
-			if (!is_drawing || !remembers_recent()) {
+			if (!check_drawing() || !remembers_recent()) {
 				return undefined;
 			}
-			return { name: has_name ? file_name : "", format: file_format, saved };
+			return { name: has_name() ? file_name : "", format: file_format, saved };
 		};
 
 		/**
@@ -629,7 +634,7 @@ class LocalSession {
 		navigator.locks?.request(lock_name(session_id), () => until_the_end).catch(() => { });
 		// save image to storage
 		this.save_image_to_storage_immediately = () => {
-			if (!has_canvas || canvas_is_lost) {
+			if (!has_canvas || canvas_is_lost || is_untouched()) {
 				return;
 			}
 			stored = get_shown();
@@ -748,7 +753,7 @@ class LocalSession {
 		// The window closes (or reloads): what is not written now never will be from here.
 		this.save_on_close = () => {
 			note();
-			if (has_canvas && !canvas_is_lost && !is_stored(written) && !($recovery_window && !$recovery_window.closed)) {
+			if (has_canvas && !canvas_is_lost && !is_untouched() && !is_stored(written) && !($recovery_window && !$recovery_window.closed)) {
 				hand_over(ls_key, get_file());
 			}
 		};
@@ -818,7 +823,7 @@ class LocalSession {
 					}
 				});
 			} else {
-				// no image stored, so lets save the blank canvas
+				// Nothing is stored. (The save: for what was drawn before the storage answered.)
 				has_canvas = true;
 				this.save_image_to_storage_soon();
 			}
@@ -854,16 +859,11 @@ class LocalSession {
 			}
 		});
 	}
-	/** @param {boolean} [empty] nobody drew on it: it leaves nothing behind */
-	end(empty = false) {
+	end() {
 		// Skip debounce and save immediately
 		this.save_image_to_storage_soon.cancel();
 		this.mark_ended();
-		if (empty) {
-			last_write = last_write.then(() => autosave_store.remove(`image#${this.id}`)).catch(() => { });
-		} else {
-			this.save_image_to_storage_immediately();
-		}
+		this.save_image_to_storage_immediately();
 		// Remove session-related hooks
 		$G.off(".session-hook");
 		document.removeEventListener("visibilitychange", this.save_on_hide);
@@ -878,11 +878,10 @@ const lock_name = (session_id) => `drawing ${session_id}`;
 // Handle the starting, switching, and ending of sessions from the location.hash
 
 let current_session;
-/** @param {boolean} [empty] see LocalSession.end() */
-const end_current_session = (empty) => {
+const end_current_session = () => {
 	if (current_session) {
 		log("Ending current session");
-		current_session.end(empty);
+		current_session.end();
 		current_session = null;
 		$recovery_window?.close(); // (it was about that picture)
 	}
@@ -1017,11 +1016,10 @@ async function ask_about_unsaved() {
 		} else if (answer === "open") {
 			// (Asks only if something was drawn while the question was there.)
 			are_you_sure(() => {
-				const empty = undos.length === 0 && saved;
 				deselect(); // (text in an open box was asked about, too)
 				cancel();
 				current_session?.was_asked();
-				end_current_session(empty);
+				end_current_session();
 				saved = true; // (what was drawn meanwhile was dealt with)
 				show_session_in_url(session_id, "replaceState");
 			});

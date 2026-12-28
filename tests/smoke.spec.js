@@ -902,6 +902,8 @@ test("a #session: link starts a local session and fetches nothing", async ({ pag
 	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
 	await openApp(page, "#session:shared-room");
 	await expect(page).toHaveURL(/#local:[0-9a-f]+$/);
+	await selectTool(page, "Rectangle");
+	await dragOnCanvas(page);
 	await waitForAutosave(page);
 	expect(await windowTitles(page)).toEqual([]);
 	expect(requests.filter((p) => /firebase|discord|\/api\//i.test(p))).toEqual([]);

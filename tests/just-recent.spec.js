@@ -40,14 +40,12 @@ test("File > Recent: the last drawings, named, each opens as it was; not the ope
 	await page.waitForTimeout(300);
 	await expect(recent(page)).toHaveAttribute("aria-disabled", "true");
 	await page.keyboard.press("Escape");
-	await waitForAutosave(page); // (the empty canvas has one)
 
 	await open_file(page, "red & round.png", "#ff0000");
 	await wait_for_file(page, "red & round.png");
 	await open_file(page, "blue.jpg", "#0000ff", "image/jpeg");
 	await wait_for_file(page, "blue.jpg");
 	await page.evaluate(async (functions) => { (await import(functions)).file_new(); }, functions);
-	await waitForAutosave(page);
 	await open_recent(page);
 	expect(await labels(page)).toEqual(["blue.jpg", "red & round.png"]);
 	await expect.poll(() => thumbnail_color(recent_items(page).nth(0).locator("canvas"))).toEqual([0, 0, 255, 255]);
