@@ -1694,8 +1694,10 @@ function set_up_tool(tool) {
 			if (brush.size > 1) {
 				stamp_brush_line(mask_ctx, pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, brush.shape, brush.size);
 			} else {
+				// Every brush of 1 px is that pixel. WHY not stamped: its canvas is made with WebGL,
+				// which started with the first dot of the Pencil (D-048).
 				bresenham_line(pointer_previous.x, pointer_previous.y, pointer.x, pointer.y, (x, y) => {
-					stamp_brush_canvas(mask_ctx, x, y, brush.shape, brush.size);
+					mask_ctx.fillRect(x, y, 1, 1);
 				});
 			}
 		};

@@ -283,6 +283,9 @@ for (const family of ["win98", "just"]) {
 		if (family === "just") { // nothing from the Win98 themes (D-052)
 			expect(files.filter((file) => file.startsWith("/styles/themes/")).sort()).toEqual(["/styles/themes/just-light.css", "/styles/themes/just.css"]);
 		}
+		// Nor does a line with the Pencil, the tool one starts with, need WebGL.
+		await dragOnCanvas(page);
+		expect(await page.evaluate(() => [current_history_node.name, window.created])).toEqual(["Pencil", []]);
 	});
 }
 

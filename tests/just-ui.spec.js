@@ -1101,7 +1101,7 @@ test("big brushes paint the same as upstream, by rows (D-037, Q49)", async ({ pa
 		const saved = [pointer, pointer_previous];
 		const results = [];
 		const segments = [[150, 120, 410, 260], [410, 260, 150, 120], [200, 100, 215, 300], [215, 300, 200, 100], [400, 200, 100, 210], [250, 60, 250, 280], [120, 300, 380, 40], [300, 150, 303, 151], [200, 200, 200, 200]];
-		for (const [shape, size] of [["circle", 248], ["circle", 151], ["circle", 7], ["circle", 2], ["circle", 3], ["circle", 4], ["square", 30], ["square", 5], ["diagonal", 60], ["diagonal", 5], ["reverse_diagonal", 13], ["reverse_diagonal", 2]]) {
+		for (const [shape, size] of [["circle", 248], ["circle", 151], ["circle", 7], ["circle", 2], ["circle", 3], ["circle", 4], ["square", 30], ["square", 5], ["diagonal", 60], ["diagonal", 5], ["reverse_diagonal", 13], ["reverse_diagonal", 2], ["circle", 1], ["square", 1], ["diagonal", 1], ["reverse_diagonal", 1]]) {
 			for (const [x1, y1, x2, y2] of segments) {
 				brush_shape = shape;
 				brush_size = size;
