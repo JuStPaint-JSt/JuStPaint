@@ -251,7 +251,12 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 		add_menu_icons(document.getElementById(button.getAttribute("aria-controls") ?? ""));
 	}
 	const file_popup = document.getElementById(menu_bar.element.querySelector(".menu-button").getAttribute("aria-controls"));
+	/** The menu is made again with what has just been read: no reading once more. */
+	let is_known = false;
 	file_popup.addEventListener("update", async () => {
+		if (is_known) {
+			return;
+		}
 		const had_recent = has_recent;
 		if (remembers_recent()) { // (else it is not even loaded, D-082)
 			recent ??= await import("./just-recent.js");
@@ -260,7 +265,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 			has_recent = false;
 		}
 		if (has_recent !== had_recent) {
+			is_known = true;
 			file_popup.dispatchEvent(new CustomEvent("update"));
+			is_known = false;
 		}
 	});
 	follow_window_shortcuts(menu_bar, just_menus);

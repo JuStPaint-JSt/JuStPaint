@@ -325,3 +325,28 @@ test("turned off, nothing of it is loaded: neither its code nor the autosaves", 
 	expect(await page.evaluate(() => window.lists_read)).toBe(0);
 	await expect(page.locator(".just-earlier")).toHaveCount(0);
 });
+
+test("the File menu reads the autosaves once, also when Recent has something for the first time", async ({ page }) => {
+	await openJust(page);
+	await open_file(page, "red.png", "#ff0000");
+	await wait_for_file(page, "red.png");
+	await page.evaluate(async (functions) => { (await import(functions)).file_new(); }, functions);
+	await waitForAutosave(page);
+	const reads = await page.evaluateHandle(() => {
+		const counted = { all: 0 };
+		const { getAll } = IDBObjectStore.prototype;
+		IDBObjectStore.prototype.getAll = function (...args) {
+			counted.all += 1;
+			return getAll.apply(this, args);
+		};
+		return counted;
+	});
+	await file_menu(page).click();
+	await expect(recent(page)).not.toHaveAttribute("aria-disabled", "true");
+	await page.waitForTimeout(500);
+	expect(await reads.evaluate(({ all }) => all)).toBe(1);
+	// Every opening looks again.
+	await page.keyboard.press("Escape");
+	await file_menu(page).click();
+	await expect.poll(() => reads.evaluate(({ all }) => all)).toBe(2);
+});
