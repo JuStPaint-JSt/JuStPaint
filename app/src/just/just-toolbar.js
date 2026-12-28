@@ -8,12 +8,11 @@ import { crop_to_selection, delete_selection, get_tool_by_id, image_stretch_and_
 import { $G } from "../helpers.js";
 import { app_window_query, window_shortcut } from "../menus.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT, TEXTURED_BRUSHES } from "../tools.js";
-import { add_custom_color, get_custom_colors, show_edit_colors } from "./just-edit-colors.js";
 import { FLIP_ITEMS, ROTATE_ITEMS } from "./just-menus.js";
 import { has_open_shape, stop_trying, try_on } from "./just-open-shape.js";
 import { shape_textures } from "./just-ribbon.js";
 import { load_shape_textures, path_shapes, prepare_fills } from "./just-shapes.js";
-import { animations_on, attach_flyout, button, el, flyout_item, icon, make_flyout, set_icon, svg_el, toggle_flyout } from "./just-ui.js";
+import { animations_on, attach_flyout, button, el, flyout_item, icon, make_flyout, set_icon, svg_el, toggle_flyout, use_part } from "./just-ui.js";
 
 /**
  * Windows 11 Paint's 23 shapes in gallery order; the first six are the engine's.
@@ -86,6 +85,67 @@ const COLOR_NAMES = [
 	"Black", "Gray", "Dark red", "Red", "Orange", "Yellow", "Green", "Blue", "Indigo", "Purple",
 	"White", "Light gray", "Brown", "Pink", "Gold", "Light yellow", "Lime", "Light turquoise", "Blue-gray", "Lavender",
 ];
+
+// #region Custom colors
+// (Windows 11 Paint forgets them when closed; the Just UI keeps them, D-044. The window that makes them is
+// just-edit-colors.js.)
+const STORAGE_KEY = "jspaint just custom colors";
+/** How many the toolbar's third row and the window hold. */
+const PLACES = { toolbar: 10, window: 24 };
+/**
+ * `next`: the place the next color goes to; a full list starts over.
+ * @typedef {Record<keyof typeof PLACES, { colors: string[], next: number }>} CustomColors
+ */
+/** @type {CustomColors} */
+let custom_colors = { toolbar: { colors: [], next: 0 }, window: { colors: [], next: 0 } };
+
+/** The last colors could not be stored: they live in this session only. */
+let unsaved = false;
+
+/** Reads the stored colors (another window may have added some). */
+function load_custom_colors() {
+	if (unsaved) {
+		return;
+	}
+	try {
+		const stored = JSON.parse(localStorage[STORAGE_KEY] ?? "null");
+		for (const list of /** @type {(keyof typeof PLACES)[]} */ (Object.keys(PLACES))) {
+			const { colors, next } = stored[list];
+			custom_colors[list] = {
+				colors: colors.filter((color) => /^#[0-9a-f]{6}$/.test(color)).slice(0, PLACES[list]),
+				next: Number.isInteger(next) ? next % PLACES[list] : 0,
+			};
+		}
+	} catch (_error) { /* none stored, or no storage: keep those of this session */ }
+}
+load_custom_colors();
+
+/**
+ * @param {keyof typeof PLACES} list
+ * @param {string} color "#rrggbb"
+ */
+function add_custom_color(list, color) {
+	load_custom_colors();
+	const { colors, next } = custom_colors[list];
+	if (colors.includes(color)) {
+		return;
+	}
+	colors[Math.min(next, colors.length)] = color;
+	custom_colors[list].next = (next + 1) % PLACES[list];
+	try {
+		localStorage[STORAGE_KEY] = JSON.stringify(custom_colors);
+		unsaved = false;
+	} catch (_error) {
+		unsaved = true;
+	}
+}
+
+/**
+ * @param {keyof typeof PLACES} list
+ * @returns {(string | undefined)[]} a color per place, undefined for a free one
+ */
+const get_custom_colors = (list) => Array.from({ length: PLACES[list] }, (_, i) => custom_colors[list].colors[i]);
+// #endregion
 
 /**
  * @param {string} name group label under the controls, in English
@@ -572,12 +632,14 @@ function build_toolbar(set_text_color, toggle_layers) {
 		tooltip: "Edit colors",
 		class_name: "just-edit-colors just-big",
 		action: () => {
-			show_edit_colors(selected_colors[get_color_slots().main], (color) => {
-				if (!COLORS.includes(color)) {
-					add_custom_color("toolbar", color);
-					show_colors();
-				}
-				choose_color(color);
+			use_part(() => import("./just-edit-colors.js"), ({ show_edit_colors }) => {
+				show_edit_colors(selected_colors[get_color_slots().main], (color) => {
+					if (!COLORS.includes(color)) {
+						add_custom_color("toolbar", color);
+						show_colors();
+					}
+					choose_color(color);
+				});
 			});
 		},
 	});
@@ -646,4 +708,4 @@ function build_toolbar(set_text_color, toggle_layers) {
 	return { toolbar, update, set_active };
 }
 
-export { SHAPE_TOOLS, THICKNESSES, build_toolbar, pick_select_tool };
+export { SHAPE_TOOLS, THICKNESSES, add_custom_color, build_toolbar, get_custom_colors, pick_select_tool };

@@ -6,13 +6,14 @@
 // engine (the Win98 Attributes and Stretch/Skew do the same work). Upstream's
 // Black and white goes; Transparent / Opaque stays as an addition: without it
 // Just could not make a transparent canvas (owner, D-037 2026-12-17).
+// Loaded when one is first opened (just.js), like the Edit colors window.
 // WHY a native <dialog>: showModal() gives the modal behavior, the focus kept
 // inside, Escape and Enter with no code of ours.
 import { apply_transparency, can_be_picture, change_layers, deselect, file_info, resize_canvas_and_save_dimensions, show_error_message } from "../functions.js";
-import { TAU, start_in_field } from "../helpers.js";
+import { $G, TAU, start_in_field } from "../helpers.js";
 import { get_layers } from "../layers.js";
 import { stretch_and_skew } from "../image-manipulation.js";
-import { button, el, leave } from "./just-ui.js";
+import { button, el, leave, radios } from "./just-ui.js";
 
 /** Windows 11 Paint's resolution: Image Properties says "96 DPI". */
 const DPI = 96;
@@ -26,10 +27,7 @@ let current_unit = "px";
 /** @type {HTMLDialogElement | null} */
 let open_dialog = null;
 
-/** Closes the open window, if any (the Just UI going away). */
-function close_just_dialog() {
-	open_dialog?.close();
-}
+$G.on("ui-family-change", () => { open_dialog?.close(); }); // (the Just UI goes away)
 
 /**
  * A Windows 11 content dialog: title, sections, then OK and Cancel in a
@@ -44,7 +42,7 @@ function close_just_dialog() {
  * @returns {HTMLDialogElement}
  */
 function make_dialog(title, class_name, sections, on_ok, get_wrong = () => []) {
-	close_just_dialog();
+	open_dialog?.close();
 	const form = el("form");
 	form.method = "dialog";
 	const heading = el("h2", "just-dialog-title", [localize(title)]);
@@ -126,22 +124,6 @@ const field = (label, value) => {
 	});
 	return [el("label", "just-field", [el("span", "", [localize(label)]), el("span", "just-input-frame", [input, clear])]), input];
 };
-
-/**
- * Radio buttons in a column (also the Settings page's).
- * @param {string} name
- * @param {[string, string][]} choices value, label
- * @param {string} [checked]
- * @returns {HTMLDivElement}
- */
-const radios = (name, choices, checked) => el("div", "just-radios", choices.map(([value, label]) => {
-	const radio = el("input");
-	radio.type = "radio";
-	radio.name = name;
-	radio.value = value;
-	radio.checked = value === checked;
-	return el("label", "just-radio", [radio, el("span", "", [localize(label)])]);
-}));
 
 /** @param {HTMLElement} container of one group */
 const checked_value = (container) => /** @type {HTMLInputElement | null} */ (container.querySelector("input:checked"))?.value ?? "";
@@ -330,4 +312,4 @@ function show_resize_and_skew() {
 	start_in_field(horizontal);
 }
 
-export { close_just_dialog, make_dialog, radios, show_image_properties, show_resize_and_skew };
+export { make_dialog, show_image_properties, show_resize_and_skew };

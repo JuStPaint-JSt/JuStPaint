@@ -9,8 +9,7 @@ import { get_layers, layers_or_one } from "../layers.js";
 import { draw_part_of_snapshot, draw_snapshot, empty_picture, whole_picture } from "../picture-snapshots.js";
 import { picture_as_shown } from "../sessions.js";
 import { TOOL_MAGNIFIER } from "../tools.js";
-import { show_edit_colors } from "./just-edit-colors.js";
-import { animations_on, button, close_flyout, el, flyout_item, icon, make_flyout, set_icon, toggle_flyout, when_still } from "./just-ui.js";
+import { animations_on, button, close_flyout, el, flyout_item, icon, make_flyout, set_icon, toggle_flyout, use_part, when_still } from "./just-ui.js";
 
 /** @typedef {import("../layers.js").Layers} Layers */
 /** @typedef {import("../layers.js").Layer} Layer */
@@ -114,7 +113,9 @@ const delete_layer = (i) => {
 };
 const toggle_background = () => { change(layers_or_one().background.hidden ? "Show background" : "Hide background", ({ background }) => ({ background: { ...background, hidden: !background.hidden } })); };
 const change_background = () => {
-	show_edit_colors(layers_or_one().background.color, (color) => { change("Background color", () => ({ background: { color, hidden: false } })); });
+	use_part(() => import("./just-edit-colors.js"), ({ show_edit_colors }) => {
+		show_edit_colors(layers_or_one().background.color, (color) => { change("Background color", () => ({ background: { color, hidden: false } })); });
+	});
 };
 /** What is seen of all layers, or of the selected part, to the clipboard. */
 function copy_visible() {

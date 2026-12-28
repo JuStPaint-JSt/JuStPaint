@@ -3,6 +3,7 @@
 // Small building blocks of the Just UI (D-036): icons, buttons, tooltips,
 // flyouts. Plain DOM, no framework (D-004). Labels and tooltips are given in
 // English; they show in the user's language (D-068).
+import { show_error_message } from "../functions.js";
 import { asks_about_unsaved, set_asks_about_unsaved } from "../storage.js";
 
 const ICONS = "images/just/icons.svg";
@@ -68,6 +69,22 @@ function set_animations_active(active) {
 		}));
 	}
 }
+
+/**
+ * Radio buttons in a column: of a dialog, of the Settings page.
+ * @param {string} name
+ * @param {[string, string][]} choices value, label
+ * @param {string} [checked]
+ * @returns {HTMLDivElement}
+ */
+const radios = (name, choices, checked) => el("div", "just-radios", choices.map(([value, label]) => {
+	const radio = el("input");
+	radio.type = "radio";
+	radio.name = name;
+	radio.value = value;
+	radio.checked = value === checked;
+	return el("label", "just-radio", [radio, el("span", "", [localize(label)])]);
+}));
 
 /**
  * A Windows 11 Settings card with a switch.
@@ -189,6 +206,28 @@ function el(tag, class_name, children = []) {
 	}
 	element.append(...children);
 	return element;
+}
+
+let parts_asked = 0;
+/**
+ * Does something with a part of the app that is loaded when it is first used (D-048).
+ * @template T
+ * @param {() => Promise<T>} load an import(): there at once from the second time on
+ * @param {(part: T) => void} use
+ */
+async function use_part(load, use) {
+	const number = ++parts_asked;
+	let part;
+	try {
+		part = await load();
+	} catch (error) {
+		show_error_message(localize("Failed to load the interface."), error);
+		return;
+	}
+	// (Asked for twice, or the theme changed, while it was on its way: the last one counts.)
+	if (number === parts_asked && document.documentElement.dataset.uiFamily === "just") {
+		use(part);
+	}
 }
 
 /**
@@ -506,4 +545,4 @@ function flyout_item({ label, name = localize(label), icon: icon_id, shortcut, p
 }
 // #endregion
 
-export { LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, load_styles, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, write_option, when_still };
+export { LOCALE, animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, load_styles, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, radios, read_option, set_animations, set_animations_active, set_flyout_listener, set_icon, show_tooltip, svg_el, toggle_flyout, use_part, write_option, when_still };

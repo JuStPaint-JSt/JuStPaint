@@ -19,7 +19,6 @@ import { remembers_recent, set_remembers_recent } from "../storage.js";
 import { CLASSIC_SYSTEM_THEME, JUST_SYSTEM_THEME, get_theme_choice, phone_query, set_theme } from "../theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_ERASER, TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_MAGNIFIER, TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_SELECT, TOOL_TEXT, has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity } from "../tools.js";
 import { MENU_ICONS, make_canvas_menu, make_just_menus } from "./just-menus.js";
-import { close_just_dialog, radios, show_image_properties, show_resize_and_skew } from "./just-dialogs.js";
 import { refresh_canvas_view, set_canvas_view_active } from "./just-preview.js";
 import { soft_brush } from "./just-brush.js";
 import { ARROWS, close_open_shape, handle_open_shape_key, keep_shape_open } from "./just-open-shape.js";
@@ -27,7 +26,7 @@ import { build_guides } from "./just-guides.js";
 import { SHAPE_TOOLS, THICKNESSES, build_toolbar, pick_select_tool } from "./just-toolbar.js";
 import { build_text_bar } from "./just-text-bar.js";
 import { forget_original, make_not_turnable, make_turnable, resize_selection, stretch_selection } from "./just-turn-selection.js";
-import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, read_option, set_animations, set_animations_active, set_icon, show_tooltip, write_option } from "./just-ui.js";
+import { animations_on, attach_flyout, button, close_flyout, el, flyout_item, hide_tooltip, icon, is_control, leave, make_dummy, make_flyout, make_toggle_card, make_unsaved_card, radios, read_option, set_animations, set_animations_active, set_icon, show_tooltip, use_part, write_option } from "./just-ui.js";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEPS, clamp_zoom, handle_zoom_key, is_zooming, magnifier_step, reset_zoom, stop_zoom_animation, zoom_by_wheel, zoom_step, zoom_to, zoom_to_fit } from "./just-zoom.js";
 
 /** The phone layout (D-090), loaded only on a phone. */
@@ -39,6 +38,8 @@ let phone = phone_query.matches ? await load_phone() : null;
 if (matchMedia("(any-pointer: coarse)").matches) {
 	import("./just-touch.js").catch((error) => { window.console?.log("No gestures:", error); }); // (D-093)
 }
+
+const load_dialogs = () => import("./just-dialogs.js");
 
 /** The size slider's range (px), as in Windows 11 Paint (D-037). */
 const SIZE_MIN = 1;
@@ -929,7 +930,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				el("div", "just-settings-buttons", [
 					make_dummy(button({ label: "Donate", class_name: "just-standard" }), "Donate"),
 					button({ label: "Send feedback", class_name: "just-standard", action: () => { window.open(FEEDBACK_URL, "_blank", "noopener,noreferrer"); } }),
-					button({ label: "Take the tour", class_name: "just-standard", action: async () => { (await import("./just-welcome.js")).show_welcome(); } }),
+					button({ label: "Take the tour", class_name: "just-standard", action: () => { use_part(() => import("./just-welcome.js"), ({ show_welcome }) => { show_welcome(); }); } }),
 				]),
 			]),
 		]),
@@ -1301,9 +1302,9 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				canvas_observer.observe(main_canvas);
 				set_canvas_layout_hook({ place: place_canvas, follow: follow_canvas });
 				set_dialog_hooks({
-					image_properties: show_image_properties,
-					resize_and_skew: show_resize_and_skew,
-					history: async (place) => (await import("./just-history.js")).show_history(place), // (rarely used: D-048)
+					image_properties: () => { use_part(load_dialogs, ({ show_image_properties }) => { show_image_properties(); }); }, // (rarely used, as the next two: D-048)
+					resize_and_skew: () => { use_part(load_dialogs, ({ show_resize_and_skew }) => { show_resize_and_skew(); }); },
+					history: async (place) => (await import("./just-history.js")).show_history(place),
 					news_side: async (news) => (await import("./just-news.js")).make_news_side(news),
 				});
 				set_magnifier_zoom((out) => { magnifier_step(out, last_press); });
@@ -1364,7 +1365,6 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 				set_animations_active(false);
 				text_bar.set_active(false);
 				set_toolbar_active(false);
-				close_just_dialog();
 				layers_panel?.set_active(false);
 				show_phone_layout();
 				// Its starting sizes are not in the Win98 Tool Box (D-078 Am. 1): that one has its own back.

@@ -1,12 +1,12 @@
 // @ts-check
 /* global localize */
 // The Just UI's Edit colors window (D-044 E2), as Windows 11 Paint's
-// (`captures/reference/7-edit-colours.png`), and the custom colors, which
-// Windows 11 Paint forgets when closed and the Just UI keeps.
+// (`captures/reference/7-edit-colours.png`). Loaded when it is first opened.
 // WHY not upstream's edit-colors.js: that is the Windows 98 window (HSL,
 // palette cells, monochrome patterns), another layout and color model.
 import { get_rgba_from_color, start_in_field } from "../helpers.js";
 import { make_dialog } from "./just-dialogs.js";
+import { add_custom_color, get_custom_colors } from "./just-toolbar.js";
 import { button, el } from "./just-ui.js";
 
 /**
@@ -19,65 +19,6 @@ const BASIC_COLORS = `
 	80ff80 80ff00 00ff00 00ff40 00ff80 808040 ff80c0 ff80ff ff00ff ff0080 8080c0 800040
 	008000 008040 008080 408080 004000 004040 800080 400080 000000 808080 c0c0c0 ffffff
 `.trim().split(/\s+/).map((hex) => `#${hex}`);
-
-// #region Custom colors
-const STORAGE_KEY = "jspaint just custom colors";
-/** How many the toolbar's third row and the window hold. */
-const PLACES = { toolbar: 10, window: 24 };
-/**
- * `next`: the place the next color goes to; a full list starts over.
- * @typedef {Record<keyof typeof PLACES, { colors: string[], next: number }>} CustomColors
- */
-/** @type {CustomColors} */
-let custom_colors = { toolbar: { colors: [], next: 0 }, window: { colors: [], next: 0 } };
-
-/** The last colors could not be stored: they live in this session only. */
-let unsaved = false;
-
-/** Reads the stored colors (another window may have added some). */
-function load_custom_colors() {
-	if (unsaved) {
-		return;
-	}
-	try {
-		const stored = JSON.parse(localStorage[STORAGE_KEY] ?? "null");
-		for (const list of /** @type {(keyof typeof PLACES)[]} */ (Object.keys(PLACES))) {
-			const { colors, next } = stored[list];
-			custom_colors[list] = {
-				colors: colors.filter((color) => /^#[0-9a-f]{6}$/.test(color)).slice(0, PLACES[list]),
-				next: Number.isInteger(next) ? next % PLACES[list] : 0,
-			};
-		}
-	} catch (_error) { /* none stored, or no storage: keep those of this session */ }
-}
-load_custom_colors();
-
-/**
- * @param {keyof typeof PLACES} list
- * @param {string} color "#rrggbb"
- */
-function add_custom_color(list, color) {
-	load_custom_colors();
-	const { colors, next } = custom_colors[list];
-	if (colors.includes(color)) {
-		return;
-	}
-	colors[Math.min(next, colors.length)] = color;
-	custom_colors[list].next = (next + 1) % PLACES[list];
-	try {
-		localStorage[STORAGE_KEY] = JSON.stringify(custom_colors);
-		unsaved = false;
-	} catch (_error) {
-		unsaved = true;
-	}
-}
-
-/**
- * @param {keyof typeof PLACES} list
- * @returns {(string | undefined)[]} a color per place, undefined for a free one
- */
-const get_custom_colors = (list) => Array.from({ length: PLACES[list] }, (_, i) => custom_colors[list].colors[i]);
-// #endregion
 
 // #region Color model
 /** @typedef {[number, number, number]} Triple */
@@ -329,4 +270,4 @@ function show_edit_colors(initial_color, on_ok) {
 	start_in_field(hex_input);
 }
 
-export { add_custom_color, get_custom_colors, show_edit_colors };
+export { show_edit_colors };

@@ -83,6 +83,17 @@ for (const family of ["win98", "just"]) {
 		for (const [mime, size] of Object.entries(sizes)) {
 			expect(size, mime).toBeGreaterThan(100);
 		}
+		if (family === "just") {
+			// Windows that a start does not load.
+			await page.keyboard.press("Escape"); // (the message above)
+			await expect(page.locator(".message-box")).toHaveCount(0);
+			for (const [open, title] of [[() => page.keyboard.press("Control+e"), "Image Properties"], [() => page.locator(".just-edit-colors").click(), "Edit colors"]]) {
+				await open();
+				await expect(page.locator("dialog[open] h2")).toHaveText(title);
+				await page.keyboard.press("Escape");
+				await expect(page.locator("dialog")).toHaveCount(0);
+			}
+		}
 		// The other family's code, never used before, loads offline too.
 		await page.evaluate((theme) => import("/src/theme.js").then((m) => { m.set_theme(theme); }), family === "just" ? "classic.css" : "just-light.css");
 		if (family === "just") {
