@@ -9,8 +9,9 @@ import { $ColorBox } from "./$ColorBox.js";
 import { $ToolBox } from "./$ToolBox.js";
 import { is_latest_news_unseen, latest_news_version, show_news } from "./functions.js";
 import { $G, E } from "./helpers.js";
-import { follow_window_shortcuts, menus, traverse_menu } from "./menus.js";
+import { follow_window_shortcuts, traverse_menu } from "./menus.js";
 import { tools } from "./tools.js";
+import { menus } from "./win98-menus.js";
 
 /**
  * Builds the Win98 chrome into the app layout.

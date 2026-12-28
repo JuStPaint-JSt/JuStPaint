@@ -61,7 +61,7 @@ document.documentElement.dataset.uiFamily = get_ui_family();
 // fetching the one to show now, in parallel with the app's scripts.
 const FAMILY_MODULES = {
 	just: ["src/just/just.js"],
-	win98: ["src/win98-chrome.js", "src/$ToolBox.js", "src/$ColorBox.js", "src/$Component.js", "src/edit-colors.js"],
+	win98: ["src/win98-chrome.js", "src/win98-menus.js", "src/$ToolBox.js", "src/$ColorBox.js", "src/$Component.js", "src/edit-colors.js"],
 };
 if (phone_query.matches) {
 	FAMILY_MODULES.just.push("src/just/just-phone.js", "styles/themes/just-phone.css");
