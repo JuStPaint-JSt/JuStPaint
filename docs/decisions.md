@@ -3108,4 +3108,8 @@ gets an "Amendment" under it; numbers are never reused.
 - Decision: the app looks itself what is under the finger. **A drag anywhere in the box moves it, a tap puts the caret there, a long press selects**, as
   text boxes in other touch apps; with the mouse nothing changes. Settings hides everything around the picture. **Layers is the seventh button** of the
   toolbar at the bottom (D-090 left it out while it was a dummy).
+- **The height in Brave with the address bar at the bottom** (measured on the owner's phone, Android, Brave with Chromium 159): a page whose address was typed gets 823 px
+  instead of 808, for good, and `innerHeight`, `visualViewport`, `100%` and `100dvh` all say so; opened from a link it is right. `navigator.virtualKeyboard.overlaysContent`
+  on and off again makes the browser count anew, but only after the keyboard of the address bar has gone (0.3 s after the last `resize`: 6 of 6 starts).
+  Did nothing: `viewport-fit=cover` and back. Rejected: 15 px of empty room for everybody.
 - Date: 2026-12-28.

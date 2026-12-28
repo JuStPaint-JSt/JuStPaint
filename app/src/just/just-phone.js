@@ -4,7 +4,7 @@
 // over it a row of options for the tool in use, and the lists open as sheets over both. Loaded only
 // on a phone, with its styles.
 import { crop_to_selection, delete_selection, edit_copy, edit_cut, edit_paste, image_invert_colors, select_all, update_helper_layer } from "../functions.js";
-import { $G } from "../helpers.js";
+import { $G, debounce } from "../helpers.js";
 import { TOOL_FREE_FORM_SELECT, TOOL_POLYGON, TOOL_SELECT, TOOL_TEXT } from "../tools.js";
 import { SHAPE_TOOLS } from "./just-toolbar.js";
 import { button, close_flyout, el, hide_tooltip, set_flyout_listener } from "./just-ui.js";
@@ -191,6 +191,21 @@ function make_phone_layout({ page, toolbar, side, text_bar, status_bar, news_but
 		options.dataset.shows = !text_bar.hidden || id === TOOL_TEXT ? "text" : id === TOOL_SELECT || id === TOOL_FREE_FORM_SELECT ? "actions" : side.hidden ? "zoom" : "sliders";
 	};
 
+	/**
+	 * WHY: Brave on Android, with its address bar at the bottom, gives a page whose address was typed 15 px too many, the
+	 * strip for the phone's gestures: the toolbar stood partly under the bar until the phone was turned. All that a page
+	 * can measure says the same, so it cannot know. This makes the browser count again, once the keyboard is gone.
+	 */
+	const recount_height = debounce(() => {
+		const keyboard = /** @type {{ virtualKeyboard?: { overlaysContent: boolean } }} */ (navigator).virtualKeyboard;
+		const field = /** @type {HTMLElement} */ (document.activeElement);
+		if (is_on && keyboard && !field?.isContentEditable && !field?.matches("input, textarea")) {
+			keyboard.overlaysContent = true;
+			keyboard.overlaysContent = false;
+		}
+	}, 300);
+	window.addEventListener("resize", recount_height);
+
 	return {
 		update,
 		back_from_settings,
@@ -221,6 +236,7 @@ function make_phone_layout({ page, toolbar, side, text_bar, status_bar, news_but
 				}
 				has_been_on = true;
 				update();
+				recount_height();
 			} else {
 				set_shift_lock(false);
 				for (const part of [straight, for_points, invert]) {

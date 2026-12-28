@@ -851,3 +851,23 @@ for (const [width, height] of [[360, 640], [780, 340]]) {
 		}
 	});
 }
+
+test("the browser counts the height again once the keyboard of the address bar is gone, not while something is typed", async ({ page }) => {
+	// (Brave on Android gives a page whose address was typed 15 px too many; only a real phone shows that.)
+	await open(page, () => {
+		window.counted = [];
+		Object.defineProperty(navigator, "virtualKeyboard", { value: { set overlaysContent(on) { window.counted.push(on); } } });
+	});
+	const counted = () => page.evaluate(() => window.counted);
+	await expect.poll(counted).toEqual([true, false]);
+	await page.setViewportSize({ width: 360, height: 620 });
+	await expect.poll(counted).toEqual([true, false, true, false]);
+	// With a text box open the screen keyboard is there, and has its room.
+	await pick(page, "Tools", "Text");
+	const { x, y } = await page.locator(".main-canvas").boundingBox();
+	await page.touchscreen.tap(x + 60, y + 60);
+	await expect(page.locator(".textbox-editor")).toBeFocused();
+	await page.setViewportSize({ width: 360, height: 400 });
+	await page.waitForTimeout(500);
+	expect(await counted()).toHaveLength(4);
+});

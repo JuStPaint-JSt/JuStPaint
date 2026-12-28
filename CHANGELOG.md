@@ -20,11 +20,14 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 ### Fixed
 - **Just on a phone:** a text box can be moved and resized with a finger (D-101): drag it anywhere, also in the text. A tap there sets the caret, a long
   press selects. Most presses on its frame and handles did nothing.
+- **Just on a phone:** in Brave with its address bar at the bottom, the toolbar stood partly under that bar when the address had been typed, until the
+  phone was turned.
 - **Just on a phone:** the text bar stood over Settings, and the hidden sliders took taps meant for them.
 - **Just:** "Recover Document" came up in a new drawing with layers after a new size, Merge down or Select all, though nothing was lost, and the autosave
   waited until it was closed.
 - A picture saved with Ctrl+S got the name of another drawing if that was opened before the file was ready.
 - What was selected or typed while Save As was open was missing in the file; a selection left a hole.
+- A drawing with layers saved as one picture stayed in memory, with all its history, after another one was opened.
 
 ## 3.1.0 - 2026-12-28
 
