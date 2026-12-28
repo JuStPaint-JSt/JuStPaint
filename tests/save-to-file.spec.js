@@ -114,7 +114,7 @@ const add_layer = (page) => page.evaluate(async () => {
 const stored_file = (page, id) => page.evaluate(async (id) => {
 	const { autosave_store } = await import("/src/storage.js");
 	const file = (await autosave_store.get(`image#${id ?? location.hash.replace("#local:", "")}`))?.file;
-	return file && { ...file, handle: file.handle?.name };
+	return file && { name: file.name, format: file.format, saved: file.saved, handle: file.handle?.name };
 }, id);
 
 // #region Ctrl+S
@@ -308,6 +308,56 @@ test("a file that was deleted or moved away meanwhile is not made anew: said so,
 	await wait_until_saved(page);
 	expect(await state(page)).toMatchObject({ name: "again.png", handle: "again.png" });
 	expect((await look(page, "again.png")).middle).toEqual(BLUE);
+});
+
+test("a file that was changed elsewhere is not overwritten unasked: another window, another program, an older copy from Recent", async ({ page, context, guard }) => {
+	guard.allowErrors.push(/it was changed elsewhere/);
+	const GREEN = [0, 255, 0, 255];
+	await prepare(page);
+	await openJust(page);
+	await open_file(page, "red.png");
+	const other = await context.newPage();
+	await prepare(other);
+	await openJust(other);
+	await other.evaluate(async () => {
+		const handle = await window.t.file("red.png");
+		(await import("/src/functions.js")).open_from_file(await handle.getFile(), handle);
+	});
+	await expect.poll(() => state(other)).toMatchObject({ name: "red.png" });
+	await paint(other, "#00ff00");
+	await other.keyboard.press("Control+s");
+	await wait_until_saved(other);
+	// This window has the older one.
+	const changed = "The file was not saved: it was changed elsewhere since it was opened here.";
+	await page.bringToFront();
+	await paint(page);
+	await page.keyboard.press("Control+s");
+	await expect(message(page)).toContainText(changed);
+	await message(page).locator("button", { hasText: "Cancel" }).click();
+	expect((await look(page, "red.png")).middle).toEqual(GREEN);
+	expect(await state(page)).toMatchObject({ saved: false, handle: "red.png" });
+	// It knows that after a reload, too.
+	await waitForAutosave(page);
+	await page.reload();
+	await expect.poll(() => state(page)).toMatchObject({ name: "red.png", saved: false });
+	await page.keyboard.press("Control+s");
+	await expect(message(page)).toContainText(changed);
+	await message(page).locator("button", { hasText: "Overwrite" }).click();
+	await wait_until_saved(page);
+	expect((await look(page, "red.png")).middle).toEqual(BLUE);
+	// From then on it is its own again, also after a reload.
+	await paint(page, "#ff0000");
+	await page.keyboard.press("Control+s");
+	await wait_until_saved(page);
+	await expect.poll(() => stored_file(page)).toMatchObject({ saved: true });
+	await page.waitForTimeout(1500);
+	await page.reload();
+	await expect.poll(() => state(page)).toMatchObject({ name: "red.png", saved: true });
+	await paint(page);
+	await page.keyboard.press("Control+s");
+	await wait_until_saved(page);
+	expect((await look(page, "red.png")).middle).toEqual(BLUE);
+	await expect(message(page)).toHaveCount(0);
 });
 
 test("Ctrl+S held down or pressed again while the file is being written: one after the other, with what was drawn since", async ({ page }) => {

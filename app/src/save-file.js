@@ -26,7 +26,7 @@ async function write(handle, format_id, { getBlob, savedCallbackUnreliable }) {
 	const file = await handle.createWritable();
 	await file.write(blob);
 	await file.close();
-	savedCallbackUnreliable?.({ newFileName: handle.name, newFileFormatID: format_id, newFileHandle: handle, newBlob: blob });
+	savedCallbackUnreliable?.({ newFileName: handle.name, newFileFormatID: format_id, newFileHandle: handle, newBlob: await handle.getFile() });
 	return true;
 }
 
@@ -34,14 +34,20 @@ async function write(handle, format_id, { getBlob, savedCallbackUnreliable }) {
  * Writes over a file that was opened or saved before.
  * @param {FileSystemFileHandle} handle
  * @param {string} format_id
+ * @param {number | null} last_saved when it was changed last, as far as this drawing knows (ms since 1970); null: never mind
  * @param {Steps} steps
  */
-async function save_into(handle, format_id, steps) {
+async function save_into(handle, format_id, last_saved, steps) {
 	// WHY not after the picture is packed: the browser asks only for some seconds after the key or the click.
 	if ((await handle.requestPermission?.({ mode: "readwrite" }) ?? "granted") !== "granted") {
 		throw new DOMException("The browser may not write to the file.", "NotAllowedError");
 	}
-	await handle.getFile(); // (one that was moved away or deleted: this fails, and writing would make a new one there)
+	const { lastModified } = await handle.getFile(); // (one that was moved away or deleted: this fails, and writing would make a new one there)
+	// WHY: File > Recent opens our copy of a drawing, and another window or program can have the file open. What was
+	// saved there since would be gone without a word.
+	if (last_saved !== null && lastModified !== last_saved) {
+		throw new DOMException("The file is another one by now.", "InvalidModificationError");
+	}
 	await write(handle, format_id, steps);
 }
 

@@ -167,6 +167,7 @@ function open_autosave_db() {
  * @property {string} format - an image format's ID
  * @property {boolean} [saved] - whether the file has all of it
  * @property {FileSystemFileHandle} [handle] - the file itself, where the browser gives one (D-102): no path, and only for this browser
+ * @property {Date | null} [last_saved] - with it: when it was changed last, as far as this drawing knows
  */
 
 const autosave_store = {

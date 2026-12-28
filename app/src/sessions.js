@@ -3,7 +3,7 @@
 /* global current_history_node, localize, main_canvas, pointer_active, redos, root_history_node, selection, text_tool_font, textbox, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { are_you_sure, cancel, deselect, open_from_image_info, read_image_file, redo, restore_layers, show_error_message, undo, update_title } from "./functions.js";
+import { are_you_sure, cancel, deselect, file_info, open_from_image_info, read_image_file, redo, restore_layers, show_error_message, undo, update_title } from "./functions.js";
 import { $G, debounce, free_canvas, make_canvas } from "./helpers.js";
 import { draw_layers, get_layers, is_empty, whole_canvas } from "./layers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
@@ -544,7 +544,7 @@ class LocalSession {
 			if (!check_drawing() || !remembers_recent()) {
 				return undefined;
 			}
-			return { name: has_name() ? file_name : "", format: file_format, saved, ...(system_file_handle && { handle: system_file_handle }) };
+			return { name: has_name() ? file_name : "", format: file_format, saved, ...(system_file_handle && { handle: system_file_handle, last_saved: file_info.last_saved }) };
 		};
 
 		/**
@@ -831,6 +831,7 @@ class LocalSession {
 								file_name = file.name || file_name;
 								file_format = file.format;
 								system_file_handle = file.handle ?? null; // (Save writes there, and the browser asks first)
+								file_info.last_saved = file.last_saved ?? null;
 							} else if (unsaved_name !== undefined) {
 								// (Its format is not known: the autosave is a PNG, whatever it was.)
 								file_name = unsaved_name.replace(/\.[^.]+$/, "");

@@ -60,7 +60,7 @@ function set_dialog_hooks(hooks) {
 /**
  * What the Just UI's Image Properties shows of the file (D-037 D8): when it
  * was last saved (for an opened file: its modification time) and its size,
- * once known; null for a new picture or one restored from the autosave.
+ * once known; null for a new picture. (One from the autosave: when it was last saved, if it has its file, D-102.)
  * @type {{ last_saved: Date | null, size: number | null }}
  */
 const file_info = { last_saved: null, size: null };
@@ -1047,13 +1047,18 @@ function save_drawing(write, maybe_saved_callback, update_from_saved, is_known =
 			NotAllowedError: localize("The file was not saved: the browser has no permission to change it."),
 			NotFoundError: localize("The file was not saved: it has been moved or deleted."),
 			NoModificationAllowedError: localize("The file was not saved: it or its folder is read-only."),
+			InvalidModificationError: localize("The file was not saved: it was changed elsewhere since it was opened here."),
 		}[error.name];
 		show_error_message(message ?? localize("The file could not be saved."), message ? undefined : error, root_history_node === root ? [
 			{ label: localize("Save as"), value: "save as", default: true },
+			...(error.name === "InvalidModificationError" ? [{ label: localize("Overwrite"), value: "overwrite" }] : []),
 			{ label: localize("Cancel"), value: "cancel" },
 		] : undefined).then((answer) => {
 			if (answer === "save as") {
 				file_save_as(maybe_saved_callback, update_from_saved);
+			} else if (answer === "overwrite") {
+				file_info.last_saved = null;
+				file_save(maybe_saved_callback, update_from_saved);
 			}
 		});
 	});
@@ -1086,10 +1091,10 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	if (asks_about_layers(file_format, () => { file_save(maybe_saved_callback, update_from_saved); }, () => { file_save_as(maybe_saved_callback, update_from_saved, PROJECT_FORMAT); })) {
 		return;
 	}
-	const [handle, format_id] = [system_file_handle, file_format];
+	const [handle, format_id, last_saved] = [system_file_handle, file_format, file_info.last_saved?.getTime() ?? null];
 	save_drawing(async ({ getBlob, savedCallbackUnreliable }) => {
 		const packed = getBlob(format_id); // (as it is now: while the browser asks, another drawing can be opened)
-		return (await import("./save-file.js")).save_into(handle, format_id, { getBlob: () => packed, savedCallbackUnreliable });
+		return (await import("./save-file.js")).save_into(handle, format_id, last_saved, { getBlob: () => packed, savedCallbackUnreliable });
 	}, maybe_saved_callback, update_from_saved, true);
 }
 
