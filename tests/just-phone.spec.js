@@ -589,6 +589,43 @@ for (const animations of ["on", "off"]) {
 	});
 }
 
+test("Layers is on the toolbar: it opens and closes the panel, whose buttons are seen and not covered", async ({ page }) => {
+	await open(page);
+	const layers = page.locator('.just-toolbar [aria-label="Layers"].just-layers-button');
+	const panel = page.locator(".just-layers");
+	await expect(layers).toBeVisible();
+	await expect(layers).toHaveAttribute("aria-pressed", "false");
+	const { width, height } = await layers.boundingBox();
+	expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+	await layers.tap();
+	await expect(panel).toBeVisible();
+	await expect(layers).toHaveAttribute("aria-pressed", "true");
+	const add = panel.locator('[aria-label^="Create new layer"]');
+	await add.tap();
+	const tiles = panel.locator('.just-layer[role="option"]');
+	await expect(tiles).toHaveCount(2);
+	// The buttons that hide a layer show, where no pointer can rest on a tile; its middle chooses the layer.
+	await expect(tiles.last().locator(".just-layer-eye")).toHaveCSS("opacity", "1");
+	await tiles.last().tap();
+	await expect(tiles.last()).toHaveAttribute("aria-selected", "true");
+	await tiles.last().locator(".just-layer-eye").tap();
+	const bar = page.locator(".just-layer-bar");
+	await expect(bar).toBeVisible();
+	await page.waitForTimeout(300); // (it settles in)
+	const [bar_box, panel_box] = [await bar.boundingBox(), await panel.boundingBox()];
+	expect(bar_box.x).toBeGreaterThanOrEqual(0);
+	expect(bar_box.x + bar_box.width).toBeLessThanOrEqual(panel_box.x);
+	await bar.locator("button").tap();
+	await expect(bar).toBeHidden();
+	await layers.tap();
+	await expect(panel).toBeHidden();
+	await expect(layers).toHaveAttribute("aria-pressed", "false");
+	// In View too.
+	await page.locator(".menu-button", { hasText: "View" }).tap();
+	await page.locator('.menu-item[aria-label="Layers"]').tap();
+	await expect(layers).toHaveAttribute("aria-pressed", "true");
+});
+
 test("Polygon: finished or thrown away with a button, or closed near its start", async ({ page }) => {
 	await open(page);
 	const fingers = await make_fingers(page);
@@ -726,9 +763,16 @@ test("on its side: the toolbar at the edge, the picture keeps its height; a tabl
 	// No name is cut off, in Polish either.
 	await page.evaluate(() => { localStorage["jspaint language"] = "pl"; });
 	await page.reload();
-	for (const size of [{ width: 780, height: 340 }, { width: 360, height: 640 }]) {
+	for (const size of [{ width: 780, height: 340 }, { width: 360, height: 640 }, { width: 393, height: 700 }, { width: 412, height: 700 }, { width: 420, height: 823 }]) {
 		await page.setViewportSize(size);
 		await expect(page.locator(".just-toolbar")).toContainText("Zaznaczenie");
+		await expect(page.locator(".just-toolbar")).toContainText("Warstwy");
+		// All seven groups are there, with room for a finger and, after they have glided there, side by side.
+		const wrong = () => page.locator(".just-toolbar > .just-group").evaluateAll((groups) => {
+			const boxes = groups.map((group) => group.getBoundingClientRect());
+			return [groups.length, ...boxes.filter(({ width, height }) => width < 44 || height < 44), ...boxes.filter(({ left, right, top, bottom }) => left < 0 || top < 0 || right > innerWidth + 0.1 || bottom > innerHeight + 0.1)];
+		});
+		await expect.poll(wrong).toEqual([7]);
 		expect(await page.locator(".just-toolbar .just-group-label").evaluateAll((all) => all.filter((label) => label.scrollWidth > label.clientWidth).map((label) => label.textContent))).toEqual([]);
 	}
 	await page.evaluate(() => { localStorage["jspaint language"] = "en"; });

@@ -69,15 +69,14 @@
 }
 .just-phone .just-toolbar > .just-group {
 	flex: 1 1 0;
-	min-width: 0;
+	min-width: max-content; /* (its name's: "Zaznaczenie" is wider than a seventh of 360 px) */
 	padding: 0;
 }
-.just-phone .just-toolbar > .just-group::before,
-.just-phone .just-toolbar > .just-group-layers {
+.just-phone .just-toolbar > .just-group::before {
 	display: none;
 }
 /* The whole height is the button; the name lies on it. */
-.just-phone .just-toolbar :is(.just-group-body, .just-group-collapsed, .just-split) {
+.just-phone .just-toolbar :is(.just-group-body, .just-group-collapsed, .just-split, .just-layers-button) {
 	display: flex;
 	position: absolute;
 	inset: 0;
@@ -87,16 +86,16 @@
 	opacity: 1;
 }
 .just-phone .just-toolbar > .just-group:is(.just-group-image, .just-group-tools, .just-group-shapes, .just-group-colors) > .just-group-body,
-.just-phone .just-toolbar > .just-group:is(.just-group-selection, .just-group-brushes) > .just-group-collapsed {
+.just-phone .just-toolbar > .just-group:is(.just-group-selection, .just-group-brushes, .just-group-layers) > .just-group-collapsed {
 	display: none;
 }
-.just-phone .just-toolbar :is(.just-group-collapsed, .just-split) {
+.just-phone .just-toolbar :is(.just-group-collapsed, .just-split, .just-layers-button) {
 	inset: 2px;
 }
-.just-phone .just-toolbar :is(.just-group-collapsed, .just-split-main) {
+.just-phone .just-toolbar :is(.just-group-collapsed, .just-split-main, .just-layers-button) {
 	padding: 0 0 16px;
 }
-.just-phone .just-toolbar :is(.just-group-collapsed, .just-split-main) > :first-child {
+.just-phone .just-toolbar :is(.just-group-collapsed, .just-split-main, .just-layers-button) > :first-child {
 	width: 24px;
 	height: 24px;
 }
@@ -105,8 +104,9 @@
 }
 .just-phone .just-toolbar .just-group-label {
 	z-index: 1;
+	box-sizing: border-box;
 	max-width: 100%;
-	padding-bottom: 5px;
+	padding: 0 4px 5px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-size: 10.5px;
@@ -426,7 +426,7 @@
 }
 /* A tap leaves the last thing touched "under the pointer". */
 @media (hover: none) {
-	.just-phone :is(.just-button:not(.just-accent-button), .just-flyout-item, .menu-item, .menu-button):hover:not(:active, .active, .just-open, [aria-checked="true"]) {
+	.just-phone :is(.just-button:not(.just-accent-button, .just-layer-eye), .just-flyout-item, .menu-item, .menu-button):hover:not(:active, .active, .just-open, [aria-checked="true"], [aria-pressed="true"]) {
 		background-color: transparent;
 	}
 	.just-phone .just-button:not(.just-accent-button):hover::before {
@@ -448,6 +448,19 @@
 .just-phone .just-layers > .just-button {
 	min-width: 44px;
 	height: 44px;
+}
+/* (No pointer rests on a tile: a tap near its corner hid the layer, and nothing had told of the button. WHY no
+   bigger: the browser gives it what is pressed up to 16 px beside it, and the middle of the tile chooses it.) */
+.just-phone .just-layer > .just-layer-eye {
+	opacity: 1;
+}
+.just-phone .just-layers:not([hidden]) ~ .just-layer-bar {
+	right: 124px; /* (beside the panel, not over its first buttons) */
+	max-width: calc(100% - 140px);
+}
+.just-phone .just-layer-bar > b {
+	flex: 1 1 150px; /* (beside its icon) */
+	max-width: max-content;
 }
 
 /* #region Settings */
@@ -502,9 +515,12 @@
 		flex-flow: column;
 		height: auto;
 		border-width: 0 0 0 1px;
+		overflow-y: auto; /* (seven buttons need 308 px) */
+		scrollbar-width: none;
 	}
 	.just-phone .just-toolbar > .just-group {
 		width: 100%;
+		min-height: 44px;
 	}
 	.just-phone .just-flyout-clip {
 		bottom: 0;
