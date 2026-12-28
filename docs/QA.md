@@ -42,7 +42,12 @@ that -> one step. On the old laptop, too, with a big shape: no lag. Next to Pain
 smaller and bigger, on the first try. A tap in the text -> the caret goes there. Hold on a word -> it is selected. Two fingers -> the picture zooms. The gear
 with a text box open -> nothing stands over Settings; back -> the text is still open.
 
+(Checked by script on the owner's phone, 2026-12-28, all but the two fingers.)
+
 **Q168 (M) Layers on the phone.** The last button at the bottom -> the panel opens; add, hide and choose a layer, close it.
+
+**Q170 (M) The address bar.** Brave with the address bar at the bottom: type the address (not a link) -> after half a second the names under the icons of
+the toolbar are whole. (Six of six starts by script.)
 
 **Q169 (D) While "Save as" is open** select a part of the picture behind it, then Save -> the file is whole. A new drawing with two empty layers, a new
 size by a handle -> no "Recover Document".

@@ -1,3 +1,4 @@
+/* global main_canvas */
 import { expect } from "./fixtures.js";
 
 /** The theme a page starts in, unless one was chosen before (the default is Just, D-067). */
@@ -80,7 +81,6 @@ export async function closeMenus(page) {
 /** Cheap fingerprint of the main canvas pixels. */
 export function canvasHash(page) {
 	return page.evaluate(() => {
-		// eslint-disable-next-line no-undef
 		const c = main_canvas;
 		const data = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
 		let h = 0;
@@ -97,7 +97,6 @@ export function canvasHash(page) {
  */
 export function canvasSample(page, step = 4) {
 	return page.evaluate((st) => {
-		// eslint-disable-next-line no-undef
 		const c = main_canvas;
 		const data = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
 		const out = [c.width, c.height];
