@@ -831,6 +831,9 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 		if (has_layers) {
 			restore_layers(info.layers);
 		}
+		if (info.layers) {
+			free_canvas(/** @type {PixelCanvas} */ (info.image)); // (all layers in one, made only to be opened)
+		}
 
 		if (canvas_modified_while_loading || !from_session_load) {
 			// normally we don't want to autosave if we're loading a session,

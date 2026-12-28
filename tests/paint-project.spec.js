@@ -4,7 +4,7 @@
 /* global current_history_node, file_format, file_name, main_canvas, main_ctx, redos, saved, selected_colors, undos */
 import { readFileSync } from "node:fs";
 import { test, expect } from "./fixtures.js";
-import { openJust, start_in } from "./helpers.js";
+import { openApp, openJust, start_in } from "./helpers.js";
 
 const from_paint = (name) => readFileSync(new URL(`./files/${name}.paint`, import.meta.url));
 const THREE = from_paint("paint-three-layers"), HIDDEN_BACKGROUND = from_paint("paint-background-hidden");
@@ -114,6 +114,23 @@ test("a project of Paint opens with its three layers, by File > Open, whatever i
 	await page.keyboard.press("Control+z");
 	expect_colors((await state(page, places)).layers[2], layers[2]);
 });
+
+for (const [name, start] of [["Just", openJust], ["the Win98 UI", openApp]]) {
+	test(`${name}: a project leaves no second copy of the whole picture behind`, async ({ page }) => {
+		await start(page);
+		const sizes = await page.evaluate(async (bytes) => {
+			const { open_from_image_info, read_image_file } = await import("/src/functions.js");
+			const info = await new Promise((resolve, reject) => {
+				read_image_file(new Blob([Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))]), (error, info) => { if (error) reject(error); else resolve(info); });
+			});
+			const { width, height } = info.image;
+			open_from_image_info(info);
+			return [width, main_canvas.width, height, main_canvas.height, info.image.width * info.image.height];
+		}, THREE.toString("base64"));
+		expect(sizes[0]).toBeGreaterThan(1);
+		expect(sizes).toEqual([sizes[0], sizes[0], sizes[2], sizes[2], 1]);
+	});
+}
 
 test("a hidden background and an empty layer", async ({ page }) => {
 	await openJust(page);
