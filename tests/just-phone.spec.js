@@ -515,8 +515,8 @@ test("a finger that holds a word goes on selecting; a second finger moves the vi
 	await send("touchEnd");
 	expect(await box()).toEqual(before);
 	expect(await page.evaluate(() => String(getSelection()))).toBe("Hello");
-	// What is selected already does not keep the box in its place.
-	await drag(middle, [middle[0] + 20, middle[1] + 20]);
+	// What was selected before does not keep the box in its place, however long the finger lies there.
+	await drag(middle, [middle[0] + 20, middle[1] + 20], 450);
 	expect((await box()).left).toBeGreaterThan(before.left + 15);
 
 	const state = () => page.evaluate(() => [textbox?.x, textbox?.y, textbox?.$editor[0].textContent, undos.length]);

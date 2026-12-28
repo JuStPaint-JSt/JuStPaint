@@ -20,10 +20,8 @@ const ACCIDENT = 500;
 const ACCIDENT_MOVED = 250;
 /** Tools that leave nothing on the picture: a second finger always takes them back. */
 const DRAWS_NOTHING = [TOOL_TEXT, TOOL_MAGNIFIER, TOOL_PICK_COLOR];
-/** A finger that lies still for so long (ms) selects the word under it: Android's own gesture. */
-const LONG_PRESS = 400;
 
-/** The first finger's press and moves, kept from the engine, and what it pressed. @type {{ events: PointerEvent[], target: Element, timer: number } | null} */
+/** The first finger's press and moves, kept from the engine, what it pressed, and the text selected by then. @type {{ events: PointerEvent[], target: Element, selected: string, timer: number } | null} */
 let waiting = null;
 /** The finger the engine knows of: it draws or drags, since that press (the time of the event: a slow phone gets to it late). @type {{ last: PointerEvent, press: PointerEvent, has_moved: boolean, was_saved: boolean } | null} */
 let drawing = null;
@@ -66,11 +64,12 @@ function stop_waiting() {
 }
 /** Gives the engine what the first finger did. */
 function play_back() {
-	const { events, target } = waiting;
+	const { events, target, selected } = waiting;
 	stop_waiting();
 	const [press, last] = [events[0], events.at(-1)];
 	const text = text_of(target);
-	const is_selecting = last.timeStamp - press.timeStamp > LONG_PRESS && !getSelection().isCollapsed;
+	// (A long press has selected a word: Android's own gesture, and the finger goes on with it.)
+	const is_selecting = !getSelection().isCollapsed && String(getSelection()) !== selected;
 	// In the text a tap sets the caret, but a drag moves the box, or resizes it: its handles reach in under the text.
 	const dragged = text && is_far(press, last) && !is_selecting &&
 		(document.elementsFromPoint(press.clientX, press.clientY).find((element) => element.matches(".grab-region")) ?? text.parentElement);
@@ -166,7 +165,7 @@ function on_down(event) {
 	if (!first && !fingers.size) {
 		const target = under(event);
 		// (In the text only a move or the release tells what the finger wants.)
-		waiting = { events: [event], target, timer: text_of(target) ? 0 : window.setTimeout(play_back, WAIT) };
+		waiting = { events: [event], target, selected: String(getSelection()), timer: text_of(target) ? 0 : window.setTimeout(play_back, WAIT) };
 		return;
 	}
 	if (waiting) {
