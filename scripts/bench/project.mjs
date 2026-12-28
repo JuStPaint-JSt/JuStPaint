@@ -55,7 +55,7 @@ for (const { name, url } of variants) {
 		};
 		let get_blob;
 		const { showSaveFileDialog } = window.systemHooks;
-		window.systemHooks.showSaveFileDialog = ({ getBlob }) => { get_blob = getBlob; };
+		window.systemHooks.showSaveFileDialog = ({ getBlob }) => { get_blob = getBlob; return new Promise(() => { }); };
 		f.file_save_as(undefined, undefined, "application/x-paint");
 		const [file, saving] = await timed(() => get_blob("application/x-paint"));
 		window.systemHooks.showSaveFileDialog = showSaveFileDialog;

@@ -1,5 +1,5 @@
 // @ts-check
-/* exported $thumbnail_window, airbrush_size, brush_shape, brush_size, button, ctrl, current_history_node, enable_fs_access_api, enable_palette_loading_from_indexed_images, eraser_size, file_format, file_name, fill_color, helper_layer, history_node_to_cancel_to, magnification, main_ctx, monochrome, my_canvas_height, my_canvas_width, palette, pencil_size, pick_color_slot, pointer, pointer_active, pointer_buttons, pointer_over_canvas, pointer_previous, pointer_start, pointer_type, pointers, polychrome_palette, redos, return_to_magnification, return_to_tools, reverse, root_history_node, saved, selected_colors, selected_tool, selected_tools, selection, shift, shift_lock, show_grid, show_thumbnail, stroke_color, stroke_size, system_file_handle, show_font_box, text_tool_font, textbox, thumbnail_canvas, tool_transparent_mode, transparency, undos, update_helper_layer_on_pointermove_active */
+/* exported $thumbnail_window, airbrush_size, brush_shape, brush_size, button, ctrl, current_history_node, enable_palette_loading_from_indexed_images, eraser_size, file_format, file_name, fill_color, helper_layer, history_node_to_cancel_to, magnification, main_ctx, monochrome, my_canvas_height, my_canvas_width, palette, pencil_size, pick_color_slot, pointer, pointer_active, pointer_buttons, pointer_over_canvas, pointer_previous, pointer_start, pointer_type, pointers, polychrome_palette, redos, return_to_magnification, return_to_tools, reverse, root_history_node, saved, selected_colors, selected_tool, selected_tools, selection, shift, shift_lock, show_grid, show_thumbnail, stroke_color, stroke_size, system_file_handle, show_font_box, text_tool_font, textbox, thumbnail_canvas, tool_transparent_mode, transparency, undos, update_helper_layer_on_pointermove_active */
 
 // Can't import things until this file is a module...
 // (Well, could use dynamic imports, but that's async and thus probably as complicated as getting it to work with all ESM.)
@@ -49,16 +49,6 @@ let polychrome_palette = palette;
 // and equivalize them, when saving to a file. And maybe at other times.
 // There are a lot of places in this app where I have to handle canvas farbling. It's obnoxious.
 let enable_palette_loading_from_indexed_images = false;
-
-// The File System Access API doesn't provide a way to get the file type selected by the user,
-// or to automatically append a file extension to the file name.
-// I'm not sure it's worth it to be able to save over an existing file.
-// I also like the downloads bar UI to be honest.
-// So this might need to be optional, but right now I'm disabling it as it's not ready.
-// There are cases where 0-byte files are created, which is either a serious problem,
-// it's just from canceling saving when the file name has a problem, and it needs to be cleaned up.
-// Also, while I've implemented most of the UI, it'd be nice to release this with recent files support.
-let enable_fs_access_api = false;
 
 /** @type {BrushShape} */
 const default_brush_shape = "circle";
@@ -146,11 +136,8 @@ let redos = [];
 let file_name;
 /** @type {string | undefined} */
 let file_format;
-/**
- * For saving over opened file on Save. Can be different type for File System Access API vs Electron.
- * @type {UserFileHandle}
- */
-let system_file_handle;
+/** The file that Save writes into (D-102); null: Save asks for one. @type {FileSystemFileHandle | null} */
+let system_file_handle = null;
 /** @type {boolean} */
 let saved = true;
 

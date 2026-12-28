@@ -37,7 +37,7 @@ const in_user_language = (items) => items.map((item) => (typeof item === "object
  */
 const save_as_format = (label, format_id) => ({
 	label,
-	action: () => { file_save_as(undefined, undefined, format_id); },
+	action: () => { file_save_as(undefined, undefined, format_id, true); },
 });
 
 /**
@@ -78,7 +78,7 @@ const english_menus = (view) => ({
 		},
 		{
 			// Disabled with no recent files in Windows 11 Paint too. Ours are the drawings
-			// in the autosave: a browser gives no lasting access to files (D-079).
+			// in the autosave: not every browser gives lasting access to files (D-079, D-102).
 			label: "&Recent",
 			enabled: view.recent.any,
 			submenu: view.recent.make_items,

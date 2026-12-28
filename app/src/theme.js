@@ -54,6 +54,8 @@ const ui_family_for = (stylesheet) => JUST_THEMES.includes(stylesheet) ? "just" 
 let shown_family = ui_family_for(current_stylesheet);
 /** The UI family in use. */
 const get_ui_family = () => shown_family;
+/** Whether files are opened and saved in the system's own windows (D-102): in Just on a computer, where the browser has them. */
+const uses_system_windows = () => shown_family === "just" && !phone_query.matches && "showSaveFilePicker" in window;
 // For CSS ([data-ui-family="just"]) and tests.
 document.documentElement.dataset.uiFamily = get_ui_family();
 
@@ -246,5 +248,5 @@ function update_title_bar() {
 	} catch { /* no storage */ }
 }
 
-export { CLASSIC_SYSTEM_THEME, JUST_SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, is_system_theme, phone_query, set_system_theme, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now };
+export { CLASSIC_SYSTEM_THEME, JUST_SYSTEM_THEME, first_theme_load, get_theme, get_theme_choice, get_ui_family, is_system_theme, phone_query, set_system_theme, set_theme, set_ui_family_preparer, use_svg_sprites, use_win98_for_now, uses_system_windows };
 

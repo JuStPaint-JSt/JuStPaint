@@ -11,7 +11,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { default_palette } from "./color-data.js";
 import { get_color_slots, get_empty_color, select_color_slot } from "./color-slots.js";
 import { PROJECT_FORMAT, image_formats, project_formats } from "./file-format-data.js";
-import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, load_script, make_canvas, render_access_key, start_in_field, to_canvas_coords } from "./helpers.js";
+import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, load_script, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_plain_outline, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, is_opaque, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { change_every_layer, get_layers, is_empty, layers_or_one, set_picture, whole_canvas, with_active } from "./layers.js";
 import { showMessageBox } from "./msgbox.js";
@@ -852,7 +852,7 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 			set_file_info(info.source_blob);
 			file_name = info.source_blob.name;
 		}
-		if (info.source_file_handle) {
+		if (info.source_file_handle?.createWritable) {
 			system_file_handle = info.source_file_handle;
 		}
 		if (info.layers && get_ui_family() === "win98") {
@@ -874,7 +874,7 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 // Note: This function is part of the API.
 /**
  * @param {Blob} file
- * @param {UserFileHandle} [source_file_handle] - none for drag and drop
+ * @param {FileSystemFileHandle | null} [source_file_handle] where the browser gives one: Save writes there (D-102)
  */
 function open_from_file(file, source_file_handle) {
 	// The browser isn't very smart about MIME types.
@@ -970,49 +970,6 @@ async function file_open() {
 	open_from_file(file, fileHandle);
 }
 
-// Native FS API / File Access API allows you to overwrite files, but people are not used to it.
-// So we ask them to confirm it the first time.
-let acknowledged_overwrite_capability = false;
-const confirmed_overwrite_key = "jspaint confirmed overwrite capable";
-try {
-	acknowledged_overwrite_capability = localStorage[confirmed_overwrite_key] === "true";
-} catch (_error) {
-	// no localStorage
-	// In the year 2033, people will be more used to it, right?
-	// This will be known as the "Y2T bug"
-	acknowledged_overwrite_capability = Date.now() >= 2000000000000;
-}
-async function confirm_overwrite_capability() {
-	if (acknowledged_overwrite_capability) {
-		return true;
-	}
-	const { $window, promise } = showMessageBox({
-		messageHTML: `
-			<p>${localize("JuStPaint can now save over existing files.")}</p>
-			<p>${localize("Do you want to overwrite the file?")}</p>
-			<p>
-				<input type="checkbox" id="do-not-ask-me-again-checkbox"/>
-				<label for="do-not-ask-me-again-checkbox">${localize("Don't ask me again")}</label>
-			</p>
-		`,
-		buttons: [
-			{ label: localize("Yes"), value: "overwrite", default: true },
-			{ label: localize("Cancel"), value: "cancel" },
-		],
-	});
-	const result = await promise;
-	if (result === "overwrite") {
-		acknowledged_overwrite_capability = $window.$content.find("#do-not-ask-me-again-checkbox").prop("checked");
-		try {
-			localStorage[confirmed_overwrite_key] = acknowledged_overwrite_capability;
-		} catch (_error) {
-			// no localStorage... @TODO: don't show the checkbox in this case
-		}
-		return true;
-	}
-	return false;
-}
-
 
 /**
  * Whether the picture still is the one it was at this call. WHY: writing and reading a file takes seconds for a
@@ -1025,111 +982,47 @@ function watch_picture() {
 	return () => current_history_node === node && node.picture === picture && !pointer_active;
 }
 
-function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
-	deselect();
-	if (late_text) {
-		late_text.then(() => { file_save(maybe_saved_callback, update_from_saved); });
-		return;
-	}
-	// store and use file handle at this point in time, to avoid race conditions
-	const save_file_handle = system_file_handle;
-	if (!save_file_handle || file_name.match(/\.svg$/i) || (file_format === PROJECT_FORMAT && get_ui_family() === "win98") || is_first_flattening(file_format)) {
-		return file_save_as(maybe_saved_callback, update_from_saved);
-	}
-	// (The name, too: packing a big project takes seconds, and another drawing can be open by then.)
-	const [name, root] = [file_name, root_history_node];
-	const is_unchanged = watch_picture();
-	get_file_blob(file_format).then(async (blob) => {
-		// An error may be shown by `systemHooks.writeBlobToHandle`,
-		// or it may be unknown whether the save will succeed,
-		// so for now: true means definite success, false means failure or cancelation, and undefined means it's unknown.
-		const success = await systemHooks.writeBlobToHandle(save_file_handle, blob, name);
-		if (root_history_node !== root) {
-			return; // (as in file_save_as(): the rest is about the drawing that was saved)
-		}
-		// When using a file download, where it's unknown whether the save will succeed,
-		// we don't want to mark the file as saved, as it would prevent the user from retrying the save.
-		// So only mark the file as saved if it's definite.
-		if (success !== false && is_unchanged()) {
-			saved = true;
-		}
-		// However, we can still apply format-specific color reduction to the canvas,
-		// and call the "maybe saved" callback, which, as the name implies, is intended to handle the uncertainty.
-		if (success !== false) {
-			set_file_info(blob);
-			if (update_from_saved && !keeps_all_pixels(file_format)) {
-				update_from_saved_file(blob, is_unchanged);
-			}
-			maybe_saved_callback();
-		}
-	});
-}
-
-/** The drawings whose user knows by now that a file has no layers, by the start of their history. @type {WeakSet<HistoryNode>} */
-const told_about_flattening = new WeakSet(); // (not the start itself: it would keep all of a closed drawing in memory)
-/** Whether a file of this format would be this drawing's first one without its layers. @param {string} format_id */
-function is_first_flattening(format_id) {
-	const layers = get_layers()?.list ?? [];
-	return format_id !== PROJECT_FORMAT && (layers.length > 1 || layers[0]?.hidden) && !told_about_flattening.has(root_history_node); // (a layer alone loses nothing)
-}
+/** The drawing that is being written to a file, and when that is over (true: the file has it). @type {{ root: HistoryNode, over: Promise<boolean> } | null} */
+let writing = null;
 /**
- * @param {() => void} [maybe_saved_callback]
- * @param {boolean} [update_from_saved]
- * @param {string} [format_id] preselected format, e.g. "image/png" (Just UI: File > Save as > PNG picture)
- * @param {boolean} [is_kept] whether the autosave has the layers; only for its call of itself
+ * Saves the drawing. It is packed once its file is known, and what comes after is about that drawing only.
+ * @param {(steps: Pick<SaveFileDialogOptions, "getBlob" | "savedCallbackUnreliable">) => Promise<unknown>} write to which file, and how; it fails if the file could not be written
+ * @param {() => void} maybe_saved_callback
+ * @param {boolean} update_from_saved
+ * @param {boolean} [is_known] the file is known from the start: the next save waits from now on, not only once this one is packed
  */
-function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true, format_id = file_format, is_kept = undefined) {
-	deselect();
-	if (late_text) {
-		late_text.then(() => { file_save_as(maybe_saved_callback, update_from_saved, format_id); });
-		return;
-	}
-	if (format_id === PROJECT_FORMAT && get_ui_family() === "win98") {
-		format_id = "image/png"; // (D-098: it saves none)
-	}
-	const is_project = format_id === PROJECT_FORMAT;
-	const is_flattening = is_first_flattening(format_id);
-	if (is_flattening && is_kept === undefined) {
-		import("./sessions.js").then(({ keep_drawing }) => keep_drawing()).then((is_kept) => { file_save_as(maybe_saved_callback, update_from_saved, format_id, is_kept); });
-		return;
-	}
-	if (is_flattening) {
-		// (As Windows 11 Paint; here once for each drawing, D-095.)
-		showMessageBox({
-			title: localize("Save as flattened image?"),
-			message: `${localize("The file will have all layers in one picture.")} ${is_kept ? localize("The drawing with its layers stays here: File > Manage storage.") : localize("The drawing with its layers could not be stored here: they are gone when you close it.")}`,
-			buttons: [
-				{ label: localize("Save as project file"), value: "project", default: true },
-				{ label: localize("Continue"), value: "continue" },
-				{ label: localize("Cancel"), value: "cancel" },
-			],
-		}).then((answer) => {
-			if (answer === "project") {
-				file_save_as(maybe_saved_callback, update_from_saved, PROJECT_FORMAT);
-			} else if (answer === "continue") {
-				told_about_flattening.add(root_history_node);
-				file_save_as(maybe_saved_callback, update_from_saved, format_id);
+function save_drawing(write, maybe_saved_callback, update_from_saved, is_known = false) {
+	let root = root_history_node;
+	let is_unchanged = () => true;
+	let is_written = false;
+	let finish = () => { };
+	const start = () => {
+		root = root_history_node;
+		const mine = { root, over: new Promise((resolve) => { finish = () => { resolve(is_written); }; }) };
+		writing = mine;
+		mine.over.then(() => {
+			if (writing === mine) {
+				writing = null;
 			}
 		});
-		return;
+	};
+	if (is_known) {
+		start();
 	}
-	let is_unchanged = () => true;
-	let root;
-	systemHooks.showSaveFileDialog({
-		dialogTitle: localize("Save As"),
-		formats: is_project ? project_formats : image_formats,
-		defaultFileName: file_name,
-		defaultFileFormatID: format_id,
-		getBlob: async (new_file_type) => {
-			// WHY again: the picture is free while the window is there. What was selected or typed meanwhile was missing
-			// in the file (a selection leaves a hole), and the drawing counted as saved.
+	write({
+		getBlob: async (format_id) => {
+			// WHY again: the picture is free while the window or the browser's question is there. What was selected or
+			// typed meanwhile was missing in the file (a selection leaves a hole), and the drawing counted as saved.
 			deselect();
 			await late_text;
+			if (!is_known) {
+				start();
+			}
 			is_unchanged = watch_picture();
-			root = root_history_node;
-			return get_file_blob(new_file_type);
+			return get_file_blob(format_id);
 		},
 		savedCallbackUnreliable: ({ newFileName, newFileFormatID, newFileHandle, newBlob }) => {
+			is_written = true;
 			if (root_history_node !== root) {
 				return; // (another drawing is open by now)
 			}
@@ -1139,12 +1032,125 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 			file_format = newFileFormatID;
 			set_file_info(newBlob);
 			update_title();
+			$G.triggerHandler("file-saved"); // sessions.js: the autosave has the name, too
 			maybe_saved_callback();
 			if (update_from_saved && !keeps_all_pixels(newFileFormatID)) {
 				update_from_saved_file(newBlob, is_unchanged);
 			}
 		},
+	}).then(() => { finish(); }, (error) => {
+		finish();
+		if (is_written) {
+			throw error; // (from what came after it)
+		}
+		const message = {
+			NotAllowedError: localize("The file was not saved: the browser has no permission to change it."),
+			NotFoundError: localize("The file was not saved: it has been moved or deleted."),
+		}[error.name];
+		show_error_message(message ?? localize("The file could not be saved."), message ? undefined : error, root_history_node === root ? [
+			{ label: localize("Save as"), value: "save as", default: true },
+			{ label: localize("Cancel"), value: "cancel" },
+		] : undefined).then((answer) => {
+			if (answer === "save as") {
+				file_save_as(maybe_saved_callback, update_from_saved);
+			}
+		});
 	});
+}
+function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
+	deselect();
+	if (late_text) {
+		late_text.then(() => { file_save(maybe_saved_callback, update_from_saved); });
+		return;
+	}
+	const root = root_history_node;
+	if (writing?.root === root) {
+		// (Not two at once: the older picture could be the last to get there.)
+		writing.over.then((is_written) => {
+			if (!is_written || root_history_node !== root) {
+				return; // (it was told, or another drawing is open by now)
+			}
+			if (saved) {
+				maybe_saved_callback();
+			} else { // (with what was drawn since)
+				file_save(maybe_saved_callback, update_from_saved);
+			}
+		});
+		return;
+	}
+	if (!system_file_handle || !can_be_written(file_format)) {
+		file_save_as(maybe_saved_callback, update_from_saved);
+		return;
+	}
+	if (asks_about_layers(file_format, () => { file_save(maybe_saved_callback, update_from_saved); }, () => { file_save_as(maybe_saved_callback, update_from_saved, PROJECT_FORMAT); })) {
+		return;
+	}
+	const [handle, format_id] = [system_file_handle, file_format];
+	save_drawing(async ({ getBlob, savedCallbackUnreliable }) => {
+		const packed = getBlob(format_id); // (as it is now: while the browser asks, another drawing can be opened)
+		return (await import("./save-file.js")).save_into(handle, format_id, { getBlob: () => packed, savedCallbackUnreliable });
+	}, maybe_saved_callback, update_from_saved, true);
+}
+
+/** The drawings whose user knows by now that a file has no layers, by the start of their history. @type {WeakSet<HistoryNode>} */
+const told_about_flattening = new WeakSet(); // (not the start itself: it would keep all of a closed drawing in memory)
+/**
+ * Asks before a file of this format would be the first one of this drawing without its layers, as Windows 11 Paint (D-095).
+ * @param {string} format_id
+ * @param {() => void} go_on it is to be a flat picture
+ * @param {() => void} save_as_project
+ * @returns {boolean} whether it asks
+ */
+function asks_about_layers(format_id, go_on, save_as_project) {
+	const layers = get_layers()?.list ?? [];
+	if (format_id === PROJECT_FORMAT || told_about_flattening.has(root_history_node) || !(layers.length > 1 || layers[0]?.hidden)) { // (a layer alone loses nothing)
+		return false;
+	}
+	import("./sessions.js").then(({ keep_drawing }) => keep_drawing()).then((is_kept) => showMessageBox({
+		title: localize("Save as flattened image?"),
+		message: `${localize("The file will have all layers in one picture.")} ${is_kept ? localize("The drawing with its layers stays here: File > Manage storage.") : localize("The drawing with its layers could not be stored here: they are gone when you close it.")}`,
+		buttons: [
+			{ label: localize("Save as project file"), value: "project", default: true },
+			{ label: localize("Continue"), value: "continue" },
+			{ label: localize("Cancel"), value: "cancel" },
+		],
+	})).then((answer) => {
+		if (answer === "project") {
+			save_as_project();
+		} else if (answer === "continue") {
+			told_about_flattening.add(root_history_node);
+			go_on();
+		}
+	});
+	return true;
+}
+/**
+ * @param {() => void} [maybe_saved_callback]
+ * @param {boolean} [update_from_saved]
+ * @param {string} [format_id] preselected format, e.g. "image/png" (Just UI: File > Save as > PNG picture)
+ * @param {boolean} [only_this] the window offers no other format, if it is the system's
+ */
+function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true, format_id = file_format, only_this = false) {
+	deselect();
+	const again = (/** @type {string} */ format_id, only_this = false) => () => { file_save_as(maybe_saved_callback, update_from_saved, format_id, only_this); };
+	if (late_text) {
+		late_text.then(again(format_id, only_this));
+		return;
+	}
+	if (format_id === PROJECT_FORMAT && get_ui_family() === "win98") {
+		format_id = "image/png"; // (D-098: it saves none)
+	}
+	if (asks_about_layers(format_id, again(format_id, only_this), again(PROJECT_FORMAT))) {
+		return;
+	}
+	save_drawing((steps) => systemHooks.showSaveFileDialog({
+		dialogTitle: localize("Save As"),
+		formats: format_id === PROJECT_FORMAT ? project_formats : image_formats,
+		only_default_format: only_this,
+		defaultFileName: file_name,
+		defaultFileFormatID: format_id,
+		...steps,
+	}), maybe_saved_callback, update_from_saved);
 }
 
 function file_print() {
@@ -1259,22 +1265,17 @@ function please_enter_a_number() {
 /**
  * @param {string} message
  * @param {Error | string} [error]
+ * @param {MessageBoxOptions["buttons"]} [buttons]
  */
-function show_error_message(message, error) {
+function show_error_message(message, error, buttons) {
 	// Test global error handling resiliency by enabling one or both of these:
 	// Promise.reject(new Error("EMIT EMIT EMIT"));
 	// throw new Error("EMIT EMIT EMIT");
 	// It should fall back to an alert.
 	// EMIT stands for "Error Message Itself Test".
 
-	const { $message } = showMessageBox({
-		iconID: "error",
-		message,
-		// windowOptions: {
-		// 	innerWidth: 600,
-		// },
-	});
-	// $message.css("max-width", "600px");
+	const box = showMessageBox({ iconID: "error", message, buttons });
+	const { $message } = box;
 	if (error) {
 		const $details = $(`<details><summary><span>${localize("Details")}</span></summary></details>`)
 			.appendTo($message);
@@ -1320,6 +1321,7 @@ function show_error_message(message, error) {
 	} else {
 		window.console?.error?.(message);
 	}
+	return box;
 }
 
 // @TODO: close are_you_sure windows and these Error windows when switching sessions
@@ -3668,153 +3670,17 @@ function handle_keyshortcuts($container) {
 }
 
 /**
- * Displays a save prompt dialog with options to specify the file name and format.
- *
- * @param {Object} options
- * @param {string} [options.dialogTitle="Save As"] - The title of the dialog.
- * @param {string} [options.defaultFileName=""] - The default file name.
- * @param {string} [options.defaultFileFormatID] - The file format to select by default.
- * @param {FileFormat[]} options.formats - The file formats available in the dropdown.
- * @param {boolean} [options.promptForName=true] - Whether to prompt for the file name, or just the format.
- *
- * @returns {Promise<{newFileName: string, newFileFormatID: string}>} - A promise that resolves with the new file name and format ID.
- */
-function save_as_prompt({
-	dialogTitle = localize("Save As"),
-	defaultFileName = "",
-	defaultFileFormatID,
-	formats,
-	promptForName = true,
-}) {
-	return new Promise((resolve) => {
-		const $w = $DialogWindow(dialogTitle);
-		$w.addClass("save-as");
-
-		// This is needed to prevent the keyboard from closing when you tap the file name input! in FF mobile
-		// @TODO: Investigate this in os-gui.js; is it literally just the browser default behavior to focus a div with tabindex that's the parent of an input?
-		// That'd be crazy, right?
-		$w.$content.attr("tabIndex", null);
-
-		// @TODO: hotkeys (N, T, S, Enter, Esc)
-		if (promptForName) {
-			$w.$main.append(`
-				<label>
-					${localize("File name:")}
-					<input type="text" class="file-name inset-deep"/>
-				</label>
-			`);
-		}
-		$w.$main.append(`
-			<label>
-				${localize("Save as type:")}
-				<select class="file-type-select inset-deep"></select>
-			</label>
-		`);
-		const $file_type = $w.$main.find(".file-type-select");
-		const $file_name = $w.$main.find(".file-name");
-
-		for (const format of formats) {
-			$file_type.append($("<option>").val(format.formatID).text(format.nameWithExtensions));
-		}
-
-		if (promptForName) {
-			$file_name.val(defaultFileName);
-		}
-
-		const get_selected_format = () => formats.find((format) => format.formatID === $file_type.val());
-
-		// Select file type when typing file name
-		const select_file_type_from_file_name = () => {
-			const extension_match = (promptForName ? String($file_name.val()) : defaultFileName).match(/\.([\w\d]+)$/);
-			if (extension_match) {
-				const selected_format = get_selected_format();
-				const matched_ext = extension_match[1].toLowerCase();
-				if (selected_format && selected_format.extensions.includes(matched_ext)) {
-					// File extension already matches selected file type.
-					// Don't select a different file type with the same extension.
-					return;
-				}
-				for (const format of formats) {
-					if (format.extensions.includes(matched_ext)) {
-						$file_type.val(format.formatID);
-					}
-				}
-			}
-		};
-		if (promptForName) {
-			$file_name.on("input", select_file_type_from_file_name);
-		}
-		if (defaultFileFormatID && formats.some((format) => format.formatID === defaultFileFormatID)) {
-			$file_type.val(defaultFileFormatID);
-		} else {
-			select_file_type_from_file_name();
-		}
-
-		// Change file extension when selecting file type
-		// allowing non-default extension like .dib vs .bmp, .jpg vs .jpeg to stay
-		const update_extension_from_file_type = (add_extension_if_absent) => {
-			if (!promptForName) {
-				return;
-			}
-			let file_name = /** @type {string} */($file_name.val());
-			const selected_format = get_selected_format();
-			if (!selected_format) {
-				return;
-			}
-			const extensions_for_type = selected_format.extensions;
-			const primary_extension_for_type = extensions_for_type[0];
-			// This way of removing the file extension doesn't scale very well! But I don't want to delete text the user wanted like in case of a version number...
-			const without_extension = file_name.replace(/\.(\w{1,3}|apng|jpeg|jfif|tiff|webp|paint|psppalette|sketchpalette|gimp|colors|scss|sass|less|styl|html|theme|themepack)$/i, "");
-			const extension_present = without_extension !== file_name;
-			const extension = file_name.slice(without_extension.length + 1).toLowerCase(); // without dot
-			if (
-				(add_extension_if_absent || extension_present) &&
-				extensions_for_type.indexOf(extension) === -1
-			) {
-				file_name = `${without_extension}.${primary_extension_for_type}`;
-				$file_name.val(file_name);
-			}
-		};
-		$file_type.on("change", () => {
-			update_extension_from_file_type(false);
-		});
-		// and initially
-		update_extension_from_file_type(false);
-
-		const $save = $w.$Button(localize("Save"), () => {
-			$w.close();
-			update_extension_from_file_type(true);
-			resolve({
-				newFileName: promptForName ? String($file_name.val()) : defaultFileName,
-				newFileFormatID: String($file_type.val()),
-			});
-		}, { type: "submit" });
-		$w.$Button(localize("Cancel"), () => {
-			$w.close();
-		});
-
-		$w.center();
-		// For mobile devices with on-screen keyboards, move the window to the top
-		if (window.innerWidth < 500 || window.innerHeight < 700) {
-			$w.css({ top: 20 });
-		}
-
-		if (promptForName) {
-			start_in_field(/** @type {HTMLInputElement} */ ($file_name[0]));
-		} else {
-			// $file_type.focus(); // most of the time you don't want to change the type from PNG
-			$save.focus();
-		}
-	});
-}
-
-/**
  * Writes an image file to a blob, in the given format.
  * @param {HTMLCanvasElement} canvas - The canvas to export as an image file. Must have a 2d context.
  * @param {string} mime_type - The MIME type of the image file.
- * @param {(Blob)=> void} blob_callback - This function is called with the blob, or may never be called if there is an error.
+ * @param {(blob: Blob | null) => void} blob_callback - null: there was an error, and it was shown.
  */
 function write_image_file(canvas, mime_type, blob_callback) {
+	if (!can_be_written(mime_type)) {
+		showMessageBox({ message: localize("Your browser does not support writing images in this file format."), iconID: "error" });
+		blob_callback(null);
+		return;
+	}
 	/** A copy made for it, as big as the picture: given back as soon as the file is there. @type {PixelCanvas | null} */
 	let own = null;
 	if (transparency && /bmp|jpeg/.test(mime_type)) {
@@ -3827,18 +3693,21 @@ function write_image_file(canvas, mime_type, blob_callback) {
 	}
 	const ctx = canvas.getContext("2d");
 	const bmp_match = mime_type.match(/^image\/(?:x-)?bmp\s*(?:-(\d+)bpp)?/);
-	/** @param {Blob} blob */
-	const finish = (blob) => {
+	/** @param {Blob | null} blob @param {Error} [error] */
+	const finish = (blob, error) => {
 		free_canvas(own);
-		sanity_check_blob(blob, () => { blob_callback(blob); });
+		if (!blob?.size) {
+			show_error_message(localize("Failed to save document."), error);
+			blob = null;
+		}
+		blob_callback(blob);
 	};
+	const fail = (/** @type {Error} */ error) => { finish(null, error); };
 	// WHY the pixels are read, or copied, before load_script(): the file must hold the
 	// picture as it was when saving started, not after a later stroke.
 	if (bmp_match) {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-		load_script("lib/bmp.js").then(() => {
-			finish(new Blob([encodeBMP(image_data, parseInt(bmp_match[1] || "24", 10))]));
-		});
+		load_script("lib/bmp.js").then(() => new Blob([encodeBMP(image_data, parseInt(bmp_match[1] || "24", 10))])).then(finish, fail);
 	} else if (mime_type === "image/png") {
 		// UPNG.js gives better compressed PNGs than the built-in browser PNG encoder
 		// In fact you can use it as a minifier! http://upng.photopea.com/
@@ -3855,21 +3724,9 @@ function write_image_file(canvas, mime_type, blob_callback) {
 		});
 	} else if (mime_type === "image/tiff") {
 		const image_data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-		import("./tiff-codec.js").then(({ encode_tiff }) => encode_tiff(image_data)).then((array_buffer) => {
-			finish(new Blob([array_buffer]));
-		});
+		import("./tiff-codec.js").then(({ encode_tiff }) => encode_tiff(image_data)).then((array_buffer) => new Blob([array_buffer])).then(finish, fail);
 	} else {
-		canvas.toBlob((blob) => {
-			// (The browser writes a PNG when it does not know the format.)
-			if (blob.type === "image/png") {
-				showMessageBox({
-					message: localize("Your browser does not support writing images in this file format."),
-					iconID: "error",
-				});
-			} else {
-				finish(blob);
-			}
-		}, mime_type);
+		canvas.toBlob(finish, mime_type);
 	}
 }
 
@@ -3877,7 +3734,7 @@ function write_image_file(canvas, mime_type, blob_callback) {
  * write_image_file() for the Save As dialogs.
  * @param {HTMLCanvasElement} canvas
  * @param {string} mime_type
- * @returns {Promise<Blob>} After an error, which is shown, it stays pending.
+ * @returns {Promise<Blob | null>} as write_image_file()
  */
 function get_image_blob(canvas, mime_type) {
 	return new Promise((resolve) => { write_image_file(canvas, mime_type, resolve); });
@@ -3885,7 +3742,7 @@ function get_image_blob(canvas, mime_type) {
 
 /**
  * The drawing with all its layers, for a Paint project (D-098).
- * @returns {Promise<Blob>} After an error, which is shown, it stays pending.
+ * @returns {Promise<Blob | null>} as write_image_file()
  */
 async function get_project_blob() {
 	const { list, active, background } = layers_or_one();
@@ -3914,11 +3771,18 @@ async function get_project_blob() {
 	} catch (error) {
 		show_error_message(error instanceof RangeError ?
 			`${localize("Failed to save document.")}\n${localize("The drawing has too many layers, or too big ones, for a project file.")}` : localize("Failed to save document."), error);
-		return new Promise(() => { });
+		return null;
 	} finally {
 		window.removeEventListener("beforeunload", ask_first);
 	}
 }
+/**
+ * Whether a drawing can be saved in this format. (The browser writes WebP and GIF, or gives a PNG instead: Chromium has no GIF.
+ * A project has layers, which the Win98 UI has not, D-098.)
+ * @param {string} format_id
+ */
+const can_be_written = (format_id) => (format_id === PROJECT_FORMAT ? get_ui_family() === "just" :
+	image_formats.some(({ formatID }) => formatID === format_id) && (!/gif|webp/.test(format_id) || make_canvas(1, 1).toDataURL(format_id).startsWith(`data:${format_id}`)));
 /** What a file of this kind gets. @param {string} format_id */
 const get_file_blob = (format_id) => (format_id === PROJECT_FORMAT ? get_project_blob() : get_image_blob(whole_canvas(), format_id));
 
@@ -4247,25 +4111,13 @@ function save_selection_to_file() {
 	}
 }
 
-/**
- * @param {Blob} blob
- * @param {() => void} okay_callback
- */
-function sanity_check_blob(blob, okay_callback) {
-	if (blob.size > 0) {
-		okay_callback();
-	} else {
-		show_error_message(localize("Failed to save document."));
-	}
-}
-
 export {
 	is_latest_news_unseen,
 	latest_news_version,
-	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, clear, confirm_overwrite_capability, copy_picture, crop_to_selection, delete_selection, delete_what_was_cut, deselect, detect_monochrome, draw_tool_previews,
+	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, can_be_written, clear, copy_picture, crop_to_selection, delete_selection, delete_what_was_cut, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, get_canvas_to_copy, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
-	meld_textbox_into_canvas, on_every_layer, open_flattened_copy, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, take_back, toggle_grid,
+	meld_textbox_into_canvas, on_every_layer, open_flattened_copy, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, take_back, toggle_grid,
 	toggle_thumbnail, tool_painted, undo, undoable, update_canvas_rect, update_disable_aa, update_helper_layer,
 	update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

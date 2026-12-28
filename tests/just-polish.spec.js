@@ -158,14 +158,3 @@ test("the code asks for every Polish text", () => {
 	// localize() looks for the text without "&" first: one with it would be never read.
 	expect(texts.filter((text) => text.includes("&") && text.replaceAll("&", "") in polish)).toEqual([]);
 });
-
-test("the question before a file is overwritten is in the chosen language", async ({ page }) => {
-	await page.addInitScript(() => { localStorage["jspaint language"] = "pl"; });
-	await openApp(page);
-	await page.evaluate(async () => { void (await import("/src/functions.js")).confirm_overwrite_capability(); });
-	const question = page.locator(".window:visible", { hasText: "Czy chcesz zastąpić plik?" });
-	await expect(question).toContainText("JuStPaint może teraz zapisywać w istniejących plikach.");
-	await expect(question.getByLabel("Nie pytaj ponownie")).not.toBeChecked();
-	await question.getByRole("button", { name: "Anuluj" }).click();
-	await expect(question).toHaveCount(0);
-});

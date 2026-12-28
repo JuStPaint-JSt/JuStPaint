@@ -120,7 +120,7 @@ interface TextEditor {
 // declare let undos: HistoryNode[];
 // declare let redos: HistoryNode[];
 // declare let file_name: string;
-// declare let system_file_handle: UserFileHandle;
+// declare let system_file_handle: FileSystemFileHandle | null;
 // declare let saved: boolean;
 // declare let pointer: { x: number, y: number } | undefined;
 // declare let pointer_start: { x: number, y: number } | undefined;
@@ -314,8 +314,12 @@ interface SaveFileDialogOptions {
 	formats: FileFormat[];
 	defaultFileName?: string;
 	defaultFileFormatID?: string;
-	getBlob: (formatID: string) => Promise<Blob>;
-	savedCallbackUnreliable?: (params: { newFileName: string; newFileFormatID: string; newFileHandle: any; newBlob: Blob }) => void;
+	/** the system's window offers no other format */
+	only_default_format?: boolean;
+	/** null: there is none, and the user knows why */
+	getBlob: (formatID: string) => Promise<Blob | null>;
+	/** (a download can still fail, or be canceled) */
+	savedCallbackUnreliable?: (params: { newFileName: string; newFileFormatID: string; newFileHandle: FileSystemFileHandle | null; newBlob: Blob }) => void;
 	dialogTitle?: string;
 }
 
@@ -325,9 +329,7 @@ interface OpenFileDialogOptions {
 
 interface SystemHooks {
 	showSaveFileDialog(options: SaveFileDialogOptions): Promise<void>;
-	showOpenFileDialog(options: OpenFileDialogOptions): Promise<{ file: Blob; fileHandle?: UserFileHandle; }>;
-	/** `name`: for a download, where the handle cannot be written to */
-	writeBlobToHandle(fileHandle: UserFileHandle, blob: Blob, name: string): Promise<boolean | undefined>;
+	showOpenFileDialog(options: OpenFileDialogOptions): Promise<{ file: Blob; fileHandle?: FileSystemFileHandle; }>;
 	setWallpaperTiled(canvas: HTMLCanvasElement): void;
 	setWallpaperCentered(canvas: HTMLCanvasElement): void;
 }
@@ -758,7 +760,7 @@ interface ImageInfo {
 	image?: HTMLImageElement | ImageBitmap | PixelCanvas, // exclusive with image_data; ImageBitmap for PNG (D-034)
 	image_data?: ImageData, // exclusive with image
 	source_blob: Blob,
-	source_file_handle?: UserFileHandle,
+	source_file_handle?: FileSystemFileHandle | null,
 	/** of a Paint project (D-098); `image` has all of them that are not hidden */
 	layers?: import("../app/src/layers.js").Layers,
 	/** the file format has no alpha, so has_any_transparency can be skipped (D-035) */
@@ -766,9 +768,6 @@ interface ImageInfo {
 	/** source_blob is a PNG that decodes to exactly these pixels (D-035) */
 	source_is_png?: boolean,
 }
-
-/** It's up to the user of the API to define this; could be parametrized in a better version of the JS Paint API. */
-type UserFileHandle = any;
 
 // Fullscreen API vendor prefixes
 interface Document {

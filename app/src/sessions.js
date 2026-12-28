@@ -1,5 +1,5 @@
 // @ts-check
-/* global file_format:writable, file_name:writable, saved:writable */
+/* global file_format:writable, file_name:writable, saved:writable, system_file_handle:writable */
 /* global current_history_node, localize, main_canvas, pointer_active, redos, root_history_node, selection, text_tool_font, textbox, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
@@ -544,7 +544,7 @@ class LocalSession {
 			if (!check_drawing() || !remembers_recent()) {
 				return undefined;
 			}
-			return { name: has_name() ? file_name : "", format: file_format, saved };
+			return { name: has_name() ? file_name : "", format: file_format, saved, ...(system_file_handle && { handle: system_file_handle }) };
 		};
 
 		/**
@@ -830,6 +830,7 @@ class LocalSession {
 								is_drawing = true;
 								file_name = file.name || file_name;
 								file_format = file.format;
+								system_file_handle = file.handle ?? null; // (Save writes there, and the browser asks first)
 							} else if (unsaved_name !== undefined) {
 								// (Its format is not known: the autosave is a PNG, whatever it was.)
 								file_name = unsaved_name.replace(/\.[^.]+$/, "");
@@ -864,6 +865,19 @@ class LocalSession {
 		$G.on("session-update.session-hook", () => {
 			given_up = false;
 			this.save_image_to_storage_soon();
+		});
+		// WHY: the picture is stored already, or soon. Its name was not, and after a reload the drawing was "Untitled" and not saved.
+		$G.on("file-saved.session-hook", () => {
+			last_write.then(() => {
+				if (ended) {
+					return; // (that stored it)
+				}
+				if (stored_at && is_stored(written)) {
+					update_stored();
+				} else {
+					this.save_image_to_storage_soon();
+				}
+			});
 		});
 		$G.on("storage-freed.session-hook", (_event, key) => {
 			if (key === ls_key) {

@@ -298,14 +298,18 @@ for (const [name, open] of both) {
 		expect.soft((await save("TOOL_RECTANGLE", () => drag(page, [[20, 20], [60, 60]]))).black, "a shape").toBeGreaterThan(100);
 	});
 
-	test(`${name}: another drawing opened while a file is being written: the file keeps its name, and the drawing is not taken for saved`, async ({ page }) => {
+	test(`${name}: another drawing opened while a file is being written: the file is written, and the drawing is not taken for saved`, async ({ page }) => {
 		await open(page);
-		const [download, after] = await Promise.all([page.waitForEvent("download"), page.evaluate(async () => {
+		const after = await page.evaluate(async () => {
 			const f = await import("/src/functions.js");
+			// (As with "Open with": Save writes into the file.)
+			const handle = await (await navigator.storage.getDirectory()).getFileHandle("first.png", { create: true });
 			const opened = (name) => new Promise((done) => {
-				main_canvas.toBlob((blob) => {
-					// (As with "Open with": Save asks for no name.)
-					f.open_from_file(new File([blob], name, { type: "image/png" }), /** @type {any} */ ({ name }));
+				main_canvas.toBlob(async (blob) => {
+					const file = await handle.createWritable();
+					await file.write(blob);
+					await file.close();
+					f.open_from_file(await handle.getFile(), handle);
 					const look = setInterval(() => {
 						if (file_name === name) {
 							clearInterval(look);
@@ -315,16 +319,16 @@ for (const [name, open] of both) {
 				});
 			});
 			await opened("first.png");
+			const opened_at = (await handle.getFile()).lastModified;
 			let went_on = false;
 			f.file_save(() => { went_on = true; });
 			f.file_new();
 			f.undoable({ name: "Dot" }, () => { main_ctx.fillRect(9, 9, 9, 9); });
 			await new Promise((done) => { setTimeout(done, 2500); });
-			return { name: file_name.toLowerCase(), saved, size: f.file_info.size, went_on };
-		})]);
-		expect(download.suggestedFilename()).toBe("first.png");
+			return { name: file_name.toLowerCase(), saved, size: f.file_info.size, went_on, written: (await handle.getFile()).lastModified > opened_at };
+		});
 		// (What was to come after the save, e.g. another picture, would take the place of this drawing.)
-		expect(after).toEqual({ name: "untitled", saved: false, size: null, went_on: false });
+		expect(after).toEqual({ name: "untitled", saved: false, size: null, went_on: false, written: true });
 	});
 
 	test(`${name}: a transparent selection that is put down where it was changes nothing`, async ({ page }) => {

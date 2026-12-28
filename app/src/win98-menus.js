@@ -5,7 +5,7 @@
 // import { available_languages, get_iso_language_name, get_language, get_language_emoji, get_language_endonym, localize, set_language } from "./app-localization.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { palette_formats } from "./file-format-data.js";
-import { are_you_sure, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
+import { are_you_sure, choose_file_to_paste, clear, delete_selection, edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
 import { $G, get_rgba_from_color, load_script } from "./helpers.js";
 import { manage_storage } from "./manage-storage.js";
 import { shortcut, window_shortcut } from "./menus.js";
@@ -431,15 +431,7 @@ const menus = {
 					dialogTitle: localize("Save Colors"),
 					defaultFileName: localize("untitled.pal"),
 					formats: palette_formats,
-					getBlob: (format_id) => {
-						const file_content = AnyPalette.writePalette(ap, AnyPalette.formats[format_id]);
-						const blob = new Blob([file_content], { type: "text/plain" });
-						return new Promise((resolve) => {
-							sanity_check_blob(blob, () => {
-								resolve(blob);
-							});
-						});
-					},
+					getBlob: (format_id) => Promise.resolve(new Blob([AnyPalette.writePalette(ap, AnyPalette.formats[format_id])], { type: "text/plain" })),
 				});
 			},
 			description: localize("Saves the current palette of colors to a file."),

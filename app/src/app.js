@@ -1,21 +1,21 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
 /* global airbrush_size:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
-/* global $colorbox, $toolbox, current_history_node, default_canvas_height, default_canvas_width, enable_fs_access_api, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, shift_lock */
+/* global $colorbox, $toolbox, current_history_node, default_canvas_height, default_canvas_width, file_name, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, shift_lock */
 
 import { Handles } from "./Handles.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
 import { get_color_slots, has_third_color } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
-import { cancel, clear, confirm_overwrite_capability, delete_selection, delete_what_was_cut, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_canvas_to_copy, get_image_blob, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, open_from_file, paste_image_from_file, paste_image_from_uri, open_flattened_copy, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, take_back, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap } from "./functions.js";
-import { $G, E, TAU, get_file_extension, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
+import { cancel, clear, delete_selection, delete_what_was_cut, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_canvas_to_copy, get_image_blob, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, open_from_file, paste_image_from_file, paste_image_from_uri, open_flattened_copy, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, select_all, select_tools, set_magnification, show_document_history, show_error_message, take_back, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap } from "./functions.js";
+import { $G, E, TAU, make_canvas, to_canvas_coords } from "./helpers.js";
 import { is_app_window } from "./menus.js";
 import { rotate } from "./image-manipulation.js";
 import { get_layers } from "./layers.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
-import { first_theme_load, get_ui_family, set_theme, set_ui_family_preparer, use_win98_for_now } from "./theme.js";
+import { first_theme_load, get_ui_family, set_theme, set_ui_family_preparer, use_win98_for_now, uses_system_windows } from "./theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON } from "./tools.js";
 
 // #region Exports
@@ -38,212 +38,36 @@ window.tool_go = tool_go;
 
 // #region System Hooks
 
-/**
- * @param {string} extension
- * @returns {`.${string}`}
- */
-const prependDot = (extension) => `.${extension}`;
-/**
- * @param {FileFormat} format
- * @returns {string}
- */
-const getMimeType = (format) => "mimeType" in format ? format.mimeType : `application/x-${format.formatID}`;
-
 /** Opening and saving files, and the wallpaper. @type {SystemHooks} */
 window.systemHooks = {
-	// named to be distinct from various platform APIs (showSaveFilePicker, saveAs, electron's showSaveDialog; and saveFile is too ambiguous)
-	// could call it saveFileAs maybe but then it'd be weird that you don't pass in the file directly
-	showSaveFileDialog: async ({ formats, defaultFileName, defaultFileFormatID, getBlob, savedCallbackUnreliable, dialogTitle }) => {
-
-		// Note: showSaveFilePicker currently doesn't support suggesting a filename,
-		// or retrieving which file type was selected in the dialog (you have to get it (guess it) from the file name)
-		// In particular, some formats are ambiguous with the file name, e.g. different bit depths of BMP files.
-		// So, it's a tradeoff with the benefit of overwriting on Save.
-		// https://developer.mozilla.org/en-US/docs/Web/API/Window/showSaveFilePicker
-		if (window.showSaveFilePicker && enable_fs_access_api) {
-			// We can't get the selected file type, not even from newHandle.getFile()
-			// so limit formats shown to a set that can all be used by their unique file extensions
-			// OR, show two dialogs, one for the format and then one for the save location.
-			const { newFileFormatID } = await save_as_prompt({ dialogTitle, defaultFileName, defaultFileFormatID, formats, promptForName: false });
-			const new_format = formats.find((format) => format.formatID === newFileFormatID);
-			const blob = await getBlob(new_format && new_format.formatID);
-			formats = [new_format];
-			let newHandle;
-			let newFileName;
-			try {
-				newHandle = await showSaveFilePicker({
-					types: formats.map((format) => {
-						return {
-							description: format.name,
-							accept: {
-								[getMimeType(format)]: format.extensions.map(prependDot),
-							},
-						};
-					}),
-				});
-				newFileName = newHandle.name;
-				const newFileExtension = get_file_extension(newFileName);
-				const doItAgain = async (message) => {
-					const button_value = await showMessageBox({
-						message: `${message}\n\n${localize("Try adding %1 to the name. Sorry about this.", `.${new_format.extensions[0]}`)}`,
-						iconID: "error",
-						buttons: [
-							{
-								label: localize("Save As"), // or "Retry"
-								value: "show-save-as-dialog-again",
-								default: true,
-							},
-							{
-								label: localize("Save"), // or "Ignore"
-								value: "save-without-extension",
-							},
-							{
-								label: localize("Cancel"), // or "Abort"
-								value: "cancel",
-							},
-						],
-					});
-					if (button_value === "show-save-as-dialog-again") {
-						return systemHooks.showSaveFileDialog({
-							formats,
-							defaultFileName,
-							defaultFileFormatID,
-							getBlob,
-							savedCallbackUnreliable,
-							dialogTitle,
-						});
-					} else if (button_value === "save-without-extension") {
-						// @TODO: DRY
-						const writableStream = await newHandle.createWritable();
-						await writableStream.write(blob);
-						await writableStream.close();
-						savedCallbackUnreliable?.({
-							newFileName: newFileName,
-							newFileFormatID: new_format && new_format.formatID,
-							newFileHandle: newHandle,
-							newBlob: blob,
-						});
-					} else {
-						// user canceled save
-					}
-				};
-				if (!newFileExtension) {
-					// return await doItAgain(`Missing file extension.`);
-					return await doItAgain(localize("'%1' doesn't have an extension.", newFileName));
-				}
-				if (!new_format.extensions.includes(newFileExtension)) {
-					// Closest translation: "Paint cannot save to the same filename with a different file type."
-					// return await doItAgain(`Wrong file extension for selected file type.`);
-					return await doItAgain(localize("File extension '%1' does not match the selected file type %2.", `.${newFileExtension}`, new_format.name));
-				}
-				const writableStream = await newHandle.createWritable();
-				await writableStream.write(blob);
-				await writableStream.close();
-			} catch (error) {
-				if (error.name === "AbortError") {
-					// user canceled save
-					return;
-				}
-				// console.warn("Error during showSaveFileDialog (for showSaveFilePicker; now falling back to saveAs)", error);
-				// newFileName = (newFileName || file_name || localize("untitled"))
-				// 	.replace(/\.(bmp|dib|a?png|gif|jpe?g|jpe|jfif|tiff?|webp|raw)$/i, "") +
-				// 	"." + new_format.extensions[0];
-				// saveAs(blob, newFileName);
-				if (error.message.match(/gesture|activation/)) {
-					// show_error_message("Your browser blocked the file from being saved, because you didn't use the mouse or keyboard directly to save. Try looking for a Downloads Blocked icon and say Always Allow, or save again with the keyboard or mouse.", error);
-					show_error_message(localize("Sorry, due to browser security measures, you must use the keyboard or mouse directly to save."));
-					return;
-				}
-				show_error_message(localize("Failed to save document."), error);
-				return;
-			}
-			savedCallbackUnreliable?.({
-				newFileName: newFileName,
-				newFileFormatID: new_format && new_format.formatID,
-				newFileHandle: newHandle,
-				newBlob: blob,
-			});
-		} else {
-
-			const { newFileName, newFileFormatID } = await save_as_prompt({ dialogTitle, defaultFileName, defaultFileFormatID, formats });
-			const blob = await getBlob(newFileFormatID);
-			await load_script("lib/FileSaver.js");
-			saveAs(blob, newFileName);
-			savedCallbackUnreliable?.({
-				newFileName,
-				newFileFormatID,
-				newFileHandle: null,
-				newBlob: blob,
-			});
-		}
-	},
+	showSaveFileDialog: async (options) => (await import("./save-file.js")).save_as(options),
 	showOpenFileDialog: async ({ formats }) => {
-		if (window.showOpenFilePicker && enable_fs_access_api) {
-			const [fileHandle] = await window.showOpenFilePicker({
-				types: formats.map((format) => {
-					return {
-						description: format.name,
-						accept: {
-							[getMimeType(format)]: format.extensions.map(prependDot),
-						},
-					};
-				}),
-			});
-			const file = await fileHandle.getFile();
-			return { file, fileHandle };
-		} else {
-			// @TODO: specify mime types?
-			return new Promise((resolve) => {
-				const $input = /** @type {JQuery<HTMLInputElement>} */($("<input type='file'>")
-					// (On a phone: its gallery, not its folders.)
-					.attr("accept", window.phone_query.matches && formats === image_formats ? "image/*" : null)
-					.on("change", () => {
-						resolve({ file: $input[0].files[0] });
-						$input.remove();
-					})
-					.on("cancel", () => { $input.remove(); })
-					.appendTo($app)
-					.hide()
-					.trigger("click")
-				);
-			});
-		}
-	},
-	writeBlobToHandle: async (save_file_handle, blob, name) => {
-		if (save_file_handle && save_file_handle.createWritable && enable_fs_access_api) {
-			const acknowledged = await confirm_overwrite_capability();
-			if (!acknowledged) {
-				return false;
-			}
+		if (uses_system_windows()) {
 			try {
-				const writableStream = await save_file_handle.createWritable();
-				await writableStream.write(blob);
-				await writableStream.close();
-				return true;
+				const [fileHandle] = await window.showOpenFilePicker();
+				return { file: await fileHandle.getFile(), fileHandle };
 			} catch (error) {
-				if (error.name === "AbortError") {
-					// user canceled save (this might not be a real error code that can occur here)
-					return false;
+				if (!["AbortError", "NotAllowedError"].includes(error.name)) { // (canceled, or the window is there already)
+					show_error_message(localize("File not found."), error);
 				}
-				if (error.name === "NotAllowedError") {
-					// use didn't give permission to save
-					// is this too much of a warning?
-					show_error_message(localize("Save was interrupted, so your file has not been saved."), error);
-					return false;
-				}
-				if (error.name === "SecurityError") {
-					// not in a user gesture ("User activation is required to request permissions.")
-					await load_script("lib/FileSaver.js");
-					saveAs(blob, name);
-					return undefined;
-				}
+				return new Promise(() => { }); // (as below, canceled)
 			}
-		} else {
-			await load_script("lib/FileSaver.js");
-			saveAs(blob, name);
-			// hopefully if the page reloads/closes the save dialog/download will persist and succeed?
-			return undefined;
 		}
+		// @TODO: specify mime types?
+		return new Promise((resolve) => {
+			const $input = /** @type {JQuery<HTMLInputElement>} */($("<input type='file'>")
+				// (On a phone: its gallery, not its folders.)
+				.attr("accept", window.phone_query.matches && formats === image_formats ? "image/*" : null)
+				.on("change", () => {
+					resolve({ file: $input[0].files[0] });
+					$input.remove();
+				})
+				.on("cancel", () => { $input.remove(); })
+				.appendTo($app)
+				.hide()
+				.trigger("click")
+			);
+		});
 	},
 	setWallpaperTiled: (canvas) => {
 		const wallpaperCanvas = make_canvas(screen.width, screen.height);
@@ -467,54 +291,19 @@ $("body").on("dragover dragenter", (/** @type {JQuery.DragOverEvent | JQuery.Dra
 	if (event.isDefaultPrevented()) {
 		return;
 	}
-	const dt = event.originalEvent.dataTransfer;
-	const has_files = dt && Array.from(dt.types).includes("Files");
-	if (has_files) {
-		event.preventDefault();
-		// @TODO: sort files/items in priority of image, theme, palette
-		// and then try loading them in series, with async await to avoid race conditions?
-		// or maybe support opening multiple documents in tabs
-		if (window.FileSystemHandle) {
-			for (const item of dt.items) {
-				// kind will be "file" for file/directory entries.
-				if (item.kind === "file") {
-					let handle;
-					try {
-						// Experimental API, not supported on Firefox as of 2024-02-17
-						if ("getAsFileSystemHandle" in item) {
-							// @ts-ignore
-							handle = await item.getAsFileSystemHandle();
-						}
-					} catch (error) {
-						// I'm not sure when this happens.
-						// should this use "An invalid file handle was associated with %1." message?
-						show_error_message(localize("File not found."), error);
-						return;
-					}
-					if (!handle || handle.kind === "file") {
-						let file;
-						try {
-							// instanceof is for the type checker; it should be guaranteed since kind is "file"
-							if (handle && handle instanceof FileSystemFileHandle) {
-								file = await handle.getFile();
-							} else {
-								file = item.getAsFile();
-							}
-						} catch (error) {
-							// NotFoundError can happen when the file was moved or deleted,
-							// then dragged and dropped via the browser's downloads bar, or some other outdated file listing.
-							show_error_message(localize("File not found."), error);
-							return;
-						}
-						open_from_file(file, handle);
-						return; // only one file
-					}
-					// else if (handle.kind === "directory") {}
-				}
-			}
-		} else if (dt.files?.length) {
-			open_from_file(dt.files[0]);
-		}
+	// @TODO: sort files/items in priority of image, theme, palette
+	// and then try loading them in series, with async await to avoid race conditions?
+	// or maybe support opening multiple documents in tabs
+	const item = [...event.originalEvent.dataTransfer?.items ?? []].find(({ kind }) => kind === "file");
+	if (!item) {
+		return;
+	}
+	event.preventDefault();
+	const file = item.getAsFile(); // (now: after the event it is gone)
+	// Where the browser gives it, Save can write into the file (D-102); without it, it is a copy.
+	const handle = await /** @type {any} */ (item).getAsFileSystemHandle?.().catch(() => null);
+	if (handle?.kind !== "directory") {
+		open_from_file(file, handle);
 	}
 });
 
@@ -802,7 +591,9 @@ $G.on("keydown", (e) => {
 				file_open();
 				break;
 			case "S":
-				if (e.shiftKey) {
+				if (e.originalEvent.repeat) {
+					// (The key is held: once is enough.)
+				} else if (e.shiftKey) {
 					file_save_as();
 				} else {
 					file_save();
