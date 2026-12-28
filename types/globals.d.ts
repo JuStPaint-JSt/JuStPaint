@@ -767,6 +767,8 @@ interface ImageInfo {
 	opaque?: boolean,
 	/** source_blob is a PNG that decodes to exactly these pixels (D-035) */
 	source_is_png?: boolean,
+	/** the file has more than this picture (pages, frames, raw data): Save must not write over it (D-102 Am. 2) */
+	has_more?: boolean,
 }
 
 // Fullscreen API vendor prefixes

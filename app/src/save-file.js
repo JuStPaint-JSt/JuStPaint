@@ -3,10 +3,11 @@
 // Writing files (D-102): over the one that was opened, into one from the system's own window, or as a
 // download. Loaded with the first save (D-048).
 //
-// The browser writes into a copy and puts it in the file's place at the end: whatever fails, the old file stays whole.
+// The browser writes into a copy and puts it in the file's place at the end: whatever fails, the opened file stays whole.
+// (Not one that is replaced in the system's window: Chromium empties it as soon as it is chosen.)
 import { $DialogWindow } from "./$ToolWindow.js";
 import { PROJECT_FORMAT, project_formats } from "./file-format-data.js";
-import { can_be_written } from "./functions.js";
+import { can_be_written, check_project } from "./functions.js";
 import { get_file_extension, load_script, start_in_field } from "./helpers.js";
 import { uses_system_windows } from "./theme.js";
 
@@ -73,6 +74,9 @@ async function save_with_system_window({ formats, defaultFileName, defaultFileFo
 	if (!can_be_written(asked.formatID)) {
 		await steps.getBlob(asked.formatID); // (says so)
 		return;
+	}
+	if (asked.formatID === PROJECT_FORMAT) {
+		await check_project();
 	}
 	// (Of the bitmaps only one: the window does not tell which kind was chosen, only the name.)
 	const others = formats.filter(({ formatID, extensions }) => can_be_written(formatID) && !/bpp$/.test(formatID) && extensions[0] !== asked.extensions[0]);

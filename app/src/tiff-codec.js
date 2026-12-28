@@ -39,10 +39,10 @@ async function load_utif() {
 }
 
 /**
- * The biggest page of a TIFF file.
+ * The biggest page of a TIFF file, and whether that is not all of it.
  * @param {ArrayBuffer} file
  * @param {(width: number, height: number) => void} check_size throws when the picture is too big
- * @returns {Promise<ImageData>}
+ * @returns {Promise<{ image_data: ImageData, has_more: boolean }>}
  */
 async function decode_tiff(file, check_size) {
 	await load_utif();
@@ -71,7 +71,7 @@ async function decode_tiff(file, check_size) {
 	}
 	UTIF.decodeImage(file, page, directories_found);
 	const rgba = UTIF.toRGBA8(page);
-	return new ImageData(new Uint8ClampedArray(rgba.buffer), page.width, page.height);
+	return { image_data: new ImageData(new Uint8ClampedArray(rgba.buffer), page.width, page.height), has_more: pages.length > 1 };
 }
 
 /**

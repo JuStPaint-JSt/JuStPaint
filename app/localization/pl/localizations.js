@@ -449,6 +449,7 @@ loaded_localizations("pl", {
 	"Save as project file": "Zapisz jako projekt",
 	"The drawing has too many layers, or too big ones, for a project file.": "Rysunek ma za dużo warstw albo są za duże na plik projektu.",
 	"Paint project (*.paint)": "Projekt Paint (*.paint)",
+	"This file has more in it than this one picture: pages, an animation or a camera's raw data. So Save makes a new file, and this one stays as it is.": "Ten plik ma w sobie więcej niż ten jeden obraz: strony, animację albo surowe dane z aparatu. Dlatego Zapisz tworzy nowy plik, a ten zostaje bez zmian.",
 	"The classic interface has no layers, so this is a copy with all of them in one picture. The file was not changed.": "Klasyczny interfejs nie ma warstw, więc to jest kopia ze wszystkimi w jednym obrazie. Plik się nie zmienił.",
 	"The classic interface has no layers, so this is a copy with all of them in one picture. The drawing with its layers is in File > Manage Storage.": "Klasyczny interfejs nie ma warstw, więc to jest kopia ze wszystkimi w jednym obrazie. Rysunek z warstwami jest w Plik > Zarządzaj pamięcią.",
 	"Straight lines, squares and circles": "Proste linie, kwadraty i koła",

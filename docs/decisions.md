@@ -2153,6 +2153,7 @@ gets an "Amendment" under it; numbers are never reused.
   that stay, then the Magnifier. (1.8.0 mentioned custom colors only as a preview
   behind the flag; 2.0.0 is the first release that users see them in.)
 - Date: 2026-12-22.
+- Amendment 1 (2026-12-28): 3.2.0 "Point, Click, Save" is what was ready after 3.1.0 (D-099 to D-102), so Remove background becomes 3.3.
 
 ## D-063 Fill and Invert color on big pictures, without a thread
 - Context: D-059 Am. 1 wanted a thread of their own (24 million pixels: Fill 0.8 s,
@@ -3096,6 +3097,10 @@ gets an "Amendment" under it; numbers are never reused.
   5. Dates are DD.MM.YYYY (owner).
 - Amends D-088: points 1 and 4 (the big header over a list of cards) are gone; 2, 3, 5 and 6 stay.
 - Date: 2026-12-28.
+- Amendment 1 (2026-12-28, owner): 1.0.0 is named **"Just Paint!"** (it was "First version"; its GitHub release keeps the full "JS Paint without the
+  Pain. Just Paint!"). **1.0.0 is dated 10.12.2026**, the day it was made: it had all its features and the number by 16:51 that day; the four fixes of the
+  audit and the tag came after midnight (02:30). 1.5.0 keeps 11.12.2026: all of its code was written that morning (04:33-04:52), the tag is from 14:13.
+  2.1.0 gets a point of its own for the soft edges of the Brush.
 
 ## D-100 Just: the open shape tries on what the pointer rests on
 - Context (owner, 2026-12-28): in Windows 11 Paint the open shape shows an outline or a fill as soon as the pointer is over its entry in the list.
@@ -3143,3 +3148,10 @@ gets an "Amendment" under it; numbers are never reused.
   - A file that is gone, is read-only or may not be changed: said so, with Save as beside it. A format the browser cannot write (GIF, SVG, an icon): Save as, PNG first.
   - In the system's window bitmaps are always 24-bit: it does not tell which kind was chosen, only the name.
   - Tried with real files in Brave Origin 159, installed: asked once ("Save changes"), and not again, also after a reload.
+- Amendment 2 (2026-12-28, the review before 3.2.0), so that Save never takes more from a file than what was drawn over:
+  - **A file with more in it than the one picture the app shows is not written over:** a TIFF with pages, an animated PNG or WebP, a camera's raw file (a TIFF
+    by its first bytes, another extension). It said nothing, and the other pages were gone. Now a message when it is opened, and Save is Save as.
+  - The graphics memory is lost (D-096): Save no longer writes the blank canvas into the file. The drawing opened again has its file.
+  - Save as while Ctrl+S still writes: the drawing goes with the later one. An answer in a message about one drawing does nothing to another one.
+  - Point 5 is not true for a file **replaced in the system's window**: Chromium empties it when it is chosen. What we know beforehand (a project over its
+    limits) is checked before the window opens.

@@ -853,7 +853,12 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 			file_name = info.source_blob.name;
 		}
 		if (info.source_file_handle?.createWritable) {
-			system_file_handle = info.source_file_handle;
+			if (info.has_more) {
+				// WHY: Save would write the one picture over all the others (D-102 Am. 2).
+				showMessageBox({ message: localize("This file has more in it than this one picture: pages, an animation or a camera's raw data. So Save makes a new file, and this one stays as it is.") });
+			} else {
+				system_file_handle = info.source_file_handle;
+			}
 		}
 		if (info.layers && get_ui_family() === "win98") {
 			// (A project saved from here would have lost its layers.)
@@ -996,9 +1001,11 @@ function save_drawing(write, maybe_saved_callback, update_from_saved, is_known =
 	let is_unchanged = () => true;
 	let is_written = false;
 	let finish = () => { };
+	/** @type {typeof writing} */
+	let mine = null;
 	const start = () => {
 		root = root_history_node;
-		const mine = { root, over: new Promise((resolve) => { finish = () => { resolve(is_written); }; }) };
+		mine = { root, over: new Promise((resolve) => { finish = () => { resolve(is_written); }; }) };
 		writing = mine;
 		mine.over.then(() => {
 			if (writing === mine) {
@@ -1023,8 +1030,8 @@ function save_drawing(write, maybe_saved_callback, update_from_saved, is_known =
 		},
 		savedCallbackUnreliable: ({ newFileName, newFileFormatID, newFileHandle, newBlob }) => {
 			is_written = true;
-			if (root_history_node !== root) {
-				return; // (another drawing is open by now)
+			if (root_history_node !== root || writing !== mine) {
+				return; // (another drawing is open by now, or a later Save as has begun: the drawing goes with that file)
 			}
 			saved = is_unchanged();
 			system_file_handle = newFileHandle;
@@ -1054,6 +1061,9 @@ function save_drawing(write, maybe_saved_callback, update_from_saved, is_known =
 			...(error.name === "InvalidModificationError" ? [{ label: localize("Overwrite"), value: "overwrite" }] : []),
 			{ label: localize("Cancel"), value: "cancel" },
 		] : undefined).then((answer) => {
+			if (root_history_node !== root) {
+				return; // (another drawing was opened while the question was there)
+			}
 			if (answer === "save as") {
 				file_save_as(maybe_saved_callback, update_from_saved);
 			} else if (answer === "overwrite") {
@@ -3789,6 +3799,11 @@ async function get_project_blob() {
  */
 const can_be_written = (format_id) => (format_id === PROJECT_FORMAT ? get_ui_family() === "just" :
 	image_formats.some(({ formatID }) => formatID === format_id) && (!/gif|webp/.test(format_id) || make_canvas(1, 1).toDataURL(format_id).startsWith(`data:${format_id}`)));
+/** Throws if the drawing cannot become a project. WHY before the window: the browser empties a file as soon as it is chosen there. */
+async function check_project() {
+	const { check_layers } = await import("./paint-codec.js");
+	check_layers(layers_or_one().list.map(({ picture }) => !is_empty(picture)), main_canvas.width, main_canvas.height);
+}
 /** What a file of this kind gets. @param {string} format_id */
 const get_file_blob = (format_id) => (format_id === PROJECT_FORMAT ? get_project_blob() : get_image_blob(whole_canvas(), format_id));
 
@@ -3825,11 +3840,11 @@ function check_picture_size(width, height) {
  * data must be in the file. A missing CRC or IEND at the very end is still
  * accepted, as UPNG did.
  * @param {Uint8Array} bytes - a whole PNG file
- * @returns {{ ctype: number, PLTE?: Uint8Array, tRNS?: Uint8Array }}
+ * @returns {{ ctype: number, PLTE?: Uint8Array, tRNS?: Uint8Array, is_animated: boolean }}
  */
 function read_png_chunks(bytes) {
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-	const info = { ctype: -1, PLTE: undefined, tRNS: undefined };
+	const info = { ctype: -1, PLTE: undefined, tRNS: undefined, is_animated: false };
 	let offset = 8; // after the PNG signature
 	while (offset + 8 <= bytes.length) {
 		const length = view.getUint32(offset);
@@ -3843,6 +3858,8 @@ function read_png_chunks(bytes) {
 			info.ctype = data[9]; // after width (4), height (4), bit depth (1)
 		} else if (type === "PLTE" || type === "tRNS") {
 			info[type] = data;
+		} else if (type === "acTL") {
+			info.is_animated = true;
 		} else if (type === "IEND") {
 			break;
 		}
@@ -3953,7 +3970,7 @@ function read_image_file(blob, callback) {
 				const image = await createImageBitmap(blob, { colorSpaceConversion: "none" });
 				reply(null, { file_format, monochrome, palette, image, source_blob: blob });
 			} else if (detected_type_id === "png") {
-				const { ctype, PLTE, tRNS } = read_png_chunks(file_bytes);
+				const { ctype, PLTE, tRNS, is_animated } = read_png_chunks(file_bytes);
 				// If it's a palettized PNG, load the palette for the Colors box.
 				// Note: PLTE (palette) chunk must be present for palettized PNGs,
 				// but can also be present as a recommended set of colors in true-color mode.
@@ -3983,16 +4000,17 @@ function read_image_file(blob, callback) {
 				const opaque = (ctype === 0 || ctype === 2 || ctype === 3) && !tRNS;
 				decode_png(blob, arrayBuffer).then((decoded) => {
 					const pixels = decoded instanceof ImageData ? { image_data: decoded } : { image: decoded };
-					reply(null, { file_format, monochrome, palette, ...pixels, opaque, source_is_png: true, source_blob: blob });
+					reply(null, { file_format, monochrome, palette, ...pixels, opaque, source_is_png: true, source_blob: blob, has_more: is_animated });
 				}, (error) => {
 					reply(make_decoding_error(error));
 				});
 			} else if (detected_type_id === "tiff_be" || detected_type_id === "tiff_le") {
 				const { decode_tiff } = await import("./tiff-codec.js");
-				const image_data = await decode_tiff(arrayBuffer, check_picture_size);
+				const { image_data, has_more } = await decode_tiff(arrayBuffer, check_picture_size);
 
 				file_format = "image/tiff";
-				reply(null, { file_format, monochrome, palette, image_data, source_blob: blob });
+				// (A camera's raw file is a TIFF by its first bytes, with another extension: .nef, .dng, .cr2...)
+				reply(null, { file_format, monochrome, palette, image_data, source_blob: blob, has_more: has_more || (blob instanceof File && !/\.tiff?$/i.test(blob.name)) });
 			} else if (detected_type_id === "paint") {
 				const { open_project } = await import("./paint-codec.js");
 				const { width, height, background, active, list } = await open_project(arrayBuffer, check_picture_size);
@@ -4046,7 +4064,9 @@ function read_image_file(blob, callback) {
 						handle_decode_fail();
 						return;
 					}
-					reply(null, { file_format, monochrome, palette, image: img, opaque: detected_type_id === "jpeg", source_blob: blob });
+					// (WebP: the flag for an animation, in the extended header. A GIF is never written.)
+					const has_more = detected_type_id === "webp" && file_bytes[15] === 0x58 /* VP8X */ && Boolean(file_bytes[20] & 2);
+					reply(null, { file_format, monochrome, palette, image: img, opaque: detected_type_id === "jpeg", source_blob: blob, has_more });
 				};
 				img.onerror = handle_decode_fail;
 				img.src = blob_uri;
@@ -4120,7 +4140,7 @@ function save_selection_to_file() {
 export {
 	is_latest_news_unseen,
 	latest_news_version,
-	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, can_be_written, clear, copy_picture, crop_to_selection, delete_selection, delete_what_was_cut, deselect, detect_monochrome, draw_tool_previews,
+	apply_transparency, are_you_sure, can_be_picture, cancel, change_layers, choose_file_to_paste, can_be_written, check_project, clear, copy_picture, crop_to_selection, delete_selection, delete_what_was_cut, deselect, detect_monochrome, draw_tool_previews,
 	edit_copy, edit_cut, edit_paste, file_new, file_open, file_print, file_save,
 	file_info, file_save_as, get_canvas_to_copy, get_image_blob, get_tool_by_id, get_uris, go_to_history_node, has_any_transparency, image_attributes, invert_selection, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, meld_selection_into_canvas,
 	meld_textbox_into_canvas, on_every_layer, open_flattened_copy, open_from_file, open_from_image_info, paste, paste_image_from_file, paste_image_from_uri, read_image_file, place_window, redo, renew_windows, restore_layers, reset_document, resize_canvas_and_save_dimensions, resize_canvas_from_sides, resize_canvas_without_saving_dimensions, save_selection_to_file, select_all, select_layer, select_tool, select_tools, set_canvas_layout_hook, set_canvas_view, set_dialog_hooks, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, take_back, toggle_grid,

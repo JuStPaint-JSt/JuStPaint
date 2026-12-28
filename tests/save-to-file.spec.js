@@ -1,7 +1,7 @@
 // Save writes into the file that was opened (D-102). The files are real ones in the browser's private folder (OPFS):
 // it writes them as those on the disk, into a copy that takes the file's place at the end. Brave as it comes has no
 // windows for files ("pickers"); the tests that need them put in their own.
-/* global current_history_node, file_format, file_name, main_canvas, main_ctx, saved, system_file_handle, undos */
+/* global current_history_node, file_format, file_name, main_canvas, main_ctx, saved:writable, system_file_handle, undos */
 import { readFileSync } from "node:fs";
 import { test, expect } from "./fixtures.js";
 import { openApp, openJust, waitForAutosave } from "./helpers.js";
@@ -212,7 +212,7 @@ for (const pickers of [false, true]) {
 				await expect(own_window(page)).toHaveCount(0);
 			}
 			expect(await page.evaluate(() => [saved, window.t.opened])).toEqual([false, 0]);
-			await page.evaluate(() => { saved = true; }); // eslint-disable-line no-global-assign
+			await page.evaluate(() => { saved = true; });
 		}
 	});
 }
@@ -393,7 +393,7 @@ test("another drawing opened while a file is written, or while the browser asks:
 	await prepare(page);
 	await openJust(page);
 	const open_other = () => page.evaluate(async () => {
-		saved = true; // eslint-disable-line no-global-assign -- (not asked about)
+		saved = true; // (not asked about)
 		const handle = await window.t.make("other.png", "#00ff00");
 		(await import("/src/functions.js")).open_from_file(await handle.getFile(), handle);
 	});
@@ -414,7 +414,7 @@ test("another drawing opened while a file is written, or while the browser asks:
 	await page.evaluate(() => { window.t.permission = () => new Promise((resolve) => { window.answer = resolve; }); });
 	await page.keyboard.press("Control+s");
 	await expect.poll(() => page.evaluate(() => "answer" in window)).toBe(true);
-	await page.evaluate(async () => { saved = true; (await import("/src/functions.js")).file_new(); }); // eslint-disable-line no-global-assign
+	await page.evaluate(async () => { saved = true; (await import("/src/functions.js")).file_new(); });
 	await paint(page, "#ff00ff");
 	await page.evaluate(() => { window.answer("granted"); });
 	await expect.poll(async () => (await look(page, "other.png")).middle).toEqual([255, 255, 0, 255]);
@@ -720,5 +720,198 @@ test("Brave as it comes: a file from the file manager is written, one from File 
 	await page.keyboard.press("Control+s");
 	await expect(own_window(page).locator(".file-name")).toHaveValue("page.png");
 	expect(await page.evaluate(() => undos.length)).toBe(0);
+});
+// #endregion
+
+// #region What the review before 3.2.0 found
+/** Files with more in them than the app shows, made in the page. @param {import("@playwright/test").Page} page @param {string} kind @param {string} name */
+const open_file_with_more = async (page, kind, name) => {
+	const size = await page.evaluate(async ([kind, name]) => {
+		const bytes_of = async (type) => new Uint8Array(await (await (await window.t.make("source", "#ff0000", type)).getFile()).arrayBuffer());
+		const u24 = (value) => [value & 255, value >> 8 & 255, value >> 16];
+		const u32 = (value) => [...u24(value), value >>> 24];
+		const text = (letters) => [...letters].map((letter) => letter.charCodeAt(0));
+		const make = {
+			/** Pages of 30 x 20 pixels, RGB, not packed. */
+			tiff: (pages) => {
+				const [w, h] = [30, 20];
+				const part = 8 + 2 + 10 * 12 + 4 + w * h * 3;
+				const file = new DataView(new ArrayBuffer(8 + pages * part));
+				[0x49, 0x49, 42, 0, 8].forEach((byte, i) => { file.setUint8(i, byte); });
+				for (let page = 0; page < pages; page++) {
+					const at = 8 + page * part;
+					const bits = at + 2 + 10 * 12 + 4;
+					file.setUint16(at, 10, true);
+					[[256, 4, 1, w], [257, 4, 1, h], [258, 3, 3, bits], [259, 3, 1, 1], [262, 3, 1, 2], [273, 4, 1, bits + 8], [277, 3, 1, 3], [278, 4, 1, h], [279, 4, 1, w * h * 3], [284, 3, 1, 1]].forEach(([tag, type, count, value], i) => {
+						file.setUint16(at + 2 + i * 12, tag, true);
+						file.setUint16(at + 4 + i * 12, type, true);
+						file.setUint32(at + 6 + i * 12, count, true);
+						file.setUint32(at + 10 + i * 12, value, true);
+					});
+					file.setUint32(at + 2 + 10 * 12, page < pages - 1 ? at + part : 0, true);
+					[0, 2, 4].forEach((i) => { file.setUint16(bits + i, 8, true); });
+					new Uint8Array(file.buffer).fill(200, bits + 8, bits + 8 + w * h * 3);
+				}
+				return new Uint8Array(file.buffer);
+			},
+			/** An animated PNG, of one frame: the picture itself. */
+			png: async () => {
+				const png = await bytes_of("image/png");
+				const chunk = (type, data) => {
+					const bytes = [...text(type), ...data];
+					let crc = -1;
+					for (const byte of bytes) {
+						crc ^= byte;
+						for (let i = 0; i < 8; i++) crc = crc >>> 1 ^ (crc & 1 ? 0xEDB88320 : 0);
+					}
+					return [...u32(data.length).reverse(), ...bytes, ...u32(~crc).reverse()];
+				};
+				const frames = [...chunk("acTL", [0, 0, 0, 1, 0, 0, 0, 0]), ...chunk("fcTL", [0, 0, 0, 0, ...png.slice(16, 24), 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 10, 0, 0])];
+				return new Uint8Array([...png.slice(0, 33), ...frames, ...png.slice(33)]);
+			},
+			/** An animation of one frame. */
+			webp: async () => {
+				const webp = await bytes_of("image/webp");
+				let at = 12; // (after its other parts, e.g. a color profile, comes the picture)
+				const read_size = () => new DataView(webp.buffer).getUint32(at + 4, true);
+				while (!/VP8[ L]/.test(String.fromCharCode(...webp.slice(at, at + 4)))) at += 8 + read_size() + read_size() % 2;
+				const frame = [...webp.slice(at, at + 8 + read_size() + read_size() % 2)];
+				const size = [...u24(299), ...u24(199)];
+				const anmf = [...u24(0), ...u24(0), ...size, ...u24(100), 0, ...frame];
+				const rest = [...text("WEBPVP8X"), ...u32(10), 2, 0, 0, 0, ...size, ...text("ANIM"), ...u32(6), 0, 0, 0, 0, 0, 0, ...text("ANMF"), ...u32(anmf.length), ...anmf];
+				return new Uint8Array([...text("RIFF"), ...u32(rest.length), ...rest]);
+			},
+		};
+		const handle = await window.t.file(name);
+		await window.t.write(handle, kind === "tiff" ? make.tiff(2) : kind === "one page" ? make.tiff(1) : await make[kind]());
+		const file = await handle.getFile();
+		(await import("/src/functions.js")).open_from_file(file, handle);
+		return file.size;
+	}, [kind, name]);
+	await expect.poll(() => page.evaluate(() => file_name)).toBe(name);
+	return size;
+};
+
+for (const [family, open] of families) {
+	test(`${family}: a file with pages, an animation or raw data in it is not written over: said so, and Save is Save as`, async ({ page }) => {
+		await prepare(page);
+		await open(page);
+		for (const [kind, name] of [["tiff", "scan.tif"], ["png", "moves.png"], ["webp", "moves.webp"], ["one page", "photo.NEF"]]) {
+			const size = await open_file_with_more(page, kind, name);
+			await expect(message(page), name).toContainText("more in it than this one picture");
+			await message(page).getByRole("button", { name: "OK" }).click();
+			expect(await state(page), name).toMatchObject({ name, handle: null, saved: true });
+			await paint(page);
+			await page.keyboard.press("Control+s");
+			await expect(own_window(page), name).toBeVisible();
+			await own_window(page).getByRole("button", { name: "Cancel" }).click();
+			expect(await page.evaluate(async (name) => (await (await window.t.file(name)).getFile()).size, name), name).toBe(size);
+			await page.evaluate(() => { saved = true; });
+		}
+		expect(await page.evaluate(() => window.t.opened)).toBe(0);
+		// One page, and called what it is: written, as before.
+		await open_file_with_more(page, "one page", "page.TIFF");
+		expect(await state(page)).toMatchObject({ handle: "page.TIFF" });
+		await expect(message(page)).toHaveCount(0);
+	});
+}
+
+test("Save as while Ctrl+S still writes: the drawing goes with the new file, whichever is ready first", async ({ page }) => {
+	await prepare(page, { pickers: true });
+	await openJust(page);
+	await open_file(page, "a.png");
+	await paint(page);
+	await page.evaluate(() => {
+		window.t.answer = "b.jpg";
+		window.t.before_writing = () => {
+			window.t.before_writing = null; // (only the first one waits)
+			return new Promise((resolve) => { window.t.go_on = resolve; });
+		};
+	});
+	await page.keyboard.press("Control+s");
+	await page.waitForFunction(() => window.t.go_on);
+	await page.keyboard.press("F12");
+	await expect.poll(() => state(page)).toMatchObject({ name: "b.jpg", handle: "b.jpg" });
+	await page.evaluate(() => { window.t.go_on(); });
+	await expect.poll(async () => (await look(page, "a.png")).middle).toEqual(BLUE);
+	await page.waitForTimeout(200);
+	expect(await state(page)).toMatchObject({ name: "b.jpg", format: "image/jpeg", handle: "b.jpg", saved: true });
+});
+
+test("an answer about one drawing does nothing to the one opened meanwhile", async ({ page, guard }) => {
+	guard.allowErrors.push(/changed elsewhere/);
+	await prepare(page);
+	await openJust(page);
+	await open_file(page, "a.png");
+	await paint(page);
+	await page.waitForTimeout(20);
+	await page.evaluate(async () => { await window.t.make("a.png", "#00ff00", "image/png"); });
+	await page.keyboard.press("Control+s");
+	await expect(message(page)).toContainText("changed elsewhere");
+	await page.evaluate(() => { saved = true; });
+	await open_file(page, "b.png");
+	await paint(page);
+	await message(page).getByRole("button", { name: "Overwrite" }).click();
+	await page.waitForTimeout(400);
+	expect((await look(page, "b.png")).middle).toEqual(RED);
+	expect(await page.evaluate(() => window.t.opened)).toBe(0);
+});
+
+test("the graphics memory is lost: Ctrl+S does not write the blank canvas into the file; opened again, it has its file", async ({ page }) => {
+	await prepare(page);
+	await openJust(page);
+	await open_file(page, "a.png");
+	await paint(page);
+	await page.keyboard.press("Control+s");
+	await wait_until_saved(page);
+	await waitForAutosave(page);
+	await expect.poll(() => stored_file(page)).toMatchObject({ handle: "a.png" });
+	await page.evaluate(() => {
+		sessionStorage["jspaint canvas lost"] = Date.now(); // (the second time: the app stays open)
+		main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
+		main_canvas.dispatchEvent(new Event("contextlost"));
+		main_canvas.dispatchEvent(new Event("contextrestored"));
+	});
+	await message(page).getByRole("button", { name: "OK" }).click();
+	await page.keyboard.press("Control+s");
+	await expect(own_window(page)).toBeVisible();
+	expect((await look(page, "a.png")).middle).toEqual(BLUE);
+	await page.reload();
+	await expect.poll(() => state(page)).toMatchObject({ name: "a.png", handle: "a.png" });
+});
+
+test("a project over the limits is refused before the system's window empties the chosen file", async ({ page, guard }) => {
+	guard.allowErrors.push(/could not be saved/);
+	await prepare(page, { pickers: true });
+	await openJust(page);
+	await paint(page);
+	await page.evaluate(async () => {
+		await window.t.write(await window.t.file("old.paint"), "the old one");
+		window.t.answer = "old.paint";
+		const { empty_picture } = await import("/src/picture-snapshots.js");
+		const empty = empty_picture(main_canvas.width, main_canvas.height);
+		(await import("/src/functions.js")).change_layers("Many", ({ list, active, background }) => ({ background, active, list: [...list, ...Array.from({ length: 1000 }, () => ({ hidden: false, picture: empty }))] }));
+	});
+	await page.keyboard.press("Control+Shift+S");
+	await expect(message(page)).toContainText("The file could not be saved.");
+	expect(await page.evaluate(async () => (await (await window.t.file("old.paint")).getFile()).size)).toBe(11);
+});
+
+test("the browser's Back to a drawing nobody drew on: an empty one, not the last one under a second name", async ({ page }) => {
+	await prepare(page);
+	await openJust(page);
+	const first = await page.evaluate(() => location.hash);
+	await open_file(page, "a.png");
+	const second = await page.evaluate(() => location.hash);
+	await paint(page);
+	await page.goBack();
+	expect(await page.evaluate(() => location.hash)).toBe(first);
+	await expect.poll(() => state(page)).toMatchObject({ name: "Untitled", handle: null, saved: true });
+	const middle = () => page.evaluate(() => [...main_ctx.getImageData(150, 100, 1, 1).data].map((value) => Math.round(value / 51) * 51));
+	expect(await middle()).toEqual([255, 255, 255, 255]);
+	await page.goForward();
+	expect(await page.evaluate(() => location.hash)).toBe(second);
+	await expect.poll(middle).toEqual(BLUE);
+	expect(await state(page)).toMatchObject({ name: "a.png", handle: "a.png", saved: false });
 });
 // #endregion

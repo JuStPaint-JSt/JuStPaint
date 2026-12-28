@@ -458,13 +458,23 @@ async function open_project(file, check_size) {
 }
 
 /**
+ * Throws if there are more layers than a project may have here.
+ * @param {boolean[]} has_picture for each layer
+ * @param {number} width
+ * @param {number} height
+ */
+function check_layers(has_picture, width, height) {
+	if (has_picture.length > MAX_LAYERS || has_picture.filter(Boolean).length * width * height > MAX_PIXELS) {
+		throw new RangeError("too many layers of this size");
+	}
+}
+
+/**
  * @param {Omit<PaintProject, "list"> & { list: { get_image: (() => Promise<ImageBitmap>) | null, hidden: boolean }[] }} project
  * @returns {Promise<Blob>}
  */
 async function make_project({ width, height, background, active, list }) {
-	if (list.length > MAX_LAYERS || list.filter(({ get_image }) => get_image).length * width * height > MAX_PIXELS) {
-		throw new RangeError("too many layers of this size");
-	}
+	check_layers(list.map(({ get_image }) => Boolean(get_image)), width, height);
 	const zipped = await in_workers(list.map(({ get_image }) => async () => {
 		const bitmap = get_image && await get_image();
 		return { message: { bitmap, width, height }, transfer: bitmap ? [bitmap] : [] };
@@ -472,4 +482,4 @@ async function make_project({ width, height, background, active, list }) {
 	return write_file({ width, height, background, active, hidden: list.flatMap(({ hidden }, i) => (hidden ? [i] : [])) }, zipped);
 }
 
-export { make_project, open_project, read_file, write_file };
+export { check_layers, make_project, open_project, read_file, write_file };

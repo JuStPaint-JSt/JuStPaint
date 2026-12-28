@@ -3,7 +3,7 @@
 /* global current_history_node, localize, main_canvas, pointer_active, redos, root_history_node, selection, text_tool_font, textbox, undos */
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
-import { are_you_sure, cancel, deselect, file_info, open_from_image_info, read_image_file, redo, restore_layers, show_error_message, undo, update_title } from "./functions.js";
+import { are_you_sure, cancel, deselect, file_info, open_from_image_info, read_image_file, redo, reset_document, restore_layers, show_error_message, undo, update_title } from "./functions.js";
 import { $G, debounce, free_canvas, make_canvas } from "./helpers.js";
 import { draw_layers, get_layers, is_empty, whole_canvas } from "./layers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
@@ -501,6 +501,7 @@ main_canvas.addEventListener("contextlost", () => {
 		return;
 	}
 	canvas_is_lost = true;
+	system_file_handle = null; // (Save would write the blank canvas over the file; the drawing's record keeps the link)
 	let last_time = 0;
 	try {
 		last_time = Number(sessionStorage[CANVAS_LOST_KEY] ?? 0);
@@ -517,7 +518,12 @@ main_canvas.addEventListener("contextlost", () => {
 // #endregion
 
 class LocalSession {
-	constructor(session_id) {
+	/**
+	 * @param {string} session_id
+	 * @param {boolean} [replaces] the canvas has the drawing of another session
+	 */
+	constructor(session_id, replaces = false) {
+		const node_before = current_history_node;
 		this.id = session_id;
 		const ls_key = `image#${session_id}`;
 		log(`Local storage key: ${ls_key}`);
@@ -849,6 +855,12 @@ class LocalSession {
 				});
 			} else {
 				// Nothing is stored. (The save: for what was drawn before the storage answered.)
+				if (replaces && !is_fresh && current_history_node === node_before) {
+					// WHY: the browser's Back to a drawing nobody drew on, which is not stored. The one that was open would stay
+					// here under this name, too, as saved.
+					reset_document();
+					$G.triggerHandler("view-reset");
+				}
 				has_canvas = true;
 				this.save_image_to_storage_soon();
 			}
@@ -960,6 +972,7 @@ const update_session_from_location_hash = () => {
 			log("Hash changed but the session ID is the same");
 		} else {
 			// @TODO: Ask if you want to save before starting a new session
+			const replaces = Boolean(current_session);
 			if (current_session) {
 				current_session.note();
 				deselect();
@@ -968,7 +981,7 @@ const update_session_from_location_hash = () => {
 				saved = true; // (its autosave has it, and it is remembered as not saved)
 			}
 			log(`Starting a new LocalSession, ID: ${session_id}`);
-			current_session = new LocalSession(session_id);
+			current_session = new LocalSession(session_id, replaces);
 		}
 	} else {
 		log("No valid session ID in hash");
