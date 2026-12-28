@@ -40,13 +40,13 @@ const place = (page, selector) => page.locator(selector).evaluate((element) => {
 const resize = (page, width, height) => page.evaluate(async ([width, height]) => { (await import("./src/functions.js")).resize_canvas_and_save_dimensions(width, height); }, [width, height]);
 const tip = (page, name) => page.locator(`.just-toolbar [data-tooltip="${name}"], .just-toolbar [aria-label="${name}"]`).first();
 /** Drags in the picture's pixels. */
-const drag = async (page, points) => {
+const drag = async (page, points, steps = 6) => {
 	const { x, y } = await page.locator(".main-canvas").boundingBox();
 	const at = ([px, py]) => [x + px, y + py];
 	await page.mouse.move(...at(points[0]));
 	await page.mouse.down();
 	for (const point of points.slice(1)) {
-		await page.mouse.move(...at(point), { steps: 6 });
+		await page.mouse.move(...at(point), { steps });
 	}
 	await page.mouse.up();
 	await page.waitForTimeout(80);
@@ -258,25 +258,22 @@ async function write_text(page, box, parts, size) {
 	await page.mouse.move(5, 5);
 	await page.waitForTimeout(300);
 }
-/** Long waves with a thick round brush, each a step of the history. */
+/** Long waves with the version's own Brush, by hand: its edges are as they were then (soft ones came with 2.1.0). */
 async function strokes(page, count) {
-	await page.evaluate(async (count) => {
-		const { undoable } = await import("./src/functions.js");
-		const COLORS = ["#ff4c6b", "#ff8b3d", "#ffc62e", "#2fae78", "#22b8c9", "#0078d7", "#8e44ff", "#e3008c", "#04203f"];
-		const { width, height } = main_canvas;
-		for (let i = 0; i < count; i++) {
-			undoable({ name: "Brush" }, () => {
-				main_ctx.save();
-				Object.assign(main_ctx, { strokeStyle: COLORS[i % COLORS.length], lineWidth: 18, lineCap: "round", lineJoin: "round" });
-				main_ctx.beginPath();
-				for (let t = 0; t <= 1; t += 0.01) {
-					main_ctx.lineTo(width * (0.06 + 0.88 * t), height * (0.2 + 0.6 * i / Math.max(1, count - 1) + 0.13 * Math.sin(t * 7 + i * 0.35)));
-				}
-				main_ctx.stroke();
-				main_ctx.restore();
-			});
-		}
-	}, count);
+	const COLORS = ["#ff4c6b", "#ff8b3d", "#ffc62e", "#2fae78", "#22b8c9", "#0078d7", "#8e44ff"];
+	await page.locator('.tool[title="Brush"]').click();
+	const [width, height] = await page.evaluate(() => [main_canvas.width, main_canvas.height]);
+	for (let i = 0; i < count; i++) {
+		await page.evaluate((color) => {
+			/* global brush_size:writable */
+			brush_size = 18;
+
+			selected_colors.foreground = color;
+			$(window).trigger("option-changed");
+		}, COLORS[i % COLORS.length]);
+		await drag(page, Array.from({ length: 61 }, (_, k) => k / 60).map((t) => [width * (0.06 + 0.88 * t), height * (0.2 + 0.6 * i / Math.max(1, count - 1) + 0.13 * Math.sin(t * 7 + i * 0.35))]), 1);
+	}
+	await page.mouse.move(5, 5);
 	await page.waitForTimeout(200);
 }
 
