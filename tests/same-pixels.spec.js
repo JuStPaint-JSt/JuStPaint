@@ -1,8 +1,8 @@
 // The quick ways to draw (audit of 2026-12-28) against the plain ones, which are kept here as the truth, over random
 // input. Compared on the graphics card, enlarged 128 times: pixels that are read have Brave's noise in them (D-035).
 /* global current_history_node, main_canvas, main_ctx, pointer:writable, pointer_previous:writable, pointer_start:writable, selected_colors, selection */
-/* global get_tool_by_id, stroke_size:writable, tool_transparent_mode:writable, transparency:writable, undos, update_fill_and_stroke_colors_and_lineWidth */
-/* exported pointer, pointer_previous, pointer_start, stroke_size, tool_transparent_mode, transparency */
+/* global brush_size:writable, eraser_size:writable, get_tool_by_id, pencil_size:writable, stroke_size:writable, tool_transparent_mode:writable, transparency:writable, undos, update_fill_and_stroke_colors_and_lineWidth */
+/* exported brush_size, eraser_size, pencil_size, pointer, pointer_previous, pointer_start, stroke_size, tool_transparent_mode, transparency */
 import { test, expect } from "./fixtures.js";
 import { openApp, openJust } from "./helpers.js";
 
@@ -433,5 +433,65 @@ for (const [family, open, zoom] of /** @type {const} */ ([["Win98", openApp, 1],
 				expect(await page.evaluate(() => window.is_covered()), id).toBe(false);
 			}
 		}
+	});
+}
+
+for (const zoom of [0.3, 0.42, 0.7]) {
+	test(`Just at ${zoom * 100} %: a finished stroke is drawn alone, and looks as if all of the picture was`, async ({ page }) => {
+		await openJust(page);
+		await prepare(page);
+		await page.evaluate((zoom) => {
+			const { f, make_canvas, make_random, make_picture, show, difference } = window.lab;
+			show(make_picture(make_random(23), 1400, 1000, true), true);
+			f.set_magnification(zoom);
+			$(window).triggerHandler("session-update");
+			// How much is averaged for the smallest zooms: each time all of the canvas that is drawn.
+			window.averaged = 0;
+			const { prototype } = CanvasRenderingContext2D;
+			const { drawImage } = prototype;
+			prototype.drawImage = function (image, ...args) {
+				if (this.imageSmoothingQuality === "high" && this.imageSmoothingEnabled && this.canvas.className === "just-canvas-preview") {
+					window.averaged = Math.max(window.averaged, image.width * image.height);
+				}
+				return drawImage.call(this, image, ...args);
+			};
+			const frames = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))); });
+			/** How far what is shown is from the same drawn anew, all of it. */
+			window.compare = async () => {
+				await frames();
+				const preview = document.querySelector(".just-canvas-preview");
+				const shown = make_canvas(preview);
+				$(window).triggerHandler("session-update");
+				await frames();
+				return difference(shown, preview);
+			};
+			window.frames_shown = frames;
+		}, zoom);
+		const { x, y } = await page.locator(".main-canvas").boundingBox();
+		const off = [];
+		const averaged = [];
+		for (const [i, [id, size, color]] of [["TOOL_BRUSH", 30, "#c81e28"], ["TOOL_PENCIL", 9, "#1e3cc8"], ["TOOL_ERASER", 40, "#000000"], ["TOOL_BRUSH", 60, "rgba(20, 160, 60, 0.5)"]].entries()) {
+			await page.evaluate(([id, size, color]) => {
+				window.lab.f.select_tool(get_tool_by_id(id));
+				brush_size = pencil_size = eraser_size = size;
+				selected_colors.foreground = color;
+				$(window).trigger("option-changed");
+			}, [id, size, color]);
+			await page.mouse.move(x + 60 + i * 20, y + 60);
+			await page.evaluate(() => window.frames_shown());
+			await page.mouse.down();
+			await page.mouse.move(x + 140, y + 90 + i * 30, { steps: 6 });
+			await page.evaluate(() => window.frames_shown().then(() => { window.averaged = 0; }));
+			await page.mouse.up();
+			await page.evaluate(() => window.frames_shown());
+			averaged.push(await page.evaluate(() => window.averaged));
+			off.push(await page.evaluate(() => window.compare()));
+		}
+		for (const step of ["undo", "undo", "redo"]) {
+			await page.evaluate((step) => { window.lab.f[step](); }, step);
+			off.push(await page.evaluate(() => window.compare()));
+		}
+		expect(Math.max(...off)).toBeLessThanOrEqual(4); // (of 255: the levels of a part and of the whole are rounded apart, D-055)
+		expect(Math.max(...averaged)).toBeLessThan(700 * 500 / 2); // (all of it is 700 x 500)
 	});
 }

@@ -1,5 +1,5 @@
 // @ts-check
-/* global $canvas_area, magnification, main_canvas, pointer, pointer_active, pointer_over_canvas, pointer_previous, selected_tools, selection, stroke_size, textbox */
+/* global $canvas_area, current_history_node, magnification, main_canvas, pointer, pointer_active, pointer_over_canvas, pointer_previous, selected_tools, selection, stroke_size, textbox */
 // How the Just UI shows the picture where one picture pixel is not a whole
 // number of device pixels (D-037): below 100 % smoothly scaled, without
 // dropping thin lines, and at every such zoom with what is being drawn (a
@@ -95,6 +95,8 @@ const crop = { x: 0, y: 0, width: 0, height: 0 };
 let painted = /** @type {Box | null} */ (null);
 /** Where the stroke in progress has painted so far. */
 let stroke = /** @type {Box | null} */ (null);
+/** The picture as the history had it at the last change. */
+let shown_picture = /** @type {import("../picture-snapshots.js").PictureSnapshot | null} */ (null);
 /** Where the cursor and shape previews were in the last frame. */
 let last_extent = /** @type {Box | null} */ (null);
 /** The open shape with the style under the pointer, in place of the one on the picture. */
@@ -516,7 +518,17 @@ function on_tool_painted(tool) {
 // An opened picture and a restored autosave fire only "view-reset".
 // update_helper_layer() redraws in the next frame.
 const on_history_change = () => {
-	redraw_all = true;
+	const { picture } = current_history_node;
+	if (stroke && !redraw_all && !get_layers() && picture.base && picture.base === shown_picture) {
+		// WHY not all of it after a stroke: below 50 % the browser makes averaged levels of the whole half for
+		// that, anew for each stroke, and keeps the old ones: 150 MB on the graphics card after 25 strokes on
+		// 3072x2048. A part goes through the small scratch canvases.
+		const { image, x, y } = picture;
+		painted = union(painted, union(stroke, { x1: x, y1: y, x2: x + image.width, y2: y + image.height }));
+	} else {
+		redraw_all = true;
+	}
+	shown_picture = picture;
 	stroke = null;
 	update_helper_layer();
 };
@@ -539,6 +551,7 @@ function set_canvas_view_active(on) {
 		$G.on("session-update view-reset", on_history_change);
 	}
 	stroke = null;
+	shown_picture = null; // (it would keep an old drawing in memory while the Win98 UI is on)
 	redraw_all = true;
 	refresh_canvas_view(false);
 }
