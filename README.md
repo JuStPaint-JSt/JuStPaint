@@ -266,13 +266,14 @@ Measured, never estimated; the method, the machine and the ranges are in
 [`docs/MEASURE.md`](docs/MEASURE.md). JuStPaint takes **about 2 MB** on your
 device, both interfaces included (JS Paint's desktop downloads:
 [84-117 MB](https://github.com/1j01/jspaint/releases/tag/v1.1.0)). Next to JS
-Paint 1.1.0, the version it is based on (2026-12-24, Intel i5-8250U, Linux,
-Brave; JuStPaint 2.0.0):
+Paint 1.1.0, the version it is based on (Intel i5-8250U, Linux, Brave; the start:
+2026-12-28, JuStPaint 3.2.0, both apps opened before; the rest: 2026-12-24,
+JuStPaint 2.0.0):
 
 |  | JS Paint 1.1.0 | JuStPaint, Just | JuStPaint, classic interface |
 |---|---|---|---|
-| Start, nothing cached | 543 ms | 304 ms | 265 ms |
-| Start, installed app | - (no Service Worker) | 148 ms | 139 ms |
+| Start, the browser already running | 308 ms | 92 ms | not measured |
+| Start, no browser running | 898 ms | 487 ms | not measured |
 | Memory of the page (PSS) | 183 MiB | 121 MiB | 112 MiB |
 | Memory after 50 strokes on a 3072x2048 picture, graphics memory included | 2.4 GB | 0.7 GB | 0.5 GB |
 | Received at start (no compression) | 4.1 MB in 113 requests, plus 23 to other sites (blocked) | 1.0 MB in 63 requests | 0.8 MB in 57 requests |
