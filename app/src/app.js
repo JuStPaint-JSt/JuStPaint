@@ -693,7 +693,7 @@ $G.on("keydown", (e) => {
 	) {
 		const plus = e.code === "NumpadAdd" || e.key === "+" || e.key === "=";
 		const minus = e.code === "NumpadSubtract" || e.key === "-";
-		const delta = Number(plus) - Number(minus); // const delta = +plus++ -minus--; // Δ = ±±±±
+		const delta = Number(plus) - Number(minus);
 
 		// WHY (D-037, owner after Q56-Q60): upstream's caps (500 px, the
 		// pencil 50), past the Size slider's 248 px; in the Just family the

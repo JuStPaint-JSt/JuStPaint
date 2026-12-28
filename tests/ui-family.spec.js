@@ -1,6 +1,7 @@
 // UI families (D-031, D-036): the Win98 chrome and the Just chrome share one
 // engine; each is built only when its family is in use.
 /* global current_history_node, main_canvas, root_history_node, selected_tool */
+import { globSync, readFileSync } from "node:fs";
 import { test, expect } from "./fixtures.js";
 import { canvasHash, closeMenus, dragOnCanvas, menu, openApp, openJust, start_in } from "./helpers.js";
 
@@ -284,6 +285,14 @@ for (const family of ["win98", "just"]) {
 		}
 	});
 }
+
+// WHY: a single character above U+00FF (an arrow, an em-dash, an emoji, also in a comment) makes the browser keep
+// all of the file with two bytes for each character. Written as \u2588 or \u{1F313} it costs nothing.
+test("our scripts have no character above U+00FF", () => {
+	const wide = globSync("app/src/**/*.js").flatMap((file) =>
+		readFileSync(file, "utf8").split("\n").flatMap((line, i) => (/[^\0-\xFF]/.test(line) ? `${file}:${i + 1}: ${line.trim()}` : [])));
+	expect(wide).toEqual([]);
+});
 
 /* global make_canvas, pointer, showMessageBox */
 test("the message box sound plays, and its audio context goes after it (D-048)", async ({ page }) => {

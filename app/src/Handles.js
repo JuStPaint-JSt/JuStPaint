@@ -57,14 +57,14 @@ function Handles(options) {
 	/** @type {{ show_use: () => void, get_size: () => number, place: (size: number, x: number, y: number) => void }[]} */
 	const parts = [];
 	[
-		[HANDLE_TOP, HANDLE_RIGHT], // ↗
-		[HANDLE_TOP, HANDLE_MIDDLE], // ↑
-		[HANDLE_TOP, HANDLE_LEFT], // ↖
-		[HANDLE_MIDDLE, HANDLE_LEFT], // ←
-		[HANDLE_BOTTOM, HANDLE_LEFT], // ↙
-		[HANDLE_BOTTOM, HANDLE_MIDDLE], // ↓
-		[HANDLE_BOTTOM, HANDLE_RIGHT], // ↘
-		[HANDLE_MIDDLE, HANDLE_RIGHT], // →
+		[HANDLE_TOP, HANDLE_RIGHT],
+		[HANDLE_TOP, HANDLE_MIDDLE],
+		[HANDLE_TOP, HANDLE_LEFT],
+		[HANDLE_MIDDLE, HANDLE_LEFT],
+		[HANDLE_BOTTOM, HANDLE_LEFT],
+		[HANDLE_BOTTOM, HANDLE_MIDDLE],
+		[HANDLE_BOTTOM, HANDLE_RIGHT],
+		[HANDLE_MIDDLE, HANDLE_RIGHT],
 	].forEach(([y_axis, x_axis]) => {
 		const $h = $(E("div")).addClass("handle");
 		$h.appendTo($handles_container);
