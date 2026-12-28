@@ -102,3 +102,18 @@ test("the dimming behind the tour fades with it; the hidden layer's bar goes the
 	await go_on();
 	await expect(page.locator(".just-layer-bar")).toBeHidden();
 });
+
+test("Animations off: no rule gives anything a transition or an animation, in Settings neither (D-082)", async ({ page }) => {
+	await openJust(page, "just-light.css", { animation: "off" });
+	await press(page, ".just-open-settings");
+	await expect(page.locator(".just-expander summary").first()).toBeVisible();
+	const moving = () => page.evaluate(() => [...document.querySelectorAll("body *")].flatMap((element) => ["", "::before", "::after"].filter((pseudo) => {
+		const style = getComputedStyle(element, pseudo || null);
+		return /[1-9]/.test(style.transitionDuration + style.transitionDelay) || style.animationName !== "none";
+	}).map((pseudo) => `${element.tagName}.${element.getAttribute("class")}${pseudo}`)));
+	expect(await moving()).toEqual([]); // (the arrows of the lists turned)
+	// (And with them on, the arrow still turns.)
+	await page.locator(".just-toggle-card input").first().click();
+	await expect(page.locator("html.just-animations")).toHaveCount(1);
+	expect((await moving()).join()).toContain("just-icon");
+});

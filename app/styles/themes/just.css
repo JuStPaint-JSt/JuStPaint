@@ -1509,7 +1509,6 @@ html[data-just-cursor="text"] .main-canvas {
 .just-expander summary .just-icon:last-child {
 	width: 12px;
 	height: 12px;
-	transition: transform 0.1s;
 }
 .just-expander[open] summary .just-icon:last-child {
 	transform: rotate(180deg);
@@ -2557,6 +2556,9 @@ input:invalid {
 }
 .just-animations .just-settings-open :is(.just-toolbar, .just-side) {
 	opacity: 0;
+}
+.just-animations .just-expander summary .just-icon:last-child {
+	transition: transform 0.1s;
 }
 .just-animations .just-expander > .just-radios {
 	transition: transform 333ms var(--just-brake);
