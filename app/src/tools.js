@@ -1268,6 +1268,49 @@ class StrokeMask {
 		}
 	}
 }
+
+/** The canvas of the last shape, clear, for the next one. @type {PixelCanvas | null} */
+let spare_canvas = null;
+const release_spare_canvas = debounce(() => {
+	free_canvas(spare_canvas);
+	spare_canvas = null;
+}, STROKE_MASK_IDLE_MS);
+/** @param {CanvasRenderingContext2D} ctx @param {MaskBox | null} [box] */
+const clear_box = (ctx, box) => {
+	if (box) {
+		ctx.clearRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1);
+	}
+};
+/**
+ * A clear canvas as big as the picture, for a shape while it is drawn or changed.
+ * WHY kept after that: as the masks above. Each drag of a shape's handle, and each arrow key,
+ * took and freed another 24 MB of a 3000x2000 picture.
+ * @returns {PixelCanvas}
+ */
+function take_shape_canvas() {
+	release_spare_canvas.cancel();
+	const { width, height } = main_canvas;
+	let canvas = spare_canvas;
+	spare_canvas = null;
+	if (canvas?.width !== width || canvas.height !== height) {
+		free_canvas(canvas);
+		canvas = make_canvas(width, height);
+	}
+	canvas.ctx.save();
+	return canvas;
+}
+/**
+ * @param {PixelCanvas} canvas from take_shape_canvas()
+ * @param {MaskBox | null} drawn the part that is not clear
+ */
+function give_back_shape_canvas(canvas, drawn) {
+	canvas.ctx.restore(); // (colors, line width...)
+	clear_box(canvas.ctx, drawn);
+	free_canvas(spare_canvas); // (Shift+click: several tools at once)
+	spare_canvas = canvas;
+	release_spare_canvas();
+}
+
 // Another picture (File > New, Open): the old one's mask size is of no use.
 $G.on("view-reset", () => {
 	if (!pointer_active) {
@@ -1564,13 +1607,20 @@ function set_up_tool(tool) {
 		// Around these points it is drawn: the preview and the history take that part.
 		tool.shape_points = [];
 
+		/** How far around the points, with the size it was drawn with. */
+		let reach = 0;
+		/** The part of its canvas that has something. */
+		const drawn_part = () => (tool.shape_points.length ? box_around(tool.shape_points, reach) : null);
+
 		tool.begin_shape = () => {
-			tool.shape_canvas = make_canvas(main_canvas.width, main_canvas.height);
+			tool.free_shape();
+			tool.shape_canvas = take_shape_canvas();
 		};
 		tool.draw_shape = (points, shape = tool.shape) => {
-			tool.shape_points = points;
 			const { ctx } = tool.shape_canvas;
-			ctx.clearRect(0, 0, tool.shape_canvas.width, tool.shape_canvas.height);
+			clear_box(ctx, drawn_part());
+			tool.shape_points = points;
+			reach = Math.max(2, stroke_size) * 2;
 			if (tool.draw_points) {
 				if (!draws_nothing(tool)) {
 					tool.draw_points(ctx, points);
@@ -1598,13 +1648,19 @@ function set_up_tool(tool) {
 		};
 		/** Puts it on the picture. @returns {import("./picture-snapshots.js").PictureBox} where */
 		tool.end_shape = () => {
-			const box = box_around(tool.shape_points, Math.max(2, stroke_size) * 2);
-			main_ctx.drawImage(tool.shape_canvas, 0, 0);
+			const box = drawn_part();
+			const [x, y] = [Math.max(0, box.x1), Math.max(0, box.y1)];
+			const [width, height] = [Math.min(main_canvas.width, box.x2) - x, Math.min(main_canvas.height, box.y2) - y];
+			if (width > 0 && height > 0) {
+				main_ctx.drawImage(tool.shape_canvas, x, y, width, height, x, y, width, height);
+			}
 			tool.free_shape();
 			return box;
 		};
 		tool.free_shape = () => {
-			free_canvas(tool.shape_canvas);
+			if (tool.shape_canvas) {
+				give_back_shape_canvas(tool.shape_canvas, drawn_part());
+			}
 			tool.shape_canvas = null;
 			tool.shape_points = [];
 		};
@@ -1782,7 +1838,7 @@ tools.forEach(set_up_tool);
 
 
 export {
-	TEXTURED_BRUSHES, has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity, set_up_tool,
+	TEXTURED_BRUSHES, clear_box, give_back_shape_canvas, has_soft_edges, set_magnifier_zoom, set_shape_keeper, set_soft_brush, set_stroke_opacity, set_up_tool, take_shape_canvas,
 	TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER,
 	TOOL_FILL, TOOL_FREE_FORM_SELECT, TOOL_LINE, TOOL_MAGNIFIER,
 	TOOL_PENCIL, TOOL_PICK_COLOR, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, TOOL_TEXT,

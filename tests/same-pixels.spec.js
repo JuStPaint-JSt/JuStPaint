@@ -1,7 +1,7 @@
 // The quick ways to draw (audit of 2026-12-28) against the plain ones, which are kept here as the truth, over random
 // input. Compared on the graphics card, enlarged 128 times: pixels that are read have Brave's noise in them (D-035).
 /* global current_history_node, main_canvas, main_ctx, pointer:writable, pointer_previous:writable, pointer_start:writable, selected_colors, selection */
-/* global stroke_size:writable, tool_transparent_mode:writable, transparency:writable, undos */
+/* global stroke_size:writable, tool_transparent_mode:writable, transparency:writable, undos, update_fill_and_stroke_colors_and_lineWidth */
 /* exported pointer, pointer_previous, pointer_start, stroke_size, tool_transparent_mode, transparency */
 import { test, expect } from "./fixtures.js";
 import { openApp, openJust } from "./helpers.js";
@@ -82,12 +82,14 @@ const prepare = (page) => page.evaluate(async () => {
 	};
 	/** Uses a tool as the pointer does, along points of the picture; `look` before the button is released. */
 	const drag = (id, points, look) => {
-		const tool = f.get_tool_by_id(id);
+		const tool = typeof id === "string" ? f.get_tool_by_id(id) : id;
 		f.select_tool(tool);
 		pointer_start = pointer_previous = pointer = { ...points[0] };
+		update_fill_and_stroke_colors_and_lineWidth(tool);
 		tool.pointerdown?.(main_ctx, pointer.x, pointer.y);
 		for (const point of points) {
 			pointer = { ...point };
+			update_fill_and_stroke_colors_and_lineWidth(tool);
 			tool.paint?.(main_ctx, pointer.x, pointer.y);
 			pointer_previous = pointer;
 		}
@@ -257,3 +259,73 @@ test("a color within 1 is found and replaced as channel by channel", async ({ pa
 	});
 	expect(wrong).toEqual([]);
 });
+
+for (const [family, open] of both) {
+	test(`${family}: a shape on the canvas kept from the one before is as on a new one, and all of it is in its box`, async ({ page }) => {
+		await open(page);
+		await prepare(page);
+		const { wrong, canvases, shapes } = await page.evaluate(async () => {
+			const { f, make_canvas, make_random, difference, make_picture, show, drag } = window.lab;
+			const { tools } = await import("/src/tools.js");
+			const is_just = document.documentElement.dataset.uiFamily === "just";
+			/** @type {Tool[]} */
+			let all = tools.filter((tool) => tool.shape);
+			let textures = { stroke: "", fill: "" };
+			let open_shape = null;
+			if (is_just) {
+				const { path_shapes, load_shape_textures } = await import("/src/just/just-shapes.js");
+				await load_shape_textures();
+				({ shape_textures: textures } = await import("/src/just/just-ribbon.js"));
+				open_shape = await import("/src/just/just-open-shape.js");
+				all = [...all, ...path_shapes.map(({ tool }) => tool)];
+			}
+			const names = ["", "", "oil", "watercolor", "crayon", "natural_pencil", "marker"];
+			const random = make_random(17);
+			const pick = (list) => list[Math.floor(random() * list.length)];
+			const [wrong, canvases] = [[], new Set()];
+			show(make_picture(random, 360, 300, false), false);
+			// (Each tool in turn, twice; the one before has left other colors, sizes and places.)
+			for (const [n, tool] of [...all, ...all].entries()) {
+				stroke_size = pick([1, 2, 3, 5, 8, 21, 60]);
+				[tool.$options.stroke, tool.$options.fill] = tool.stroke_only ? [true, false] : pick([[true, false], [true, true], [false, true]]);
+				[selected_colors.foreground, selected_colors.background] = [pick(["#000000", "#c81e28", "rgba(30, 60, 200, 0.5)"]), pick(["#20a040", "#ffcc00"])];
+				Object.assign(textures, { stroke: is_just ? pick(names) : "", fill: is_just ? pick(names) : "" });
+				const at = () => ({ x: Math.floor(random() * 440) - 40, y: Math.floor(random() * 380) - 40 });
+				const points = Array.from({ length: 4 }, at);
+				const [first, last] = [points[0], points[3]];
+				f.deselect();
+				f.select_tool(tools[0]); // (puts down the shape before)
+				const expected = make_canvas(main_canvas);
+				const before = make_canvas(main_canvas);
+				drag(tool, points, () => {
+					canvases.add(tool.shape_canvas);
+					// The plain way: a new canvas, all of it.
+					const { shape_canvas, shape_points } = tool;
+					tool.shape_canvas = make_canvas(main_canvas.width, main_canvas.height);
+					tool.shape_points = [];
+					tool.draw_shape([first, last]);
+					expected.ctx.drawImage(tool.shape_canvas, 0, 0);
+					Object.assign(tool, { shape_canvas, shape_points });
+				});
+				const label = `${n} ${tool.id} ${stroke_size} ${JSON.stringify([textures, tool.$options.stroke, tool.$options.fill, first, last])}`;
+				if (difference(main_canvas, expected) !== 0) {
+					wrong.push(label);
+				}
+				if (is_just && open_shape.has_open_shape()) {
+					for (const [key, altKey] of [["ArrowRight", false], ["ArrowDown", false], ["ArrowLeft", true], ["ArrowDown", true]]) {
+						open_shape.handle_open_shape_key({ key, altKey, ctrlKey: false, metaKey: false, shiftKey: false, target: document.body });
+					}
+				}
+				f.undo();
+				if (difference(main_canvas, before) !== 0) {
+					wrong.push(`${label}: undone`);
+				}
+				f.redo();
+			}
+			return { wrong, canvases: canvases.size, shapes: all.length };
+		});
+		expect(wrong).toEqual([]);
+		expect(canvases).toBe(1);
+		expect(shapes).toBe(family === "Just" ? 21 : 4);
+	});
+}

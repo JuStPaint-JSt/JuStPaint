@@ -11,9 +11,9 @@ import { Handles } from "../Handles.js";
 import { OnCanvasObject } from "../OnCanvasObject.js";
 import { get_color_slots, select_color_slot } from "../color-slots.js";
 import { undo, update_helper_layer } from "../functions.js";
-import { $G, free_canvas, make_canvas, to_canvas_coords, turn } from "../helpers.js";
+import { $G, to_canvas_coords, turn } from "../helpers.js";
 import { box_around, draw_part_of_snapshot, take_snapshot, union } from "../picture-snapshots.js";
-import { TOOL_LINE, tools } from "../tools.js";
+import { TOOL_LINE, clear_box, give_back_shape_canvas, take_shape_canvas, tools } from "../tools.js";
 import { shape_textures } from "./just-ribbon.js";
 import { el, is_control, svg_el } from "./just-ui.js";
 
@@ -43,8 +43,10 @@ function try_on(put_on) {
 function stop_trying() {
 	if (tried) {
 		tried = null;
-		free_canvas(trial?.canvas);
-		trial = null;
+		if (trial) {
+			give_back_shape_canvas(trial.canvas, trial.box);
+			trial = null;
+		}
 		update_helper_layer();
 	}
 }
@@ -54,7 +56,9 @@ function get_trial() {
 		return null;
 	}
 	if (trial?.put_on !== tried) {
-		trial = open_shape.draw_trial(tried, trial?.canvas ?? make_canvas(main_canvas.width, main_canvas.height));
+		const canvas = trial?.canvas ?? take_shape_canvas();
+		clear_box(canvas.ctx, trial?.box);
+		trial = open_shape.draw_trial(tried, canvas);
 	}
 	return trial;
 }
@@ -339,7 +343,7 @@ class OpenShape extends OnCanvasObject {
 	}
 	/**
 	 * @param {() => void} put_on
-	 * @param {PixelCanvas} canvas as big as the picture
+	 * @param {PixelCanvas} canvas as big as the picture, and clear
 	 * @returns {Trial}
 	 */
 	draw_trial(put_on, canvas) {
