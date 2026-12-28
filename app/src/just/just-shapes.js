@@ -261,7 +261,7 @@ function put_coverage(ctx, { coverage, width, height, tiles }, color) {
 		ctx.putImageData(image, left, top);
 	});
 }
-/** The last one, as a shape is drawn again and again while it is open. @type {{ key: string, coverage: Uint8Array, pattern: CanvasPattern } | null} */
+/** The last one, as a shape is drawn again and again while it is open. @type {{ key: string, pattern: CanvasPattern } | null} */
 let last_fill = null;
 /**
  * @param {CanvasRenderingContext2D} ctx its fillStyle becomes the texture in that color
@@ -273,11 +273,10 @@ function set_textured_fill(ctx, texture, x, y) {
 	const color = String(ctx.fillStyle);
 	const key = `${texture} ${color}`;
 	if (last_fill?.key !== key) {
-		const { FILL_SIZE: size, TILE, make_fill } = textures;
-		const coverage = last_fill?.key.startsWith(`${texture} `) ? last_fill.coverage : make_fill(texture);
+		const { FILL_SIZE: size, TILE, get_fill } = textures;
 		const canvas = make_canvas(size, size);
-		put_coverage(canvas.ctx, { coverage, width: size, height: size, tiles: new Uint8Array((size / TILE) ** 2).fill(1) }, color);
-		last_fill = { key, coverage, pattern: ctx.createPattern(canvas, "repeat") };
+		put_coverage(canvas.ctx, { coverage: get_fill(texture), width: size, height: size, tiles: new Uint8Array((size / TILE) ** 2).fill(1) }, color);
+		last_fill = { key, pattern: ctx.createPattern(canvas, "repeat") };
 	}
 	last_fill.pattern.setTransform(new DOMMatrix([1, 0, 0, 1, Math.round(x), Math.round(y)]));
 	ctx.fillStyle = last_fill.pattern;

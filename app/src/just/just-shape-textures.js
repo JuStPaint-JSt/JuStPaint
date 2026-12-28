@@ -516,6 +516,18 @@ function make_fill(name) {
 	}
 	return Uint8Array.from(cover, (value) => Math.round(255 * value));
 }
+
+/** @type {Record<string, Uint8Array>} */
+const fills = {};
+/**
+ * WHY all of them are kept (256 KB each): making one takes 0.1 to 0.4 s, and in the list the pointer goes over
+ * every one, back and forth.
+ * @param {string} name of FILLS
+ */
+function get_fill(name) {
+	fills[name] ??= make_fill(name);
+	return fills[name];
+}
 // #endregion
 
-export { FILL_SIZE, FILLS, MARKER, OUTLINES, TILE, make_fill, paint_outline };
+export { FILL_SIZE, FILLS, MARKER, OUTLINES, TILE, get_fill, make_fill, paint_outline };
