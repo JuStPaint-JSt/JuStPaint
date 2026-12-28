@@ -192,3 +192,25 @@ test("what the tools use to look at the picture and to cut things out is given b
 	});
 	expect(left).toEqual({ fill: [], invert: [], free_form: [], transparent: [], nudge: [] });
 });
+
+test("a round brush has the same pixels on its small canvas as on upstream's, twice as wide", async ({ page }) => {
+	await openApp(page);
+	await prepare(page);
+	const wrong = await page.evaluate(() => {
+		const { im, make_canvas, difference } = window.lab;
+		const wrong = [];
+		for (let size = 1; size <= 500; size += size < 130 ? 1 : 23) {
+			const wide = Math.ceil(size * 2.1 / 2) * 2;
+			const [stamped, upstream] = [make_canvas(wide + 10, wide + 10), make_canvas(wide, wide)];
+			im.stamp_brush_canvas(stamped.ctx, wide / 2 + 5, wide / 2 + 5, "circle", size);
+			im.render_brush(upstream.ctx, "circle", size);
+			const placed = make_canvas(wide + 10, wide + 10);
+			placed.ctx.drawImage(upstream, 5, 5);
+			if (difference(stamped, placed) !== 0 || difference(placed, make_canvas(wide + 10, wide + 10)) === 0) {
+				wrong.push(size);
+			}
+		}
+		return wrong;
+	});
+	expect(wrong).toEqual([]);
+});

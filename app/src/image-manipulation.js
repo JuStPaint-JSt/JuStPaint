@@ -200,8 +200,17 @@ const get_brush_canvas_implementation = (brush_shape, brush_size) => {
 
 	// brush_canvas.ctx.fillStyle = brush_canvas.ctx.strokeStyle = "black";
 	render_brush(brush_canvas.ctx, brush_shape, brush_size);
-
-	return brush_canvas;
+	if (brush_shape !== "circle") {
+		return brush_canvas;
+	}
+	// WHY cut to its size: up to 20 of them are kept, and thick lines are stamped with them; the
+	// margin was three quarters of it. (Drawn on a small canvas right away some sizes get other
+	// pixels at the edge.)
+	const small_size = Math.ceil(brush_size / 2) * 2 + 2;
+	const small_canvas = make_canvas(small_size, small_size);
+	small_canvas.ctx.drawImage(brush_canvas, (small_size - canvas_size) / 2, (small_size - canvas_size) / 2);
+	free_canvas(brush_canvas);
+	return small_canvas;
 };
 // Cache size: 12 brush tool options + current brush + current pencil + current eraser + current shape stroke + a few
 const get_brush_canvas = memoize_synchronous_function(get_brush_canvas_implementation, 20);
