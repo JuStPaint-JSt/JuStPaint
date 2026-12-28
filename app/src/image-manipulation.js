@@ -4,7 +4,7 @@
 // import { localize } from "./app-localization.js";
 import { get_empty_color } from "./color-slots.js";
 import { cancel, deselect, on_every_layer, show_error_message, undoable } from "./functions.js";
-import { $G, TAU, debounce, free_canvas, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function, read_part } from "./helpers.js";
+import { $G, TAU, debounce, free_canvas, get_rgba_from_color, make_canvas, memoize_synchronous_function, read_part } from "./helpers.js";
 import { get_ui_family } from "./theme.js";
 
 const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
@@ -705,7 +705,7 @@ function draw_noncontiguous_fill(ctx, x, y, swatch) {
  *
  * The transformation function can change the size of the new canvas, and it will update the selection or document accordingly.
  *
- * @param {{name: string, icon: HTMLImageElement | HTMLCanvasElement}} meta - object containing the name and icon for undo history.
+ * @param {{name: string, icon: string | string[]}} meta - object containing the name and icon for undo history.
  * @param {(original_canvas: PixelCanvas, original_ctx: PixelContext, new_canvas: PixelCanvas, new_ctx: PixelContext) => void} fn - The image transformation function to apply.
  * @param {(outline: SelectionOutline) => SelectionOutline} [transform_outline] - the same for a free-form selection's outline; without it the outline goes (free rotation, skew: D-037 amendment after Q53)
  */
@@ -755,7 +755,7 @@ function apply_image_transformation(meta, fn, transform_outline) {
 function flip_horizontal() {
 	apply_image_transformation({
 		name: localize("Flip horizontal"),
-		icon: get_help_folder_icon("p_fliph.png"),
+		icon: "p_fliph.png",
 	}, (original_canvas, _original_ctx, new_canvas, new_ctx) => {
 		new_ctx.translate(new_canvas.width, 0);
 		new_ctx.scale(-1, 1);
@@ -766,7 +766,7 @@ function flip_horizontal() {
 function flip_vertical() {
 	apply_image_transformation({
 		name: localize("Flip vertical"),
-		icon: get_help_folder_icon("p_flipv.png"),
+		icon: "p_flipv.png",
 	}, (original_canvas, _original_ctx, new_canvas, new_ctx) => {
 		new_ctx.translate(0, new_canvas.height);
 		new_ctx.scale(1, -1);
@@ -796,7 +796,7 @@ function fill_corners(ctx) {
 function rotate(angle) {
 	apply_image_transformation({
 		name: `${localize("Rotate by angle")} ${angle / TAU * 360} ${localize("Degrees")}`,
-		icon: get_help_folder_icon(`p_rotate_${angle >= 0 ? "cw" : "ccw"}.png`),
+		icon: `p_rotate_${angle >= 0 ? "cw" : "ccw"}.png`,
 	}, (original_canvas, _original_ctx, new_canvas, new_ctx) => {
 		new_ctx.save();
 		switch (angle) {
@@ -907,13 +907,11 @@ function stretch_and_skew(x_scale, y_scale, h_skew, v_skew) {
 			(h_skew !== 0 || v_skew !== 0) ? (
 				(x_scale !== 1 || y_scale !== 1) ? localize("Stretch and Skew") : localize("Skew")
 			) : localize("Stretch"),
-		icon: get_help_folder_icon(
-			(h_skew !== 0) ? "p_skew_h.png" :
-				(v_skew !== 0) ? "p_skew_v.png" :
-					(y_scale !== 1) ? (
-						(x_scale !== 1) ? "p_stretch_both.png" : "p_stretch_v.png"
-					) : "p_stretch_h.png"
-		),
+		icon: (h_skew !== 0) ? "p_skew_h.png" :
+			(v_skew !== 0) ? "p_skew_v.png" :
+				(y_scale !== 1) ? (
+					(x_scale !== 1) ? "p_stretch_both.png" : "p_stretch_v.png"
+				) : "p_stretch_h.png",
 	}, (original_canvas, _original_ctx, new_canvas, new_ctx) => {
 		// (57 px of 800 come back as 56.99999999999999, which a canvas cuts to 56.)
 		const w = Number((original_canvas.width * x_scale).toFixed(6));

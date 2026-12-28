@@ -5,8 +5,6 @@
 
 /** @type {ImageFileFormat[]} */
 let image_formats = [];
-// const ext_to_image_formats = {}; // there can be multiple with the same extension, e.g. different bit depth BMP files
-// const mime_type_to_image_formats = {};
 /**
  * @param {string} mime_type
  * @param {string} name_and_exts
@@ -27,10 +25,6 @@ const add_image_format = (mime_type, name_and_exts, target_array = image_formats
 	// eslint-disable-next-line no-cond-assign
 	while (match = ext_regexp.exec(name_and_exts)) {
 		const ext = match[1];
-		// ext_to_image_formats[ext] = ext_to_image_formats[ext] || [];
-		// ext_to_image_formats[ext].push(format);
-		// mime_type_to_image_formats[mime_type] = mime_type_to_image_formats[mime_type] || [];
-		// mime_type_to_image_formats[mime_type].push(format);
 		format.extensions.push(ext);
 	}
 
@@ -47,42 +41,11 @@ add_image_format("image/x-bmp-1bpp", "Monochrome Bitmap (*.bmp;*.dib)");
 add_image_format("image/x-bmp-4bpp", "16 Color Bitmap (*.bmp;*.dib)");
 add_image_format("image/x-bmp-8bpp", "256 Color Bitmap (*.bmp;*.dib)");
 add_image_format("image/bmp", "24-bit Bitmap (*.bmp;*.dib)");
-// add_image_format("image/x-bmp-32bpp", "32-bit Transparent Bitmap (*.bmp;*.dib)");
 
 /** Not a picture: Windows 11 Paint's file with layers (D-098). @type {ImageFileFormat[]} */
 const project_formats = [];
 const PROJECT_FORMAT = "application/x-paint";
 add_image_format(PROJECT_FORMAT, "Paint project (*.paint)", project_formats);
-
-// For the Open dialog, show more general format categories, like "Bitmap Files", maybe "Icon Files", etc.
-// @TODO: probably need to do this differently for showOpenFilePicker...
-/*
-const image_format_categories = (image_formats) => {
-	image_formats = image_formats.filter((format) =>
-		!format.extensions.includes("bmp")
-	);
-	add_image_format("image/bmp", localize("Bitmap Files (*.bmp)").replace("(*.bmp)", "(*.bmp;*.dib)"), image_formats);
-	// add_image_format("", "Icon Files (*.ico;*.cur;*.ani;*.icns)", image_formats);
-	// add_image_format("", "All Picture Files", image_formats);
-	// add_image_format("", "All Files", image_formats);
-	image_formats.push({
-		// TODO: we don't treat formatID and mimeType interchangeably, do we?
-		formatID: "IMAGE_FILES",
-		mimeType: "image/*",
-		name: localize("All Picture Files"),
-		nameWithExtensions: localize("All Picture Files"),
-		extensions: image_formats.map((format) => format.extensions).flat(),
-	});
-	image_formats.push({
-		formatID: "ALL_FILES",
-		mimeType: "*" + "/*",
-		name: localize("All Files"),
-		nameWithExtensions: localize("All Files"),
-		extensions: ["*"], // Note: no other wildcard is allowed in the extension list
-	});
-	return image_formats;
-};
-*/
 
 // The palette formats AnyPalette can write: [id, name, file extensions], in
 // its order. WHY a copy: anypalette (378 KB) loads on first use (D-033), but

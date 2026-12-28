@@ -7,7 +7,7 @@
 // big again, nothing of them is lost.
 import { Handles } from "../Handles.js";
 import { get_tool_by_id, make_or_update_undoable } from "../functions.js";
-import { free_canvas, get_icon_for_tool, make_canvas, turn } from "../helpers.js";
+import { free_canvas, make_canvas, turn } from "../helpers.js";
 import { TOOL_SELECT } from "../tools.js";
 import { ARROWS, follow_turning, make_turning_handle, stretch } from "./just-open-shape.js";
 import { el } from "./just-ui.js";
@@ -112,7 +112,7 @@ function add_to_history(step) {
 		match: ({ name }) => name === step,
 		name: step,
 		update_name: true,
-		icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+		icon: get_tool_by_id(TOOL_SELECT).help_icon,
 		soft: true,
 	}, () => {}, () => null); // (the picture under it stays)
 }

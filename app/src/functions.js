@@ -11,7 +11,7 @@ import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 import { default_palette } from "./color-data.js";
 import { get_color_slots, get_empty_color, select_color_slot } from "./color-slots.js";
 import { PROJECT_FORMAT, image_formats, project_formats } from "./file-format-data.js";
-import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, get_help_folder_icon, get_icon_for_tool, load_script, make_canvas, render_access_key, start_in_field, to_canvas_coords } from "./helpers.js";
+import { $G, E, TAU, debounce, free_canvas, from_canvas_coords, get_canvas_padding, load_script, make_canvas, render_access_key, start_in_field, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_plain_outline, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, is_opaque, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { change_every_layer, get_layers, is_empty, layers_or_one, set_picture, whole_canvas, with_active } from "./layers.js";
 import { showMessageBox } from "./msgbox.js";
@@ -477,21 +477,6 @@ function set_magnification(new_scale, anchor_point, { client, moving = false } =
 /** @type {OSGUI$Window} */
 let $custom_zoom_window;
 
-let dev_custom_zoom = false;
-try {
-	dev_custom_zoom = localStorage.dev_custom_zoom === "true";
-} catch (_error) { /* ignore */ }
-if (dev_custom_zoom) {
-	$(() => {
-		show_custom_zoom_window();
-		$custom_zoom_window.css({
-			left: 80,
-			top: 50,
-			opacity: 0.5,
-		});
-	});
-}
-
 function show_custom_zoom_window() {
 	if ($custom_zoom_window) {
 		$custom_zoom_window.close();
@@ -687,7 +672,7 @@ function reset_canvas_and_history() {
 	redos.length = 0;
 	current_history_node = root_history_node = make_history_node({
 		name: localize("New"),
-		icon: get_help_folder_icon("p_blank.png"),
+		icon: "p_blank.png",
 	});
 	history_node_to_cancel_to = null;
 
@@ -838,12 +823,13 @@ function open_from_image_info(info, callback, canceled, into_existing_session, f
 		$G.triggerHandler("view-reset"); // a new picture: the Just UI picks its zoom (D-037)
 
 		current_history_node.name = localize("Open");
+		const has_layers = info.layers && get_ui_family() === "just"; // (their own pictures are the history's)
 		// The decoded bitmap is the canvas, pixel for pixel; undo draws it back.
-		current_history_node.picture = info.image instanceof ImageBitmap ? whole_picture(info.image) : take_snapshot();
-		current_history_node.icon = get_help_folder_icon("p_open.png");
+		current_history_node.picture = has_layers ? info.layers.list[info.layers.active].picture : info.image instanceof ImageBitmap ? whole_picture(info.image) : take_snapshot();
+		current_history_node.icon = "p_open.png";
 		// While this state is current, the autosave stores the file itself.
 		current_history_node.source_png = info.source_is_png ? info.source_blob : null;
-		if (info.layers && get_ui_family() === "just") {
+		if (has_layers) {
 			restore_layers(info.layers);
 		}
 
@@ -1075,12 +1061,12 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	});
 }
 
-/** The drawing whose user knows by now that a file has no layers. @type {HistoryNode | null} */
-let told_about_flattening = null;
+/** The drawings whose user knows by now that a file has no layers, by the start of their history. @type {WeakSet<HistoryNode>} */
+const told_about_flattening = new WeakSet(); // (not the start itself: it would keep all of a closed drawing in memory)
 /** Whether a file of this format would be this drawing's first one without its layers. @param {string} format_id */
 function is_first_flattening(format_id) {
 	const layers = get_layers()?.list ?? [];
-	return format_id !== PROJECT_FORMAT && (layers.length > 1 || layers[0]?.hidden) && told_about_flattening !== root_history_node; // (a layer alone loses nothing)
+	return format_id !== PROJECT_FORMAT && (layers.length > 1 || layers[0]?.hidden) && !told_about_flattening.has(root_history_node); // (a layer alone loses nothing)
 }
 /**
  * @param {() => void} [maybe_saved_callback]
@@ -1117,7 +1103,7 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 			if (answer === "project") {
 				file_save_as(maybe_saved_callback, update_from_saved, PROJECT_FORMAT);
 			} else if (answer === "continue") {
-				told_about_flattening = root_history_node;
+				told_about_flattening.add(root_history_node);
 				file_save_as(maybe_saved_callback, update_from_saved, format_id);
 			}
 		});
@@ -1169,6 +1155,7 @@ window.addEventListener("beforeprint", () => {
 		main_canvas.style.display = "none";
 		window.addEventListener("afterprint", () => {
 			whole.remove();
+			free_canvas(whole);
 			main_canvas.style.display = "";
 		}, { once: true });
 	}
@@ -1509,7 +1496,7 @@ function show_about_paint() {
 
 /** WHY (iPad): after a reload the page would still fill the screen without knowing it, and look broken. */
 function exit_fullscreen_if_ios() {
-	if ($("body").hasClass("ios")) {
+	if ($("html").hasClass("ios")) {
 		(document.exitFullscreen ?? document.webkitExitFullscreen)?.call(document)?.catch?.(() => { /* it was not full screen */ });
 	}
 }
@@ -1650,7 +1637,7 @@ function paste(img_or_canvas) {
 					Math.max(main_canvas.height, img_or_canvas.height),
 					{
 						name: "Enlarge Canvas For Paste",
-						icon: get_help_folder_icon("p_stretch_both.png"),
+						icon: "p_stretch_both.png",
 					}
 				);
 				if (window.phone_query.matches) {
@@ -1675,7 +1662,7 @@ function paste(img_or_canvas) {
 
 		undoable({
 			name: localize("Paste"),
-			icon: get_help_folder_icon("p_paste.png"),
+			icon: "p_paste.png",
 			soft: true,
 		}, () => {
 			selection = new OnCanvasSelection(x, y, img_or_canvas.width, img_or_canvas.height, img_or_canvas);
@@ -1907,7 +1894,7 @@ function change_layers(name, change) {
 		return;
 	}
 	const layers = change(layers_or_one());
-	undoable({ name, icon: get_help_folder_icon("p_blank.png") }, () => {
+	undoable({ name, icon: "p_blank.png" }, () => {
 		next_layers = layers;
 		draw_snapshot(main_ctx, layers.list[layers.active].picture);
 	}, () => null);
@@ -2102,7 +2089,14 @@ async function show_document_history(place) {
 		// (Some names are in the user's language already, others are localized only here.)
 		const name = localize(node.name || "Unknown");
 		$entry.find(".history-entry-name").text(node === root_history_node ? localize("%1 (Start of History)", name) : name);
-		$entry.find(".history-entry-icon-area").append(node.icon);
+		$entry.find(".history-entry-icon-area").append(...[node.icon ?? []].flat().map((file_name, i, { length }) => {
+			const image = new Image();
+			image.src = `help/${file_name}`;
+			if (length > 1) { // (a half of each)
+				Object.assign(image.style, { width: "8px", height: "16px", objectFit: "none", objectPosition: i ? "right" : "left" });
+			}
+			return image;
+		}));
 		if (mode === "tree") {
 			$entry.css({
 				marginInlineStart: `${get_history_ancestors(node).length * 8}px`,
@@ -2269,7 +2263,7 @@ function meld_selection_into_canvas(going_to_history_node) {
 	if (!going_to_history_node) {
 		undoable({
 			name: "Deselect",
-			icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+			icon: get_tool_by_id(TOOL_SELECT).help_icon,
 		}, () => { }, () => changed);
 	}
 }
@@ -2286,12 +2280,12 @@ function meld_textbox_into_canvas(going_to_history_node) {
 		const get_changed = (image) => box_of(box.get_area(Math.max(box.width, image?.width ?? 0), Math.max(box.height, image?.height ?? 0)));
 		undoable({
 			name: localize("Text"),
-			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
+			icon: get_tool_by_id(TOOL_TEXT).help_icon,
 			soft: true,
 		}, () => { }, () => null);
 		undoable({
 			name: "Finish Text",
-			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
+			icon: get_tool_by_id(TOOL_TEXT).help_icon,
 		}, () => {
 			box.draw_on(main_ctx);
 			box.destroy();
@@ -2346,7 +2340,7 @@ function take_back() {
 	if (textbox?.editor.text) {
 		undoable({ // (its text is in no state yet)
 			name: localize("Text"),
-			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
+			icon: get_tool_by_id(TOOL_TEXT).help_icon,
 			soft: true,
 		}, () => { }, () => null);
 	}
@@ -2358,13 +2352,13 @@ function take_back() {
 }
 
 /**
- * @param {{name?: string, icon?: HTMLImageElement | HTMLCanvasElement}} [meta] - overrides certain properties of ActionMetadata
+ * @param {{name?: string, icon?: string | string[]}} [meta] - overrides certain properties of ActionMetadata
  */
 function delete_selection(meta = {}) {
 	if (selection) {
 		undoable({
 			name: meta.name || localize("Clear Selection"), //"Delete", (I feel like "Clear Selection" is unclear, could mean "Deselect")
-			icon: meta.icon || get_help_folder_icon("p_delete.png"),
+			icon: meta.icon || "p_delete.png",
 			// soft: @TODO: conditionally soft?,
 		}, () => {
 			selection.lift();
@@ -2379,7 +2373,7 @@ function select_all() {
 
 	undoable({
 		name: localize("Select All"),
-		icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+		icon: get_tool_by_id(TOOL_SELECT).help_icon,
 		soft: true,
 	}, () => {
 		selection = new OnCanvasSelection(0, 0, main_canvas.width, main_canvas.height);
@@ -2409,7 +2403,7 @@ function crop_to_selection() {
 	}
 	undoable({
 		name: "Crop",
-		icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+		icon: get_tool_by_id(TOOL_SELECT).help_icon,
 	}, () => {
 		// The selection's own pixels: with "transparent selection" on, its
 		// canvas leaves out color 2, which would turn white here.
@@ -2458,7 +2452,7 @@ function invert_selection() {
 	deselect();
 	undoable({
 		name: "Invert Selection",
-		icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+		icon: get_tool_by_id(TOOL_SELECT).help_icon,
 		soft: true,
 	}, () => {
 		const cutout = make_canvas(main_canvas);
@@ -2551,7 +2545,7 @@ function delete_what_was_cut() {
 	if (get_canvas_to_copy()) {
 		(selection ? delete_selection : clear)({
 			name: localize("Cut"),
-			icon: get_help_folder_icon("p_cut.png"),
+			icon: "p_cut.png",
 		});
 	}
 }
@@ -2646,7 +2640,7 @@ async function edit_paste(execCommandFallback) {
 function image_invert_colors() {
 	apply_image_transformation({
 		name: localize("Invert Colors"),
-		icon: get_help_folder_icon("p_invert.png"),
+		icon: "p_invert.png",
 	}, (_original_canvas, original_ctx, _new_canvas, new_ctx) => {
 		const monochrome_info = monochrome && detect_monochrome(original_ctx);
 		if (monochrome && monochrome_info.isMonochrome) {
@@ -2658,13 +2652,13 @@ function image_invert_colors() {
 	}, (outline) => outline);
 }
 
-/** @param {{ name?: string, icon?: HTMLImageElement | HTMLCanvasElement }} [meta] */
+/** @param {{ name?: string, icon?: string | string[] }} [meta] */
 function clear(meta = {}) {
 	deselect();
 	cancel();
 	undoable({
 		name: meta.name ?? localize("Clear Image"),
-		icon: meta.icon ?? get_help_folder_icon("p_blank.png"),
+		icon: meta.icon ?? "p_blank.png",
 	}, () => {
 		if (transparency) {
 			main_ctx.clearRect(0, 0, main_canvas.width, main_canvas.height);
@@ -2736,6 +2730,7 @@ function view_bitmap() {
 			}
 		}
 		bitmap_view_div.remove();
+		free_canvas(view);
 		cleanup_bitmap_view = () => { };
 	};
 	document.addEventListener("fullscreenchange", onFullscreenChange, { once: true });
@@ -2793,7 +2788,8 @@ function view_bitmap() {
 	// WHY a canvas copy (Q47): upstream encoded the picture to PNG and decoded
 	// it into an <img>, which took seconds for a 3072x2048 photo; drawImage
 	// copies it on the GPU in a few ms, with the same pixels and layout.
-	bitmap_view_div.appendChild(make_canvas(whole_canvas()));
+	const view = make_canvas(whole_canvas());
+	bitmap_view_div.appendChild(view);
 }
 /**
  * @param {ToolID} id
@@ -3006,7 +3002,7 @@ function make_opaque() {
 	current_history_node.transparency = true;
 	undoable({
 		name: "Make Opaque",
-		icon: get_help_folder_icon("p_make_opaque.png"),
+		icon: "p_make_opaque.png",
 	}, () => {
 		main_ctx.save();
 		main_ctx.globalCompositeOperation = "destination-atop";
@@ -3071,7 +3067,7 @@ function save_dimensions() {
  *
  * @param {number} unclamped_width - The new width of the canvas. Will be clamped to a minimum of 1.
  * @param {number} unclamped_height - The new height of the canvas. Will be clamped to a minimum of 1.
- * @param {{name?: string, icon?: HTMLImageElement | HTMLCanvasElement}} [undoable_meta={}] - overrides certain properties of ActionMetadata
+ * @param {{name?: string, icon?: string | string[]}} [undoable_meta={}] - overrides certain properties of ActionMetadata
  */
 function resize_canvas_without_saving_dimensions(unclamped_width, unclamped_height, undoable_meta = {}) {
 	const new_width = Math.max(1, unclamped_width);
@@ -3079,7 +3075,7 @@ function resize_canvas_without_saving_dimensions(unclamped_width, unclamped_heig
 	if (main_canvas.width !== new_width || main_canvas.height !== new_height) {
 		undoable({
 			name: undoable_meta.name || "Resize Canvas",
-			icon: undoable_meta.icon || get_help_folder_icon("p_stretch_both.png"),
+			icon: undoable_meta.icon || "p_stretch_both.png",
 		}, () => {
 			try {
 				on_every_layer(() => { change_canvas_size(0, 0, new_width, new_height); });
@@ -3100,7 +3096,7 @@ function resize_canvas_without_saving_dimensions(unclamped_width, unclamped_heig
  *
  * @param {number} unclamped_width - The new width of the canvas. Will be clamped to a minimum of 1.
  * @param {number} unclamped_height - The new height of the canvas. Will be clamped to a minimum of 1.
- * @param {{name?: string, icon?: HTMLImageElement | HTMLCanvasElement}} [undoable_meta={}] - overrides certain properties of ActionMetadata
+ * @param {{name?: string, icon?: string | string[]}} [undoable_meta={}] - overrides certain properties of ActionMetadata
  */
 function resize_canvas_and_save_dimensions(unclamped_width, unclamped_height, undoable_meta = {}) {
 	resize_canvas_without_saving_dimensions(unclamped_width, unclamped_height, undoable_meta);
@@ -3127,7 +3123,7 @@ function resize_canvas_from_sides({ x, y, width, height }) {
 	deselect();
 	undoable({
 		name: "Resize Canvas",
-		icon: get_help_folder_icon("p_stretch_both.png"),
+		icon: "p_stretch_both.png",
 	}, () => {
 		on_every_layer(() => { change_canvas_size(x, y, new_width, new_height); });
 		$canvas_area.trigger("resize");
@@ -3348,7 +3344,7 @@ function show_convert_to_black_and_white() {
 		make_or_update_undoable({
 			name: "Make Monochrome",
 			match: (history_node) => history_node.name === "Make Monochrome",
-			icon: get_help_folder_icon("p_monochrome.png"),
+			icon: "p_monochrome.png",
 		}, () => {
 			threshold = Number($slider.val());
 			main_ctx.copy(original_canvas);
@@ -3369,7 +3365,7 @@ function show_convert_to_black_and_white() {
 		} else {
 			undoable({
 				name: "Cancel Make Monochrome",
-				icon: get_help_folder_icon("p_color.png"),
+				icon: "p_color.png",
 			}, () => {
 				main_ctx.copy(original_canvas);
 			});
@@ -3821,18 +3817,21 @@ function save_as_prompt({
  * @param {(Blob)=> void} blob_callback - This function is called with the blob, or may never be called if there is an error.
  */
 function write_image_file(canvas, mime_type, blob_callback) {
+	/** A copy made for it, as big as the picture: given back as soon as the file is there. @type {PixelCanvas | null} */
+	let own = null;
 	if (transparency && /bmp|jpeg/.test(mime_type)) {
 		// These files have no transparency, and would be black there.
 		const opaque = make_canvas(canvas.width, canvas.height);
 		opaque.ctx.fillStyle = "white";
 		opaque.ctx.fillRect(0, 0, canvas.width, canvas.height);
 		opaque.ctx.drawImage(canvas, 0, 0);
-		canvas = opaque;
+		canvas = own = opaque;
 	}
 	const ctx = canvas.getContext("2d");
 	const bmp_match = mime_type.match(/^image\/(?:x-)?bmp\s*(?:-(\d+)bpp)?/);
 	/** @param {Blob} blob */
 	const finish = (blob) => {
+		free_canvas(own);
 		sanity_check_blob(blob, () => { blob_callback(blob); });
 	};
 	// WHY the pixels are read, or copied, before load_script(): the file must hold the
@@ -3846,7 +3845,7 @@ function write_image_file(canvas, mime_type, blob_callback) {
 		// UPNG.js gives better compressed PNGs than the built-in browser PNG encoder
 		// In fact you can use it as a minifier! http://upng.photopea.com/
 		// (A copy, which takes no time: reading its pixels here stopped the app for 0.1 s, D-086.)
-		const copy = make_canvas(canvas);
+		const copy = own = make_canvas(canvas);
 		import("./png-codec.js").then(({ encode_png }) => encode_png(copy)).then((array_buffer) => {
 			finish(new Blob([array_buffer]));
 		}, (error) => {
@@ -4229,7 +4228,7 @@ function update_from_saved_file(blob, is_unchanged) {
 		const format = image_formats.find(({ formatID }) => formatID === file_format);
 		undoable({
 			name: `${localize("Save As")} ${format ? format.name : file_format}`,
-			icon: get_help_folder_icon("p_save.png"),
+			icon: "p_save.png",
 			assume_saved: true, // prevent setting saved to false
 		}, () => {
 			main_ctx.copy(info.image || info.image_data);

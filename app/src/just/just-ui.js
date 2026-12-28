@@ -171,7 +171,11 @@ function icon(id) {
  * @param {string} id
  */
 function set_icon(element, id) {
-	element.querySelector("use")?.setAttribute("href", `${ICONS}#${id}`);
+	const use = element.querySelector("use");
+	const href = `${ICONS}#${id}`;
+	if (use && use.getAttribute("href") !== href) { // (the browser builds it anew every time)
+		use.setAttribute("href", href);
+	}
 }
 
 /**

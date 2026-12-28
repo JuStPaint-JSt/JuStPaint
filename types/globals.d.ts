@@ -242,7 +242,6 @@ interface Window {
 		(source: HTMLImageElement | HTMLCanvasElement | ImageData): PixelCanvas,
 		(): PixelCanvas,
 	};
-	get_help_folder_icon: (file_name: string) => HTMLImageElement;
 	// functions.js
 	get_tool_by_id(id: string): Tool;
 	make_history_node(fields: Partial<HistoryNode>): HistoryNode;
@@ -694,13 +693,13 @@ interface HistoryNode {
 	color_slot: "foreground" | "background";
 	/** the name of the operation, shown in the history window, e.g. localize("Resize Canvas") */
 	name: string;
-	/** a visual representation of the operation type, shown in the history window, e.g. get_help_folder_icon("p_blank.png") */
-	icon: HTMLImageElement | HTMLCanvasElement | null;
+	/** For the Win98 History: a file in help/, or two that share the place. (The icons stayed there when Help Topics was removed, D-025.) */
+	icon: string | string[] | null;
 }
 
 interface ActionMetadata {
 	name: string;
-	icon?: HTMLImageElement | HTMLCanvasElement;
+	icon?: string | string[];
 	soft?: boolean;
 	assume_saved?: boolean;
 }

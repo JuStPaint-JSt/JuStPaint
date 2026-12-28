@@ -12,13 +12,15 @@ self.onmessage = async ({ data: { id, bitmap, threshold } }) => {
 		ctx.drawImage(bitmap, 0, 0);
 		bitmap.close();
 		// Same test as upstream's blank check: any channel above the threshold
-		// (1 tolerates Brave's farbling noise).
-		const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-		let blank = true;
-		for (let i = 0; i < data.length; i++) {
-			if (data[i] > threshold) {
-				blank = false;
-				break;
+		// (1 tolerates Brave's farbling noise). -1: never blank, so nothing is read (75 ms at 3000x2000).
+		let blank = threshold >= 0;
+		if (blank) {
+			const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+			for (let i = 0; i < data.length; i++) {
+				if (data[i] > threshold) {
+					blank = false;
+					break;
+				}
 			}
 		}
 		const blob = blank ? null : await canvas.convertToBlob({ type: "image/png" });

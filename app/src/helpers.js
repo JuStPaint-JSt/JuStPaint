@@ -61,7 +61,6 @@ const E = function E(t) {
  * @template {any[]} A
  * @param {(...args: A)=> void} func  function to debounce
  * @param {number} wait_ms  minimum milliseconds between invocations
- * @param {boolean=} immediate  trigger the function on the leading edge, instead of the trailing.
  * @returns {((...args: A)=> void) & {cancel: ()=> void}}  a function, that, as long as it continues to be invoked, will not be triggered.
  *   The function will be called after it stops being called for `wait_ms` milliseconds.
  *
@@ -70,33 +69,14 @@ const E = function E(t) {
  *  console.log(window.innerWidth);
  * }, 250));
  */
-function debounce(func, wait_ms, immediate) {
+function debounce(func, wait_ms) {
+	/** @type {number | undefined} */
 	let timeout;
-	const debounced_func = function () {
-		// eslint-disable-next-line no-invalid-this
-		const context = this;
-		const args = arguments;
-
-		const later = () => {
-			timeout = null;
-			if (!immediate) {
-				func.apply(context, args);
-			}
-		};
-
-		const callNow = immediate && !timeout;
-
+	const debounced_func = (/** @type {any} */ ...args) => {
 		clearTimeout(timeout);
-
-		timeout = setTimeout(later, wait_ms);
-
-		if (callNow) {
-			func.apply(context, args);
-		}
+		timeout = window.setTimeout(func, wait_ms, ...args);
 	};
-	debounced_func.cancel = () => {
-		clearTimeout(timeout);
-	};
+	debounced_func.cancel = () => { clearTimeout(timeout); };
 	return debounced_func;
 }
 
@@ -194,29 +174,8 @@ function make_canvas(width, height) {
 
 	new_canvas.ctx = new_ctx;
 
-	new_ctx.disable_image_smoothing = () => {
-		new_ctx.imageSmoothingEnabled = false;
-		// condition is to avoid a deprecation warning in Firefox
-		if (new_ctx.imageSmoothingEnabled !== false) {
-			// @ts-ignore
-			new_ctx.mozImageSmoothingEnabled = false;
-			// @ts-ignore
-			new_ctx.webkitImageSmoothingEnabled = false;
-			// @ts-ignore
-			new_ctx.msImageSmoothingEnabled = false;
-		}
-	};
-	new_ctx.enable_image_smoothing = () => {
-		new_ctx.imageSmoothingEnabled = true;
-		if (new_ctx.imageSmoothingEnabled !== true) {
-			// @ts-ignore
-			new_ctx.mozImageSmoothingEnabled = true;
-			// @ts-ignore
-			new_ctx.webkitImageSmoothingEnabled = true;
-			// @ts-ignore
-			new_ctx.msImageSmoothingEnabled = true;
-		}
-	};
+	new_ctx.disable_image_smoothing = () => { new_ctx.imageSmoothingEnabled = false; };
+	new_ctx.enable_image_smoothing = () => { new_ctx.imageSmoothingEnabled = true; };
 
 	// @TODO: simplify the abstraction by defining setters for width/height
 	// that reset the image smoothing to disabled
@@ -300,41 +259,6 @@ function read_color(canvas, x, y) {
 	return [0, 1, 2, 3].map((channel) => data.filter((_value, i) => i % 4 === channel).sort()[size * size / 2]);
 }
 
-/**
- * WHY help/: the operation icons kept their upstream folder when Help Topics was removed (D-025).
- * @param {string} file_name  name of an image file in the help/ folder, including extension
- * @returns {HTMLImageElement}  an image element
- */
-function get_help_folder_icon(file_name) {
-	const icon_img = new Image();
-	icon_img.src = `help/${file_name}`;
-	return icon_img;
-}
-
-/**
- * @param {Tool} tool
- * @returns {HTMLImageElement}  an image element representing the tool
- */
-function get_icon_for_tool(tool) {
-	return get_help_folder_icon(tool.help_icon);
-}
-
-/**
- * not to be confused with load_image_from_uri
- * @param {string} src  URI of an image
- * @returns {Promise<HTMLImageElement>}  an image element
- */
-function load_image_simple(src) {
-	return new Promise((resolve, reject) => {
-		const img = new Image();
-
-		img.onload = () => { resolve(img); };
-		img.onerror = () => { reject(new Error(`failed to load image from ${src}`)); };
-
-		img.src = src;
-	});
-}
-
 /** @type {Record<string, Promise<void>>} */
 const script_loads = {};
 /**
@@ -374,29 +298,6 @@ async function append_script(src) {
 		};
 		document.head.append(script);
 	});
-}
-
-/**
- * @param {Tool[]} tools  an array of selected tools
- * @returns {HTMLImageElement | HTMLCanvasElement}  an icon representing the tools
- */
-function get_icon_for_tools(tools) {
-	if (tools.length === 1) {
-		return get_icon_for_tool(tools[0]);
-	}
-	const icon_canvas = make_canvas(16, 16);
-
-	Promise.all(tools.map((tool) => load_image_simple(`help/${tool.help_icon}`)))
-		.then((icons) => {
-			icons.forEach((icon, i) => {
-				const w = icon_canvas.width / icons.length;
-				const x = i * w;
-				const h = icon_canvas.height;
-				const y = 0;
-				icon_canvas.ctx.drawImage(icon, x, y, w, h, x, y, w, h);
-			});
-		});
-	return icon_canvas;
 }
 
 /**
@@ -515,11 +416,7 @@ export {
 	from_canvas_coords,
 	get_canvas_padding,
 	get_file_extension,
-	get_help_folder_icon,
-	get_icon_for_tool,
-	get_icon_for_tools,
 	get_rgba_from_color,
-	load_image_simple,
 	load_script,
 	make_canvas,
 	make_css_cursor,

@@ -10,7 +10,7 @@ import { get_layers, whole_canvas } from "./layers.js";
 import { box_around, box_of, union } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, on_every_layer, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
-import { $G, debounce, E, free_canvas, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, load_script, make_canvas, make_css_cursor, read_color, read_part } from "./helpers.js";
+import { $G, debounce, E, free_canvas, get_rgba_from_color, load_script, make_canvas, make_css_cursor, read_color, read_part } from "./helpers.js";
 import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { get_ui_family } from "./theme.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
@@ -310,7 +310,7 @@ const tools = [{
 
 		undoable({
 			name: localize("Free-Form Select"),
-			icon: get_icon_for_tool(get_tool_by_id(TOOL_FREE_FORM_SELECT)),
+			icon: get_tool_by_id(TOOL_FREE_FORM_SELECT).help_icon,
 			soft: true,
 		}, () => {
 			selection = new OnCanvasSelection(
@@ -408,10 +408,7 @@ const tools = [{
 
 				undoable({
 					name: `${localize("Free-Form Select")}⊕${localize("Select")}`,
-					icon: get_icon_for_tools([
-						get_tool_by_id(TOOL_FREE_FORM_SELECT),
-						get_tool_by_id(TOOL_SELECT),
-					]),
+					icon: [get_tool_by_id(TOOL_FREE_FORM_SELECT).help_icon, get_tool_by_id(TOOL_SELECT).help_icon],
 					soft: true,
 				}, () => {
 					selection = new OnCanvasSelection(
@@ -426,7 +423,7 @@ const tools = [{
 			} else {
 				undoable({
 					name: localize("Select"),
-					icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+					icon: get_tool_by_id(TOOL_SELECT).help_icon,
 					soft: true,
 				}, () => {
 					selection = new OnCanvasSelection(rect_x, rect_y, rect_width, rect_height);
@@ -564,7 +561,7 @@ const tools = [{
 		// (With Shift: replaces the color everywhere.)
 		undoable({
 			name: shift ? "Replace Color" : localize("Fill With Color"),
-			icon: get_icon_for_tool(this),
+			icon: this.help_icon,
 		}, () => {
 			changed = (shift ? draw_noncontiguous_fill : draw_fill)(ctx, x, y, fill_color);
 		}, () => changed);
@@ -815,7 +812,7 @@ const tools = [{
 			const changed = box_around(points, stroke_size * 2);
 			undoable({
 				name: localize("Curve"),
-				icon: get_icon_for_tool(this),
+				icon: this.help_icon,
 			}, () => {
 				ctx.drawImage(this.preview_canvas, 0, 0);
 			}, () => changed);
@@ -1016,7 +1013,7 @@ const tools = [{
 		if (is_drawn) {
 			undoable({
 				name: localize("Polygon"),
-				icon: get_icon_for_tool(this),
+				icon: this.help_icon,
 			}, () => {
 				this.draw_points(ctx, points);
 			}, () => box_around(points, Math.max(2, stroke_size) * 2));
@@ -1670,7 +1667,7 @@ function set_up_tool(tool) {
 			let box;
 			undoable({
 				name: tool.name,
-				icon: get_icon_for_tool(tool),
+				icon: tool.help_icon,
 			}, () => {
 				box = tool.end_shape();
 			}, () => box);
@@ -1743,7 +1740,7 @@ function set_up_tool(tool) {
 			const changed = mask.committed_part();
 			undoable({
 				name: tool.get_undo_name?.() ?? tool.name,
-				icon: get_icon_for_tool(tool),
+				icon: tool.help_icon,
 			}, () => {
 				tool.render_from_mask(main_ctx);
 				end_stroke();

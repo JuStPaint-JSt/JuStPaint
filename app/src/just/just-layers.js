@@ -118,11 +118,12 @@ const change_background = () => {
 };
 /** What is seen of all layers, or of the selected part, to the clipboard. */
 function copy_visible() {
-	const whole = picture_as_shown(true);
+	const whole = picture_as_shown(false); // (only looked at)
 	const { x, y, width, height } = selection ?? { x: 0, y: 0, width: whole.width, height: whole.height };
 	const part = make_canvas(width, height);
 	part.ctx.drawImage(whole, -x, -y);
 	copy_picture(part);
+	free_canvas(part); // (it has its own copy by now)
 }
 // #endregion
 

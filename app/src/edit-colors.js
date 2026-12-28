@@ -6,7 +6,7 @@ import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { basic_colors, custom_colors } from "./color-data.js";
 import { detect_monochrome, make_monochrome_palette, show_error_message, undoable } from "./functions.js";
-import { $G, get_help_folder_icon, get_rgba_from_color, make_canvas, render_access_key, rgb_to_hsl } from "./helpers.js";
+import { $G, get_rgba_from_color, make_canvas, render_access_key, rgb_to_hsl } from "./helpers.js";
 import { replace_color_globally } from "./image-manipulation.js";
 
 // @TODO:
@@ -96,7 +96,7 @@ function show_edit_colors_window($swatch_to_edit, color_selection_slot_to_edit) 
 				};
 				undoable({
 					name: "Recolor",
-					icon: get_help_folder_icon("p_color.png"),
+					icon: "p_color.png",
 				}, () => {
 					recolor(main_ctx, main_monochrome_info.presentNonTransparentRGBAs);
 					if (selection && selection.canvas) {

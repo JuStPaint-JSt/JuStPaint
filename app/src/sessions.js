@@ -25,7 +25,7 @@ try {
 
 const match_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
 const canvas_has_any_apparent_image_data = (canvas, threshold) =>
-	canvas.ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v > threshold);
+	threshold < 0 || canvas.ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v > threshold);
 
 /** @type {Worker | undefined} */
 let autosave_worker;
@@ -899,9 +899,7 @@ const generate_session_id = () => {
  * @param {"pushState" | "replaceState"} method of the browser's history
  */
 const show_session_in_url = (session_id, method) => {
-	// (A setting for development stays, see app.js.)
-	const setting = location.hash.includes("force-open-project-news") ? "force-open-project-news," : "";
-	const new_hash = `${setting}local:${session_id}`;
+	const new_hash = `local:${session_id}`;
 	try {
 		// can fail when running from file: protocol
 		history[method](null, "", `${location.origin}${location.pathname}#${new_hash}`);

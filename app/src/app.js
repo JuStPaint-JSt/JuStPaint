@@ -8,7 +8,7 @@ import { Handles } from "./Handles.js";
 import { default_palette } from "./color-data.js";
 import { get_color_slots, has_third_color } from "./color-slots.js";
 import { image_formats } from "./file-format-data.js";
-import { cancel, clear, confirm_overwrite_capability, delete_selection, delete_what_was_cut, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_canvas_to_copy, get_image_blob, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, open_from_file, paste_image_from_file, paste_image_from_uri, open_flattened_copy, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, show_news, take_back, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap } from "./functions.js";
+import { cancel, clear, confirm_overwrite_capability, delete_selection, delete_what_was_cut, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_canvas_to_copy, get_image_blob, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, open_from_file, paste_image_from_file, paste_image_from_uri, open_flattened_copy, redo, renew_windows, reset_document, resize_canvas_and_save_dimensions, save_as_prompt, select_all, select_tools, set_magnification, show_document_history, show_error_message, take_back, toggle_grid, tool_painted, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap } from "./functions.js";
 import { $G, E, TAU, get_file_extension, load_script, make_canvas, to_canvas_coords } from "./helpers.js";
 import { is_app_window } from "./menus.js";
 import { rotate } from "./image-manipulation.js";
@@ -263,28 +263,6 @@ window.systemHooks = {
 		});
 	},
 };
-
-// #endregion
-
-// #region URL Params
-const update_from_url_params = () => {
-	// dev helper to open Project News window to preview news write-up
-	// I'm naming this "force-open-project-news" and not simply "project-news"
-	// because I'm not handling closing the window, and I don't want it to sound
-	// super friendly.
-	// I did go on a tangent of making it a proper UI navigation URL hash,
-	// and binding the window state to the URL state (bidirectionally),
-	// but I'm not sure how it should work with the back button.
-	// It's probably nice on mobile for the back button to close windows,
-	// but I'd want it to be consistent between all the windows of the app.
-	if (location.hash.match(/force-open-project-news/i)) {
-		if (!$(".news-window:visible").length) {
-			show_news();
-		}
-	}
-};
-update_from_url_params();
-$G.on("hashchange popstate change-url-params", update_from_url_params);
 
 // #endregion
 

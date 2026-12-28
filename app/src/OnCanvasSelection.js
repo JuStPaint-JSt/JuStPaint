@@ -4,7 +4,7 @@ import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
-import { $G, get_icon_for_tool, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
+import { $G, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 import { replace_colors_with_swatch } from "./image-manipulation.js";
 import { touch_layer } from "./layers.js";
 import { box_of, note_change } from "./picture-snapshots.js";
@@ -131,7 +131,7 @@ class OnCanvasSelection extends OnCanvasObject {
 				}
 				undoable({
 					name: "Resize Selection",
-					icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+					icon: get_tool_by_id(TOOL_SELECT).help_icon,
 					soft: true,
 				}, () => {
 					this.x = x;
@@ -155,7 +155,7 @@ class OnCanvasSelection extends OnCanvasObject {
 					(!e.shiftKey && /^Move Selection$/.test(history_node.name)),
 				name: e.shiftKey ? "Smear Selection" : "Move Selection",
 				update_name: true,
-				icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+				icon: get_tool_by_id(TOOL_SELECT).help_icon,
 				soft: true,
 			}, () => {
 				this.lift();
@@ -188,7 +188,7 @@ class OnCanvasSelection extends OnCanvasObject {
 				// Stamp selection (with Shift also the start of a smear)
 				undoable({
 					name: "Stamp Selection",
-					icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+					icon: get_tool_by_id(TOOL_SELECT).help_icon,
 					soft: true,
 				}, () => {
 					this.draw();
@@ -363,7 +363,7 @@ class OnCanvasSelection extends OnCanvasObject {
 			match: ({ name }) => name === "Move Selection",
 			name: "Move Selection",
 			update_name: true,
-			icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+			icon: get_tool_by_id(TOOL_SELECT).help_icon,
 			soft: true,
 		}, () => {
 			this.lift();
@@ -384,7 +384,7 @@ class OnCanvasSelection extends OnCanvasObject {
 		new_source_canvas.ctx.drawImage(this.source_canvas, 0, 0, new_source_canvas.width, new_source_canvas.height);
 		undoable({
 			name: "Resize Selection",
-			icon: get_icon_for_tool(get_tool_by_id(TOOL_SELECT)),
+			icon: get_tool_by_id(TOOL_SELECT).help_icon,
 			soft: true,
 		}, () => {
 			this.lift();
