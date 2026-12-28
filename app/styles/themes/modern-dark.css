@@ -1,5 +1,4 @@
 @import "./modern.css";
-@import "./vista-esque-midnight-green.css";
 
 :root {
 	--theme-loaded: "modern-dark.css";
@@ -8,6 +7,8 @@
 	--HilightText: #ffffff;
 	--WindowText: #ffffff;
 	--ButtonText: #ffffff;
+	--ButtonShadow: rgb(21, 21, 21); /* the fill in the shape options (tool-options.js) */
+	--Background: rgb(15, 45, 30); /* around the picture in View Bitmap (functions.js) */
 
 	--accent-color: #2196f3;
 	--accent-color-hover: #1976D2;
