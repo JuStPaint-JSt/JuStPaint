@@ -547,6 +547,48 @@ test("a finger that holds a word goes on selecting; a second finger moves the vi
 	expect(await state()).toEqual(moved);
 });
 
+for (const animations of ["on", "off"]) {
+	test(`nothing shows through Settings or takes its taps, animations ${animations}`, async ({ page }) => {
+		await page.addInitScript((value) => { localStorage["jspaint just animations"] = value; }, animations);
+		const { drag } = await open_text_box(page);
+		const row = await page.locator(".just-phone-options").boundingBox();
+		const settings = page.locator(".just-settings");
+		/** @param {string} name of the tool in use */
+		const check = async (name) => {
+			await page.locator(".just-open-settings").tap();
+			await expect(settings).toBeVisible();
+			await page.waitForTimeout(250); // (it fades in)
+			const beside = await page.evaluate(([y, height]) => {
+				const wrong = [];
+				for (let at = y + 4; at < innerHeight; at += 10) {
+					for (let x = 10; x < innerWidth; x += 20) {
+						const element = document.elementFromPoint(x, at);
+						if (!element.closest(".just-settings")) { wrong.push(`${x},${at}: ${element.className}`); }
+					}
+				}
+				const shown = [...document.querySelectorAll(".just-text-bar, .just-side, .just-toolbar, .just-status-bar, .canvas-area")]
+					.filter((element) => element.checkVisibility({ visibilityProperty: true })).map((element) => element.className);
+				return [wrong, shown, height];
+			}, [row.y, row.height]);
+			expect(beside, name).toEqual([[], [], 48]);
+			await settings.locator("button").first().tap();
+			await expect(settings).toBeHidden();
+			await expect(page.locator(".just-toolbar")).toBeVisible();
+		};
+		await check("Text, with a box open");
+		expect(await page.evaluate(() => textbox.$editor[0].textContent)).toBe("Hello");
+		await expect(page.locator(".just-text-bar")).toBeVisible();
+		await page.locator(".just-group-brushes").tap();
+		await check("Brushes");
+		await pick(page, "Shapes", "Rectangle");
+		const { x, y } = await page.locator(".main-canvas").boundingBox();
+		await drag([x + 40, y + 40], [x + 140, y + 140]);
+		await check("Rectangle, with a shape open");
+		await expect(page.locator(".open-shape")).toHaveCount(1);
+		await expect(page.locator(".just-phone-options .just-side")).toBeVisible();
+	});
+}
+
 test("Polygon: finished or thrown away with a button, or closed near its start", async ({ page }) => {
 	await open(page);
 	const fingers = await make_fingers(page);

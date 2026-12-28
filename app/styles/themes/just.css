@@ -1420,9 +1420,9 @@ html[data-just-cursor="text"] .main-canvas {
 .jspaint {
 	position: relative;
 }
-.just-settings-open .just-top,
-.just-settings-open .horizontal,
-.just-settings-open .just-status-bar {
+/* (All of the app, also what a phone has in other places: its text bar showed over the page, and its sliders
+   took the taps.) */
+.just-settings-open > .vertical {
 	visibility: hidden;
 }
 .just-settings {
@@ -2545,7 +2545,7 @@ input:invalid {
 		opacity: 0;
 	}
 }
-.just-animations .just-settings-open :is(.just-top, .horizontal, .just-status-bar) {
+.just-animations .just-settings-open > .vertical {
 	transition: visibility 0s 83ms;
 }
 .just-animations .just-toolbar,
