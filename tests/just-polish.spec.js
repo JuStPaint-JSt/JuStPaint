@@ -14,7 +14,7 @@ const texts_in = (page, selector) => page.evaluate((selector) => {
 	const texts = [];
 	for (const root of document.querySelectorAll(selector)) {
 		for (const element of [root, ...root.querySelectorAll("*")]) {
-			if (element.closest(".news-entry, script, style")) {
+			if (element.closest(".news-entry, .just-news-version, script, style")) {
 				continue; // (Project News is in English only: D-068)
 			}
 			for (const node of element.childNodes) {

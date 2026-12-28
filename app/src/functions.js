@@ -48,7 +48,7 @@ function set_canvas_layout_hook(hook) {
  * (menus, keys, toolbar) goes through image_attributes() and
  * image_stretch_and_skew(), so they all open the active family's window. The same
  * for Edit > History (D-075).
- * @typedef {{ image_properties: () => void, resize_and_skew: () => void, history: (place?: WindowPlace) => Promise<OSGUI$Window>, news_header: () => Promise<HTMLElement> }} DialogHooks
+ * @typedef {{ image_properties: () => void, resize_and_skew: () => void, history: (place?: WindowPlace) => Promise<OSGUI$Window>, news_side: (news: HTMLElement) => Promise<HTMLElement> }} DialogHooks
  * @type {DialogHooks | null}
  */
 let dialog_hooks = null;
@@ -1507,20 +1507,24 @@ function exit_fullscreen_if_ios() {
 
 // show_about_paint(); // for testing
 
-/** The top of the news in the Just UI (D-088). */
-const make_news_header = () => dialog_hooks?.news_header().catch((error) => {
-	window.console?.log("No header for the news:", error);
-	return null;
-});
+/** What the Just UI puts beside the news (D-099): the list of the versions, and updates. */
+const make_news_side = () => {
+	$this_version_news.find(".just-news-picture").remove(); // (its pictures, if it was open in Just before)
+	return dialog_hooks?.news_side($this_version_news[0]).catch((error) => {
+		window.console?.log("Only the plain news:", error);
+		return null;
+	});
+};
 async function show_news() {
+	const is_open = () => $news_window && !$news_window.closed;
 	// (First, so that the window opens with it.)
-	const header = await make_news_header();
-	if ($news_window && !$news_window.closed) { // (a second one would take the text out of the first)
+	const side = is_open() ? null : await make_news_side();
+	if (is_open()) { // (a second one would take the text out of the first)
 		$news_window.focus();
 		return;
 	}
 	$news_window = $Window({
-		title: localize("Project News"),
+		title: localize(side ? "What's new" : "Project News"),
 		maximizeButton: false,
 		minimizeButton: false,
 		resizable: false,
@@ -1528,12 +1532,13 @@ async function show_news() {
 	$news_window.addClass("news-window squish");
 
 
-	$news_window.$content.append(dialog_hooks && header ? header : "", $this_version_news.removeAttr("hidden"));
+	$news_window.$content.append(dialog_hooks && side ? side : "", $this_version_news.removeAttr("hidden"));
 
 	$news_window.center();
 	$news_window.center(); // @XXX - but it helps tho
 
 	$this_version_news.attr("tabIndex", "-1").focus();
+	$news_window.$content.find("input:checked").focus(); // (in Just: the arrow keys go through the versions)
 
 	mark_latest_news_seen();
 
@@ -2177,12 +2182,17 @@ async function renew_windows() {
 	const renewal = ++renewals;
 	const focused = document.activeElement;
 	if ($news_window && !$news_window.closed) {
-		$news_window.$content.find(".just-news-header").remove();
-		const header = await make_news_header();
+		$news_window.$content.find(".just-news-side").remove();
+		const side = await make_news_side();
 		if (renewal !== renewals) {
 			return; // (the UI has changed again)
 		}
-		$news_window.$content.prepend(header ?? "");
+		$news_window.$content.prepend(side ?? "");
+		$news_window.title(localize(side ? "What's new" : "Project News"));
+		const { right, bottom } = $news_window[0].getBoundingClientRect();
+		if (right > innerWidth || bottom > innerHeight) { // (in Just it is bigger)
+			$news_window.center();
+		}
 	}
 	if ($document_history_window && !$document_history_window.closed) {
 		const { left, top } = $document_history_window[0].style;

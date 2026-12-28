@@ -12,12 +12,17 @@ on the owner's explicit OK for that release.
    - `CHANGELOG.md`: the entry gets its date (`## X.Y.Z - YYYY-MM-DD`).
 2. **Project News** (what users see, D-024): a new `<article>` at the top
    of `#news` in `app/index.html` (rules in the comment above it), with
-   `data-version` = the version and `<time datetime>` = the release date.
+   `data-version` = the version, its name after a dash (the GitHub release
+   gets the same) and `<time datetime>` = the release date.
    Every user-visible change, one short bullet each: emoji + **bold**
    lead phrase (D-043).
    The Win98 news indicator and the Just megaphone dot show that version
    until the user opens News (D-042); nothing else to edit.
-3. **The picture in the browser's install window** (it shows the version):
+3. **The picture of the version** (D-099): a new scene in
+   `scripts/news-shots.mjs`, an ordinary screenshot of what is new, then
+   `node scripts/news-shots.mjs <the owner's logo> <folder> only=X.Y.Z`
+   (the folder: `mkdir -p <folder>/X.Y.Z && cp -r app <folder>/X.Y.Z/`).
+   **The picture in the browser's install window** (it shows the version):
    `node scripts/release-shot.mjs app <the owner's logo> install`.
    Then the **Service Worker:** `npm run sw` (the cache version is a hash of
    `app/`; any change in `app/` without it keeps users on the old
@@ -55,13 +60,12 @@ on the owner's explicit OK for that release.
    Then make the pictures and create the GitHub release from the tag, marked
    Latest (owner, 2026-12-22):
    ```sh
-   node scripts/release-shot.mjs app <picture> <folder>
-   gh release create vX.Y.Z <folder>/*.webp --verify-tag \
+   node scripts/news-shots.mjs <the owner's logo> <folder> only=X.Y.Z release=<output>
+   gh release create vX.Y.Z <output>/*.webp --verify-tag \
      --title "JuStPaint X.Y.Z - <a short, nice name>" --notes-file <file>
    ```
-   Always in Just, light and dark, with the About window beside the picture (owner,
-   2026-12-24; the script does it, look at the result). The picture is the owner's logo (local, never in the repository: hard
-   rule 7); the results are files of the release. The notes, without our
+   The same picture as in What's new, light and dark (look at the result). The
+   owner's logo itself stays local (hard rule 7). The notes, without our
    internal numbers (D-xxx, Q-xx):
    - **Header:** the picture (light and dark) and four badges - version,
      date, size, telemetry. Copy it from the last release:

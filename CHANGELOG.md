@@ -6,6 +6,11 @@ JS Paint changelog stays in `app/CHANGELOG.md`.
 
 ## Unreleased
 
+### Changed
+- **Just: What's new is the window of Windows 11 Paint** (D-099): all versions on the left with their dates, on the right the chosen one with a picture of
+  what was new in it. The arrow keys go through them; on a phone they are a row to swipe. "Check for updates" is under the list.
+- Project News: the versions have their names, and dates are DD.MM.YYYY.
+
 ## 3.1.0 - 2026-12-28
 
 ### Added

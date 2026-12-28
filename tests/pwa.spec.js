@@ -138,7 +138,7 @@ test.describe("update and stopped server", () => {
 		await expect.poll(async () => (await update()).waiting, { timeout: 15_000 }).toBe(true);
 	});
 
-	test("Project News in Just: opening it asks nobody; Check for updates says how it is (D-088)", async ({ page }) => {
+	test("What's new in Just: opening it asks nobody; Check for updates says how it is (D-088)", async ({ page }) => {
 		await openJust(page);
 		await waitForOffline(page);
 		await page.waitForTimeout(3000); // (the browser's own check comes a while after the start)
@@ -147,11 +147,11 @@ test.describe("update and stopped server", () => {
 			server.stderr.on("data", (lines) => { asked += String(lines).split("GET /sw.js").length - 1; });
 		};
 		count_checks();
-		const status = page.locator(".just-news-header [role=status]");
-		const check = page.locator(".just-news-header").getByRole("button", { name: "Check for updates" });
+		const status = page.locator(".just-news-updates [role=status]");
+		const check = page.locator(".just-news-updates").getByRole("button", { name: "Check for updates" });
 		const open_news = () => page.locator('.just-menu-row [data-tooltip="What\'s new"]').click();
 		await open_news();
-		await expect(page.locator(".just-news-header h1")).toHaveText("JuStPaint 3.1.0");
+		await expect(page.locator(".just-news-updates h2")).toHaveText("JuStPaint 3.1.0");
 		await expect(status).toHaveText("New versions install by themselves and start the next time you open the app.");
 		await page.waitForTimeout(300);
 		expect(asked).toBe(0);

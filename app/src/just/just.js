@@ -1295,7 +1295,7 @@ function build_just_chrome({ $V, $status_position, $status_size }) {
 					image_properties: show_image_properties,
 					resize_and_skew: show_resize_and_skew,
 					history: async (place) => (await import("./just-history.js")).show_history(place), // (rarely used: D-048)
-					news_header: async () => (await import("./just-news.js")).make_news_header(),
+					news_side: async (news) => (await import("./just-news.js")).make_news_side(news),
 				});
 				set_magnifier_zoom((out) => { magnifier_step(out, last_press); });
 				set_soft_brush(soft_brush);

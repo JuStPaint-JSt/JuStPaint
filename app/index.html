@@ -107,15 +107,17 @@
 		- <article id="news-YYYY-very-brief-description" data-version="X.Y.Z">;
 		  the id never changes. data-version is what the news indicator shows
 		  and what "seen" stores (D-042); keep it equal to #jspaint-version.
-		- <time datetime> = release date (ISO 8601), same as its text.
+		- <h1>: "Version X.Y.Z - <its name on GitHub>"; Just takes the list from it (D-099).
+		- Its picture: images/news/X.Y.Z.webp (scripts/news-shots.mjs).
+		- <time datetime="YYYY-MM-DD">DD.MM.YYYY</time> = release date.
 		- Images must be local files: no request may leave the origin.
 		- Style (D-043): every user-visible change of the version, one short
 		  <li> each, opening with an emoji and a <strong> lead phrase.
 	-->
 	<div id="news" hidden>
 		<article class="news-entry" id="news-2026-version-3-1" data-version="3.1.0">
-			<h1>Version 3.1.0</h1>
-			<time datetime="2026-12-28">2026-12-28</time>
+			<h1>Version 3.1.0 - Layers to Go</h1>
+			<time datetime="2026-12-28">28.12.2026</time>
 			<ul>
 				<li>📁 <strong>Paint projects:</strong> save a drawing with all its layers as a .paint file with File &gt; Save as project (Ctrl+Shift+S), and go on another day or on another computer. Only in Just.</li>
 				<li>🤝 <strong>Both ways with Windows 11 Paint:</strong> its projects open here with all layers, and ours open there.</li>
@@ -126,8 +128,8 @@
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-3-0" data-version="3.0.0">
-			<h1>Version 3.0.0</h1>
-			<time datetime="2026-12-27">2026-12-27</time>
+			<h1>Version 3.0.0 - Layer by Layer</h1>
+			<time datetime="2026-12-27">27.12.2026</time>
 			<ul>
 				<li>🗂️ <strong>Layers</strong> in Just, as in Windows 11 Paint: the button at the end of the toolbar. Add, hide, copy, merge and move them; every tool draws on the one you chose, over a background in any color or none.</li>
 				<li>💾 <strong>Your layers stay in the app,</strong> with Undo for all of them. A PNG or another file gets them in one picture.</li>
@@ -137,8 +139,8 @@
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-2-5" data-version="2.5.0">
-			<h1>Version 2.5.0</h1>
-			<time datetime="2026-12-27">2026-12-27</time>
+			<h1>Version 2.5.0 - In Your Pocket</h1>
+			<time datetime="2026-12-27">27.12.2026</time>
 			<ul>
 				<li>📱 <strong>Made for phones:</strong> on a phone JuStPaint opens in Just, with the toolbar at the bottom, for your thumb, and the options of the tool right above it. A theme you chose before stays.</li>
 				<li>✌️ <strong>Fingers:</strong> one draws, two move and zoom the picture smoothly. What you have drawn stays when the second one comes.</li>
@@ -150,8 +152,8 @@
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-2-2" data-version="2.2.0">
-			<h1>Version 2.2.0</h1>
-			<time datetime="2026-12-27">2026-12-27</time>
+			<h1>Version 2.2.0 - Turned Text</h1>
+			<time datetime="2026-12-27">27.12.2026</time>
 			<ul>
 				<li>🔄 <strong>Turn a text box</strong> with the round handle over it, and go on typing at that angle. The letters stay sharp. With Shift it turns by 15 degrees.</li>
 				<li>📣 <strong>Project News with a header:</strong> which version you have, and "Check for updates".</li>
@@ -161,8 +163,8 @@
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-2-1" data-version="2.1.0">
-			<h1>Version 2.1.0</h1>
-			<time datetime="2026-12-26">2026-12-26</time>
+			<h1>Version 2.1.0 - Brushes &amp; Shapes</h1>
+			<time datetime="2026-12-26">26.12.2026</time>
 			<ul>
 				<li>🖌️ <strong>New brushes:</strong> Oil brush, Crayon, Marker, Natural pencil and Watercolor brush. The Brush has soft edges, and every brush keeps its own size and opacity.</li>
 				<li>⭐ <strong>All shapes of Windows 11 Paint:</strong> 17 new ones. A new shape stays open: move it, resize it, turn it, or give it another color, outline, fill or size.</li>
@@ -180,7 +182,7 @@
 		</article>
 		<article class="news-entry" id="news-2026-version-2-0" data-version="2.0.0">
 			<h1>Version 2.0.0 - Paint++</h1>
-			<time datetime="2026-12-24">2026-12-24</time>
+			<time datetime="2026-12-24">24.12.2026</time>
 			<ul>
 				<li>🖼️ <strong>A new look, Just:</strong> on a computer, JuStPaint now opens in an interface made after the Paint of Windows 11, light or dark as your system. You like the old one better? Settings (the gear) &gt; Classic interface. A theme you chose before stays.</li>
 				<li>🎨 <strong>Custom colors stay:</strong> the colors you make in Edit colors are still there after you close the app.</li>
@@ -195,8 +197,8 @@
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-1-8" data-version="1.8.0">
-			<h1>Version 1.8.0</h1>
-			<time datetime="2026-12-22">2026-12-22</time>
+			<h1>Version 1.8.0 - Light as a Feather</h1>
+			<time datetime="2026-12-22">22.12.2026</time>
 			<ul>
 				<li>🧠 <strong>Undo needs about 6 times less memory:</strong> 50 strokes on a 3072x2048 picture take 0.26 GB instead of 1.6 GB.</li>
 				<li>⚡ <strong>Starts about a third faster</strong> and uses about 30 MB less memory: rarely used parts load when they are first needed.</li>
@@ -208,8 +210,8 @@
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-1-7" data-version="1.7.0">
-			<h1>Version 1.7.0</h1>
-			<time datetime="2026-12-21">2026-12-21</time>
+			<h1>Version 1.7.0 - Smooth Strokes</h1>
+			<time datetime="2026-12-21">21.12.2026</time>
 			<ul>
 				<li>ℹ️ <strong>New About:</strong> links to Feedback, the GitHub page and the Privacy Policy, which works offline.</li>
 				<li>🚀 <strong>Big pictures:</strong> no freeze after each stroke, faster big brushes, and View Bitmap shows the picture at once.</li>
@@ -221,8 +223,8 @@
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-1-6" data-version="1.6.0">
-			<h1>Version 1.6.0</h1>
-			<time datetime="2026-12-12">2026-12-12</time>
+			<h1>Version 1.6.0 - Big Pictures, Fast</h1>
+			<time datetime="2026-12-12">12.12.2026</time>
 			<ul>
 				<li>🚀 <strong>Big PNG files open about 4 times faster</strong>, with no long freezes.</li>
 				<li>💾 <strong>Big pictures are autosaved too</strong>, in the background, instead of "Storage Error". Older autosaves are not carried over.</li>
@@ -233,8 +235,8 @@
 			</ul>
 		</article>
 		<article class="news-entry" id="news-2026-version-1-5" data-version="1.5.0">
-			<h1>Version 1.5.0</h1>
-			<time datetime="2026-12-11">2026-12-11</time>
+			<h1>Version 1.5.0 - Feels at Home</h1>
+			<time datetime="2026-12-11">11.12.2026</time>
 			<ul>
 				<li>🌓 <strong>Theme "System"</strong> follows your light or dark setting.</li>
 				<li>🔍 <strong>Ctrl+mouse wheel and touchpad pinch</strong> zoom the picture at the cursor, not the whole window.</li>
@@ -244,7 +246,7 @@
 		</article>
 		<article class="news-entry" id="news-2026-first-version" data-version="1.0.0">
 			<h1>Version 1.0.0 - First version</h1>
-			<time datetime="2026-12-11">2026-12-11</time>
+			<time datetime="2026-12-11">11.12.2026</time>
 			<p>
 				JS Paint 1.1.0 with everything that is not Paint taken out: <strong>just Paint</strong>.
 			</p>

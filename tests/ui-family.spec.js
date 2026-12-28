@@ -442,7 +442,7 @@ test("open windows stay where they are when the UI family changes, as its own ve
 		await set_theme(theme);
 		await expect(page.locator(history), theme).toBeVisible();
 		await expect(page.locator(other), theme).toHaveCount(0);
-		await expect(page.locator(".news-window .just-news-header"), theme).toHaveCount(theme.startsWith("just") ? 1 : 0);
+		await expect(page.locator(".news-window .just-news-side"), theme).toHaveCount(theme.startsWith("just") ? 1 : 0);
 		await expect.poll(() => place_of(page, history), theme).toEqual([740, 60]);
 		await expect.poll(() => place_of(page, ".news-window"), theme).toEqual([40, 60]);
 	}
@@ -491,7 +491,7 @@ test("the UI changes again while the windows of the first change still load: one
 	await expect(page.locator(".just-history")).toHaveCount(0);
 	await expect(page.locator(".history-window")).toHaveCount(1);
 	await expect(page.locator(".news-window")).toHaveCount(1);
-	await expect(page.locator(".just-news-header")).toHaveCount(0);
+	await expect(page.locator(".just-news-side")).toHaveCount(0);
 });
 
 test("the Win98 polygon: two taps of a finger 300 ms apart are two points, as upstream (D-031)", async ({ page }) => {

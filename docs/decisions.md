@@ -3072,3 +3072,38 @@ gets an "Amendment" under it; numbers are never reused.
 - Date: 2026-12-27.
 - **Amendment 1 (2026-12-28), from the audit and the review before 3.1.0:** a list in the file ends with its box (a file of 280 KB, whose lists went on in
   the boxes after them, took 1.6 s of the main thread, one of a few MB minutes). Ctrl+S in a picture with a file handle ("Open with") asks about flattening, too.
+
+## D-099 What's New in Just: the window of Windows 11 Paint, a picture for each version
+- Context (owner, 2026-12-28): we may go further from JS Paint where the goal is Windows 11 Paint. Its What's new is bigger: on the left a list, on the
+  right a card with a picture on top and the text under it. Ours: all versions on the left, each with its date, and pictures of what was new in that
+  version, not the About window every time. Looked at in the VM (Paint 11.2609): 899 x 619, list 312, card 548 x 520, picture 548 x 308 (16:9),
+  the chosen entry gray with a blue bar, the cards slide sideways.
+- Decision (Just only; the Win98 window stays the plain list, D-031):
+  1. **Two columns** in Paint's sizes. Left: the versions with name and date, under them the update box of D-088 (which version you have, "Check for
+     updates"). Right: the card of the chosen version. On a phone the versions are a row to swipe over the card.
+  2. **The entries stay in `index.html`**, one source for both interfaces. The names are those of the GitHub releases (`data-name`).
+  3. **A picture for each version** (`images/news/<version>.webp`), taken in that very version by a script (`scripts/news-shots.mjs`): an ordinary
+     screenshot of the whole window, with the feature drawn or the pointer on it, and the owner's logo on the canvas where the feature is not what is
+     drawn. 1.0.0 keeps About. Rejected by the owner: a colored background, tilted and cut windows, as in Paint ("AI slop"). The GitHub releases have
+     the same pictures, there in light and dark; in the app one picture serves both themes (two would be twice the bytes: 117 KB for the eleven).
+  4. **A start pays nothing:** a picture loads when its version is chosen; code and styles load with the first window (D-048). All are in the precache: the app
+     works offline.
+  5. Dates are DD.MM.YYYY (owner).
+- Amends D-088: points 1 and 4 (the big header over a list of cards) are gone; 2, 3, 5 and 6 stay.
+- Date: 2026-12-28.
+
+## D-100 Just: the open shape tries on what the pointer rests on
+- Context (owner, 2026-12-28): in Windows 11 Paint the open shape shows an outline or a fill as soon as the pointer is over its entry in the list.
+  Checked in the VM: also a size, and a color of the toolbar; at once, with no delay; the entry left or the list closed: the shape as it was. Not with
+  the keyboard, and not for a text box.
+- Decision: the same. **Only the view shows it**, the picture never has it: the autosave, Undo, saving and printing need to know nothing about it (as D-072
+  wants). Drawn at most once a frame, for the entry the pointer is on then. A finger has nothing to rest on: a tap chooses, as before.
+- Date: 2026-12-28.
+
+## D-101 Phone: a text box for fingers, Layers in the toolbar
+- Context (owner's video, 2026-12-28): of 25 presses on the frame of a text box two worked. The cause: Chromium gives a finger near a text field that field as its
+  target, up to 10 px and more away; and the text lay over the handles. Also: the text bar stood over Settings, and there was no Layers button.
+- Decision: the app looks itself what is under the finger. **A drag anywhere in the box moves it, a tap puts the caret there, a long press selects**, as
+  text boxes in other touch apps; with the mouse nothing changes. Settings hides everything around the picture. **Layers is the seventh button** of the
+  toolbar at the bottom (D-090 left it out while it was a dummy).
+- Date: 2026-12-28.

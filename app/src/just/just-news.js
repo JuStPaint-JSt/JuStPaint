@@ -1,7 +1,8 @@
 // @ts-check
 /* global localize */
-// Project News in the Just UI starts with a header (D-088): which version this is, what there is to
-// say about updates, and a button that looks for one. Loaded with the first news window, its styles too.
+// Project News in the Just UI is the What's new of Windows 11 Paint (D-099): the versions on the left, on the
+// right the chosen one with a picture. Under the list which version this is, what there is to say about
+// updates, and a button that looks for one (D-088). Loaded with the first news window, its styles too.
 import { latest_news_version } from "../functions.js";
 import { check_for_updates, get_update_state } from "../pwa.js";
 import { button, el } from "./just-ui.js";
@@ -39,20 +40,75 @@ const load_styles = () => {
 	return styles;
 };
 
-async function make_news_header() {
-	const [state] = await Promise.all([get_update_state(), load_styles()]);
+/**
+ * The list of the versions; the chosen one is shown, the others are not (just-news.css).
+ * @param {HTMLElement} news
+ */
+function make_versions(news) {
+	const entries = /** @type {HTMLElement[]} */ ([...news.querySelectorAll(".news-entry")]);
+	entries.forEach((entry) => { entry.classList.remove("just-news-shown", "just-news-gone"); }); // (of the last window)
+	/** @param {HTMLElement} entry */
+	const show = (entry) => {
+		const before = /** @type {HTMLElement | null} */ (news.querySelector(".just-news-shown"));
+		if (!entry.querySelector(".just-news-picture")) {
+			// (Only now: a start, and whoever does not look, loads none.)
+			const image = el("img", "just-news-picture");
+			image.src = `images/news/${entry.dataset.version}.webp`;
+			image.alt = "";
+			entry.prepend(image);
+		}
+		entry.scrollTop = 0;
+		if (before === entry) {
+			return;
+		}
+		news.querySelector(".just-news-gone")?.classList.remove("just-news-gone");
+		news.style.setProperty("--just-news-way", String(before ? Math.sign(entries.indexOf(entry) - entries.indexOf(before)) : 0));
+		entry.classList.add("just-news-shown");
+		if (before) {
+			// As in Paint the cards slide sideways: the old one leaves as the new one comes.
+			before.classList.replace("just-news-shown", "just-news-gone");
+			Promise.allSettled(before.getAnimations().map(({ finished }) => finished)).then(() => {
+				if (news.querySelector(".just-news-shown") !== before) {
+					before.classList.remove("just-news-gone");
+				}
+			});
+		}
+	};
+	const list = el("div", "just-news-versions", entries.map((entry, i) => {
+		// "Version 3.0.0 - Layer by Layer"
+		const [, version, name] = entry.querySelector("h1").textContent.match(/([\d.]+)(?: - (.*))?$/);
+		const title = el("div", "just-news-version", [name ? `${version} - ${name}` : version]);
+		title.lang = "en"; // (as all of the news: D-068)
+		const choice = el("input");
+		choice.type = "radio";
+		choice.name = "just-news-version";
+		choice.checked = i === 0;
+		choice.addEventListener("change", () => {
+			show(entry);
+			choice.parentElement.scrollIntoView({ block: "nearest", inline: "center" }); // (on a phone they are a row)
+		});
+		return el("label", "", [choice, el("div", "", [title, el("div", "just-news-date", [entry.querySelector("time").textContent])])]);
+	}));
+	list.setAttribute("role", "radiogroup");
+	list.setAttribute("aria-label", localize("What's new"));
+	show(entries[0]);
+	return list;
+}
+
+/** What there is to say about updates. @param {keyof typeof STATES} state */
+function make_update_box(state) {
 	const status = el("p", "just-news-status");
 	status.setAttribute("role", "status");
 	/** @param {keyof typeof STATES} state */
 	const say = (state) => {
 		const [image, text] = STATES[state];
-		header.classList.toggle("checking", state === "checking");
+		box.classList.toggle("checking", state === "checking");
 		status.replaceChildren(...(image ? [picture(image)] : []), localize(text));
 		// WHY not `disabled`: that takes the focus out of the window, and the keys would go to the picture (D-039).
 		check.setAttribute("aria-disabled", String(state === "checking"));
 		if (state === "ready") { // (nothing more to look for, and the text needs the place)
 			if (check.contains(document.activeElement)) {
-				/** @type {HTMLElement} */ (header.nextElementSibling).focus();
+				/** @type {HTMLElement} */ (box.parentElement.querySelector("input:checked")).focus();
 			}
 			check.hidden = true;
 		}
@@ -61,7 +117,7 @@ async function make_news_header() {
 		label: "Check for updates",
 		class_name: "just-accent-button",
 		action: async () => {
-			if (header.classList.contains("checking")) {
+			if (box.classList.contains("checking")) {
 				return;
 			}
 			say("checking");
@@ -69,13 +125,26 @@ async function make_news_header() {
 			say(result);
 		},
 	});
-	const header = el("div", "just-news-header", [
+	const box = el("div", "just-news-updates", [
 		picture("megaphone-color", "just-news-megaphone"),
-		el("div", "just-news-words", [el("h1", "", [`JuStPaint ${latest_news_version}`]), status]),
+		el("div", "just-news-words", [el("h2", "", [`JuStPaint ${latest_news_version}`]), status]),
 		check,
 	]);
 	say(state);
-	return header;
+	return box;
 }
 
-export { make_news_header };
+/**
+ * All of the window but the card.
+ * @param {HTMLElement} news the versions' texts: from now on one of them is shown
+ */
+async function make_news_side(news) {
+	const [state] = await Promise.all([get_update_state(), load_styles()]);
+	return el("div", "just-news-side", [
+		el("h1", "", [localize("What's new")]),
+		make_versions(news),
+		make_update_box(state),
+	]);
+}
+
+export { make_news_side };

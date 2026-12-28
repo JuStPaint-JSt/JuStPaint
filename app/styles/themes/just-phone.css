@@ -595,15 +595,17 @@
 .just-phone .flip-and-rotate legend {
 	margin: 0;
 }
-.just-phone .storage-manager table,
-.just-phone .news-window #news {
+.just-phone .storage-manager table {
 	flex: none;
 	width: auto;
 	max-height: none;
-	scroll-margin-top: 100dvh; /* (it gets the focus: the header over it stays in view) */
 }
-.just-phone .news-entry {
-	max-width: none;
+.just-phone .news-window.window {
+	height: 100%; /* (the text scrolls in it) */
+}
+.just-phone .news-window > .window-content {
+	flex: 1 !important;
+	height: auto !important;
 }
 .just-phone .just-dialog-body {
 	columns: 280px; /* (two on a phone on its side) */

@@ -51,9 +51,13 @@ const texts = new Map(files.filter((f) => TEXT.test(f)).map((f) => {
 
 const js = [...texts].filter(([f]) => f.endsWith(".js")).map(([, text]) => text).join("\n");
 const quoted = (name) => [`"${name}"`, `'${name}'`, `\`${name}\``, `"${name}" :`].some((q) => js.includes(q));
+const news = texts.get("index.html");
 
 const orphans = files.filter((file) => {
 	if (ALLOWED[file]) return false;
+	// The picture of a version in What's new (src/just/just-news.js).
+	const version = file.match(/^images\/news\/([\d.]+)\.webp$/)?.[1];
+	if (version && news.includes(`data-version="${version}"`)) return false;
 	for (const { prefix, suffix } of DYNAMIC) {
 		if (file.startsWith(prefix) && file.endsWith(suffix)) {
 			const name = file.slice(prefix.length, -suffix.length);

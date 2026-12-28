@@ -1,110 +1,262 @@
 /* #region
-	The top of Project News in the Just UI (D-088, src/just/just-news.js, which loads this), and
-	the versions under it as cards. Everything hangs on the header: without it the window is
-	the plain one of just.css. Only `opacity` and `transform` move.
+	What's new in the Just UI (D-099, src/just/just-news.js, which loads this): the window of
+	Windows 11 Paint, in its sizes. The versions on the left, on the right the card of the chosen
+	one. Everything hangs on .just-news-side: without it the window is the plain one of just.css.
+	Only `opacity` and `transform` move.
 */
-.just-news-header {
-	display: flex;
-	flex: none;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 12px 20px;
-	/* (As wide as the window is without it.) */
+.news-window:has(.just-news-side) .window-title {
+	visibility: hidden; /* (Paint's has none; a screen reader still gets it) */
+}
+.news-window .window-content:has(> .just-news-side) {
+	display: grid;
+	grid-template:
+		"title title" auto
+		"versions news" minmax(0, 1fr)
+		"updates news" auto / minmax(200px, 312fr) minmax(0, 548fr);
+	gap: 0 8px;
+	flex: none; /* (else as high as all of the list) */
 	box-sizing: border-box;
-	width: 0;
-	min-width: 100%;
-	padding: 20px 24px;
-	border-bottom: 1px solid var(--just-divider);
+	width: min(898px, calc(100vw - 32px));
+	height: min(608px, calc(100vh - 64px));
+	padding: 0 14px 14px 16px;
+	background: var(--just-window);
+}
+.just-news-side {
+	display: contents;
+}
+.just-news-side > h1 {
+	grid-area: title;
+	margin: 0;
+	padding: 8px 8px 18px;
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 28px;
+}
+
+/* The versions */
+.just-news-versions {
+	grid-area: versions;
+	display: flex;
+	flex-flow: column;
+	gap: 4px;
+	overflow: auto;
+	scrollbar-width: thin;
+}
+.just-news-versions label {
+	position: relative;
+	flex: none;
+	padding: 11px 12px 11px 24px;
+	border-radius: var(--just-radius);
+	line-height: 20px;
+}
+.just-news-versions label:is(:hover, :has(:checked)) {
+	background: var(--just-subtle-selected);
+}
+.just-news-versions label:active {
+	background: var(--just-subtle-hover);
+}
+.just-news-versions label:has(:focus-visible) {
+	outline: 2px solid var(--just-focus);
+	outline-offset: -2px;
+}
+.just-news-versions input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+}
+/* The bar of the chosen one. */
+.just-news-versions label::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: calc(50% - 14px);
+	width: 3px;
+	height: 28px;
+	border-radius: 2px;
+	background: var(--just-accent);
+	transform: scaleY(0);
+}
+.just-news-versions label:has(:checked)::before {
+	transform: none;
+}
+.just-news-version {
+	font-weight: 600;
+}
+.just-news-date {
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--just-text-secondary);
+}
+
+/* Updates */
+.just-news-updates {
+	grid-area: updates;
+	display: grid;
+	grid-template-columns: 48px 1fr;
+	gap: 0 12px;
+	align-items: center;
+	margin-top: 8px;
+	padding: 12px;
+	border: 1px solid var(--just-card-stroke);
+	border-radius: var(--just-radius-large);
 	/* (The colors of the welcome window.) */
 	background:
-		radial-gradient(circle at 6% 0%, color-mix(in srgb, #e3008c 26%, transparent), transparent 42%),
-		radial-gradient(circle at 96% 10%, color-mix(in srgb, #ffb900 24%, transparent), transparent 40%),
-		radial-gradient(circle at 55% 150%, color-mix(in srgb, #0078d7 46%, transparent), transparent 66%),
-		var(--just-window);
+		radial-gradient(circle at 0% 0%, color-mix(in srgb, #e3008c 20%, transparent), transparent 50%),
+		radial-gradient(circle at 100% 0%, color-mix(in srgb, #ffb900 20%, transparent), transparent 50%),
+		radial-gradient(circle at 55% 160%, color-mix(in srgb, #0078d7 40%, transparent), transparent 70%),
+		var(--just-card);
 }
 .just-news-megaphone {
-	width: 80px;
-	height: 80px;
-	filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.25));
+	width: 48px;
+	height: 48px;
+	filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.25));
 }
-.just-news-words {
-	flex: 1 1 220px;
-}
-.just-news-words h1 {
-	margin: 0 0 4px;
-	font-size: 24px;
-	font-weight: 600;
-	line-height: 32px;
-}
-/* (Two lines high: what it says changes, the window does not.) */
-.just-news-status {
-	min-height: 40px;
+.just-news-words h2 {
 	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
 	line-height: 20px;
+}
+/* (Three lines high: what it says changes, the list over it does not.) */
+.just-news-status {
+	min-height: 48px;
+	margin: 0;
+	font-size: 12px;
+	line-height: 16px;
 	color: var(--just-text-secondary);
 }
 .just-news-status img {
-	width: 16px;
-	height: 16px;
-	margin-right: 8px;
-	vertical-align: -3px;
+	width: 14px;
+	height: 14px;
+	margin-right: 6px;
+	vertical-align: -2px;
 }
-.just-news-header .just-accent-button {
-	min-width: 150px;
+.just-news-updates .just-accent-button {
+	grid-column: 1 / -1;
+	margin-top: 8px;
 	font-weight: 600;
 }
-.just-news-header .just-accent-button[hidden] {
-	display: none;
+.just-news-updates .just-accent-button[hidden] {
+	display: flex; /* (its place stays: the list keeps its height) */
+	visibility: hidden;
 }
-.just-news-header .just-accent-button[aria-disabled="true"] {
+.just-news-updates .just-accent-button[aria-disabled="true"] {
 	background: var(--just-accent-disabled);
 	color: var(--just-text-on-accent-disabled);
 }
-.just-news-header .just-accent-button[aria-disabled="true"]::before {
+.just-news-updates .just-accent-button[aria-disabled="true"]::before {
 	opacity: 0;
 }
 
-/* (In a low window the list gets shorter: the header stays in sight.) */
-.news-window .window-content:has(> .just-news-header) {
-	display: flex;
-	flex-direction: column;
-	max-height: calc(100vh - 48px);
+/* A narrow window, a phone: the versions are a row to swipe, over the card. */
+@media (max-width: 599px) {
+	.news-window .window-content:has(> .just-news-side) {
+		grid-template:
+			"title" auto
+			"versions" auto
+			"news" minmax(0, 1fr)
+			"updates" auto / minmax(0, 1fr);
+		gap: 8px 0;
+		padding: 0 12px 12px;
+	}
+	.just-news-versions {
+		flex-flow: row;
+		scrollbar-width: none;
+	}
+	.just-news-versions label {
+		padding: 9px 14px 9px 16px;
+	}
+	.just-news-updates {
+		margin-top: 0;
+	}
+	.just-news-status {
+		min-height: 32px;
+	}
 }
-.just-news-header + #news {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	max-height: 500px;
-	padding: 12px;
-	background: var(--just-window);
+/* A low one: on its side a phone has no room for three things over each other. */
+@media (max-height: 420px) {
+	.just-news-updates {
+		grid-template-columns: 1fr;
+		padding: 8px;
+	}
+	.just-news-megaphone {
+		display: none;
+	}
+	.just-news-status {
+		min-height: 32px;
+	}
 }
-.just-news-header + #news .news-entry {
-	display: flex;
-	flex: none;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	padding: 16px 20px;
+/* (No room for a title of its own.) */
+.just-phone .news-window .window-title {
+	visibility: visible;
+	font-size: 16px;
+	font-weight: 600;
+}
+.just-phone .just-news-side > h1 {
+	display: none;
+}
+
+/* The card. Each version scrolls by itself: two of them are there while they slide. */
+.just-news-side + #news {
+	grid-area: news;
+	display: grid;
+	min-height: 0;
+	max-height: none;
+	overflow: clip;
 	border: 1px solid var(--just-card-stroke);
 	border-radius: var(--just-radius-large);
 	background: var(--just-card);
 }
-.just-news-header + #news h1 {
-	margin: 0;
+.just-news-side + #news .news-entry {
+	grid-area: 1 / 1;
+	display: none;
+	min-width: 0;
+	max-width: none;
+	overflow: auto;
+	padding: 0 0 20px;
+	border: 0;
+	background: var(--just-card);
 }
-.just-news-header + #news ul {
-	flex: 1 0 100%;
-	margin: 4px 0 0;
+.just-news-side + #news :is(.just-news-shown, .just-news-gone) {
+	display: block;
+}
+.just-news-picture {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9; /* (its place is there before it is) */
+	background: var(--just-layer-alt);
+}
+.just-news-side + #news .news-entry > :not(img) {
+	margin-inline: 24px;
+}
+.just-news-side + #news h1 {
+	margin-block: 20px 0;
+	font-size: 18px;
+	line-height: 24px;
+}
+.just-news-side + #news ul {
+	margin-block: 4px 0;
 	padding: 0;
 	list-style: none;
 }
 /* (The emoji of a point stands where its bullet was.) */
-.just-news-header + #news li {
-	margin-top: 8px;
-	padding-left: 21px;
-	text-indent: -21px;
+.just-news-side + #news li {
+	margin-top: 10px;
+	padding-left: 24px;
+	text-indent: -24px;
 }
 
+@keyframes just-news-in {
+	from {
+		transform: translateX(calc(var(--just-news-way) * 100%));
+	}
+}
+@keyframes just-news-out {
+	to {
+		transform: translateX(calc(var(--just-news-way) * -100%));
+	}
+}
 @keyframes just-news-megaphone {
 	0% {
 		transform: scale(0.5) rotate(-20deg);
@@ -138,6 +290,15 @@
 	60% {
 		transform: scale(1.25);
 	}
+}
+.just-animations .just-news-side + #news .just-news-shown {
+	animation: just-news-in 333ms var(--just-brake);
+}
+.just-animations .just-news-side + #news .just-news-gone {
+	animation: just-news-out 333ms var(--just-brake) forwards;
+}
+.just-animations .just-news-versions label::before {
+	transition: transform 167ms var(--just-brake);
 }
 .just-animations .just-news-megaphone {
 	transform-origin: 40% 60%;

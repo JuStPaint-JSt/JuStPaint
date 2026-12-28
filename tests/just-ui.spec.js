@@ -203,7 +203,7 @@ test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) =
 	// (Only there: the gear has one on a phone, where the megaphone is in Settings.)
 	expect(await settings.evaluate((gear) => getComputedStyle(gear, "::after").display)).toBe("none");
 	await news.click();
-	await expect(page.locator(".window:visible .window-title", { hasText: "Project News" })).toBeVisible();
+	await expect(page.locator(".window:visible .window-title", { hasText: "What's new" })).toHaveCount(1);
 	await expect(news).not.toHaveClass(/just-news-unseen/);
 	expect(await page.evaluate(() => localStorage["jspaint latest news seen"])).toBe("3.1.0");
 	await page.reload();
@@ -211,32 +211,62 @@ test("What's new: the megaphone left of the gear (D-037 D9)", async ({ page }) =
 	await expect(news).not.toHaveClass(/just-news-unseen/);
 });
 
-test("Project News has a header in Just, as wide as the window, and none in the Win98 UI (D-088)", async ({ page }) => {
+test("What's new in Just: the versions, and the chosen one with its picture; none of it in the Win98 UI (D-099)", async ({ page }) => {
+	const pictures = [];
+	page.on("request", (request) => { if (request.url().includes("/images/news/")) { pictures.push(request.url().split("/").pop()); } });
 	await openJust(page);
 	const show_news = () => page.evaluate(async () => { await (await import("/src/functions.js")).show_news(); });
 	const close_news = () => page.locator(".news-window .window-close-button").click();
+	expect(pictures).toEqual([]); // (a start loads none)
 	await Promise.all([show_news(), show_news()]); // (a double click: still one)
-	const header = page.locator(".just-news-header");
 	await expect(page.locator(".news-window")).toHaveCount(1);
-	await expect(header).toHaveCount(1);
-	const [head, content] = [await header.boundingBox(), await page.locator(".news-window .window-content").boundingBox()];
-	expect(Math.abs(head.width - content.width)).toBeLessThanOrEqual(1);
+	const choices = page.locator(".just-news-versions input");
+	const shown = page.locator(".news-entry:visible");
+	await expect(choices).toHaveCount(await page.locator(".news-entry").count());
+	await expect(page.locator(".just-news-versions label").first()).toHaveText(/^3\.1\.0 - Layers to Go\s*28\.12\.2026$/);
+	await expect(shown).toHaveCount(1);
+	await expect(shown.locator("h1")).toHaveText("Version 3.1.0 - Layers to Go");
+	expect(pictures).toEqual(["3.1.0.webp"]);
+	// The list has the focus: the arrow keys go through the versions, and the picture gets none of them.
+	await page.keyboard.press("ArrowDown");
+	await expect(shown).toHaveCount(1);
+	await expect(shown.locator("h1")).toHaveText(/^Version 3\.0\.0/);
+	expect(pictures).toEqual(["3.1.0.webp", "3.0.0.webp"]);
+	// Quickly over all of them, and back: one is left, and every version has its picture.
+	for (let i = await choices.count(); i > 2; i--) {
+		await page.keyboard.press("ArrowDown");
+	}
+	await expect(shown).toHaveCount(1);
+	await expect(shown.locator("h1")).toHaveText("Version 1.0.0 - First version");
+	const broken = () => page.locator(".just-news-picture").evaluateAll((images) => images.filter((image) => !image.complete || !image.naturalWidth).length);
+	await expect.poll(broken).toBe(0);
+	await expect(page.locator(".just-news-picture")).toHaveCount(await choices.count());
+	// Clicked again it stands where it is; opened again it is the newest one.
+	await show_news();
+	await expect(shown.locator("h1")).toHaveText("Version 1.0.0 - First version");
 	for (const size of [{ width: 1366, height: 600 }, { width: 420, height: 700 }]) {
 		await close_news();
 		await page.setViewportSize(size);
 		await show_news();
-		const { y, height } = await page.locator(".news-window").boundingBox();
-		expect(y + height, `fits ${size.width} x ${size.height}`).toBeLessThanOrEqual(size.height);
-		await expect(header.getByRole("button", { name: "Check for updates" })).toBeInViewport({ ratio: 1 });
-		await expect(page.locator(".news-entry h1").first()).toBeInViewport();
+		await expect.poll(async () => { // (it settles in)
+			const { x, y, width, height } = await page.locator(".news-window").boundingBox();
+			return x >= 0 && y >= 0 && x + width <= size.width && y + height <= size.height;
+		}, `fits ${size.width} x ${size.height}`).toBe(true);
+		await expect(page.getByRole("button", { name: "Check for updates" })).toBeInViewport({ ratio: 1 });
+		await expect(page.locator(".just-news-versions label").first()).toBeInViewport({ ratio: 1 });
+		await expect(shown.locator("h1")).toHaveText("Version 3.1.0 - Layers to Go");
 	}
 	// With the news open, over to the Win98 UI: its window is plain, also the next one.
 	await page.evaluate(async () => { (await import("/src/theme.js")).set_theme("classic.css"); });
-	await expect(header).toHaveCount(0);
-	await close_news();
-	await show_news();
-	await expect(page.locator(".news-window")).toBeVisible();
-	await expect(header).toHaveCount(0);
+	for (let i = 0; i < 2; i++) {
+		await expect(page.locator(".just-news-side, .just-news-picture")).toHaveCount(0);
+		await expect(shown).toHaveCount(await page.locator(".news-entry").count());
+		await expect(page.locator(".news-window .window-title")).toHaveText("Project News");
+		if (!i) {
+			await close_news();
+			await show_news();
+		}
+	}
 });
 
 test("a narrow window collapses toolbar groups into flyouts", async ({ page }) => {
