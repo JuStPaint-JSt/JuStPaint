@@ -237,7 +237,9 @@ function free_canvas(canvas) {
 function read_part(canvas, x, y, width, height) {
 	const { ctx } = make_canvas(width, height);
 	ctx.drawImage(canvas, x, y, width, height, 0, 0, width, height);
-	return ctx.getImageData(0, 0, width, height);
+	const image_data = ctx.getImageData(0, 0, width, height);
+	free_canvas(ctx.canvas);
+	return image_data;
 }
 
 /**

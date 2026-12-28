@@ -4,7 +4,7 @@ import { Handles } from "./Handles.js";
 import { OnCanvasObject } from "./OnCanvasObject.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
-import { $G, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
+import { $G, free_canvas, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
 import { draw_polygon, replace_colors_with_swatch } from "./image-manipulation.js";
 import { touch_layer } from "./layers.js";
 import { box_of, note_change } from "./picture-snapshots.js";
@@ -108,7 +108,7 @@ class OnCanvasSelection extends OnCanvasObject {
 				this.source_canvas.height = this.height;
 			}
 			this.canvas = make_canvas(this.width, this.height);
-			this.update_tool_transparent_mode();
+			free_canvas(this.update_tool_transparent_mode());
 		} else {
 			this.source_canvas = make_canvas(this.width, this.height);
 			this.source_canvas.ctx.drawImage(main_canvas, this.x, this.y, this.width, this.height, 0, 0, this.width, this.height);
@@ -212,7 +212,9 @@ class OnCanvasSelection extends OnCanvasObject {
 			main_ctx.fillStyle = "black";
 			draw_polygon(main_ctx, this.outline.points.map(({ x, y }) => ({ x: x + this.x, y: y + this.y })), false, true);
 		} else {
-			main_ctx.drawImage(shape_of(this.source_canvas), this.x, this.y);
+			const shape = shape_of(this.source_canvas);
+			main_ctx.drawImage(shape, this.x, this.y);
+			free_canvas(shape);
 		}
 		main_ctx.restore();
 		this.fill_hole();
@@ -235,12 +237,13 @@ class OnCanvasSelection extends OnCanvasObject {
 			const colored = make_canvas(this.source_canvas);
 			replace_colors_with_swatch(colored.ctx, get_empty_color(), this.x, this.y);
 			main_ctx.drawImage(colored, this.x, this.y);
+			free_canvas(colored);
 		}
 		const see_through = this.update_tool_transparent_mode();
 		if (get_ui_family() === "just") {
 			this.place = { x: this.x, y: this.y };
-			this.leave_out(see_through);
 		}
+		this.leave_out(see_through);
 		$G.triggerHandler("session-update"); // autosave
 	}
 	/**
@@ -251,6 +254,7 @@ class OnCanvasSelection extends OnCanvasObject {
 	leave_out(see_through) {
 		const { place } = this;
 		if (!place) {
+			free_canvas(see_through);
 			return;
 		}
 		this.lift();
@@ -262,6 +266,7 @@ class OnCanvasSelection extends OnCanvasObject {
 			pixels.ctx.drawImage(see_through, 0, 0);
 			main_ctx.drawImage(pixels, place.x, place.y);
 			const box = box_of({ ...place, width: pixels.width, height: pixels.height });
+			free_canvas(pixels);
 			note_change(box);
 			touch_layer(box);
 		}
@@ -282,6 +287,7 @@ class OnCanvasSelection extends OnCanvasObject {
 			main_ctx.drawImage(left_out, place.x, place.y);
 		}
 		const box = box_of({ ...place, width: left_out.width, height: left_out.height });
+		free_canvas(left_out);
 		note_change(box);
 		touch_layer(box);
 	}
@@ -359,7 +365,7 @@ class OnCanvasSelection extends OnCanvasObject {
 		this.position();
 		$(this.canvas).on("pointerdown", this.canvas_pointerdown);
 		this.$el.triggerHandler("resize"); //?
-		this.update_tool_transparent_mode();
+		free_canvas(this.update_tool_transparent_mode());
 	}
 	/** One step of the history for all moves in a row. @param {number} delta_x @param {number} delta_y */
 	nudge(delta_x, delta_y) {

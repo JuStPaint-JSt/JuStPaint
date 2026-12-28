@@ -1,8 +1,8 @@
 // The quick ways to draw (audit of 2026-12-28) against the plain ones, which are kept here as the truth, over random
 // input. Compared on the graphics card, enlarged 128 times: pixels that are read have Brave's noise in them (D-035).
-/* global main_canvas, main_ctx, pointer:writable, pointer_previous:writable, pointer_start:writable, selected_colors, selection */
-/* global stroke_size:writable, tool_transparent_mode:writable, transparency:writable */
-/* exported pointer, pointer_previous, pointer_start, stroke_size, tool_transparent_mode */
+/* global current_history_node, main_canvas, main_ctx, pointer:writable, pointer_previous:writable, pointer_start:writable, selected_colors, selection */
+/* global stroke_size:writable, tool_transparent_mode:writable, transparency:writable, undos */
+/* exported pointer, pointer_previous, pointer_start, stroke_size, tool_transparent_mode, transparency */
 import { test, expect } from "./fixtures.js";
 import { openApp, openJust } from "./helpers.js";
 
@@ -139,3 +139,56 @@ for (const [family, open] of both) {
 		expect(results).toEqual(results.map(() => [0, 0]));
 	});
 }
+
+test("what the tools use to look at the picture and to cut things out is given back at once", async ({ page }) => {
+	// Every canvas of the page, and how much of them is still there.
+	await page.addInitScript(() => {
+		window.canvases = [];
+		const { createElement } = Document.prototype;
+		Document.prototype.createElement = function (...args) {
+			const element = createElement.apply(this, args);
+			if (element instanceof HTMLCanvasElement) {
+				window.canvases.push(element);
+			}
+			return element;
+		};
+	});
+	await openJust(page);
+	await prepare(page);
+	const left = await page.evaluate(() => {
+		const { f, make_random, make_picture, show, drag } = window.lab;
+		const random = make_random(3);
+		const points = [{ x: 20, y: 30 }, { x: 350, y: 60 }, { x: 300, y: 280 }, { x: 40, y: 250 }];
+		/** Canvas pixels that stay after `action`, but for those the app itself still has. */
+		const measure = (action) => {
+			window.canvases = [];
+			action();
+			const { left_out, source_canvas, image, canvas } = selection ?? {};
+			const kept = new Set([left_out, source_canvas, image, canvas]);
+			[...undos, current_history_node].forEach(({ picture }) => { kept.add(picture.image); });
+			return window.canvases.filter((canvas) => !kept.has(canvas) && !canvas.isConnected && canvas.width * canvas.height > 100).map(({ width, height }) => `${width}x${height}`);
+		};
+		const fresh = () => { show(make_picture(random, 400, 300, false), false); };
+		const results = {};
+		fresh();
+		drag("TOOL_FREE_FORM_SELECT", points); // (the canvas polygons are drawn on stays for 10 s)
+		fresh();
+		results.fill = measure(() => { drag("TOOL_FILL", [{ x: 200, y: 150 }]); });
+		results.invert = measure(() => { f.image_invert_colors(); });
+		fresh();
+		tool_transparent_mode = true;
+		selected_colors.background = "#c81e28";
+		results.free_form = measure(() => { drag("TOOL_FREE_FORM_SELECT", points); });
+		results.transparent = measure(() => {
+			for (const on of [false, true]) {
+				tool_transparent_mode = on;
+				$(window).trigger("option-changed");
+			}
+		});
+		results.nudge = measure(() => { selection.nudge(3, 4); });
+		f.deselect();
+		tool_transparent_mode = false;
+		return results;
+	});
+	expect(left).toEqual({ fill: [], invert: [], free_form: [], transparent: [], nudge: [] });
+});

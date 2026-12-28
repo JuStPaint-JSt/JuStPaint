@@ -574,6 +574,7 @@ function paint_area(ctx, { map, count, box: { x1, y1, x2, y2 } }, image_data, pl
 	replace_colors_with_swatch(cutout.ctx, swatch, x, y);
 	ctx.drawImage(cutout, x, y);
 	ctx.restore();
+	free_canvas(cutout);
 	return changed;
 }
 
@@ -956,6 +957,7 @@ function is_opaque(canvas) {
 		}
 	}
 	const { data } = ctx.getImageData(0, 0, width, height);
+	free_canvas(ctx.canvas);
 	for (let i = 3; i < data.length; i += 4) {
 		if (data[i] < 255) {
 			return false;

@@ -320,6 +320,7 @@ const tools = [{
 				this.y_max - this.y_min,
 				contents_within_polygon,
 			);
+			free_canvas(contents_within_polygon); // (it has a copy)
 			// (Windows 11 Paint shows the drawn path inside the box.)
 			selection.set_outline({
 				points: this.points.map(({ x, y }) => ({ x: x - this.x_min, y: y - this.y_min })),
@@ -548,6 +549,7 @@ const tools = [{
 		path.ctx.globalCompositeOperation = "destination-in";
 		path.ctx.drawImage(matching, 0, 0);
 		mask_ctx.drawImage(path, left, top);
+		[matching, path].forEach(free_canvas); // (else three of them wait for the garbage collector after every move)
 	},
 	$options: $choose_eraser_size,
 }, {
