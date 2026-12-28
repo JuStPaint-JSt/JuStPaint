@@ -518,7 +518,8 @@ test("what is copied is in the clipboard at once, however busy the page is", asy
 		copy_picture(main_canvas);
 		copy_picture(selection.canvas);
 	});
-	await expect.poll(() => page.evaluate(async () => (await createImageBitmap(await (await navigator.clipboard.read())[0].getType("image/png"))).width)).toBe(10);
+	// (It cannot be read while the second copy gets there.)
+	await expect.poll(() => page.evaluate(async () => (await createImageBitmap(await (await navigator.clipboard.read())[0].getType("image/png"))).width).catch(() => null)).toBe(10);
 	await page.waitForTimeout(500);
 	expect(await page.evaluate(async () => (await createImageBitmap(await (await navigator.clipboard.read())[0].getType("image/png"))).width)).toBe(10);
 });

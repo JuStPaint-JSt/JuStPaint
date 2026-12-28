@@ -102,6 +102,8 @@ const paint = (page, color = "#0000ff") => page.evaluate(async (color) => {
 	});
 }, color);
 const look = (page, name) => page.evaluate((name) => window.t.look(name), name);
+/** For a poll: null while the file is being replaced, when it cannot be read. */
+const middle_of = (page, name) => look(page, name).then(({ middle }) => middle, () => null);
 const state = (page) => page.evaluate(() => ({ name: file_name, format: file_format, saved, handle: system_file_handle?.name ?? null }));
 const wait_until_saved = (page) => expect.poll(() => page.evaluate(() => saved)).toBe(true);
 const message = (page) => page.locator(".window.message-box:visible");
@@ -407,7 +409,7 @@ test("another drawing opened while a file is written, or while the browser asks:
 	await expect.poll(() => state(page)).toMatchObject({ name: "other.png" });
 	await paint(page, "#ffff00");
 	await page.evaluate(() => { window.t.before_writing = null; window.go_on(); });
-	await expect.poll(async () => (await look(page, "red.png")).middle).toEqual(BLUE);
+	await expect.poll(() => middle_of(page, "red.png")).toEqual(BLUE);
 	expect(await state(page)).toEqual({ name: "other.png", format: "image/png", saved: false, handle: "other.png" });
 	expect((await look(page, "other.png")).middle).toEqual([0, 255, 0, 255]);
 	// While the browser asks: the answer is for the drawing before, as it was when it was saved.
@@ -417,7 +419,7 @@ test("another drawing opened while a file is written, or while the browser asks:
 	await page.evaluate(async () => { saved = true; (await import("/src/functions.js")).file_new(); });
 	await paint(page, "#ff00ff");
 	await page.evaluate(() => { window.answer("granted"); });
-	await expect.poll(async () => (await look(page, "other.png")).middle).toEqual([255, 255, 0, 255]);
+	await expect.poll(() => middle_of(page, "other.png")).toEqual([255, 255, 0, 255]);
 	expect(await state(page)).toEqual({ name: "Untitled", format: "image/png", saved: false, handle: null });
 });
 
@@ -665,6 +667,7 @@ test("Just: File > Open is the system's window, and Ctrl+S writes back; canceled
 
 test("the Win98 UI and a phone keep our window and the page's own way to open", async ({ page, browser, baseURL }) => {
 	const check = async (page) => {
+		page.on("filechooser", () => { }); // (caught from now on: asked for only with the click, it can be too late, and the window is canceled)
 		await page.evaluate(() => { window.t.answer = "x.png"; });
 		const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.evaluate(async () => { (await import("/src/functions.js")).file_open(); })]);
 		expect(chooser.isMultiple()).toBe(false);
@@ -705,6 +708,7 @@ test("Brave as it comes: a file from the file manager is written, one from File 
 	await page.addInitScript(() => {
 		Object.defineProperty(window, "launchQueue", { value: { setConsumer: (consumer) => { window.launch = consumer; } } });
 	});
+	page.on("filechooser", () => { }); // (caught from now on, as above)
 	await prepare(page);
 	await openJust(page);
 	expect(await page.evaluate(() => "showSaveFilePicker" in window)).toBe(false);

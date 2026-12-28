@@ -85,6 +85,7 @@ const WHITE = "255,255,255,255";
 const PLACES = [[5, 5], [15, 15], [45, 45], [65, 65]];
 
 test("a project of Paint opens with its three layers, by File > Open, whatever its name", async ({ page }) => {
+	page.on("filechooser", () => { }); // (caught from now on: asked for only with the key, it can be too late, and the window is canceled)
 	const requests = [];
 	page.on("request", (request) => { requests.push(new URL(request.url()).pathname); });
 	await openJust(page);
