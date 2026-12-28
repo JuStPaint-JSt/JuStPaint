@@ -91,7 +91,7 @@ function show_edit_colors_window($swatch_to_edit, color_selection_slot_to_edit) 
 						}
 					}
 					const image_data = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
-					replace_color_globally(image_data, old_rgba[0], old_rgba[1], old_rgba[2], old_rgba[3], new_rgba[0], new_rgba[1], new_rgba[2], new_rgba[3]);
+					replace_color_globally(image_data, old_rgba, new_rgba);
 					ctx.putImageData(image_data, 0, 0);
 				};
 				undoable({

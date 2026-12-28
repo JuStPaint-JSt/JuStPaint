@@ -231,3 +231,29 @@ test("Invert color with transparency: every color and alpha as channel by channe
 	});
 	expect(wrong).toBe(0);
 });
+
+test("a color within 1 is found and replaced as channel by channel", async ({ page }) => {
+	await openApp(page);
+	await prepare(page);
+	const wrong = await page.evaluate(() => {
+		const { im, make_random } = window.lab;
+		const random = make_random(13);
+		const wrong = [];
+		for (let n = 0; n < 200; n++) {
+			// Colors near this one, and at both ends of a channel.
+			const [from, to] = [0, 1].map(() => Array.from({ length: 4 }, () => [0, 1, 127, 128, 254, 255, Math.floor(random() * 256)][Math.floor(random() * 7)]));
+			const picture = new Uint8ClampedArray(4 * 40 * 30).map((_, i) => from[i % 4] + Math.floor(random() * (n % 2 ? 3 : 5)) - (n % 2 ? 1 : 2));
+			const has_color = (i) => from.every((value, channel) => Math.abs(picture[i - i % 4 + channel] - value) <= 1);
+			const [mask, replaced] = [picture, picture].map((data) => new ImageData(data.slice(), 40, 30));
+			im.mask_color(mask, from);
+			im.replace_color_globally(replaced, from, to);
+			picture.forEach((value, i) => {
+				if ((i % 4 === 3 && mask.data[i] !== (has_color(i) ? 255 : 0)) || replaced.data[i] !== (has_color(i) && from.join() !== to.join() ? to[i % 4] : value)) {
+					wrong.push([n, i]);
+				}
+			});
+		}
+		return wrong;
+	});
+	expect(wrong).toEqual([]);
+});

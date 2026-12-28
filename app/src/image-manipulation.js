@@ -657,40 +657,38 @@ function draw_fill(ctx, start_x, start_y, swatch) {
 	return paint_area(ctx, find_connected_area(whole, start.x, start.y, fill_tolerance), whole, { x: 0, y: 0 }, swatch);
 }
 
+/** A color as map_like() has pixels. @param {ArrayLike<number>} rgba @returns {number} */
+const as_pixel = ({ 0: r, 1: g, 2: b, 3: a }) => r | g << 8 | b << 16 | a << 24;
+
 /**
- * Replaces a specific color globally in the given image data.
- *
- * @param {ImageData} image_data - The image data to manipulate.
- * @param {number} from_r - The red component of the color to replace.
- * @param {number} from_g - The green component of the color to replace.
- * @param {number} from_b - The blue component of the color to replace.
- * @param {number} from_a - The alpha component of the color to replace.
- * @param {number} to_r - The red component of the new color.
- * @param {number} to_g - The green component of the new color.
- * @param {number} to_b - The blue component of the new color.
- * @param {number} to_a - The alpha component of the new color.
+ * Turns pixels into a mask: opaque where they have this color, see-through everywhere else.
+ * @param {ImageData} image_data
+ * @param {ArrayLike<number>} rgba
  */
-function replace_color_globally(image_data, from_r, from_g, from_b, from_a, to_r, to_g, to_b, to_a) {
-	if (
-		from_r === to_r &&
-		from_g === to_g &&
-		from_b === to_b &&
-		from_a === to_a
-	) {
+function mask_color(image_data, rgba) {
+	const pixels = new Int32Array(image_data.data.buffer);
+	const map = map_like(pixels, as_pixel(rgba), 0);
+	for (let i = 0; i < pixels.length; i++) {
+		pixels[i] = -map[i]; // (OPEN, 1: all bits set, opaque white)
+	}
+}
+
+/**
+ * Replaces a color wherever it is.
+ * @param {ImageData} image_data
+ * @param {ArrayLike<number>} from [r, g, b, a], 0 to 255
+ * @param {ArrayLike<number>} to
+ */
+function replace_color_globally(image_data, from, to) {
+	const [old_pixel, new_pixel] = [as_pixel(from), as_pixel(to)];
+	if (old_pixel === new_pixel) {
 		return;
 	}
-	const { data } = image_data;
-	for (let i = 0; i < data.length; i += 4) {
-		if (
-			Math.abs(data[i + 0] - from_r) <= fill_threshold &&
-			Math.abs(data[i + 1] - from_g) <= fill_threshold &&
-			Math.abs(data[i + 2] - from_b) <= fill_threshold &&
-			Math.abs(data[i + 3] - from_a) <= fill_threshold
-		) {
-			data[i + 0] = to_r;
-			data[i + 1] = to_g;
-			data[i + 2] = to_b;
-			data[i + 3] = to_a;
+	const pixels = new Int32Array(image_data.data.buffer);
+	const map = map_like(pixels, old_pixel, 0);
+	for (let i = 0; i < pixels.length; i++) {
+		if (map[i] === OPEN) {
+			pixels[i] = new_pixel;
 		}
 	}
 }
@@ -1782,6 +1780,6 @@ export {
 	apply_image_transformation, bresenham_dense_line, bresenham_line, draw_bezier_curve, draw_ellipse, draw_fill,
 	draw_grid, draw_line, draw_noncontiguous_fill,
 	draw_quadratic_curve, draw_rounded_rectangle, flip_horizontal,
-	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, is_opaque, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, set_fill_tolerance, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
+	flip_vertical, get_brush_canvas_size, invert_monochrome, invert_rgb, is_opaque, mask_color, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, set_fill_tolerance, stamp_brush_canvas, stamp_brush_line, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines
 };
 

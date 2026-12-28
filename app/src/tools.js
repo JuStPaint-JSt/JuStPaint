@@ -11,7 +11,7 @@ import { box_around, box_of, union } from "./picture-snapshots.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, on_every_layer, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
 import { $G, debounce, E, free_canvas, get_rgba_from_color, load_script, make_canvas, make_css_cursor, read_color, read_part } from "./helpers.js";
-import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
+import { bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_plain_outline, outline_width, draw_selection_box, mask_color, replace_colors_with_swatch, stamp_brush_canvas, stamp_brush_line, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { get_ui_family } from "./theme.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
 
@@ -529,18 +529,8 @@ const tools = [{
 			return;
 		}
 
-		const [r, g, b, a] = get_rgba_from_color(selected_colors[get_color_slots().main]);
-		const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
 		const image_data = read_part(main_canvas, left, top, width, height);
-		const { data } = image_data;
-		for (let i = 0; i < data.length; i += 4) {
-			const matches =
-				Math.abs(data[i + 0] - r) <= fill_threshold &&
-				Math.abs(data[i + 1] - g) <= fill_threshold &&
-				Math.abs(data[i + 2] - b) <= fill_threshold &&
-				Math.abs(data[i + 3] - a) <= fill_threshold;
-			data[i + 3] = matches ? 255 : 0;
-		}
+		mask_color(image_data, get_rgba_from_color(selected_colors[get_color_slots().main]));
 		const matching = make_canvas(width, height);
 		matching.ctx.putImageData(image_data, 0, 0);
 		// Of those pixels only the ones the eraser went over.

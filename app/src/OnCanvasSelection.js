@@ -5,7 +5,7 @@ import { OnCanvasObject } from "./OnCanvasObject.js";
 import { get_color_slots, get_empty_color } from "./color-slots.js";
 import { get_tool_by_id, make_or_update_undoable, undoable, update_helper_layer } from "./functions.js";
 import { $G, free_canvas, get_rgba_from_color, make_canvas, make_css_cursor, to_canvas_coords } from "./helpers.js";
-import { draw_polygon, replace_colors_with_swatch } from "./image-manipulation.js";
+import { draw_polygon, mask_color, replace_colors_with_swatch } from "./image-manipulation.js";
 import { touch_layer } from "./layers.js";
 import { box_of, note_change } from "./picture-snapshots.js";
 import { get_ui_family } from "./theme.js";
@@ -305,18 +305,8 @@ class OnCanvasSelection extends OnCanvasObject {
 			// regardless of the pattern selected, even if the selected background color is pure black.
 			// We allow any kind of image data while in our "b&w mode".
 			// Our b&w mode is essentially 'patterns in the palette'.
-			const [r, g, b, a] = get_rgba_from_color(get_see_through_color());
-			const match_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
 			const image_data = this.source_canvas.ctx.getImageData(0, 0, this.width, this.height);
-			const { data } = image_data;
-			for (let i = 0; i < data.length; i += 4) {
-				const is_background =
-					Math.abs(data[i + 0] - r) <= match_threshold &&
-					Math.abs(data[i + 1] - g) <= match_threshold &&
-					Math.abs(data[i + 2] - b) <= match_threshold &&
-					Math.abs(data[i + 3] - a) <= match_threshold;
-				data[i + 3] = is_background ? 255 : 0;
-			}
+			mask_color(image_data, get_rgba_from_color(get_see_through_color()));
 			see_through = make_canvas(this.width, this.height);
 			see_through.ctx.putImageData(image_data, 0, 0);
 			ctx.globalCompositeOperation = "destination-out";
