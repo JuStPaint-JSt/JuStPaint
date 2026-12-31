@@ -6,7 +6,7 @@
 
 <p align="center">
   JS Paint without the Pain. With Fluent UI, ~2-3x performance improvements and lots of extras! <br>
-  Supports every OS - including Linux and Android/iOS! Light, offline, no useless features. And no Copilot.
+  Supports every OS - including Linux and Android (iOS untested)! Light, offline, no useless features. And no Copilot.
 </p>
 
 <p align="center">
@@ -26,11 +26,10 @@
   <a href="#install">Install</a> ·
   <a href="#features">Features</a> ·
   <a href="#two-interfaces">Interfaces</a> ·
-  <a href="#what-justpaint-does-not-do">Limits</a> ·
+  <a href="#what-justpaint-will-never-do">Never</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#performance">Performance</a> ·
   <a href="#faq">FAQ</a> ·
-  <a href="#roadmap">Roadmap</a> ·
   <a href="#build--test">Build</a>
 </p>
 
@@ -86,59 +85,66 @@ should work the same. On Linux the installed app is also in the file
 manager's **Open With** menu for PNG, JPEG, GIF, BMP, WebP, TIFF and `.paint`
 files.
 
-### Your own copy
+### Host your own JuStPaint, fully local
 
-Copy the `app/` folder to any static web server, over HTTPS or on
-`localhost` - nothing to build. To try it on one computer, with Python:
+One command, and JuStPaint runs from your own computer, with no website in between
+(it needs Git and Python; on some systems Python is called `python3`):
 
 ```sh
-python -m http.server 8642 --bind 127.0.0.1 --directory app
+git clone https://github.com/JuStPaint-JSt/JuStPaint && python -m http.server 8642 --bind 127.0.0.1 --directory JuStPaint/app
 ```
 
-then open `http://127.0.0.1:8642/`, install it and stop the server: the
-installed app does not need it any more. Pick a port you use for nothing
-else: whatever runs there later shares the app's storage. (Opening `index.html`
-from disk does not work: a Service Worker needs `https://` or `localhost`.)
-Keep the same address later: the installed app and your autosaves belong to
-it. Serve `sw.js` with `Cache-Control: no-cache`, so browsers see new
-versions quickly.
+Open `http://127.0.0.1:8642/`, install it and stop the server: the installed app
+does not need it any more.
+
+- **Pick a port you use for nothing else, and keep it.** The installed app and your
+  autosaves belong to that address, and whatever runs there later shares its storage.
+- **On a server of your own:** copy the `app/` folder to any static web server with
+  HTTPS. There is nothing to build. Serve `sw.js` with `Cache-Control: no-cache`, so
+  browsers see new versions quickly.
+- **Opening `index.html` from disk does not work:** a Service Worker needs `https://` or
+  `localhost`.
 
 ## Features
 
-- **Paint's tools:** free-form and rectangle select, eraser, fill, pick
+- ✏️ **Paint's tools:** free-form and rectangle select, eraser, fill, pick
   color, magnifier, pencil, brush, airbrush, text, line, curve, rectangle,
   polygon, ellipse, rounded rectangle.
-- **Layers** (Just): add, hide, copy, merge and move them, over a background in
+- 🗂️ **Layers** (Just): add, hide, copy, merge and move them, over a background in
   any color or none.
-- **Brushes and shapes of Windows 11 Paint** (Just): soft edges, crayon, oil,
+- ✂️ **Remove background** (Just): one click, on your device, without AI. Best on
+  drawings, logos and photos with a plain background.
+- 🖌️ **Brushes and shapes of Windows 11 Paint** (Just): soft edges, crayon, oil,
   watercolor and more, with opacity. A new shape stays open to changes until you
   click elsewhere; shapes, selections and text can be turned.
-- **Image menu:** flip and rotate (any angle), stretch and skew, invert
+- 🔄 **Image menu:** flip and rotate (any angle), stretch and skew, invert
   colors, attributes, clear image.
-- **Files:** opens PNG, JPEG, GIF, BMP, WebP and TIFF; saves PNG, JPEG,
+- 💾 **Files:** opens PNG, JPEG, GIF, BMP, WebP and TIFF; saves PNG, JPEG,
   BMP (monochrome to 24-bit), WebP and TIFF. Paste a screenshot with
   Ctrl+V, or drag and drop a file. **Ctrl+S** writes into the file you opened,
   where the browser allows it ([where](#saving-over-the-original-file)).
-- **Paint projects** (Just): opens and saves `.paint` files with all layers, also
+- 📁 **Paint projects** (Just): opens and saves `.paint` files with all layers, also
   those of Windows 11 Paint.
-- **Text** (Just): fonts, sizes, colors and styles mixed in one text box.
-- **Colors:** Edit Colors, and Get Colors / Save Colors for palette files. In
+- 🔤 **Text** (Just): fonts, sizes, colors and styles mixed in one text box.
+- 🎨 **Colors:** Edit Colors, and Get Colors / Save Colors for palette files. In
   Just: a spectrum, hex, RGB and HSV.
-- **Rulers and gridlines** (Just) that adapt to the zoom.
-- **Undo without limit** and without filling the memory, plus **Edit >
+- 📐 **Rulers and gridlines** (Just) that adapt to the zoom.
+- ↩️ **Undo without limit** and without filling the memory, plus **Edit >
   History**, which goes back to any earlier state, even one Undo cannot reach.
-- **Autosave:** every picture you open, paste or draw is kept on your
+- 🛟 **Autosave:** every picture you open, paste or draw is kept on your
   device. **File > Manage Storage** shows and deletes these copies.
-- **Themes:** Just, Classic and Modern, each light and dark, or as your
+- 🌗 **Themes:** Just, Classic and Modern, each light and dark, or as your
   system's setting.
-- **Zoom** at the pointer with Ctrl+mouse wheel or a touchpad pinch, on a touch
+- 🔍 **Zoom** at the pointer with Ctrl+mouse wheel or a touchpad pinch, on a touch
   screen with two fingers.
-- **Print** prints only the picture.
-- **Keyboard:** the installed app uses the real Windows 98 shortcuts
+- 🖨️ **Print** prints only the picture.
+- ⌨️ **Keyboard:** the installed app uses the real Windows 98 shortcuts
   (Ctrl+N, Ctrl+W, Ctrl+PgUp...); in a browser tab, which keeps those keys
   for itself, the menus show the alternatives. Just has the shortcuts of Windows 11
   Paint.
-- **Languages:** English and Polish.
+- 🌍 **Languages:** English and Polish.
+
+What came with each version: [`CHANGELOG.md`](CHANGELOG.md).
 
 ### Saving over the original file
 
@@ -194,7 +200,13 @@ You can change it at any time, also in the middle of a picture.
   <br><sub>The Windows 98 style interface, Classic Light (Classic Dark if GitHub is dark).</sub>
 </p>
 
-## What JuStPaint does not do
+## What JuStPaint will never do
+
+- **Track you.** No telemetry, no analytics, no ads.
+- **Ask for an account.** There is nothing to sign in to.
+- **Sell you AI credits.** No Copilot, no generative AI, no subscription.
+
+## Good to know
 
 Better to know before you start:
 
@@ -229,7 +241,7 @@ Paint > Privacy Policy).
   security purposes
   ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)).
   The app says so once, on the first launch. To avoid it, host
-  [your own copy](#your-own-copy); `PRIVACY.txt` has another way, too.
+  [your own copy](#host-your-own-justpaint-fully-local); `PRIVACY.txt` has another way, too.
 - **Enforced, not promised:** the Content Security Policy in `index.html`
   allows scripts, styles, fonts, images and connections only from the app's
   own origin (plus `data:` and `blob:` for your images), no inline scripts,
@@ -250,19 +262,25 @@ issue. Anything else: [issues](https://github.com/JuStPaint-JSt/JuStPaint/issues
 
 |  | JuStPaint | [JS Paint](https://github.com/1j01/jspaint) 1.1.0 | Windows 11 Paint |
 |---|---|---|---|
+| Runs on | Linux, Windows, macOS, ChromeOS, Android | Any system with a browser | Windows |
 | Telemetry and network | None: only the site it was installed from (app files, update check) | "Doesn't track you"; Imgur upload, multi-user (Firebase), image search and image fetching go through third-party services [^jsp] | Its AI features use Microsoft cloud services for safety checks [^ms-ai] |
-| Account needed | No | No | Microsoft account sign-in for the Copilot+ PC features [^ms-ai] |
+| Account needed | No | No | Not for drawing. For the Copilot+ PC features [^ms-ai] and Image Creator yes, and Image Creator also asks for a subscription [^wl] |
 | Generative AI | None | None | On Copilot+ PCs: Cocreator, Sticker generator, Object Select; on Snapdragon Copilot+ PCs also Generative fill [^ms-ai] |
 | Layers | Yes | No | Yes [^ms-layers] |
+| Remove background | Yes, without AI | No | Yes, free as well [^wl] |
+| Paint projects with layers (`.paint`) | Opens and saves | No | Opens and saves |
+| History | A list of every step: go back to any of them, even one Undo cannot reach | The same | Undo and Redo |
+| File > Recent | Your last ten drawings as you left them, even if the file is gone | No list; autosaves are in Manage Storage | Files you opened |
 | License | GPL-3.0-or-later, open source | MIT, open source | Proprietary, from the [Microsoft Store](https://apps.microsoft.com/detail/9pcfs5b6t72h) |
 
 [^jsp]: JS Paint [privacy policy](https://jspaint.app/privacy.html).
 [^ms-ai]: Microsoft Support, [Use Copilot+ PC features in Paint](https://support.microsoft.com/en-us/windows/ai/ai-apps/use-copilot-pc-features-in-paint).
+[^wl]: Windows Latest, [Windows 11 now wants a Microsoft account before you can use the AI tools of Paint and Notepad](https://www.windowslatest.com/2026/12/22/paint-and-notepad-have-been-account-free-since-windows-1-0-but-windows-11-now-wants-a-microsoft-account-before-you-can-use-their-ai-tools/) (2026-12-22).
 [^ms-layers]: Windows Insider Blog, [Paint app update adding support for layers and transparency](https://blogs.windows.com/windows-insider/2023/09/18/paint-app-update-adding-support-for-layers-and-transparency-begins-rolling-out-to-windows-insiders/) (2023-09-18).
 
 ## Performance
 
-Measured, never estimated; the method, the machine and the ranges are in
+The method, the machine and the ranges are in
 [`docs/MEASURE.md`](docs/MEASURE.md). JuStPaint takes **about 2 MB** on your
 device, both interfaces included (JS Paint's desktop downloads:
 [84-117 MB](https://github.com/1j01/jspaint/releases/tag/v1.1.0)). Next to JS
@@ -309,15 +327,6 @@ Android, long-press the icon.
 **Does it work on an iPhone or iPad?** Untested. Add it to the Home Screen
 and use it from there: Safari may clear the storage of websites you have not
 opened for a while.
-
-## Roadmap
-
-In this order, no dates: each version comes when it is done and tested
-([`docs/SPEC.md`](docs/SPEC.md)).
-
-- **v3.3 - Remove background:** a small algorithm of our own, without AI.
-
-Every version so far: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Why I made this
 

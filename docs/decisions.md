@@ -1354,6 +1354,9 @@ gets an "Amendment" under it; numbers are never reused.
 - Amendment 6 (2026-12-28, owner): the README gets "Why I made this" and "About me", from the owner's own words. "About me" says
   openly that Claude Code writes the code and that the ideas, the design, the decisions and the testing are the owner's: a second
   place beside "Built with". Commits and pull requests still carry no attribution. What runs on the home server stays unnamed (Amendment 2).
+- Amendment 7 (2026-12-31, owner): README: no Roadmap; "What JuStPaint will never do" (tracking, accounts, AI credits), with the limits apart in "Good to
+  know"; hosting it yourself is one command under a heading of its own; emoji in Features, as in the release notes; more rows in "Compared with", only what
+  could be checked (Remove background is free in Windows 11 Paint, too, and the table says so); iOS is "untested".
 
 ## D-039 Keys in windows, Settings and text fields
 - Context: owner's bug report (2026-12-20): in the Just UI, Ctrl+"+" and
@@ -3201,3 +3204,5 @@ gets an "Amendment" under it; numbers are never reused.
   color, an (R) in a circle (built like a sign). Select that part and click again.
 - Pixels that were read are not written back (D-035): the background is cut out with a mask, only the rim gets new colors.
 - Date: 2026-12-28.
+- Amendment 1 (2026-12-31, review before 3.3.0): "twice in a row does nothing" holds for one layer. Choosing another layer is no step, so the layer that
+  a step cut out is kept beside it; the second layer was refused.

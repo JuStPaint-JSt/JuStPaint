@@ -112,6 +112,6 @@ on the owner's explicit OK for that release.
 
 ## Hosting your own copy
 
-See the README ("Your own copy"). Any static server works; serve `sw.js`
+See the README ("Host your own JuStPaint, fully local"). Any static server works; serve `sw.js`
 with `Cache-Control: no-cache` where possible. GitHub Pages cannot set
 headers; browsers still check `sw.js` for updates without the HTTP cache.
