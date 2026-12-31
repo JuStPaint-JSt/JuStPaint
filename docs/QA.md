@@ -9,7 +9,7 @@ programs, and whether it looks and feels right.
 D = desktop (Brave Origin, KDE), M = phone (Brave, Android). Steps ->
 expected. A new feature adds a scenario to Open; once passed, it goes away
 or leaves one line in the release run. Numbers in the code and in
-`decisions.md` (Q1-Q172) are earlier scenarios, passed, retired or part of
+`decisions.md` (Q1-Q176) are earlier scenarios, passed, retired or part of
 the release run (Q30 and Q35: steps 8, 10 and 12); their text:
 `git show 2594c76:docs/QA.md`, Q75-Q79: `git show 15546ec:docs/QA.md`,
 Q80-Q82: `git show 3d02729:docs/QA.md`, Q83-Q85: `git show 4bbfb77:docs/QA.md`,
@@ -20,7 +20,8 @@ Q105-Q115: `git show a817dc3:docs/QA.md`, Q116-Q117: `git show 34becf2:docs/QA.m
 Q119, Q122-Q123: `git show 66ea81d:docs/QA.md`, Q114, Q118, Q120-Q121, Q124-Q126: `git show 683b745:docs/QA.md`,
 Q127-Q131: `git show c27d56b:docs/QA.md`, Q132-Q135: `git show ec00e4e:docs/QA.md`,
 Q136-Q140: `git show bc4652b:docs/QA.md`, Q141-Q149: `git show fde5129:docs/QA.md`, Q150-Q155: `git show e295bcd:docs/QA.md`,
-Q156-Q160: `git show 58c164f:docs/QA.md`, Q161-Q164: `git show 61dcd2a:docs/QA.md`, Q165-Q172: `git show 1950d8f:docs/QA.md`.
+Q156-Q160: `git show 58c164f:docs/QA.md`, Q161-Q164: `git show 61dcd2a:docs/QA.md`, Q165-Q172: `git show 1950d8f:docs/QA.md`,
+Q175-Q176: `git show caf301d:docs/QA.md`.
 
 **Before testing a build on the dev server:** Ctrl+Shift+R. A plain reload
 keeps the version the Service Worker holds until every tab of it is closed
@@ -30,14 +31,7 @@ keeps the version the Service Worker holds until every tab of it is closed
 
 ## Open
 
-**Q175 (D) Extras > Donate (D-103 Am. 1).** Classic interface > Extras -> 💵 Donate, the last item -> your page on GitHub Sponsors in a new tab.
-
-**Q176 (D, M) Remove background (D-105).** Just, the button under Crop (phone: Image > Remove background).
-1. Open a logo or an icon on white -> one click: a checkerboard behind it, no white rim; white pages and eyes in it stay. Ctrl+Z -> all back.
-2. Text tool: write "Bobo 86" in a big font on a white picture, click the button -> the insides of the letters are see-through, too.
-3. A photo of a thing on a plain table or wall, best with a soft shadow -> the thing stays, the shadow goes. A busy photo -> a message, or a bad result: Undo.
-4. Select a part first -> only the selection. Right click > Remove background -> the same.
-5. A photo of your phone (12 MP) on the i7 laptop -> how long does it take? (Here 1 to 1.5 s; the window waits meanwhile.)
+Nothing.
 
 ## Release run
 

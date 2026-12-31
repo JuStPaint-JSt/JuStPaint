@@ -544,3 +544,7 @@ Pictures with real transparency (icons, logos, emoji, letters in 69 fonts) laid 
 | 1920x1080 | 0.23 + 0.03 s | 0.45 + 0.04 s | 0.20 + 0.02 s |
 | 4000x3000 | 1.5 + 0.1 s | 3.1 + 0.2 s | 1.1 + 0.1 s |
 | 6000x4000 | 2.9 + 0.3 s | 6.0 + 0.6 s | 2.2 + 0.3 s |
+
+- **The owner's laptop** (i7-2670QM of 2011, CachyOS, by hand, 2026-12-31), a 12.5 MP photo from a phone, by TLP profile: Performance 1.5 s, Balanced 2 s, Power Saver 2.5 s.
+- **3.3.0 beside 3.2.0** (`start.mjs`, Just Light, 9 rounds, 2026-12-31): start 273 (259-285) and 264 (257-276) ms, all processes 308 and 308 MB, JS heap 3.0 MB both: no
+  difference beyond the spread. On disk 2,250,227 B in 222 files (3.2.0: 2,206,219 B).

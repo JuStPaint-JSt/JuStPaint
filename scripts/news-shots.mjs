@@ -154,6 +154,13 @@ const point_at = async (page, target, along = 0.5) => {
  * @type {Record<string, (page: import("@playwright/test").Page, open: (theme?: string, phone?: boolean) => Promise<import("@playwright/test").Page>, dark: boolean) => Promise<void | import("@playwright/test").Page[]>>}
  */
 const SCENES = {
+	"3.3.0": async (page) => {
+		await open_picture(page);
+		await zoom(page, 0.75);
+		await tip(page, "Remove background").click();
+		await page.waitForTimeout(1500);
+		await point_at(page, tip(page, "Remove background"));
+	},
 	"3.2.0": async (page) => {
 		await resize(page, 760, 400);
 		await page.evaluate(() => { globalThis.stroke_size = 5; });
