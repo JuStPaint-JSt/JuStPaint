@@ -6,7 +6,7 @@
 
 <p align="center">
   JS Paint without the Pain. With Fluent UI, ~2-3x performance improvements and lots of extras! <br>
-  Supports every OS - including Linux and Android/iOS! Lightweight, offline, no telemetry. And no Copilot.
+  Supports every OS - including Linux and Android/iOS! Light, offline, no useless features. And no Copilot.
 </p>
 
 <p align="center">
