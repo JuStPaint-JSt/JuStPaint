@@ -1478,6 +1478,8 @@ gets an "Amendment" under it; numbers are never reused.
   were redone that way (`scripts/release-shot.mjs`, `RELEASE.md`).
 - Amendment (2026-12-31, owner): **published.** The repository is public and Pages serves v3.3.0. Before it the whole history, the messages, the releases and the
   pictures were searched for personal details: none. From now on every push needs the owner's OK.
+  The live copy was tried on an iPhone, in the browser, the same day: it works, so iOS is no longer "untested" in the README (the Home Screen app
+  has not been tried).
 
 ## D-042 Project News: every release, an indicator until seen
 - Context: preparing 1.7.0, Project News held one entry, "First version",

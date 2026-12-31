@@ -6,7 +6,7 @@
 
 <p align="center">
   JS Paint without the Pain. With Fluent UI, ~2-3x performance improvements and lots of extras! <br>
-  Supports every OS - including Linux and Android (iOS untested)! Light, offline, no useless features. And no Copilot.
+  Supports every OS - including Linux and Android/iOS! Light, offline, no useless features. And no Copilot.
 </p>
 
 <p align="center">
@@ -53,7 +53,7 @@
 ## Why JuStPaint
 
 - **One Paint everywhere:** Linux, Windows, macOS, ChromeOS and Android, in
-  any modern Chromium browser.
+  any modern Chromium browser, and iPhone in its own.
 - **Installs from a link.** No store, no installer, no account. About
   2 MB in total.
 - **100 % offline after install.** Starting, drawing and saving need no
@@ -77,10 +77,10 @@ Open **<https://justpaint-jst.github.io/JuStPaint/>**, then:
 | Chrome, Edge, Brave on a computer | The install icon in the address bar, or the browser menu's install item |
 | Android: Brave, Chrome | Menu > **Install app** (or **Add to Home screen**) |
 | macOS: Safari 17 or newer [untested] | **File > Add to Dock** |
-| iPhone, iPad: Safari [untested] | **Share > Add to Home Screen** |
+| iPhone, iPad: Safari | **Share > Add to Home Screen** |
 | Firefox and others [untested] | Use it in a normal tab and bookmark it |
 
-Tested regularly in Brave on Linux and Android; other Chromium browsers
+Tested regularly in Brave on Linux and Android, and tried on an iPhone; other Chromium browsers
 should work the same. On Linux the installed app is also in the file
 manager's **Open With** menu for PNG, JPEG, GIF, BMP, WebP, TIFF and `.paint`
 files.
@@ -227,7 +227,8 @@ Better to know before you start:
   picture.
 - **No sync, no cloud.** Your pictures and autosaves stay in one browser on
   one device. Moving them means saving files.
-- **Tested only in Chromium browsers.** Firefox cannot install it as an app.
+- **Tested mostly in Chromium browsers,** and on an iPhone. Firefox cannot install it as
+  an app.
 - **File > Save cannot overwrite every file in every browser**
   ([where it can](#saving-over-the-original-file)).
 - **Removed from JS Paint 1.1.0:** multi-user (Firebase), Imgur upload, Load
@@ -275,7 +276,7 @@ issue. Anything else: [issues](https://github.com/JuStPaint-JSt/JuStPaint/issues
 
 |  | JuStPaint | [JS Paint](https://github.com/1j01/jspaint) 1.1.0 | Windows 11 Paint |
 |---|---|---|---|
-| Runs on | Linux, Windows, macOS, ChromeOS, Android | Any system with a browser | Windows |
+| Runs on | Linux, Windows, macOS, ChromeOS, Android, iOS | Any system with a browser | Windows |
 | Telemetry and network | None: only the site it was installed from (app files, update check) | "Doesn't track you"; Imgur upload, multi-user (Firebase), image search and image fetching go through third-party services [^jsp] | Its AI features use Microsoft cloud services for safety checks [^ms-ai] |
 | Account needed | No | No | Not for drawing. For the Copilot+ PC features [^ms-ai] and Image Creator yes, and Image Creator also asks for a subscription [^wl] |
 | Generative AI | None | None | On Copilot+ PCs: Cocreator, Sticker generator, Object Select; on Snapdragon Copilot+ PCs also Generative fill [^ms-ai] |
@@ -337,7 +338,7 @@ Save anything you want to keep as a file first.
 computer, in the app window's menu (or the browser's apps page); on
 Android, long-press the icon.
 
-**Does it work on an iPhone or iPad?** Untested. Add it to the Home Screen
+**Does it work on an iPhone or iPad?** Yes, tried on an iPhone. Add it to the Home Screen
 and use it from there: Safari may clear the storage of websites you have not
 opened for a while.
 
