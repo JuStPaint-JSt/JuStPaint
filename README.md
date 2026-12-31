@@ -53,7 +53,7 @@
 ## Why JuStPaint
 
 - **One Paint everywhere:** Linux, Windows, macOS, ChromeOS and Android, in
-  any modern Chromium browser, and iPhone in its own.
+  any modern Chromium browser. On an iPhone, too.
 - **Installs from a link.** No store, no installer, no account. About
   2 MB in total.
 - **100 % offline after install.** Starting, drawing and saving need no
