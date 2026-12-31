@@ -336,13 +336,21 @@ Everybody knows Paint. It should be there for everybody, on every system: free, 
 
 ## About me
 
-Hi, I'm WiN. I have been poking around in phones and computers pretty much since I was born, opening every menu and trying every option. I never had the good hardware. My main laptop came with a 2nd generation Core i3; it is about 15 years old, and I still have it, with a better processor, a new network card and a PTM thermal pad. When your devices are always the slow ones, you learn to get everything out of them. So I optimize things until they fly, because not only the newest hardware should run well.
+Hi, I'm WiN. I have been poking around in phones and computers pretty much since I was born, opening every menu and trying every option.
+
+I still have my old laptop, and I still use it. It is about 15 years old and came with a Core i3-2310M and a hard drive. It is the one I learned on: how to take a laptop apart, swap the parts and put it back together so that it still works. By now I have replaced pretty much everything in it: the processor (an i7-2670QM today), the RAM, the network card, the thermal paste, the hard drive for an SSD. My own little Frankenstein.
+
+It is also my benchmark. What I use has to run on everything I have, from my main PC with an RTX card to that laptop. If it can open a browser and play YouTube, a Paint has no excuse to be slow on it. Windows 11 does not officially support its processor, so today's Paint is not an option there. JuStPaint is.
 
 I have been on Linux since 2019, first Mint, now CachyOS. I set up my first Raspberry Pi about 8 years ago, and today I host my own cloud and DNS at home. My first public project was [OptiGreat](https://github.com/WszystkoiNic/OptiGreat) (2021), a Windows optimizer that I wrote by hand in Batch. If I use something, I have to know how it works.
 
-**Why free and open source?** Because too much ends up closed and behind a paywall, and we only get further when we share what we know. I had this problem and there was no solution, so I made one. Charging others for it would not feel right. If it is worth something to you and you [donate](https://github.com/sponsors/WszystkoiNic), I am really grateful, and it keeps me going.
+**Why free and open source?** Because Paint is for everybody, and I would feel bad charging for it. And because open source does not disappear: if I ever stop working on JuStPaint, somebody else can take the code and make it better than I did. This one started like that, too: Isaiah shared JS Paint, and I could build on it.
 
 **How it is made:** Claude Code writes the code. The ideas, the design, the decisions and the testing are mine. The app itself has no AI in it.
+
+## Support
+
+Found a bug or have an idea? [Open an issue](https://github.com/JuStPaint-JSt/JuStPaint/issues). JuStPaint is free; if you want to chip in anyway, there is [GitHub Sponsors](https://github.com/sponsors/WszystkoiNic).
 
 ## Built with
 

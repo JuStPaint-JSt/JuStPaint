@@ -1356,7 +1356,8 @@ gets an "Amendment" under it; numbers are never reused.
   place beside "Built with". Commits and pull requests still carry no attribution. What runs on the home server stays unnamed (Amendment 2).
 - Amendment 7 (2026-12-31, owner): README: no Roadmap; "What JuStPaint will never do" (tracking, accounts, AI credits), with the limits apart in "Good to
   know"; hosting it yourself is one command under a heading of its own; emoji in Features, as in the release notes; more rows in "Compared with", only what
-  could be checked (Remove background is free in Windows 11 Paint, too, and the table says so); iOS is "untested".
+  could be checked (Remove background is free in Windows 11 Paint, too, and the table says so); iOS is "untested". "About me": the old laptop as his benchmark, why open source
+  by the example of JS Paint; donations are in a section of their own, "Support".
 
 ## D-039 Keys in windows, Settings and text fields
 - Context: owner's bug report (2026-12-20): in the Just UI, Ctrl+"+" and
