@@ -727,6 +727,9 @@ function shape_from(outline, { width, height }) {
 	return shape;
 }
 
+/** The layer that a step cut out: choosing another one is no step. @type {WeakMap<HistoryNode, number>} */
+const cut_layers = new WeakMap();
+
 /** Of the selection, or without one of the active layer. */
 export async function remove_background() {
 	// (Up to a second for a big photo, longer for a big page of text. The cursor is there after a frame.)
@@ -754,8 +757,13 @@ function remove_now() {
 	}
 	const name = localize("Remove background");
 	// (Twice in a row: the color around an object that was just cut out is its own.)
-	const is_done = [name, `${name} (${localize("Selection")})`].includes(current_history_node.name);
-	const cut = is_done ? null : selection ? find_cut(selection.source_canvas, selection.outline && shape_from(selection.outline, selection.source_canvas)) : find_cut(main_canvas, null);
+	const active = layers?.active ?? 0;
+	const is_done = [name, `${name} (${localize("Selection")})`].includes(current_history_node.name) && (cut_layers.get(current_history_node) ?? active) === active;
+	const shape = !is_done && selection?.outline ? shape_from(selection.outline, selection.source_canvas) : null;
+	const cut = is_done ? null : find_cut(selection ? selection.source_canvas : main_canvas, shape);
+	if (shape) {
+		free_canvas(shape);
+	}
 	if (!cut) {
 		showMessageBox({ message: localize("There is no plain background to remove here.") });
 		return;
@@ -769,6 +777,7 @@ function remove_now() {
 		return;
 	}
 	undoable(meta, () => { cut(main_ctx); });
+	cut_layers.set(current_history_node, active);
 	if (!transparency) {
 		transparency = current_history_node.transparency = true;
 	}

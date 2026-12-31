@@ -183,6 +183,32 @@ test("on layers: only the active one, also a picture that is smaller than its la
 	await expect(page.locator(".message-box")).toHaveCount(0);
 });
 
+test("one layer after the other, with no step between them", async ({ page }) => {
+	await openJust(page);
+	const paint = (color) => page.evaluate(async (color) => {
+		(await import("/src/functions.js")).undoable({ name: "Test" }, () => {
+			main_ctx.fillStyle = "#fff";
+			main_ctx.fillRect(0, 0, main_canvas.width, main_canvas.height);
+			main_ctx.fillStyle = color;
+			main_ctx.fillRect(90, 90, 40, 40);
+		});
+	}, color);
+	await paint("#c22");
+	await page.evaluate(async () => {
+		const { empty_picture } = await import("/src/picture-snapshots.js");
+		(await import("/src/functions.js")).change_layers("New layer", (layers) => ({ ...layers, list: [...layers.list, { hidden: false, picture: empty_picture(main_canvas.width, main_canvas.height) }], active: 1 }));
+	});
+	await paint("#26c");
+	const corner = () => page.evaluate(() => main_ctx.getImageData(5, 5, 1, 1).data[3]);
+	await press(page);
+	expect(await corner()).toBe(0);
+	await page.evaluate(async () => { (await import("/src/functions.js")).select_layer(0); });
+	expect(await corner()).toBe(255);
+	await press(page);
+	expect(await corner()).toBe(0);
+	await expect(page.locator(".message-box")).toHaveCount(0);
+});
+
 /** What a click would do to pieces of other shapes, made in the page. @type {[string, (x: CanvasRenderingContext2D) => void, (number | "part")[] | null][]} */
 const PIECES = [
 	// (a lasso that was pasted: it has lost its outline)
