@@ -176,9 +176,22 @@ Shields. A PNG you only open and look at stays exact.
 ## Two interfaces
 
 **Just** is the interface JuStPaint opens in, made after today's Windows 11
-Paint. Three things Windows 11 Paint does not do: custom colors stay after you close
-the app, the Magnifier gets from 100 % to 200 % in 4 clicks instead of 10, and the Size
-slider also sets the thickness of lines and shapes, 1-248 px.
+Paint.
+
+**7 things JuStPaint does and Windows 11 Paint does not:**
+
+- 🕘 **A history of every step:** see all you did, one by one, and go back to any of it,
+  even to what Undo cannot reach.
+- ✂️ **Remove background without AI:** about 2 seconds for a 12.5-megapixel photo on a
+  15-year-old laptop.
+- 🖼️ **Recent drawings as you left them:** the last ten, with small previews. They open
+  even if the file is gone.
+- 🎨 **Custom colors that stay** after you close the app.
+- 👁️ **Projects that remember** which layers were hidden and which one you were
+  drawing on.
+- 📏 **One Size slider for everything:** it also sets the thickness of lines and shapes,
+  1-248 px.
+- 🔍 **A faster Magnifier:** from 100 % to 200 % in 4 clicks instead of 10.
 
 **On a phone** the same tools are in other places: the toolbar at the bottom, for
 the thumb, with a row of options over it, and lists that open over both. One finger
@@ -338,9 +351,9 @@ Everybody knows Paint. It should be there for everybody, on every system: free, 
 
 Hi, I'm WiN. I have been poking around in phones and computers pretty much since I was born, opening every menu and trying every option.
 
-I still have my old laptop, and I still use it. It is about 15 years old and came with a Core i3-2310M and a hard drive. It is the one I learned on: how to take a laptop apart, swap the parts and put it back together so that it still works. By now I have replaced pretty much everything in it: the processor (an i7-2670QM today), the RAM, the network card, the thermal paste, the hard drive for an SSD. My own little Frankenstein.
+I never had good hardware. My first laptop came with a Core i3-2310M and a hard drive, and it taught me everything: how to take a laptop apart, swap the parts, and get all there is out of it. Today it is about 15 years old, and I still use it. By now it has another processor (an i7-2670QM), more RAM, a new network card, new thermal paste and an SSD. I call it *hyperzłomek*, Polish for something like "hyper junk heap", with love. It fits into my workflow so well that I never feel it is a slow one. What counts is not how old your hardware is or which processor it has, but how you set it up, how you use it and how you take care of it.
 
-It is also my benchmark. What I use has to run on everything I have, from my main PC with an RTX card to that laptop. If it can open a browser and play YouTube, a Paint has no excuse to be slow on it. Windows 11 does not officially support its processor, so today's Paint is not an option there. JuStPaint is.
+It is also my benchmark. What I use has to run on everything I have, from that laptop to the PC with an RTX card that I have today. If it can open a browser and play YouTube, a Paint has no excuse to be slow on it. Windows 11 does not officially support its processor, so today's Paint is not an option there. JuStPaint is.
 
 I have been on Linux since 2019, first Mint, now CachyOS. I set up my first Raspberry Pi about 8 years ago, and today I host my own cloud and DNS at home. My first public project was [OptiGreat](https://github.com/WszystkoiNic/OptiGreat) (2021), a Windows optimizer that I wrote by hand in Batch. If I use something, I have to know how it works.
 
